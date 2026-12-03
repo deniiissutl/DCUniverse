@@ -1,0 +1,8 @@
+# Archivos temporales de Godot 4 y del sistema
+.godot/
+*.tmp
+*.import.tmp
+*~
+Thumbs.db
+desktop.ini
+.DS_Store
