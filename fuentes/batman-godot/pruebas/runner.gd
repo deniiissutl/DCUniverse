@@ -101,6 +101,23 @@ func _ready() -> void:
 				await _secs(0.4)
 				_p("periódico cerrado con %s: %s (abierto=%s)" % [mode, str(closed[0]), str(hud._doc_open)])
 			CinematicManager.active = false
+		"r3":
+			await _run_r3()
+		"dialogo":
+			# diálogos reales de un capítulo (marco dorado del retrato de Bruce / Batman)
+			get_tree().change_scene_to_file(String(args.get("escena", "res://scenes/chapters/Chapter3_WayneTower.tscn")))
+			await _secs(3.0)
+			var cam: Camera2D = get_viewport().get_camera_2d()
+			if CinematicManager.active:
+				await CinematicManager.finished
+			skip_cine = false
+			pace = 100.0
+			CinematicManager.begin(cam)
+			for who in ["BATMAN", "BRUCE_2012", "LUCIUS"]:
+				CinematicManager.line(who, "El blindaje más grueso, justo detrás del emblema.", "serio")
+				await _secs(1.8)
+				await shot("dialogo_" + who.to_lower())
+			CinematicManager.end()
 		"titulo":
 			# pantalla de título: logo PNG e indicador de sonido
 			get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
@@ -154,6 +171,66 @@ func _ready() -> void:
 			await shot("load")
 	_p("FIN DEL ESCENARIO " + sc)
 	get_tree().quit()
+
+
+## revision3: desbloqueo progresivo, selector, atajo QA, expedientes y diálogo.
+## Respeta la partida real: copia el guardado al empezar y lo restaura al final.
+func _run_r3() -> void:
+	var CM = CampaignManager
+	var backup: PackedByteArray = FileAccess.get_file_as_bytes(CM.SAVE_PATH) if FileAccess.file_exists(CM.SAVE_PATH) else PackedByteArray()
+	var st := [CM.current_chapter, CM.current_part, CM.completed.duplicate(), CM.dev_unlock_all]
+	CM.dev_unlock_all = false
+	CM.completed = []
+	_p("partida nueva: cap1=%s cap2=%s cap3=%s" % [CM.chapter_status(1), CM.chapter_status(2), CM.chapter_status(3)])
+	CM.completed = [1]
+	_p("tras completar el 1: cap2=%s cap3=%s" % [CM.chapter_status(2), CM.chapter_status(3)])
+	CM.completed = [1, 2]
+	CM.current_chapter = 3
+	CM.current_part = 1
+	get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
+	await _secs(2.0)
+	var ts: Node = get_tree().current_scene
+	ts.call("_on_chapters")
+	await _secs(0.6)
+	await shot("r3_selector")
+	var k := InputEventKey.new()
+	k.keycode = KEY_D
+	k.physical_keycode = KEY_D
+	k.ctrl_pressed = true
+	k.shift_pressed = true
+	k.pressed = true
+	Input.parse_input_event(k)
+	await _secs(0.5)
+	_p("Ctrl+Mayús+D -> dev=%s cap5=%s" % [str(CM.dev_unlock_all), CM.chapter_status(5)])
+	await shot("r3_selector_qa")
+	CM.toggle_dev_unlock()
+	_p("de nuevo -> dev=%s cap5=%s" % [str(CM.dev_unlock_all), CM.chapter_status(5)])
+	# menú de pausa: expedientes y capítulos
+	var pm: CanvasLayer = (load("res://scenes/ui/pause_menu.gd") as GDScript).new()
+	get_tree().root.add_child(pm)
+	await _secs(0.2)
+	pm.call("open")
+	pm.call("_show", "files")
+	await _secs(0.6)
+	await shot("r3_expedientes")
+	pm.call("_show", "chapters")
+	await _secs(0.5)
+	await shot("r3_pausa_capitulos")
+	pm.call("close")
+	pm.queue_free()
+	# diálogo con Batman
+	# restaurar la partida real
+	CM.current_chapter = st[0]
+	CM.current_part = st[1]
+	CM.completed = st[2]
+	CM.dev_unlock_all = st[3]
+	if backup.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(CM.SAVE_PATH))
+	else:
+		var f := FileAccess.open(CM.SAVE_PATH, FileAccess.WRITE)
+		f.store_buffer(backup)
+		f.close()
+	_p("guardado restaurado")
 
 
 func _p(s: String) -> void:

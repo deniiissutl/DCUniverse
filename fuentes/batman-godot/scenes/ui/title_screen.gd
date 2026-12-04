@@ -13,7 +13,7 @@ var _next_flash: float = 4.0
 var sky_mat: ShaderMaterial
 var controls_panel: PanelContainer
 var chapters_panel: PanelContainer
-var chapter_desc: Label
+var chapter_selector: ChapterSelector
 var _starting: bool = false
 var sound_button: Button
 var _sound_refresh: float = 0.0
@@ -63,9 +63,12 @@ func _ready() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	margin.add_child(col)
+	var brand := HBoxContainer.new()
+	brand.add_theme_constant_override("separation", 26)
+	col.add_child(brand)
+	brand.add_child(UIKit.batman_icon(Vector2(150, 150)))
 	var logo: TextureRect = UIKit.logo(Vector2(300, 150), GOLD)
-	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	col.add_child(logo)
+	brand.add_child(logo)
 	col.add_child(UIKit.label(GameState.GAME_TITLE, 84, GOLD, UIKit.title_font()))
 	col.add_child(UIKit.label("GOTHAM · 1990 — 2012", 22, STEEL, UIKit.mono_font()))
 	var sp := Control.new()
@@ -210,69 +213,30 @@ func _on_chapters() -> void:
 	controls_panel.visible = false
 	chapters_panel.visible = not chapters_panel.visible
 	if chapters_panel.visible:
-		var first: Button = chapters_panel.find_child("Cap1", true, false)
-		if first != null:
-			first.call_deferred("grab_focus")
+		chapter_selector.focus_first()
 
 
 func _build_chapters_panel() -> void:
 	chapters_panel = PanelContainer.new()
 	chapters_panel.visible = false
-	chapters_panel.position = Vector2(990, 150)
-	chapters_panel.custom_minimum_size = Vector2(870, 0)
+	chapters_panel.position = Vector2(1180, 110)
+	chapters_panel.custom_minimum_size = Vector2(700, 0)
+	chapters_panel.size = Vector2(700, 0)
 	add_child(chapters_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	chapters_panel.add_child(v)
-	v.add_child(UIKit.label("CAPÍTULOS", 28, GOLD, UIKit.title_font()))
-	for c in CampaignManager.CHAPTERS:
-		var n: int = int(c["n"])
-		var parts: Array = c["parts"]
-		var done: String = "  ✓" if CampaignManager.is_completed(n) else ""
-		if parts.is_empty():
-			var b := _list_button(v, "%d · %s  —  en desarrollo" % [n, c["title"]], String(c["era"]) + " · " + String(c["desc"]), Callable())
-			b.disabled = true
-			continue
-		for i in parts.size():
-			var part_i: int = i
-			var label: String = "%d · %s%s" % [n, c["title"], done] if i == 0 else ""
-			var b2 := _list_button(v, (label + "
-" if label != "" else "") + "      ▸ " + String(parts[i][0]), String(c["era"]) + " · " + String(c["desc"]), func() -> void: _go(func() -> void: CampaignManager.start_chapter(n, part_i)))
-			if n == 1 and i == 0:
-				b2.name = "Cap1"
-	v.add_child(UIKit.label("MISIONES", 22, GOLD, UIKit.title_font()))
-	var m: Dictionary = CampaignManager.MISSIONS["east_end"]
-	var info: String = String(m["era"]) + " · " + String(m["desc"])
-	_list_button(v, String(m["title"]) + " · nueva", info, func() -> void:
-		_go(func() -> void: CampaignManager.start_mission("east_end")))
-	if GameState.has_save():
-		_list_button(v, String(m["title"]) + " · continuar", info, func() -> void:
+	chapter_selector = ChapterSelector.new()
+	chapter_selector.list_height = 700.0
+	chapter_selector.show_missions = true
+	chapters_panel.add_child(chapter_selector)
+	chapter_selector.part_chosen.connect(func(n: int, part: int) -> void:
+		_go(func() -> void: CampaignManager.start_chapter(n, part)))
+	chapter_selector.mission_chosen.connect(func(id: String, resume: bool) -> void:
+		if resume:
 			_go(func() -> void:
 				if GameState.load_game():
 					GameState.continue_requested = true
-				CampaignManager.goto(CampaignManager.EAST_END_SCENE)))
-	chapter_desc = UIKit.label("", 17, Color(0.7, 0.75, 0.8))
-	chapter_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	chapter_desc.custom_minimum_size = Vector2(830, 70)
-	v.add_child(chapter_desc)
-
-
-func _list_button(parent: Control, text: String, desc: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(0, 40)
-	b.add_theme_font_size_override("font_size", 19)
-	if cb.is_valid():
-		b.pressed.connect(func() -> void:
-			AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
-			cb.call())
-	b.focus_entered.connect(func() -> void:
-		AudioManager.play("ui_move", Vector2.INF, -12.0, 0.0)
-		chapter_desc.text = desc)
-	b.mouse_entered.connect(func() -> void: chapter_desc.text = desc)
-	parent.add_child(b)
-	return b
+				CampaignManager.goto(CampaignManager.EAST_END_SCENE))
+		else:
+			_go(func() -> void: CampaignManager.start_mission(id)))
 
 
 func _go(action: Callable) -> void:

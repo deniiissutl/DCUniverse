@@ -2,7 +2,8 @@ class_name CinePortrait
 extends Control
 ## Retrato vectorial expresivo para el panel de diálogo cinematográfico.
 ## Personajes: batman, bruce, alfred, cobblepot, thug, system, bruce_child,
-## bruce_young, thomas, martha, chill, ducard, league.
+## bruce_young, thomas, martha, chill, ducard, league, gordon, nygma
+## (lucius y batman usan retratos PNG).
 ## Expresiones: neutral, serio, ira, analiza, sonrisa, preocupado, sarcastico, arrogante.
 ## Anima respiración, parpadeo y boca mientras el texto se escribe; los
 ## interlocutores por radio o teléfono reciben líneas de barrido e interferencia.
@@ -162,6 +163,10 @@ func _draw_vector() -> void:
 			_draw_ducard()
 		"league":
 			_draw_league()
+		"gordon":
+			_draw_gordon()
+		"nygma":
+			_draw_nygma()
 		_:
 			_draw_system()
 
@@ -384,6 +389,78 @@ func _draw_cobblepot() -> void:
 	for i in 4:
 		var y: float = 104.0 - i * 14.0 - fmod(_t * 12.0, 14.0)
 		draw_circle(P(154 + sin(_t + i) * 4.0, y), (4.0 + i * 2.0) * _k, Color(0.7, 0.7, 0.72, 0.1 - i * 0.02))
+
+
+# ------------------------------------------------------------------ Jim Gordon
+
+func _draw_gordon() -> void:
+	var skin := Color("#d6b096")
+	var hair := Color("#7a4a2c")
+	# gabardina de cuello alzado, camisa y corbata aflojada
+	poly([Vector2(0, 200), Vector2(14, 156), Vector2(64, 136), Vector2(136, 136), Vector2(186, 156), Vector2(200, 200)], Color("#5e5444"))
+	poly([Vector2(64, 136), Vector2(100, 150), Vector2(80, 200), Vector2(46, 188)], Color("#6f6450"))
+	poly([Vector2(136, 136), Vector2(100, 150), Vector2(120, 200), Vector2(154, 188)], Color("#6f6450"))
+	poly([Vector2(84, 146), Vector2(116, 146), Vector2(110, 200), Vector2(90, 200)], Color("#cfd2d4"))
+	poly([Vector2(95, 150), Vector2(106, 150), Vector2(108, 196), Vector2(97, 196)], Color("#3a1d1d"))
+	# cuello y cabeza robusta, mandíbula cuadrada
+	poly([Vector2(82, 112), Vector2(118, 112), Vector2(116, 148), Vector2(84, 148)], skin.darkened(0.25))
+	ell(100, 84, 36, 43, skin)
+	poly([Vector2(64, 96), Vector2(136, 96), Vector2(132, 122), Vector2(116, 134), Vector2(84, 134), Vector2(68, 122)], skin)
+	# pelo corto pelirrojo con raya lateral
+	poly([Vector2(64, 78), Vector2(66, 52), Vector2(86, 38), Vector2(118, 38), Vector2(134, 52), Vector2(136, 78), Vector2(126, 60), Vector2(96, 54), Vector2(74, 62)], hair)
+	# ojos tras gafas de montura metálica
+	var brow: float = 3.0 if expression in ["serio", "ira", "preocupado"] else 0.0
+	_eyes_human(Vector2(86, 86), Vector2(114, 86), Color("#3a4a5a"), hair.darkened(0.2), brow, brow)
+	for c in [Vector2(86, 87), Vector2(114, 87)]:
+		arc(c.x, c.y, 11, 0, TAU, Color("#9aa3ab"), 1.8)
+		draw_circle(P(c.x, c.y), 10.0 * _k, Color(0.8, 0.88, 0.95, 0.08))
+	ln(Vector2(97, 87), Vector2(103, 87), Color("#9aa3ab"), 1.6)
+	# nariz y bigote poblado
+	ln(Vector2(100, 90), Vector2(97, 106), skin.darkened(0.3), 1.6)
+	poly([Vector2(82, 112), Vector2(100, 106), Vector2(118, 112), Vector2(116, 118), Vector2(100, 114), Vector2(84, 118)], hair.darkened(0.1))
+	_mouth_human(Vector2(100, 124), 14.0, skin.darkened(0.45))
+	# ojeras de muchas noches en el GCPD
+	ln(Vector2(78, 98), Vector2(92, 99), Color(0.35, 0.25, 0.25, 0.35), 1.2)
+	ln(Vector2(108, 99), Vector2(122, 98), Color(0.35, 0.25, 0.25, 0.35), 1.2)
+
+
+# ------------------------------------------------------------------ Edward Nygma
+
+func _draw_nygma() -> void:
+	var skin := Color("#e0c3ae")
+	var hair := Color("#1d1a1c")
+	# traje oscuro entallado, camisa y corbata fina con alfiler
+	poly([Vector2(10, 200), Vector2(24, 160), Vector2(70, 142), Vector2(130, 142), Vector2(176, 160), Vector2(190, 200)], Color("#1b1826"))
+	poly([Vector2(70, 142), Vector2(100, 152), Vector2(86, 200), Vector2(58, 190)], Color("#252133"))
+	poly([Vector2(130, 142), Vector2(100, 152), Vector2(114, 200), Vector2(142, 190)], Color("#252133"))
+	poly([Vector2(88, 146), Vector2(112, 146), Vector2(106, 200), Vector2(94, 200)], Color("#d9dadc"))
+	poly([Vector2(97, 150), Vector2(103, 150), Vector2(104, 196), Vector2(96, 196)], Color("#14121a"))
+	draw_string(UIKit.bold_font(), P(122, 180), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(22 * _k), Color(STEEL.r, STEEL.g, STEEL.b, 0.9))
+	# cabeza estrecha, pómulos marcados
+	poly([Vector2(86, 112), Vector2(114, 112), Vector2(112, 146), Vector2(88, 146)], skin.darkened(0.25))
+	ell(100, 84, 30, 44, skin)
+	poly([Vector2(72, 96), Vector2(128, 96), Vector2(122, 122), Vector2(108, 134), Vector2(92, 134), Vector2(78, 122)], skin)
+	ln(Vector2(76, 104), Vector2(86, 116), skin.darkened(0.2), 1.4)
+	ln(Vector2(124, 104), Vector2(114, 116), skin.darkened(0.2), 1.4)
+	# pelo repeinado hacia atrás con brillo
+	poly([Vector2(70, 80), Vector2(70, 54), Vector2(86, 40), Vector2(116, 38), Vector2(130, 50), Vector2(130, 80), Vector2(124, 58), Vector2(78, 58)], hair)
+	ln(Vector2(84, 48), Vector2(118, 44), Color(STEEL.r, STEEL.g, STEEL.b, 0.35), 1.5)
+	# ojos teatrales tras gafas rectangulares finas
+	var angry: bool = expression == "ira"
+	_eyes_human(Vector2(87, 86), Vector2(113, 86), Color("#2c2a30"), hair, 4.0 if angry else -4.0, 4.0 if angry else -7.0)
+	for c in [Vector2(87, 87), Vector2(113, 87)]:
+		var r := Rect2(P(c.x - 11, c.y - 6), Vector2(22, 12) * _k)
+		draw_rect(r, Color(0.8, 0.85, 0.9, 0.07))
+		draw_rect(r, Color("#6c6f78"), false, 1.4 * _k)
+	ln(Vector2(98, 87), Vector2(102, 87), Color("#6c6f78"), 1.4)
+	ln(Vector2(100, 90), Vector2(98, 106), skin.darkened(0.3), 1.4)
+	# sonrisa de suficiencia (o mueca de ira)
+	var m: float = _mouth * 5.0
+	if angry:
+		poly([Vector2(88, 118), Vector2(112, 118), Vector2(108, 123 + m), Vector2(92, 123 + m)], Color("#2a1212"))
+	else:
+		ln(Vector2(86, 116), Vector2(100, 121 + m * 0.4), Color("#4a2a28"), 2.2)
+		ln(Vector2(100, 121 + m * 0.4), Vector2(116, 112), Color("#4a2a28"), 2.2)
 
 
 # ------------------------------------------------------------------ matón

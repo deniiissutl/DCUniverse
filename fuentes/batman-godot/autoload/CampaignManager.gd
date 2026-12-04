@@ -5,8 +5,13 @@ extends Node
 
 signal chapter_started(number: int)
 signal chapter_completed(number: int)
+signal progress_changed
 
-const SAVE_PATH := "user://campana.json"
+## Progreso persistente (en Web, user:// vive en IndexedDB; además se replica en
+## localStorage por si el navegador vacía la base de datos).
+const SAVE_PATH := "user://campaign_save.cfg"
+const LEGACY_SAVE_PATH := "user://campana.json"
+const WEB_STORAGE_KEY := "batman_gotham2012_campaign"
 const TITLE_SCENE := "res://scenes/ui/Title.tscn"
 const EAST_END_SCENE := "res://scenes/levels/EastEnd_Demo.tscn"
 
@@ -49,6 +54,8 @@ const MISSIONS := {
 var current_chapter: int = 0
 var current_part: int = 0
 var completed: Array = []
+## Atajo QA (Ctrl + Mayús + D en el selector de capítulos): todo desbloqueado.
+var dev_unlock_all: bool = false
 ## Aviso para la pantalla de título (p. ej. capítulo siguiente en desarrollo).
 var title_notice: String = ""
 
@@ -87,6 +94,28 @@ func is_completed(n: int) -> bool:
 	return n in completed
 
 
+## Desbloqueo progresivo: el Capítulo 1 siempre; el resto al completar el anterior.
+func is_unlocked(n: int) -> bool:
+	return n == 1 or dev_unlock_all or (n - 1) in completed or n in completed
+
+
+## "completado" (rejugable), "disponible", "bloqueado" o "desarrollo".
+func chapter_status(n: int) -> String:
+	if is_completed(n):
+		return "completado"
+	if not is_unlocked(n):
+		return "bloqueado"
+	if not is_playable(n):
+		return "desarrollo"
+	return "disponible"
+
+
+func toggle_dev_unlock() -> void:
+	dev_unlock_all = not dev_unlock_all
+	_save()
+	progress_changed.emit()
+
+
 func has_save() -> bool:
 	return current_chapter > 0 or FileAccess.file_exists(SAVE_PATH)
 
@@ -106,7 +135,7 @@ func new_campaign() -> void:
 
 ## carry = true conserva inteligencia, miedo y decisiones (paso natural de capítulo).
 func start_chapter(n: int, part: int = 0, carry: bool = false) -> void:
-	if not is_playable(n):
+	if not is_playable(n) or not is_unlocked(n):
 		return
 	var parts: Array = chapter(n)["parts"]
 	current_chapter = n
@@ -159,7 +188,9 @@ func advance() -> void:
 func complete_chapter(n: int) -> void:
 	if not n in completed:
 		completed.append(n)
+	_save()
 	chapter_completed.emit(n)
+	progress_changed.emit()
 	var next: int = n + 1
 	if next <= CHAPTERS.size() and is_playable(next):
 		start_chapter(next, 0, true)
@@ -203,7 +234,7 @@ func try_deep_link() -> bool:
 		return false
 	var bits: PackedStringArray = String(q).split("|")
 	var n: int = int(bits[0])
-	if not is_playable(n):
+	if not is_playable(n) or not is_unlocked(n):
 		return false
 	start_chapter(n, maxi(0, int(bits[1]) - 1))
 	return true
@@ -237,37 +268,60 @@ func goto(path: String) -> void:
 
 func _save() -> void:
 	var data := {
-		"version": 1,
+		"version": 2,
 		"chapter": current_chapter,
 		"part": current_part,
 		"completed": completed,
 		"fear": GameState.fear_level,
 		"intelligence": GameState.intelligence,
 		"flags": GameState.flags,
+		"dev_unlock_all": dev_unlock_all,
 	}
 	_saved = data.duplicate(true)
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(data, "\t"))
-		f.close()
+	var cfg := ConfigFile.new()
+	for k in data.keys():
+		cfg.set_value("campana", k, data[k])
+	cfg.save(SAVE_PATH)
+	if OS.has_feature("web"):
+		var js: String = JSON.stringify(JSON.stringify(data))
+		JavaScriptBridge.eval("try{localStorage.setItem('%s', %s);}catch(e){}" % [WEB_STORAGE_KEY, js], true)
 
 
 func _load() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	var d: Dictionary = {}
+	if FileAccess.file_exists(SAVE_PATH):
+		var cfg := ConfigFile.new()
+		if cfg.load(SAVE_PATH) == OK and cfg.has_section("campana"):
+			for k in cfg.get_section_keys("campana"):
+				d[k] = cfg.get_value("campana", k)
+	if d.is_empty() and OS.has_feature("web"):
+		var raw: Variant = JavaScriptBridge.eval("(function(){try{return localStorage.getItem('%s')||'';}catch(e){return '';}})()" % WEB_STORAGE_KEY, true)
+		if typeof(raw) == TYPE_STRING and String(raw) != "":
+			var p: Variant = JSON.parse_string(String(raw))
+			if typeof(p) == TYPE_DICTIONARY:
+				d = p
+	if d.is_empty() and FileAccess.file_exists(LEGACY_SAVE_PATH):
+		# guardado antiguo (JSON): se migra al nuevo formato
+		var f := FileAccess.open(LEGACY_SAVE_PATH, FileAccess.READ)
+		if f != null:
+			var p2: Variant = JSON.parse_string(f.get_as_text())
+			f.close()
+			if typeof(p2) == TYPE_DICTIONARY:
+				d = p2
+	if d.is_empty():
 		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if f == null:
-		return
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return
-	var d: Dictionary = parsed
 	current_chapter = int(d.get("chapter", 0))
 	current_part = int(d.get("part", 0))
 	completed = []
 	for c in d.get("completed", []):
 		completed.append(int(c))
+	# progreso guardado antes del desbloqueo progresivo: los capítulos ya
+	# superados (anteriores al actual) cuentan como completados
+	if int(d.get("version", 1)) < 2:
+		for k in range(1, current_chapter):
+			if not k in completed:
+				completed.append(k)
+	dev_unlock_all = bool(d.get("dev_unlock_all", false))
 	_saved = d
 
 

@@ -348,8 +348,19 @@ func _draw_panel() -> void:
 	while y < s.y - 12.0:
 		panel.draw_line(Vector2(240, y), Vector2(s.x - 14, y), Color(1, 1, 1, 0.012), 1.0)
 		y += 4.0
-	# marco del retrato
-	panel.draw_rect(Rect2(Vector2(18, 16), Vector2(208, 208)), Color(GOLD.r, GOLD.g, GOLD.b, 0.85), false, 2.0)
+	# marco del retrato (dorado envejecido; doble filete e insignia para Batman / Bruce Wayne)
+	var hero: bool = portrait.who == "batman" or portrait.who.begins_with("bruce")
+	panel.draw_rect(Rect2(Vector2(18, 16), Vector2(208, 208)), Color(GOLD.r, GOLD.g, GOLD.b, 0.95 if hero else 0.85), false, 3.0 if hero else 2.0)
+	if hero:
+		panel.draw_rect(Rect2(Vector2(13, 11), Vector2(218, 218)), Color(GOLD.r, GOLD.g, GOLD.b, 0.4), false, 1.0)
+		for c in [Vector2(13, 11), Vector2(231, 11), Vector2(13, 229), Vector2(231, 229)]:
+			panel.draw_rect(Rect2(c - Vector2(4, 4), Vector2(8, 8)), GOLD)
+		var logo: Texture2D = UIKit.logo_texture()
+		if logo != null:
+			var br := Rect2(Vector2(164, 192), Vector2(50, 25))
+			panel.draw_rect(br.grow(3.0), Color(ABYSS.r, ABYSS.g, ABYSS.b, 0.95))
+			panel.draw_rect(br.grow(3.0), Color(GOLD.r, GOLD.g, GOLD.b, 0.8), false, 1.0)
+			panel.draw_texture_rect(logo, br, false, GOLD)
 	panel.draw_line(Vector2(240, 88), Vector2(s.x - 40, 88), Color(_accent.r, _accent.g, _accent.b, 0.35), 1.0)
 	panel.draw_rect(Rect2(Vector2(240, 22), Vector2(4, 54)), _accent)
 	# opciones de decisión (sobre el panel)

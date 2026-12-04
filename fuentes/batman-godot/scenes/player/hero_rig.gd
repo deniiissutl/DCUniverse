@@ -23,7 +23,8 @@ var glide: float = 0.0
 var cape_wind: float = 0.0
 var visor_glow: float = 1.0
 ## Fase de montaje del traje NS-9 (Cap 3B): 0 = arnés sin pintar sobre maniquí,
-## 1 = + capucha con orejas, 2 = + capa, 3 = traje terminado (pintado y emblema).
+## 1 = + capucha con orejas, 2 = + capa, 3 = traje terminado (pintado). En la
+## vista lateral 2D no se dibuja emblema: el símbolo vive en retratos e interfaz.
 var build: int = 3
 var _last_anchor: Vector2 = Vector2.ZERO
 var _time: float = 0.0
@@ -314,29 +315,12 @@ func _draw_body_tex() -> void:
 	# hombrera delantera
 	cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)
 	draw_arc(S, 13.0, -PI * 0.95, -PI * 0.15, 10, shade(Color(PLATE_HI.r, PLATE_HI.g, PLATE_HI.b, 0.8)), 2.0, true)
-	# emblema sobre la coraza (por delante de la hombrera, detrás del brazo)
-	if build >= 3:
-		_chest_emblem(P, u, sy)
 	# brazo delantero
 	tex_limb(B, "upper_arm", S, J["r_elbow"])
 	tex_limb(B, "forearm", J["r_elbow"], J["r_hand"])
 
 
 ## Arañazos y cortes en el blindaje según el daño recibido.
-## Emblema del pecho: res://assets/batman_logo.png en perfil 3/4 sobre la
-## coraza, negro mate con un filo de acero (#8FB3C4).
-func _chest_emblem(P: Vector2, u: Vector2, sy: float) -> void:
-	var logo: Texture2D = sprite("res://assets/batman_logo.png")
-	if logo == null:
-		return
-	draw_set_transform_matrix(body_xf * Transform2D((-u).angle() - PI * 0.5, P))
-	var r := Rect2(13.0, -59.0 * sy, 14.0, 7.5)
-	var steel: Color = shade(Color(0.56, 0.7, 0.77, 0.75))
-	draw_texture_rect(logo, r.grow(0.8), false, steel)
-	draw_texture_rect(logo, r, false, shade(Color("#05070b")))
-	draw_set_transform_matrix(body_xf)
-
-
 func _suit_wear(P: Vector2, C: Vector2, u: Vector2, f: Vector2) -> void:
 	var dmg: float = 1.0 - float(GameState.health) / float(GameState.max_health)
 	if dmg > 0.35:

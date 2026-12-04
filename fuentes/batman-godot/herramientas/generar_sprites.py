@@ -555,8 +555,8 @@ def batman_portrait(frame):
 
 def batmobile():
     """Batmóvil inspirado en el modelo de 1989 (vista lateral, frente a la
-    derecha): carrocería larga y baja en negro brillante, turbina central en el
-    morro, pasos de rueda esculpidos, cabina baja blindada y alerones traseros
+    derecha): carrocería larga y baja en negro brillante, toma de aire baja y
+    afilada integrada en el morro (de perfil, la turbina se ve de canto), pasos de rueda esculpidos, cabina baja blindada y alerones traseros
     en ala de murciélago. Ruedas aparte (wheel.png); la llama de postcombustión
     se dibuja en el juego."""
     cv = Canvas(660, 230, -330, -215, ppu=2.0)
@@ -600,22 +600,25 @@ def batmobile():
     shade(cv, canopy, hexc("#05080e"), bevel=5, spec=1.0, rim=0.6, ao=0.1)
     line_stroke(cv, [(-36, -146), (52, -149), (92, -134)], 1.2, (0.6, 0.75, 0.9), 0.4, blur=0.3)
     glow(cv, (20, -138), 34, hexc("#3f7fb0"), 0.14)
-    # turbina central en el morro: gran toma circular con álabes
-    tc = (300, -78)
-    ring = cv.mask_ellipse(tc, 30, 30)
-    shade(cv, ring, hexc("#1a1e26"), bevel=4, spec=1.0, rim=0.9)
-    cv.fill(cv.mask_ellipse(tc, 22, 22), (0.01, 0.012, 0.016), 1.0)
-    for k in range(10):
-        a = k * math.pi / 5
-        blade = cv.mask_poly([(tc[0] + math.cos(a) * 4, tc[1] + math.sin(a) * 4), (tc[0] + math.cos(a + 0.35) * 21, tc[1] + math.sin(a + 0.35) * 21),
-                              (tc[0] + math.cos(a + 0.55) * 20, tc[1] + math.sin(a + 0.55) * 20)])
-        cv.fill(blade, (0.35, 0.4, 0.48), 0.8)
-    cv.fill(cv.mask_ellipse(tc, 5, 5), GOLD * 0.8, 1.0)
-    glow(cv, tc, 18, hexc("#ff8a3c"), 0.12)
-    # faros estrechos bajo la turbina
-    for y in (-58, -50):
-        cv.fill(cv.mask_poly([(298, y), (324, y - 1), (322, y + 3), (296, y + 4)]), (0.95, 0.9, 0.75), 1.0)
-        glow(cv, (318, y + 1), 12, (1.0, 0.9, 0.7), 0.45)
+    # toma de aire delantera: ranura baja en cuña integrada en el morro, con
+    # labio superior de acero, deflectores y el resplandor tenue de la turbina
+    # vista de canto en el fondo del conducto
+    lip = cv.mask_poly([(274, -90), (312, -88), (330, -78), (327, -74), (308, -82), (276, -84)])
+    shade(cv, lip, hexc("#1d222b"), bevel=2, spec=1.0, spec_pow=30, rim=0.9)
+    duct = cv.mask_poly([(276, -84), (308, -82), (327, -74), (322, -66), (300, -68), (280, -76)])
+    cv.fill(duct, (0.008, 0.01, 0.014), 1.0)
+    glow(cv, (292, -77), 10, hexc("#ff8a3c"), 0.10)
+    for k in range(4):
+        x0 = 288 + k * 9
+        line_stroke(cv, [(x0, -82 + k * 0.8), (x0 - 4, -72 + k * 0.8)], 0.8, STEEL, 0.35)
+    line_stroke(cv, [(276, -84), (308, -82), (328, -75)], 0.8, (0.75, 0.85, 0.95), 0.55, blur=0.2)
+    # cuchilla inferior del morro (splitter)
+    blade = cv.mask_poly([(272, -48), (322, -51), (338, -46), (324, -42), (274, -43)])
+    shade(cv, blade, hexc("#14171d"), bevel=1.5, spec=0.9, rim=0.8)
+    # faros estrechos bajo la toma de aire
+    for y in (-62, -56):
+        cv.fill(cv.mask_poly([(302, y), (324, y - 1), (322, y + 3), (300, y + 3)]), (0.95, 0.9, 0.75), 1.0)
+        glow(cv, (318, y + 1), 10, (1.0, 0.9, 0.7), 0.45)
     # tobera de postcombustión trasera
     noz = cv.mask_poly([(-326, -98), (-306, -102), (-306, -66), (-326, -70)])
     shade(cv, noz, hexc("#2b313c"), bevel=3, spec=0.8, rim=0.7)
@@ -721,7 +724,7 @@ def main():
     for fr in ("base", "talk", "blink"):
         lucius(fr).save(os.path.join(ROOT, "portraits", "lucius_%s.png" % fr))
     for fr in ("base", "talk"):
-        batman_portrait(fr).save(os.path.join(ROOT, "portraits", "batman_%s.png" % fr), final_size=(256, 256))
+        batman_portrait(fr).save(os.path.join(ROOT, "portraits", "batman_%s.png" % fr), final_size=(512, 512))
     batmobile()
     wheel()
     drone()

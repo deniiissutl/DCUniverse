@@ -49,7 +49,7 @@ var _t: float = 0.0
 var _modal: bool = false
 ## En vehículo (Cap 3C) el panel del coche sustituye a los indicadores a pie.
 var vehicle_mode: bool = false
-var hud_logo: TextureRect
+var hud_logo: HBoxContainer
 
 
 func _ready() -> void:
@@ -73,9 +73,16 @@ func _ready() -> void:
 	canvas.draw.connect(_draw_hud)
 	add_child(canvas)
 
-	# emblema sobre el panel de integridad (solo con el traje de Batman)
-	hud_logo = UIKit.logo(Vector2(84, 42), Color(GOLD.r, GOLD.g, GOLD.b, 0.85))
-	hud_logo.position = Vector2(36, 1080 - 206)
+	# icono de Batman con marco dorado y emblema, sobre el panel de integridad
+	# (solo con el traje: antes del Capítulo 3 Bruce todavía no es Batman)
+	hud_logo = HBoxContainer.new()
+	hud_logo.add_theme_constant_override("separation", 12)
+	hud_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_logo.add_child(UIKit.batman_icon(Vector2(72, 72)))
+	var emb: TextureRect = UIKit.logo(Vector2(76, 38), Color(GOLD.r, GOLD.g, GOLD.b, 0.85))
+	emb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hud_logo.add_child(emb)
+	hud_logo.position = Vector2(36, 1080 - 236)
 	hud_logo.visible = false
 	add_child(hud_logo)
 
@@ -259,9 +266,9 @@ func _draw_hud() -> void:
 			canvas.draw_string(body_f, p + Vector2(0, 58), MissionManager.optional_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.66, 0.72))
 
 	var show_vitals: bool = in_play and player.profile != "child" and not vehicle_mode
-	hud_logo.visible = show_vitals and not player.unarmored and not player.wounded
+	hud_logo.visible = show_vitals and player.profile == "batman" and not player.unarmored
 	if hud_logo.visible:
-		hud_logo.position = Vector2(36, vs.y - 206)
+		hud_logo.position = Vector2(36, vs.y - 236)
 	if show_vitals:
 		_draw_vitals(vs, mono_f, bold_f)
 		if player.can("gadget"):

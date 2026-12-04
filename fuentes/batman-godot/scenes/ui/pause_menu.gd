@@ -49,10 +49,17 @@ func _ready() -> void:
 	left.custom_minimum_size = Vector2(380, 0)
 	left.add_theme_constant_override("separation", 8)
 	h.add_child(left)
-	var logo: TextureRect = UIKit.logo(Vector2(200, 100), GOLD)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	left.add_child(head)
+	head.add_child(UIKit.batman_icon(Vector2(108, 108)))
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", 0)
+	head.add_child(hv)
+	var logo: TextureRect = UIKit.logo(Vector2(112, 56), GOLD)
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	left.add_child(logo)
-	left.add_child(UIKit.label("DARK-OS", 44, GOLD, UIKit.title_font()))
+	hv.add_child(logo)
+	hv.add_child(UIKit.label("DARK-OS", 34, GOLD, UIKit.title_font()))
 	left.add_child(UIKit.label("TERMINAL TÁCTICA · v6.0", 15, STEEL, UIKit.mono_font()))
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 24)
@@ -60,7 +67,7 @@ func _ready() -> void:
 	var items := [
 		["Continuar", "continue"], ["Mapa de Gotham", "map"], ["Inventario", "inventory"],
 		["Gadgets", "gadgets"], ["Expedientes", "files"], ["Misiones", "missions"],
-		["Personajes", "characters"], ["Configuración", "settings"], ["Guardar y salir", "quit"],
+		["Capítulos", "chapters"], ["Configuración", "settings"], ["Guardar y salir", "quit"],
 		["Volver al Hub DC Universe", "hub"],
 	]
 	var n: int = 1
@@ -219,6 +226,10 @@ func _show(key: String) -> void:
 				_p(String(info["desc"]), Color(0.8, 0.83, 0.86), 18)
 		"files":
 			_h("EXPEDIENTES")
+			_mono("WAYNETECH DARK-OS · FICHAS DE PERSONAJES")
+			for name_ in GameState.CHARACTERS.keys():
+				_dossier(String(name_))
+			content.add_child(UIKit.label("DOCUMENTOS RECUPERADOS", 22, GOLD, UIKit.title_font()))
 			if GameState.documents.is_empty() and GameState.clues.is_empty():
 				_p("Todavía no has encontrado nada. Busca carpetas con brillo dorado en las azoteas y pasarelas.", Color(0.6, 0.65, 0.7))
 			for id in GameState.documents:
@@ -234,13 +245,16 @@ func _show(key: String) -> void:
 			_h("MISIONES")
 			for e in MissionManager.log_entries:
 				var done: bool = e["done"]
-				content.add_child(UIKit.label(("✓  " if done else "▸  ") + String(e["title"]), 21, Color(0.5, 0.55, 0.6) if done else GOLD, UIKit.bold_font()))
+				content.add_child(UIKit.label(("COMPLETADA · " if done else "") + String(e["title"]), 21, Color(0.5, 0.55, 0.6) if done else GOLD, UIKit.bold_font()))
 				_p(String(e["detail"]), Color(0.6, 0.64, 0.68) if done else Color(0.85, 0.87, 0.9), 18)
-		"characters":
-			_h("PERSONAJES")
-			for n in GameState.CHARACTERS.keys():
-				content.add_child(UIKit.label(String(n).to_upper(), 21, STEEL, UIKit.bold_font()))
-				_p(String(GameState.CHARACTERS[n]), Color(0.82, 0.84, 0.86), 18)
+		"chapters":
+			var sel := ChapterSelector.new()
+			sel.list_height = 600.0
+			sel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			content.add_child(sel)
+			sel.part_chosen.connect(func(n: int, part: int) -> void:
+				close()
+				CampaignManager.start_chapter(n, part))
 		"settings":
 			_h("CONFIGURACIÓN")
 			_slider("Música", "music")
@@ -279,6 +293,25 @@ func _show(key: String) -> void:
 			]
 			for r in rows:
 				_mono("%-30s %s" % [r[0], InputSetup.label_for(String(r[1]))], Color(0.8, 0.84, 0.88))
+
+
+## Ficha de personaje: retrato animado con marco dorado y descripción canónica.
+func _dossier(name_: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	content.add_child(row)
+	var who: String = String(GameState.CHARACTER_PORTRAITS.get(name_, "system"))
+	row.add_child(UIKit.portrait_frame(who, Vector2(136, 136), "neutral"))
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	row.add_child(v)
+	v.add_child(UIKit.label(name_.to_upper(), 21, GOLD, UIKit.bold_font()))
+	var l: Label = UIKit.label(String(GameState.CHARACTERS[name_]), 17, Color(0.82, 0.84, 0.86))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(1, 0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(l)
 
 
 ## Bruce aún no tiene traje ni gadgets (1990, el Himalaya o 2012 antes de Lucius Fox).

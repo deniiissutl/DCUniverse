@@ -92,6 +92,13 @@ const CHARACTERS := {
 	"Lucius Fox": "Cincuenta y cuatro años. CEO calculador de Empresas Wayne en la Torre Wayne y maestro de la contabilidad fantasma. Creador del traje de Kevlar y fibra de carbono y del Batmóvil de grado militar.",
 	"Jim Gordon": "Treinta y seis años. Robusto, gabardina, gafas y bigote. Un policía íntegro, agotado por la corrupción del GCPD.",
 	"Oswald Cobblepot": "El Pingüino, cincuenta y nueve años. Aristócrata mafioso: esmoquin, boquilla de marfil, paraguas trucado y un temperamento explosivo. Controla el contrabando de armas del East End.",
+	"Edward Nygma / Enygma": "Cuarenta y un años. Genio maníaco, teatral y narcisista. Pasa de la burla altiva a estallidos de ira erráticos cuando alguien resuelve sus acertijos. Su mayor enigma es también su mayor debilidad: necesita que el mundo sepa lo listo que es.",
+}
+## Retrato (CinePortrait) de cada ficha de CHARACTERS.
+const CHARACTER_PORTRAITS := {
+	"Bruce Wayne / Batman": "batman", "Alfred Pennyworth": "alfred", "Thomas y Martha Wayne": "thomas",
+	"Joe Chill": "chill", "Henri Ducard / Ra's al Ghul": "ducard", "Lucius Fox": "lucius",
+	"Jim Gordon": "gordon", "Oswald Cobblepot": "cobblepot", "Edward Nygma / Enygma": "nygma",
 }
 
 var max_health: int = 100

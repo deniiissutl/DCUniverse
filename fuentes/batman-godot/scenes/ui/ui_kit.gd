@@ -139,6 +139,15 @@ static func theme() -> Theme:
 	return t
 
 
+static var _logo_tex: Texture2D
+
+
+static func logo_texture() -> Texture2D:
+	if _logo_tex == null and ResourceLoader.exists("res://assets/batman_logo.png"):
+		_logo_tex = load("res://assets/batman_logo.png")
+	return _logo_tex
+
+
 ## Emblema oficial (res://assets/batman_logo.png, blanco con alfa) teñido con
 ## «color»; mantiene la proporción 2:1 sea cual sea el tamaño del contenedor.
 static func logo(size: Vector2, color: Color = Color("#C9A24B")) -> TextureRect:
@@ -151,6 +160,45 @@ static func logo(size: Vector2, color: Color = Color("#C9A24B")) -> TextureRect:
 	r.self_modulate = color
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
+
+
+## Marco dorado envejecido (#C9A24B) para retratos e iconos.
+static func gold_frame(size: Vector2, width: int = 2) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color("#020305")
+	s.border_color = Color("#C9A24B")
+	s.set_border_width_all(width)
+	s.set_content_margin_all(width + 2)
+	s.shadow_color = Color(0, 0, 0, 0.55)
+	s.shadow_size = 6
+	p.add_theme_stylebox_override("panel", s)
+	p.custom_minimum_size = size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+## Icono de Batman: retrato PNG de alta resolución (512 px) dentro de un marco
+## dorado, con la proporción exacta (KEEP_ASPECT_CENTERED).
+static func batman_icon(size: Vector2) -> PanelContainer:
+	var frame: PanelContainer = gold_frame(size, 2 if size.x < 120 else 3)
+	var r := TextureRect.new()
+	r.texture = load("res://assets/sprites/portraits/batman_base.png")
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(r)
+	return frame
+
+
+## Retrato animado de novela gráfica (CinePortrait) enmarcado en dorado.
+static func portrait_frame(who: String, size: Vector2, expression: String = "neutral") -> PanelContainer:
+	var frame: PanelContainer = gold_frame(size)
+	var p := CinePortrait.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.setup(who, expression, false, Color("#C9A24B"))
+	frame.add_child(p)
+	return frame
 
 
 static func label(text: String, size: int = 22, color: Color = Color(0.84, 0.87, 0.9), font: Font = null) -> Label:
