@@ -49,6 +49,7 @@ var _t: float = 0.0
 var _modal: bool = false
 ## En vehículo (Cap 3C) el panel del coche sustituye a los indicadores a pie.
 var vehicle_mode: bool = false
+var hud_logo: TextureRect
 
 
 func _ready() -> void:
@@ -71,6 +72,12 @@ func _ready() -> void:
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.draw.connect(_draw_hud)
 	add_child(canvas)
+
+	# emblema sobre el panel de integridad (solo con el traje de Batman)
+	hud_logo = UIKit.logo(Vector2(84, 42), Color(GOLD.r, GOLD.g, GOLD.b, 0.85))
+	hud_logo.position = Vector2(36, 1080 - 206)
+	hud_logo.visible = false
+	add_child(hud_logo)
 
 	bars_top = _bar(true)
 	bars_bot = _bar(false)
@@ -251,7 +258,11 @@ func _draw_hud() -> void:
 		if MissionManager.optional_detail != "":
 			canvas.draw_string(body_f, p + Vector2(0, 58), MissionManager.optional_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.66, 0.72))
 
-	if in_play and player.profile != "child" and not vehicle_mode:
+	var show_vitals: bool = in_play and player.profile != "child" and not vehicle_mode
+	hud_logo.visible = show_vitals and not player.unarmored and not player.wounded
+	if hud_logo.visible:
+		hud_logo.position = Vector2(36, vs.y - 206)
+	if show_vitals:
 		_draw_vitals(vs, mono_f, bold_f)
 		if player.can("gadget"):
 			_draw_gadget(vs, mono_f, bold_f)
@@ -429,14 +440,17 @@ func _draw_combo(vs: Vector2, title_f: Font, mono_f: Font) -> void:
 
 func _modal_panel(title: String, width: float) -> VBoxContainer:
 	_modal = true
+	CinematicManager.ui_modal = true
 	for c in modal_root.get_children():
 		c.queue_free()
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.6)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modal_root.add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modal_root.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(width, 0)
@@ -451,6 +465,8 @@ func _modal_panel(title: String, width: float) -> VBoxContainer:
 
 func _close_modal() -> void:
 	_modal = false
+	_doc_open = false
+	CinematicManager.ui_modal = false
 	for c in modal_root.get_children():
 		c.queue_free()
 
@@ -534,9 +550,11 @@ func show_summary(title: String, sub: String, rows: Array, cb: Callable) -> void
 ## por palabras dentro de márgenes y scroll solo vertical. Emite
 ## document_closed al cerrarse.
 signal document_closed
+var _doc_open: bool = false
 
 func show_document(title: String, kicker: String, paragraphs: Array) -> void:
 	var box: VBoxContainer = _modal_panel(title, 900.0)
+	_doc_open = true
 	if kicker != "":
 		box.add_child(UIKit.label(kicker, 16, STEEL, UIKit.mono_font()))
 	var rule := ColorRect.new()
@@ -569,10 +587,30 @@ func show_document(title: String, kicker: String, paragraphs: Array) -> void:
 		l.custom_minimum_size = Vector2(1, 0)
 		col.add_child(l)
 	var b := Button.new()
-	b.text = "Dejar el periódico"
-	b.pressed.connect(func() -> void:
-		AudioManager.play("ui_select")
-		_close_modal()
-		document_closed.emit())
+	b.text = "Dejar el periódico  ·  Esc / E"
+	b.process_mode = Node.PROCESS_MODE_ALWAYS
+	b.z_index = 10
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.pressed.connect(close_document)
 	box.add_child(b)
 	b.call_deferred("grab_focus")
+	# solo el botón (y el scroll) reciben el ratón: textos y separadores no lo tapan
+	for n in [rule, margin, col]:
+		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for l in col.get_children():
+		(l as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func close_document() -> void:
+	if not _doc_open:
+		return
+	AudioManager.play("ui_select")
+	_close_modal()
+	document_closed.emit()
+
+
+func _input(event: InputEvent) -> void:
+	# atajos para cerrar el periódico: Esc o E (interactuar)
+	if _doc_open and event.is_pressed() and not event.is_echo() 			and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause") or event.is_action_pressed("interact")):
+		get_viewport().set_input_as_handled()
+		close_document()

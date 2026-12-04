@@ -15,6 +15,8 @@ var controls_panel: PanelContainer
 var chapters_panel: PanelContainer
 var chapter_desc: Label
 var _starting: bool = false
+var sound_button: Button
+var _sound_refresh: float = 0.0
 
 
 func _ready() -> void:
@@ -56,15 +58,18 @@ func _ready() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 140)
-	margin.add_theme_constant_override("margin_top", 220)
+	margin.add_theme_constant_override("margin_top", 96)
 	add_child(margin)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	margin.add_child(col)
+	var logo: TextureRect = UIKit.logo(Vector2(300, 150), GOLD)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(logo)
 	col.add_child(UIKit.label(GameState.GAME_TITLE, 84, GOLD, UIKit.title_font()))
 	col.add_child(UIKit.label("GOTHAM · 1990 — 2012", 22, STEEL, UIKit.mono_font()))
 	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(0, 70)
+	sp.custom_minimum_size = Vector2(0, 46)
 	col.add_child(sp)
 	menu = VBoxContainer.new()
 	menu.custom_minimum_size = Vector2(420, 0)
@@ -118,6 +123,7 @@ func _ready() -> void:
 	create_tween().tween_property(fade, "color:a", 0.0, 1.6)
 	AudioManager.set_music_state("explore")
 	AudioManager.set_rain(true, -12.0)
+	_build_sound_button()
 	if CampaignManager.try_deep_link():
 		_starting = true
 
@@ -128,11 +134,62 @@ func _button(text: String, cb: Callable) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(0, 56)
 	b.pressed.connect(func() -> void:
+		_ensure_audio()
 		AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
 		cb.call())
 	b.focus_entered.connect(func() -> void: AudioManager.play("ui_move", Vector2.INF, -12.0, 0.0))
 	menu.add_child(b)
 	return b
+
+
+## Cualquier botón del menú reanuda el AudioContext del navegador y lanza
+## explícitamente la música y la lluvia (el clic es un gesto del usuario).
+func _ensure_audio() -> void:
+	AudioManager.unlock_audio()
+	AudioManager.set_music_state("explore")
+	AudioManager.set_rain(true, -12.0)
+	_refresh_sound()
+
+
+## Indicador / botón de sonido (esquina superior derecha).
+func _build_sound_button() -> void:
+	sound_button = Button.new()
+	sound_button.focus_mode = Control.FOCUS_NONE
+	sound_button.custom_minimum_size = Vector2(330, 44)
+	sound_button.add_theme_font_override("font", UIKit.mono_font())
+	sound_button.add_theme_font_size_override("font_size", 17)
+	sound_button.anchor_left = 1.0
+	sound_button.anchor_right = 1.0
+	sound_button.offset_left = -390.0
+	sound_button.offset_right = -48.0
+	sound_button.offset_top = 40.0
+	sound_button.offset_bottom = 86.0
+	sound_button.tooltip_text = "Activar / silenciar el sonido"
+	sound_button.pressed.connect(func() -> void:
+		# el mismo clic que desbloquea el audio no debe silenciarlo
+		if Time.get_ticks_msec() - AudioManager.unlocked_msec < 700:
+			_ensure_audio()
+			return
+		AudioManager.toggle_mute()
+		if not AudioManager.muted:
+			_ensure_audio())
+	add_child(sound_button)
+	AudioManager.audio_state_changed.connect(_refresh_sound)
+	_refresh_sound()
+
+
+func _refresh_sound() -> void:
+	if sound_button == null:
+		return
+	var st: String = AudioManager.status_text()
+	sound_button.text = "SONIDO: " + st
+	var c: Color = STEEL
+	if st == "ACTIVO":
+		c = GOLD
+	elif st == "BLOQUEADO POR EL NAVEGADOR":
+		c = Color("#DC2626")
+	sound_button.add_theme_color_override("font_color", c)
+	sound_button.add_theme_color_override("font_hover_color", c.lightened(0.2))
 
 
 func _on_continue() -> void:
@@ -251,6 +308,10 @@ func _process(delta: float) -> void:
 	sky_mat.set_shader_parameter("flash", _flash * (0.6 + 0.4 * sin(_t * 40.0)))
 	sky_mat.set_shader_parameter("cam_x", _t * 30.0)
 	deco.queue_redraw()
+	_sound_refresh -= delta
+	if _sound_refresh <= 0.0:
+		_sound_refresh = 1.0
+		_refresh_sound()
 
 
 func _draw_deco() -> void:

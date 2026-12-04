@@ -1,12 +1,20 @@
-"""Genera los efectos de sonido del juego (WAV -> OGG Vorbis) con numpy/scipy.
+"""Genera todo el audio del juego como WAV PCM 16 bits a 44100 Hz con numpy/scipy.
 
-Uso:  python herramientas/generar_audio.py
-Salida: assets/audio/*.ogg  (AudioManager los carga y sustituye a los sintetizados)
-Requiere: numpy, scipy y ffmpeg en el PATH.
+Uso:  python herramientas/generar_audio.py [carpeta_de_horneados]
+Salida: assets/audio/*.wav   (mono para efectos, estéreo para lluvia y música)
+
+Los WAV se cargan como recursos importados (no hay síntesis en tiempo de
+ejecución): así funcionan en la exportación Web sin hilos, donde Godot reproduce
+el audio como muestras de WebAudio.
+
+carpeta_de_horneados (opcional): WAV a 22050 Hz guardados desde el sintetizador
+original del juego (escenario «hornear» de pruebas/runner.gd). Se remuestrean a
+44100 Hz y se guardan con el mismo nombre, salvo los que genera este script.
 """
+import glob
 import os
-import subprocess
-import tempfile
+import sys
+import wave
 
 import numpy as np
 from scipy import signal
@@ -96,17 +104,45 @@ def fade(x, ms_in=2, ms_out=30):
     return x
 
 
+GENERATED = set()
+
+
+def write_wav(path, x):
+    """PCM 16 bits, 44100 Hz; x: (n,) mono o (n, 2) estéreo."""
+    x = np.clip(x, -1, 1)
+    ch = 1 if x.ndim == 1 else x.shape[1]
+    data = (x * 32767).astype("<i2").tobytes()
+    with wave.open(path, "wb") as w:
+        w.setnchannels(ch)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(data)
+
+
 def save(name, x, loop=False, peak=0.92):
-    x = norm(x, peak)
+    x = np.asarray(x, dtype=np.float64)
+    m = np.max(np.abs(x)) + 1e-9
+    x = x / m * peak
     if not loop:
-        x = fade(x)
+        if x.ndim == 1:
+            x = fade(x)
+        else:
+            x = np.stack([fade(x[:, 0]), fade(x[:, 1])], axis=1)
     os.makedirs(OUT, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        wav = os.path.join(tmp, name + ".wav")
-        wavfile.write(wav, SR, (x * 32767).astype(np.int16))
-        ogg = os.path.join(OUT, name + ".ogg")
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libvorbis", "-q:a", "4", ogg], check=True)
-    print("  ", name + ".ogg", round(len(x) / SR, 2), "s")
+    write_wav(os.path.join(OUT, name + ".wav"), x)
+    GENERATED.add(name)
+    print("  ", name + ".wav", "estéreo" if x.ndim == 2 else "mono", round(len(x) / SR, 2), "s")
+
+
+def seamless(x, n, xf):
+    """Bucle sin clic: funde los últimos xf muestras (más allá de n) con el inicio."""
+    tail = x[n:n + xf]
+    k = np.linspace(0, 1, len(tail))
+    if x.ndim == 2:
+        k = k[:, None]
+    out = x[:n].copy()
+    out[:len(tail)] = out[:len(tail)] * k + tail * (1 - k)
+    return out
 
 
 # ------------------------------------------------------------------ efectos
@@ -190,6 +226,11 @@ def rain_loop():
     return x
 
 
+def rain_stereo():
+    """Lluvia continua estéreo: dos realizaciones independientes (L/R) de 6 s."""
+    return np.stack([rain_loop(), rain_loop()], axis=1)
+
+
 def engine_loop():
     """Motor del Batmóvil al ralentí-medio: 2 s exactos, armónicos del encendido."""
     dur = 2.0
@@ -202,7 +243,11 @@ def engine_loop():
     rumble = lp(noise(dur), 220)
     loop_rumble = rumble * np.sin(np.pi * t / dur) ** 0.3
     x = x * 0.8 + loop_rumble * 0.35 + bp(noise(dur), 900, 3000) * 0.05
-    return x
+    # turbina del morro (Batmóvil 1989): silbido agudo con ciclos exactos en 2 s
+    whine = sum(a * np.sin(2 * np.pi * f * t) for f, a in [(1840.0, 0.10), (2760.0, 0.05), (920.0, 0.06)])
+    whine *= 0.85 + 0.15 * np.sin(2 * np.pi * 3.0 * t)
+    jet = bp(noise(dur), 2500, 6500) * 0.06
+    return x + whine + jet
 
 
 def boost():
@@ -295,6 +340,120 @@ def bats():
     return reverb(x, 0.4, 0.3)
 
 
+def gunshot38():
+    """Disparo de revólver del .38: chasquido seco, estampido grave y eco de callejón."""
+    dur = 1.6
+    t = t_axis(dur)
+    crack = bp(noise(dur), 900, 9000) * np.exp(-t * 55)
+    blast = lp(noise(dur), 1400) * np.exp(-t * 14) * 0.9
+    body = sweep(160, 55, 0.4, 14) * env(0.4, 0.0005, 11) * 0.9
+    click = bp(noise(0.01), 3000, 9000) * 0.4
+    x = mix(click, delay(np.tanh((crack + blast) * 2.2) + pad(body, dur), 0.004))
+    echo = mix(delay(lp(x, 2500) * 0.25, 0.19), delay(lp(x, 1800) * 0.12, 0.41))
+    return reverb(mix(x, echo), 0.9, 0.35)
+
+
+def _saw(f, t, detune=0.0):
+    ph = (f * (1 + detune) * t) % 1.0
+    return 2 * ph - 1
+
+
+def music_explore():
+    """Música ambiental oscura de Gotham (32 s, estéreo, bucle): colchón de
+    cuerdas graves en re menor, pulso sub, viento metálico y campana lejana."""
+    dur, xf = 32.0, 2.0
+    t = t_axis(dur + xf)
+    chords = [[73.42, 110.0, 174.61], [65.41, 98.0, 155.56], [58.27, 87.31, 146.83], [65.41, 98.0, 164.81]]  # Dm, Cm, Bb, C
+    seg = dur / len(chords)
+    L = np.zeros_like(t)
+    R = np.zeros_like(t)
+    for i, ch in enumerate(chords + [chords[0]]):
+        t0 = i * seg
+        w = np.clip(1 - np.abs((t - t0 - seg * 0.5) / (seg * 0.75)), 0, 1) ** 0.8
+        for f in ch:
+            L += w * (_saw(f, t, -0.004) + _saw(f * 2, t, 0.003) * 0.35)
+            R += w * (_saw(f, t, 0.005) + _saw(f * 2, t, -0.002) * 0.35)
+    lfo = 0.5 + 0.5 * np.sin(2 * np.pi * t / 8.0)
+    L = lp(L, 520) * (0.7 + 0.3 * lfo)
+    R = lp(R, 560) * (0.7 + 0.3 * (1 - lfo))
+    sub = np.sin(2 * np.pi * 36.71 * t) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 4.0) ** 8) * 0.6
+    wind_l = bp(noise(dur + xf), 300, 1200) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 16.0)) * 0.18
+    wind_r = bp(noise(dur + xf), 300, 1200) * (0.5 + 0.5 * np.cos(2 * np.pi * t / 16.0)) * 0.18
+    bell = np.zeros_like(t)
+    for tb in (6.0, 22.0):
+        i = int(tb * SR)
+        n = int(5.0 * SR)
+        tt = t_axis(5.0)
+        b = sum(a * np.sin(2 * np.pi * f * tt) for f, a in [(587.3, 1), (1174.6, 0.4), (1623.0, 0.25), (2349.0, 0.12)]) * np.exp(-tt * 0.9)
+        bell[i:i + n] += b[: len(bell) - i] * 0.12
+    st = np.stack([L * 0.5 + sub + wind_l + bell * 0.8, R * 0.5 + sub + wind_r + bell], axis=1)
+    st[:, 0] = reverb(st[:, 0], 1.2, 0.25)[: len(t)]
+    st[:, 1] = reverb(st[:, 1], 1.3, 0.25)[: len(t)]
+    return seamless(st, int(dur * SR), int(xf * SR))
+
+
+def music_combat():
+    """Música de combate industrial (8 s a 120 ppm, estéreo, bucle): bombo,
+    golpes metálicos, caja de ruido y bajo ostinato en re."""
+    dur, xf = 8.0, 0.25
+    n = int(dur * SR)
+    t = t_axis(dur + xf)
+    L = np.zeros_like(t)
+    R = np.zeros_like(t)
+    beat = 0.5
+    kick = sweep(140, 42, 0.35, 18) * env(0.35, 0.001, 9)
+    snare = mix(bp(noise(0.25), 900, 6000) * env(0.25, 0.001, 18), sweep(220, 160, 0.12, 20) * env(0.12, 0.001, 30) * 0.5)
+    metal = sum(a * np.sin(2 * np.pi * f * t_axis(0.4)) for f, a in [(523, 1), (1187, 0.6), (1913, 0.4), (2771, 0.3)]) * env(0.4, 0.0005, 14)
+    hat = hp(noise(0.06), 7000) * env(0.06, 0.0005, 70)
+
+    def put(buf, x, at, g=1.0):
+        i = int(at * SR)
+        j = min(len(buf), i + len(x))
+        buf[i:j] += x[: j - i] * g
+
+    for b in range(16):
+        tb = b * beat
+        if b % 4 in (0, 2) or b in (7, 15):
+            put(L, kick, tb)
+            put(R, kick, tb)
+        if b % 4 in (1, 3):
+            put(L, snare, tb, 0.7)
+            put(R, snare, tb, 0.8)
+        if b in (3, 11):
+            put(L, metal, tb + 0.25, 0.35)
+        if b in (6, 14):
+            put(R, metal, tb + 0.25, 0.35)
+        for h in range(2):
+            put(L if h == 0 else R, hat, tb + h * 0.25, 0.25)
+    bass = np.zeros_like(t)
+    notes = [36.71, 36.71, 43.65, 36.71, 32.70, 36.71, 38.89, 34.65]
+    for k in range(32):
+        f = notes[(k // 2) % len(notes)]
+        tt = t_axis(0.24)
+        put(bass, lp(_saw(f, tt) + _saw(f * 2, tt) * 0.4, 380) * env(0.24, 0.005, 6), k * 0.25)
+    L += bass * 0.55
+    R += bass * 0.55
+    st = np.stack([np.tanh(L * 1.3), np.tanh(R * 1.3)], axis=1)
+    return seamless(st, n, int(xf * SR))
+
+
+def convertir_horneados(carpeta):
+    """Remuestrea a 44100 Hz (mono, PCM 16) los WAV horneados del sintetizador original."""
+    for f in sorted(glob.glob(os.path.join(carpeta, "*.wav"))):
+        name = os.path.splitext(os.path.basename(f))[0]
+        if name in GENERATED:
+            continue
+        sr, x = wavfile.read(f)
+        x = x.astype(np.float64)
+        if x.ndim == 2:
+            x = x.mean(axis=1)
+        x /= 32768.0 if np.max(np.abs(x)) > 2 else 1.0
+        if sr != SR:
+            x = signal.resample_poly(x, SR, sr)
+        write_wav(os.path.join(OUT, name + ".wav"), np.clip(x, -1, 1))
+        print("   (horneado)", name + ".wav", round(len(x) / SR, 2), "s")
+
+
 def main():
     print("Generando audio en", os.path.abspath(OUT))
     save("hit_light", punch(False))
@@ -304,7 +463,7 @@ def main():
     save("throw", batarang(), peak=0.8)
     save("grapple", grapple())
     save("smoke", smoke(), peak=0.75)
-    save("rain", rain_loop(), loop=True, peak=0.7)
+    save("rain", rain_stereo(), loop=True, peak=0.7)
     save("engine", engine_loop(), loop=True, peak=0.8)
     save("boost", boost())
     save("armor", armor())
@@ -315,6 +474,11 @@ def main():
     save("alarm", alarm(), peak=0.6)
     save("drone", drone_hum(), loop=True, peak=0.5)
     save("bats", bats(), peak=0.75)
+    save("gunshot", gunshot38(), peak=0.95)
+    save("music_explore", music_explore(), loop=True, peak=0.8)
+    save("music_combat", music_combat(), loop=True, peak=0.85)
+    if len(sys.argv) > 1:
+        convertir_horneados(sys.argv[1])
 
 
 if __name__ == "__main__":

@@ -49,6 +49,9 @@ func _ready() -> void:
 	left.custom_minimum_size = Vector2(380, 0)
 	left.add_theme_constant_override("separation", 8)
 	h.add_child(left)
+	var logo: TextureRect = UIKit.logo(Vector2(200, 100), GOLD)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.add_child(logo)
 	left.add_child(UIKit.label("DARK-OS", 44, GOLD, UIKit.title_font()))
 	left.add_child(UIKit.label("TERMINAL TÁCTICA · v6.0", 15, STEEL, UIKit.mono_font()))
 	var sp := Control.new()

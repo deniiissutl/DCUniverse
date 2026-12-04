@@ -188,12 +188,11 @@ func _draw_batman() -> void:
 	# capa y hombros blindados
 	poly([Vector2(0, 200), Vector2(8, 160), Vector2(52, 138), Vector2(148, 138), Vector2(192, 160), Vector2(200, 200)], Color("#0a0d13"))
 	poly([Vector2(34, 200), Vector2(46, 156), Vector2(100, 146), Vector2(154, 156), Vector2(166, 200)], suit)
-	# emblema
-	var bat := Batarang.shape(2.6)
-	var emb: Array = []
-	for b in bat:
-		emb.append(Vector2(100, 182) + b)
-	poly(emb, Color("#05070a"))
+	# emblema (logo PNG, negro con filo de acero)
+	var logo: Texture2D = load("res://assets/batman_logo.png")
+	if logo != null:
+		draw_texture_rect(logo, Rect2(54, 164, 92, 46).grow(2.0), false, Color(STEEL.r, STEEL.g, STEEL.b, 0.45))
+		draw_texture_rect(logo, Rect2(54, 164, 92, 46), false, Color("#05070a"))
 	ln(Vector2(8, 160), Vector2(52, 138), rim, 2.0)
 	# cuello
 	poly([Vector2(78, 118), Vector2(122, 118), Vector2(128, 150), Vector2(72, 150)], cowl)

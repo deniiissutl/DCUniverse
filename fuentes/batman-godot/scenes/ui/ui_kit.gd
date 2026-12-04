@@ -139,6 +139,20 @@ static func theme() -> Theme:
 	return t
 
 
+## Emblema oficial (res://assets/batman_logo.png, blanco con alfa) teñido con
+## «color»; mantiene la proporción 2:1 sea cual sea el tamaño del contenedor.
+static func logo(size: Vector2, color: Color = Color("#C9A24B")) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = load("res://assets/batman_logo.png")
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = size
+	r.size = size
+	r.self_modulate = color
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
 static func label(text: String, size: int = 22, color: Color = Color(0.84, 0.87, 0.9), font: Font = null) -> Label:
 	var l := Label.new()
 	l.text = text

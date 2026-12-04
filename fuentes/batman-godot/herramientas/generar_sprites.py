@@ -281,13 +281,9 @@ def torso(P, droid=False, emblem=True):
         # coraza pectoral de fibra de carbono
         plate = cv.mask_poly([(-17, -40), (-12, -66), (14, -68), (24, -60), (25, -46), (19, -36), (0, -34)])
         shade(cv, plate, P["plate"], bevel=3, spec=0.5, tex=carbon(cv), rim=0.6)
-        # emblema del murciélago (perfil 3/4, comprimido)
-        if emblem:
-            bat = [(0, 0), (3, -3), (5, -1), (7, -5), (9, 0), (11, -5), (13, -1), (15, -3), (18, 0), (13, 2), (9, 5), (5, 2)]
-            cx, cy = 3.5, -56
-            emb = cv.mask_poly([(cx + x * 1.0, cy + y * 1.25) for x, y in bat])
-            shade(cv, emb, hexc("#05070b"), bevel=0.6, spec=0.2, rim=0.2, ao=0)
-        else:
+        # el emblema del murciélago no se hornea: HeroRig estampa en tiempo de
+        # ejecución res://assets/batman_logo.png (herramientas/generar_logo.py)
+        if not emblem:
             # placa pectoral lisa, con marcas de rotulador de taller y remaches
             for (rx, ry) in ((-8, -60), (18, -62), (20, -42), (-10, -42)):
                 cv.fill(cv.mask_ellipse((rx, ry), 1.1, 1.1), (0.75, 0.78, 0.82), 0.8)

@@ -65,6 +65,10 @@ var player: Node
 var _frozen: Array = []
 var _cam_tween: Tween
 var _advance: bool = false
+## true mientras una ventana de la interfaz (periódico, deducción…) está abierta
+## encima de la cinemática: los clics y Enter son para sus botones, no para
+## avanzar el diálogo.
+var ui_modal: bool = false
 var _skip_hold: float = 0.0
 var _choosing: bool = false
 var _choice_index: int = 0
@@ -302,7 +306,7 @@ func sfx(sound: String, volume_db: float = 0.0) -> void:
 # ------------------------------------------------------------------ entrada
 
 func _input(event: InputEvent) -> void:
-	if not active or skipping:
+	if not active or skipping or ui_modal:
 		return
 	var adv: bool = false
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -317,7 +321,7 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
-	if not skipping and not _choosing and Input.is_action_pressed("pause"):
+	if not skipping and not _choosing and not ui_modal and Input.is_action_pressed("pause"):
 		_skip_hold += delta
 		if _skip_hold >= SKIP_HOLD:
 			_skip()

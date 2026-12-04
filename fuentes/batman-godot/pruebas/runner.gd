@@ -33,6 +33,103 @@ func _ready() -> void:
 			await _run_3c()
 		"qa":
 			await _run_qa()
+		"traje":
+			# primer plano del traje terminado (emblema PNG en el pecho)
+			var root := Node2D.new()
+			var bg := ColorRect.new()
+			bg.color = Color("#2a313c")
+			bg.position = Vector2(-600, -400)
+			bg.size = Vector2(1200, 800)
+			root.add_child(bg)
+			var cam := Camera2D.new()
+			cam.zoom = Vector2(4.0, 4.0)
+			cam.position = Vector2(0, -95)
+			root.add_child(cam)
+			var rig := HeroRig.new()
+			rig.facing = 1
+			rig.build = 3
+			root.add_child(rig)
+			get_tree().root.add_child(root)
+			cam.make_current()
+			rig.set_pose({"lean": 0.0, "head": 0.05, "l_sh": 0.5, "l_el": 0.1, "r_sh": -0.5, "r_el": 0.12, "l_hip": 0.06, "l_knee": 0.02, "r_hip": -0.06, "r_knee": 0.02, "drop": 0.0})
+			rig.snap_pose()
+			await _secs(0.6)
+			await shot("traje")
+		"periodico":
+			# Gotham Gazette con una cinemática activa: cerrar con Esc, con E y con clic
+			var hud: Node = (load("res://scenes/ui/WayneTechHUD.tscn") as PackedScene).instantiate()
+			get_tree().root.add_child(hud)
+			CinematicManager.active = true
+			var closed: Array = [0]
+			hud.document_closed.connect(func() -> void: closed[0] += 1)
+			for mode in ["esc", "e", "clic"]:
+				hud.show_document("GOTHAM GAZETTE", "EDICIÓN DE NOCHE", ["Texto de prueba " + mode])
+				await _secs(0.5)
+				if mode == "clic":
+					await shot("periodico")
+					var btn: Button = null
+					for n in hud.find_children("*", "Button", true, false):
+						if (n as Button).text.begins_with("Dejar"):
+							btn = n
+					# coordenadas de ventana (el proyecto escala con canvas_items)
+					var c: Vector2 = get_tree().root.get_final_transform() * btn.get_global_rect().get_center()
+					var mv := InputEventMouseMotion.new()
+					mv.position = c
+					mv.global_position = c
+					Input.parse_input_event(mv)
+					await _secs(0.1)
+					var hov: Control = get_viewport().gui_get_hovered_control()
+					_p("bajo el ratón: %s" % (hov.get_class() + " " + str(hov.get_path()) if hov != null else "nada"))
+					for pressed in [true, false]:
+						var ev := InputEventMouseButton.new()
+						ev.button_index = MOUSE_BUTTON_LEFT
+						ev.pressed = pressed
+						ev.position = c
+						ev.global_position = c
+						Input.parse_input_event(ev)
+						await _secs(0.1)
+				else:
+					var k := InputEventKey.new()
+					k.keycode = KEY_ESCAPE if mode == "esc" else KEY_E
+					k.physical_keycode = k.keycode
+					k.pressed = true
+					Input.parse_input_event(k)
+					await _secs(0.1)
+					k = k.duplicate()
+					k.pressed = false
+					Input.parse_input_event(k)
+				await _secs(0.4)
+				_p("periódico cerrado con %s: %s (abierto=%s)" % [mode, str(closed[0]), str(hud._doc_open)])
+			CinematicManager.active = false
+		"titulo":
+			# pantalla de título: logo PNG e indicador de sonido
+			get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
+			await _secs(2.5)
+			var ts: Node = get_tree().current_scene
+			_p("sonido: %s" % (ts.get("sound_button") as Button).text)
+			await shot("titulo")
+			AudioManager.toggle_mute()
+			_p("tras silenciar: %s" % AudioManager.status_text())
+			AudioManager.toggle_mute()
+			_p("tras reactivar: %s · buses mudos: %s" % [AudioManager.status_text(), str(AudioServer.is_bus_mute(0))])
+			for p in [AudioManager._music_explore, AudioManager._rain]:
+				var pl: AudioStreamPlayer = p
+				_p("%s sonando=%s bucle=%s" % [pl.bus, str(pl.playing), str((pl.stream as AudioStreamWAV).loop_mode)])
+		"hornear":
+			# guarda en WAV los sonidos sintetizados por AudioManager (herramienta)
+			var dir: String = String(args.get("dir", "user://hornear"))
+			DirAccess.make_dir_recursive_absolute(dir)
+			var e: float = 0.0
+			while not AudioManager.ready_sounds and e < 60.0:
+				await get_tree().process_frame
+				e += get_process_delta_time()
+			var n: int = 0
+			for k in AudioManager.sfx.keys():
+				var st = AudioManager.sfx[k]
+				if st is AudioStreamWAV:
+					(st as AudioStreamWAV).save_to_wav("%s/%s.wav" % [dir, k])
+					n += 1
+			_p("horneados %d sonidos en %s" % [n, dir])
 		"murcielagos":
 			var root := Node2D.new()
 			var bg := ColorRect.new()
