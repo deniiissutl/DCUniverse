@@ -84,7 +84,7 @@ const CLUES := {
 }
 
 const CHARACTERS := {
-	"Bruce Wayne / Batman": "Treinta años, 1,96 m. Heredero de Empresas Wayne. A los ocho años vio morir a Thomas y Martha Wayne a manos de Joe Chill, un atracador con un revólver del .38. Henri Ducard lo entrenó en el Himalaya. En 2012 abandona la fachada de playboy: frío, calculador, brutalidad controlada. Tiene una sola regla: nadie muere.",
+	"Bruce Wayne / Batman": "Treinta años. Heredero de Empresas Wayne. A los ocho años vio morir a Thomas y Martha Wayne a manos de Joe Chill, un atracador con un revólver del .38. Henri Ducard lo entrenó en el Himalaya. En 2012 abandona la fachada de playboy: frío, calculador, brutalidad controlada. Tiene una sola regla: nadie muere.",
 	"Alfred Pennyworth": "Cincuenta y cinco años. Mayordomo de la familia Wayne, estratega logístico y médico de la Batcueva. Postura rígida, elegancia británica y un sarcasmo quirúrgico que rara vez falla el blanco.",
 	"Thomas y Martha Wayne": "Médico y filántropa, pilares de Gotham. Asesinados en el Callejón del Crimen en 1990, a las 22:47 HRS, a la salida del cine con su hijo Bruce.",
 	"Joe Chill": "Atracador callejero común. Un revólver del calibre .38, un collar de perlas y una noche que Gotham no olvidará.",

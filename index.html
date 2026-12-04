@@ -423,10 +423,48 @@ dlg.addEventListener('close', () => {
 render(true);
 { const id = decodeURIComponent(location.hash.slice(1)); if (id) openDossier(id); }   // enlace directo: index.html#batman
 
-/* Si la web se sirve por http, avisa de los juegos cuyo archivo no existe (404) en lugar de dejar un enlace roto */
-if (/^https?:$/.test(location.protocol)) {
-  CONFIG_PROYECTOS.filter(p => playable(p)).forEach(p =>
-    fetch(p.urlArchivo, {method:'HEAD'}).then(r => { if (r.status === 404) { missing.add(p.id); render(false); } }).catch(() => {}));
+/* Si la web se sirve por http, avisa de los juegos cuyo archivo no existe (404) en lugar de dejar un enlace roto.
+   Con file:// (doble clic sobre index.html) no se hace ningún fetch: el navegador lo bloquearía con «Failed to fetch». */
+if (/^https?:$/.test(location.protocol) && typeof fetch === 'function') {
+  CONFIG_PROYECTOS.filter(p => playable(p)).forEach(p => {
+    try {
+      fetch(p.urlArchivo, {method:'HEAD'}).then(r => { if (r.status === 404) { missing.add(p.id); render(false); } }).catch(() => {});
+    } catch (_) {}
+  });
+}
+
+/* Juegos exportados desde Godot (carpeta juegos/): necesitan servidor HTTP para cargar .wasm y .pck.
+   Abiertos desde file:// se intercepta el enlace y se explica cómo jugarlos en local. */
+const needsServer = href => /(^|\/)juegos\//.test(String(href || ''));
+if (location.protocol === 'file:') {
+  const warn = document.createElement('div');
+  warn.className = 'local-warn';
+  warn.setAttribute('role', 'alertdialog');
+  warn.setAttribute('aria-modal', 'true');
+  warn.innerHTML = `<div class="lw-box"><h3>Se necesita un servidor local</h3>
+    <p>Has abierto el Hub con doble clic (<code>file://</code>). Los juegos hechos en Godot cargan sus archivos <code>.wasm</code> y <code>.pck</code>
+    por HTTP, y el navegador lo bloquea desde el disco: de ahí el error <em>«Failed to fetch»</em>.</p>
+    <p>Para jugar en tu ordenador haz doble clic en <b>ABRIR_JUEGO_LOCAL.bat</b> (en la carpeta Universe): arranca un servidor y abre
+    <code>http://localhost:8080</code>. También puedes jugar desde GitHub Pages.</p>
+    <button type="button" class="btn go" data-lw-close>Entendido</button></div>`;
+  warn.hidden = true;
+  document.body.appendChild(warn);
+  warn.addEventListener('click', e => { if (e.target === warn || e.target.closest('[data-lw-close]')) warn.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') warn.hidden = true; });
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || !needsServer(a.getAttribute('href'))) return;
+    e.preventDefault();
+    warn.hidden = false;
+    warn.querySelector('[data-lw-close]').focus();
+  }, true);
+  const st = document.createElement('style');
+  st.textContent = `.local-warn{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(2,3,5,.82);padding:24px}
+    .local-warn[hidden]{display:none}
+    .lw-box{max-width:620px;background:#070B12;border:1px solid #C9A24B;border-radius:14px;padding:28px 30px;color:#cfd8de;line-height:1.55}
+    .lw-box h3{margin:0 0 12px;color:#C9A24B;font-family:Cinzel,Georgia,serif;font-size:1.4rem}
+    .lw-box code{color:#8FB3C4}.lw-box .btn{margin-top:10px}`;
+  document.head.appendChild(st);
 }
 
 /* Partículas de fondo: nítidas en pantallas retina, sin consumo si el usuario prefiere reducir movimiento (se reacciona en vivo) */

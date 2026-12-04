@@ -261,8 +261,17 @@ func _draw_bruce(civil: bool = false) -> void:
 	poly([Vector2(84, 112), Vector2(116, 112), Vector2(114, 144), Vector2(86, 144)], skin.darkened(0.25))
 	ell(100, 84, 34, 44, skin)
 	poly([Vector2(68, 96), Vector2(132, 96), Vector2(126, 120), Vector2(110, 132), Vector2(90, 132), Vector2(74, 120)], skin)
-	# pelo peinado hacia atrás
-	poly([Vector2(64, 78), Vector2(66, 50), Vector2(84, 36), Vector2(112, 34), Vector2(134, 48), Vector2(136, 76), Vector2(126, 58), Vector2(98, 52), Vector2(74, 60)], hair)
+	if civil:
+		# disfraz de la primera noche: gorro de lana calado hasta las cejas
+		var wool := Color("#17191d")
+		poly([Vector2(60, 76), Vector2(62, 46), Vector2(78, 26), Vector2(100, 18), Vector2(122, 26), Vector2(138, 46), Vector2(140, 76), Vector2(126, 72), Vector2(100, 70), Vector2(74, 72)], wool)
+		poly([Vector2(58, 80), Vector2(60, 64), Vector2(100, 58), Vector2(140, 64), Vector2(142, 80), Vector2(100, 76)], wool.lightened(0.07))
+		for i in 9:
+			var x: float = 66.0 + i * 8.5
+			ln(Vector2(x, 62), Vector2(x + (x - 100.0) * 0.12, 28.0 + absf(x - 100.0) * 0.5), Color(0, 0, 0, 0.3), 1.2)
+	else:
+		# pelo peinado hacia atrás
+		poly([Vector2(64, 78), Vector2(66, 50), Vector2(84, 36), Vector2(112, 34), Vector2(134, 48), Vector2(136, 76), Vector2(126, 58), Vector2(98, 52), Vector2(74, 60)], hair)
 	var brow: float = 4.0 if expression in ["dolor", "ira", "serio"] else 0.0
 	_eyes_human(Vector2(86, 84), Vector2(114, 84), Color("#2b2420"), hair, brow, brow, 0.35 if expression == "dolor" else 0.0)
 	ln(Vector2(100, 88), Vector2(97, 104), skin.darkened(0.3), 1.6)
@@ -271,6 +280,12 @@ func _draw_bruce(civil: bool = false) -> void:
 	if civil:
 		# barba de varios días
 		poly([Vector2(72, 108), Vector2(128, 108), Vector2(120, 126), Vector2(108, 134), Vector2(92, 134), Vector2(80, 126)], Color(0.12, 0.09, 0.07, 0.28))
+		# cicatriz falsa de látex en la mejilla izquierda
+		ln(Vector2(76, 92), Vector2(90, 116), Color("#8e5a52"), 3.2)
+		ln(Vector2(77, 91), Vector2(91, 115), Color(0.95, 0.75, 0.68, 0.45), 1.0)
+		for i in 3:
+			var m := Vector2(76, 92).lerp(Vector2(90, 116), 0.25 + i * 0.25)
+			ln(m + Vector2(-4, 2.4), m + Vector2(4, -2.4), Color("#6e403a"), 1.4)
 	if expression == "dolor":
 		# sudor frío
 		ell(70, 72, 2.2, 3.4, Color(0.8, 0.88, 0.95, 0.7), 10)

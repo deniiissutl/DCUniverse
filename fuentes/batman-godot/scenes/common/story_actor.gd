@@ -39,6 +39,9 @@ var _phase: float = 0.0
 var _amp: float = 0.0
 var _t: float = 0.0
 var _stride: float = 80.0
+## Velocidad horizontal real (incluye tweens externos de posición).
+var _last_x: float = NAN
+var _measured_v: float = 0.0
 
 
 func _ready() -> void:
@@ -156,19 +159,36 @@ func _process_walk(delta: float) -> void:
 
 
 func _animate(delta: float) -> void:
-	var speed: float = absf(_vel)
+	# velocidad medida por desplazamiento real: si una cinemática mueve al actor
+	# con un tween (sin walk_to), también camina en lugar de deslizarse
+	if is_nan(_last_x) or delta <= 0.0:
+		_last_x = global_position.x
+	var mv: float = (global_position.x - _last_x) / maxf(delta, 0.0001)
+	_last_x = global_position.x
+	_measured_v = lerpf(_measured_v, mv, clampf(delta * 12.0, 0.0, 1.0))
+	var speed: float = maxf(absf(_vel), absf(_measured_v))
+	if speed < 5.0:
+		speed = 0.0
+	var lying: bool = HumanRig.is_lying(pose_name) or pose_name in ["fallen", "run", "kneel", "kneel_reach", "sit", "sit_pain", "meditate", "pinned", "cower", "bow"]
 	# la amplitud del paso crece con la velocidad: arranques y frenadas sin tirones
 	_amp = move_toward(_amp, clampf(speed / 90.0, 0.0, 1.0), delta * 4.0)
 	# media zancada por cada medio ciclo: los pies no patinan sobre el asfalto
 	_phase += delta * speed * PI / maxf(_stride, 1.0)
 	rig.facing = facing
-	if _amp > 0.02 and pose_name in ["walk", "idle"]:
-		var idle: Dictionary = HumanRig.named_pose("idle", _t)
+	if _amp > 0.02 and not lying:
+		# cualquier pose de pie (idle, upright, brazos cruzados…) se mezcla con el
+		# ciclo de paso mientras se desplaza: piernas, balanceo de brazos y rebote
+		var base_name: String = pose_name if pose_name != "walk" else "idle"
+		var idle: Dictionary = HumanRig.named_pose(base_name, _t)
 		var walk: Dictionary = HumanRig.walk_pose(_phase, 1.0)
 		var blended := {}
 		for k in walk.keys():
 			blended[k] = lerpf(float(idle.get(k, 0.0)), float(walk[k]), _amp)
 		rig.set_pose(blended, 18.0)
+		# ligero rebote vertical en cada paso
+		rig.root_offset.y = -absf(sin(_phase)) * 3.0 * _amp * rig.size_mul
+		if absf(_measured_v) > 12.0 and absf(_vel) < 4.0 and follow_target == null:
+			face(1 if _measured_v > 0.0 else -1)
 	elif pose_name == "run":
 		rig.set_pose(HumanRig.named_pose("run_away", _t), 20.0)
 	else:

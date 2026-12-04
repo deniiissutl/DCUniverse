@@ -276,6 +276,25 @@ def drone_hum():
     return x * (0.85 + 0.15 * np.sin(2 * np.pi * 12 * t))
 
 
+def bats():
+    """Colonia de murciélagos alzando el vuelo: aleteo denso y chillidos agudos."""
+    dur = 4.0
+    t = t_axis(dur)
+    swell = np.clip(t / 0.6, 0, 1) * np.exp(-np.clip(t - 2.2, 0, None) * 1.6)
+    flutter = bp(noise(dur), 300, 2500) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 21 * t + 3 * np.sin(2 * np.pi * 1.3 * t))))
+    flutter += bp(noise(dur), 150, 900) * (0.5 + 0.5 * np.sin(2 * np.pi * 17 * t)) * 0.6
+    x = flutter * swell * 0.7
+    for _ in range(26):
+        t0 = rng.uniform(0.1, 3.2)
+        d = rng.uniform(0.03, 0.07)
+        f0 = rng.uniform(5200, 8200)
+        tt = t_axis(d)
+        chirp = np.sin(2 * np.pi * (f0 * tt - 0.5 * rng.uniform(15000, 40000) * tt * tt)) * np.hanning(len(tt))
+        i = int(t0 * SR)
+        x[i:i + len(chirp)] += chirp[: len(x) - i] * rng.uniform(0.08, 0.2)
+    return reverb(x, 0.4, 0.3)
+
+
 def main():
     print("Generando audio en", os.path.abspath(OUT))
     save("hit_light", punch(False))
@@ -295,6 +314,7 @@ def main():
     save("keys", keys(), peak=0.6)
     save("alarm", alarm(), peak=0.6)
     save("drone", drone_hum(), loop=True, peak=0.5)
+    save("bats", bats(), peak=0.75)
 
 
 if __name__ == "__main__":

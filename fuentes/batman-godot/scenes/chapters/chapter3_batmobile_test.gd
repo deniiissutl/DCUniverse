@@ -353,6 +353,9 @@ class Batmobile:
 	var _boost_light: PointLight2D
 	var _armor_fx: float = 0.0
 	var _t: float = 0.0
+	## 0..1: empuje del motor (llama de postcombustión al acelerar)
+	var _thrust: float = 0.0
+	var _prev_vx: float = 0.0
 	const G := 2300.0
 	const CRUISE := 760.0
 	const BOOST := 1300.0
@@ -376,7 +379,7 @@ class Batmobile:
 		_body.scale = Vector2(0.5, 0.5)
 		add_child(_body)
 		_flame = CPUParticles2D.new()
-		_flame.position = Vector2(-318, -84)
+		_flame.position = Vector2(-330, -84)
 		_flame.amount = 70
 		_flame.lifetime = 0.35
 		_flame.direction = Vector2(-1, 0)
@@ -406,7 +409,7 @@ class Batmobile:
 		_boost_light.texture_scale = 3.0
 		_boost_light.color = Color(1.0, 0.6, 0.3)
 		_boost_light.energy = 0.0
-		_boost_light.position = Vector2(-360, -84)
+		_boost_light.position = Vector2(-372, -84)
 		add_child(_boost_light)
 		for c in [_rear, _front, _body, _flame]:
 			(c as CanvasItem).show_behind_parent = true
@@ -522,8 +525,11 @@ class Batmobile:
 			position.y += vy * delta
 			var fy2: float = lvl.floor_y(position.x)
 			if fy2 < INF and position.y >= fy2 and prev_y <= fy2 + 30.0:
-				if vy > 500.0:
+				if vy > 300.0:
 					var k: float = clampf(vy / 1400.0, 0.3, 1.0)
+					# aterriza de morro: chispas bajo el paragolpes delantero
+					FX.sparks(get_parent(), global_position + Vector2(260, -8))
+					FX.burst(get_parent(), global_position + Vector2(240, -4), Color(1.0, 0.78, 0.4), 12, 520.0, 0.35, 2.5, 1100.0)
 					GameState.shake(10.0 * k, 0.2)
 					AudioManager.play("land", global_position, -1.0)
 					FX.dust(get_parent(), global_position + Vector2(-200, 0))
@@ -537,7 +543,12 @@ class Batmobile:
 		_susp_v += (-_susp * 220.0 - _susp_v * 14.0) * delta
 		_susp += _susp_v * delta
 		_body.position.y = clampf(_susp * 0.06, -10.0, 14.0)
-		rotation = lerpf(rotation, clampf(vy / 4200.0, -0.16, 0.2) if not on_ground else 0.0, clampf(delta * 6.0, 0.0, 1.0))
+		rotation = lerp_angle(rotation, _target_tilt(), clampf(delta * (7.0 if on_ground else 3.0), 0.0, 1.0))
+		# empuje del motor: crece al acelerar o con el propulsor
+		var accel: float = (vx - _prev_vx) / maxf(delta, 0.0001)
+		_prev_vx = vx
+		var want: float = 1.0 if boosting else (clampf(accel / 900.0, 0.0, 0.75) if vx > 60.0 else 0.0)
+		_thrust = move_toward(_thrust, want, delta * (6.0 if want > _thrust else 2.5))
 		_wheel_a += vx * delta / 62.0
 		_rear.rotation = _wheel_a
 		_front.rotation = _wheel_a * 1.15
@@ -552,7 +563,37 @@ class Batmobile:
 				FX.burst(get_parent(), global_position + Vector2(-280, -6), Color(1.0, 0.75, 0.4), 6, 420.0, 0.3, 2.5, 900.0)
 		queue_redraw()
 
+	## Ángulo del chasis: sigue la pendiente bajo las ruedas en el suelo, se
+	## nivela en la subida del salto e inclina el morro hacia abajo al caer.
+	func _target_tilt() -> float:
+		if not on_ground:
+			return 0.0 if vy < 0.0 else clampf(vy / 6000.0, 0.0, 0.14)
+		var lvl = level
+		# sobre una rampa: el chasis copia su pendiente (≈ -19°)
+		for r in lvl.ramps:
+			if position.x >= float(r[0]) - 60.0 and position.x <= float(r[1]) + 40.0:
+				return atan2(-float(r[2]), float(r[1]) - float(r[0]))
+		var yr: float = lvl.floor_y(position.x - 200.0)
+		var yf: float = lvl.floor_y(position.x + 200.0)
+		var yc: float = lvl.floor_y(position.x)
+		if yr == INF:
+			yr = yc
+		if yf == INF:
+			yf = yc
+		if yr == INF or yf == INF:
+			return 0.0
+		return clampf(atan2(yf - yr, 400.0), deg_to_rad(-24.0), deg_to_rad(24.0))
+
 	func _draw() -> void:
+		# llama de postcombustión: cono azul-naranja que se alarga con el empuje
+		if _thrust > 0.03:
+			var n: Vector2 = Vector2(-330, -84)
+			var L: float = (40.0 + 120.0 * _thrust) * (0.85 + 0.15 * sin(_t * 70.0))
+			var outer := PackedVector2Array([n + Vector2(0, -14), n + Vector2(-L, 0), n + Vector2(0, 14)])
+			var inner := PackedVector2Array([n + Vector2(0, -7), n + Vector2(-L * 0.55, 0), n + Vector2(0, 7)])
+			draw_colored_polygon(outer, Color(1.0, 0.55, 0.2, 0.55 * _thrust + 0.2))
+			draw_colored_polygon(inner, Color(0.7, 0.88, 1.0, 0.85))
+			draw_circle(n, 9.0, Color(1, 0.95, 0.85, 0.9))
 		if _armor_fx > 0.01 or armored():
 			# placas reactivas cargadas: malla hexagonal azul
 			var a: float = maxf(_armor_fx, 0.55 if armored() else 0.0)

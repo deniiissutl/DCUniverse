@@ -364,8 +364,13 @@ func _play_closing() -> void:
 	await C.line("ALFRED_CUEVA", "Por fin una conclusión que no tengo que coserle. Acuda mañana mismo a ver a Lucius Fox en la Torre Wayne.", "neutral")
 	await C.line("ALFRED_CUEVA", "El señor Fox lleva años guardando en Ciencias Aplicadas prototipos que la junta considera un despilfarro. Sospecho que le hará ilusión que alguien los use.", "sarcastico")
 	C.hide_dialogue()
-	# los murciélagos de la cueva alzan el vuelo
-	C.sfx("whoosh", -4.0)
+	# los murciélagos de la cueva alzan el vuelo: Bruce levanta la vista
+	player.cine_pose = "sit"
+	var swarm := BatSwarm.new()
+	swarm.position = Vector2(CAVE_X + 80.0, -560)
+	world.add_child(swarm)
+	C.sfx("bats", -2.0)
+	C.sfx("whoosh", -6.0)
 	await C.camera_to(Vector2(CAVE_X + 80.0, -560), 0.9, 2.4)
 	await C.line("BRUCE_CIVIL", "…Murciélagos.", "analiza")
 	await C.line("ALFRED_CUEVA", "Viven aquí desde antes que su familia, señor. Y pagan exactamente el mismo alquiler.", "sarcastico")
@@ -597,6 +602,74 @@ class CaveArt:
 			var by: float = -900.0 + cos(_t * 0.9 + i * 2.1) * 140.0
 			var flap: float = sin(_t * 14.0 + i) * 8.0
 			draw_polyline(PackedVector2Array([Vector2(bx - 18, by - flap), Vector2(bx - 6, by), Vector2(bx, by - 4), Vector2(bx + 6, by), Vector2(bx + 18, by - flap)]), Color("#020305"), 3.0)
+
+
+class BatSwarm:
+	extends Node2D
+	## Bandada de murciélagos que cruza la bóveda de la cueva: cada uno con su
+	## aleteo, altura, velocidad y tamaño. Se elimina sola al terminar.
+	const COUNT := 70
+	const SPAN := 1500.0
+	var _bats: Array = []
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		z_index = 6
+		var r := RandomNumberGenerator.new()
+		r.seed = 1939
+		for i in COUNT:
+			_bats.append({
+				"x": -SPAN - r.randf_range(0.0, 1400.0),
+				"y": r.randf_range(-420.0, 220.0),
+				"v": r.randf_range(620.0, 1050.0),
+				"s": r.randf_range(0.55, 1.35),
+				"ph": r.randf_range(0.0, TAU),
+				"f": r.randf_range(13.0, 19.0),
+				"wob": r.randf_range(20.0, 70.0),
+			})
+
+	func _process(delta: float) -> void:
+		_t += delta
+		var alive: bool = false
+		for b in _bats:
+			b["x"] = float(b["x"]) + float(b["v"]) * delta
+			if float(b["x"]) < SPAN + 200.0:
+				alive = true
+		if not alive:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		for b in _bats:
+			var x: float = float(b["x"])
+			if x < -SPAN - 100.0 or x > SPAN + 100.0:
+				continue
+			var s: float = float(b["s"])
+			var y: float = float(b["y"]) + sin(_t * 2.3 + float(b["ph"])) * float(b["wob"])
+			var flap: float = sin(_t * float(b["f"]) + float(b["ph"]))
+			_bat(Vector2(x, y), s, flap)
+
+	func _bat(c: Vector2, s: float, flap: float) -> void:
+		# alas con dedos y membrana festoneada; flap -1 (abajo) .. 1 (arriba)
+		var col := Color(0.01, 0.012, 0.02, 0.95)
+		var lift: float = -flap * 16.0 * s
+		var span: float = 40.0 * s * (0.75 + 0.25 * absf(flap))
+		for side in [-1.0, 1.0]:
+			var tip: Vector2 = c + Vector2(side * span, lift)
+			var mid: Vector2 = c + Vector2(side * span * 0.55, lift * 0.7 - 6.0 * s)
+			var wing := PackedVector2Array([
+				c + Vector2(side * 3.0 * s, -3.0 * s), mid, tip,
+				c + Vector2(side * span * 0.78, lift * 0.6 + 6.0 * s),
+				c + Vector2(side * span * 0.5, lift * 0.4 + 3.0 * s),
+				c + Vector2(side * span * 0.25, lift * 0.2 + 7.0 * s),
+				c + Vector2(side * 3.0 * s, 4.0 * s)])
+			draw_colored_polygon(wing, col)
+			# luz de contorno acero en el borde de ataque del ala
+			draw_polyline(PackedVector2Array([wing[0], wing[1], wing[2]]), Color(0.56, 0.7, 0.77, 0.45), 1.2, true)
+		draw_circle(c, 5.5 * s, col)
+		# orejas
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -3) * s, c + Vector2(-3, -10) * s, c + Vector2(-1, -4) * s]), col)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(4, -3) * s, c + Vector2(3, -10) * s, c + Vector2(1, -4) * s]), col)
 
 
 class WoundOverlay:

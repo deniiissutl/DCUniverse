@@ -33,8 +33,41 @@ func _ready() -> void:
 	_music_combat = _make_player("Music")
 	_rain = _make_player("Ambience")
 	_load_recorded()
-	_thread = Thread.new()
-	_thread.start(_generate_all)
+	if OS.has_feature("web") or OS.has_feature("headless_audio_sync"):
+		# exportación web sin hilos (Thread Support desactivado): la síntesis se
+		# hace en el hilo principal, un fotograma después de arrancar
+		call_deferred("_generate_all")
+	else:
+		_thread = Thread.new()
+		_thread.start(_generate_all)
+
+
+# ---------------------------------------------------------------- desbloqueo web
+
+## Los navegadores arrancan WebAudio suspendido hasta el primer gesto del
+## usuario. En el primer clic, toque o tecla se reanuda el AudioContext (la
+## plantilla web registra window.__godotResumeAudio) y se reactivan los buses.
+var _audio_unlocked: bool = false
+
+func _input(event: InputEvent) -> void:
+	if _audio_unlocked:
+		return
+	var gesture: bool = (event is InputEventMouseButton and event.pressed) 		or (event is InputEventKey and event.pressed) 		or (event is InputEventScreenTouch and event.pressed) 		or (event is InputEventJoypadButton and event.pressed)
+	if gesture:
+		unlock_audio()
+
+
+func unlock_audio() -> void:
+	_audio_unlocked = true
+	for i in AudioServer.bus_count:
+		AudioServer.set_bus_mute(i, false)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.__godotResumeAudio && window.__godotResumeAudio();", true)
+	# los bucles que se lanzaron con el contexto suspendido se relanzan
+	if ready_sounds:
+		for p in [_music_explore, _music_combat, _rain]:
+			if p.stream != null and not p.playing:
+				p.play()
 
 
 func _make_player(bus: String) -> AudioStreamPlayer:
@@ -74,7 +107,7 @@ func set_bus_volume(bus_name: String, linear: float) -> void:
 ## sintetizados con el mismo nombre (golpes, bloqueo, pasos, lluvia, batarang,
 ## batgarra) y añaden los del Capítulo 3 (motor, propulsor, blindaje…).
 const RECORDED := ["hit_light", "hit_heavy", "block", "step", "throw", "grapple", "smoke", "rain", "engine", "boost",
-	"armor", "crash", "debris", "elevator", "keys", "alarm", "drone"]
+	"armor", "crash", "debris", "elevator", "keys", "alarm", "drone", "bats"]
 const LOOPED := ["rain", "engine", "drone"]
 
 
@@ -217,7 +250,8 @@ func _generate_all() -> void:
 
 
 func _on_generated(out: Dictionary) -> void:
-	_thread.wait_to_finish()
+	if _thread != null and _thread.is_started():
+		_thread.wait_to_finish()
 	for k in out.keys():
 		if not sfx.has(k):
 			sfx[k] = out[k]

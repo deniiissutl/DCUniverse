@@ -23,7 +23,7 @@ const LOOKS := {
 	"bruce_suit": {"size": 1.12, "skin": "#c09478", "hair": "#1e1612", "hair_style": "slick", "top": "#15181f", "top_style": "overcoat",
 		"shirt": "#d8dbe0", "tie": "#1d2333", "pants": "#15171c"},
 	"bruce_civil": {"size": 1.12, "skin": "#c09478", "hair": "#1e1612", "hair_style": "short", "top": "#0d0f13", "top_style": "coat_long",
-		"shirt": "#14161a", "pants": "#121418", "gloves": "#0a0b0d", "stubble": true},
+		"shirt": "#14161a", "pants": "#121418", "gloves": "#0a0b0d", "stubble": true, "beanie": true, "scar": true},
 	# Capítulo 3: Lucius Fox (54 años) y personal de la Torre Wayne
 	"lucius": {"size": 1.0, "skin": "#5b3f2f", "hair": "#9c9a96", "hair_style": "buzz", "top": "#2c2f36", "top_style": "blazer",
 		"shirt": "#dcdfe3", "tie": "#4a1c24", "pants": "#25272d", "mustache": true, "goatee": true, "glasses": true},
@@ -187,6 +187,39 @@ func _hhead(H: Vector2, hu: Vector2, hf: Vector2) -> void:
 		draw_line(F.call(0.54, 0.24), F.call(-0.12, 0.12), shade(Color("#c8c2b4")), maxf(1.0, r * 0.05), true)
 	if L.get("beard", false):
 		poly(PackedVector2Array([F.call(0.3, -0.35), F.call(1.0, -0.5), F.call(0.98, -0.85), F.call(0.6, -1.3), F.call(0.25, -0.95)]), Color("#2a2522"))
+	if L.get("scar", false):
+		# cicatriz falsa de látex en la mejilla (disfraz de la primera noche)
+		var s0: Vector2 = F.call(0.42, 0.02)
+		var s1: Vector2 = F.call(0.78, -0.5)
+		draw_line(s0, s1, shade(Color("#8e5a52")), maxf(1.6, r * 0.11), true)
+		draw_line(s0 + hu * 0.8, s1 + hu * 0.8, shade(Color(0.95, 0.75, 0.68, 0.5)), maxf(0.8, r * 0.04), true)
+		for i in 3:
+			var m: Vector2 = s0.lerp(s1, 0.25 + i * 0.25)
+			var n: Vector2 = (s1 - s0).orthogonal().normalized() * r * 0.1
+			draw_line(m - n, m + n, shade(Color("#6e403a")), maxf(1.0, r * 0.05), true)
+	if L.get("beanie", false):
+		# gorro de lana oscuro calado hasta las cejas: tapa el pelo por completo
+		var wool: Color = Color("#16181c")
+		var dome := PackedVector2Array()
+		var a0: float = 0.42
+		var a1: float = PI + 0.1
+		for i in 15:
+			var a: float = lerpf(a0, a1, float(i) / 14.0)
+			var rr: float = r * (1.12 + 0.05 * sin(a))
+			dome.append(H + hf * cos(a) * rr + hu * sin(a) * rr)
+		dome.append(F.call(-1.12, -0.12))
+		dome.append(F.call(1.08, 0.32))
+		poly(dome, wool)
+		# vuelta del gorro y textura de punto
+		var b0: Vector2 = F.call(1.1, 0.4)
+		var b1: Vector2 = F.call(-1.14, 0.02)
+		draw_line(b0, b1, shade(wool.lightened(0.07)), maxf(3.0, r * 0.3), true)
+		for i in 6:
+			var k: float = float(i + 1) / 7.0
+			var p0: Vector2 = b0.lerp(b1, k) + hu * r * 0.18
+			var top: float = lerpf(a0, a1, k)
+			draw_line(p0, H + hf * cos(top) * r * 1.05 + hu * sin(top) * r * 1.05, shade(Color(0, 0, 0, 0.25)), 1.0, true)
+		return
 	if L.get("mask", false):
 		poly(PackedVector2Array([H + hf * (head_r + 1.0) + hu * 0.0, H + hf * (head_r - 1.0) - hu * 10.0, H - hf * 6.0 - hu * 11.0, H - hf * 6.0 + hu * 0.0]), Color("#0b0c0e"))
 	if hs in ["short", "slick", "parted", "boy", "updo", "buzz"]:

@@ -204,6 +204,7 @@ func _build_enemies() -> void:
 	for e in lookouts:
 		(e as Thug).alerted.connect(_on_lookout_alerted)
 	informant = actor("informant", Vector2(INFORMANT_X, 0), -1)
+	informant.set_pose("arms_crossed")
 	interrogate_point = StoryPoint.new()
 	interrogate_point.position = Vector2(INFORMANT_X, 0)
 	interrogate_point.label = "Interrogar al informante"
@@ -215,7 +216,7 @@ func _build_enemies() -> void:
 	# la pareja acorralada en la calle Grant
 	couple = [actor("civilian_m", Vector2(5150, 0), 1), actor("civilian_f", Vector2(5080, 0), 1)]
 	(couple[0] as StoryActor).set_pose("hands_up")
-	(couple[1] as StoryActor).set_pose("cower")
+	(couple[1] as StoryActor).set_pose("protect")
 	# el atracador escondido del almacén
 	shooter = actor("atracador", Vector2(OFFICE_X + 160.0, 0), -1)
 	shooter.visible = false
@@ -234,6 +235,8 @@ func _play_intro() -> void:
 	await C.camera_to(p + Vector2(80, -190), 1.25, 3.2)
 	C.sfx("ring", -8.0)
 	await C.line("ALFRED_TEL", "¿Señor? Solo para dejar constancia: es la una y cuarto, llueve a cántaros y usted está en el East End vestido como un enterrador.", "sarcastico")
+	await C.line("BRUCE_CIVIL", "Gorro calado y una cicatriz de látex en la mejilla. Si alguien me describe esta noche, describirá a otro hombre.", "serio")
+	await C.line("ALFRED_TEL", "Un disfraz de matón de muelle. Muy acertado: es la primera vez que alguien en Gotham le confunde con alguien que no es Bruce Wayne.", "sarcastico")
 	await C.line("BRUCE_CIVIL", "La Gazette tenía razón, Alfred. Los comercios de esta calle tienen las persianas quemadas.", "serio")
 	await C.line("ALFRED_TEL", "Según la radio de la policía, la banda pone vigías en el callejón de detrás. Si quiere respuestas, alguien de ese callejón las tiene.", "neutral")
 	await C.line("ALFRED_TEL", "Y, señor: sin blindaje, una navaja es una navaja. Procure que no lleguen a tocarle.", "preocupado")
@@ -327,15 +330,23 @@ func _play_interrogation() -> void:
 	busy = true
 	await C.begin(camera, player)
 	player.facing = 1 if INFORMANT_X > player.global_position.x else -1
-	var grab_x: float = INFORMANT_X - player.facing * 70.0
-	var t := create_tween()
-	t.tween_property(player, "global_position:x", grab_x, 0.35)
-	player.cine_pose = "grab"
 	informant.face(-player.facing)
+	informant.set_pose("cower")
+	informant.rig.root_offset = Vector2.ZERO
+	# Bruce se acerca andando hasta quedar pegado a él…
+	var grab_x: float = INFORMANT_X - player.facing * 62.0
+	player.cine_pose = "walk"
+	var t := create_tween()
+	t.tween_property(player, "global_position:x", grab_x, clampf(absf(grab_x - player.global_position.x) / 260.0, 0.25, 1.4))
+	await C.camera_to(Vector2(INFORMANT_X - player.facing * 35.0, -170), 1.6, 0.9)
+	if t.is_running():
+		await t.finished
+	# …y solo entonces lo levanta de la solapa contra el muro
+	player.global_position.x = grab_x
+	player.cine_pose = "grab"
 	informant.set_pose("pinned")
 	C.shake(6.0, 0.25)
 	C.sfx("hit_light", -2.0)
-	await C.camera_to(Vector2(INFORMANT_X - player.facing * 35.0, -170), 1.6, 0.9)
 	await C.line("INFORMANTE", "¡Vale, vale! ¡No me pegues! ¿Quién demonios eres? ¿Poli?", "miedo")
 	var pick: int = await C.choice("BRUCE_CIVIL", "¿Cómo le sacas la información?", PackedStringArray([
 		"Intimidarle: levantarlo del suelo contra el muro mojado.",
@@ -346,7 +357,7 @@ func _play_interrogation() -> void:
 		GameState.flags["ch2_interrogatorio"] = "miedo"
 		informant.rig.root_offset = Vector2(0, -24)
 		C.shake(8.0, 0.3)
-		await C.line("BRUCE_CIVIL", "Mírame bien. Mido 1,96. Y tengo toda la noche.", "ira")
+		await C.line("BRUCE_CIVIL", "Mírame bien. No soy policía. Y tengo toda la noche.", "ira")
 		await C.line("INFORMANTE", "¡Está bien! ¡Te lo cuento todo, pero bájame!", "miedo")
 	else:
 		GameState.add_intelligence(1)
@@ -354,8 +365,16 @@ func _play_interrogation() -> void:
 		await C.line("BRUCE_CIVIL", "Tus amigos están en el suelo. Nadie va a venir a buscarte. La pregunta es si quieres estar en ese almacén cuando caiga.", "analiza")
 		await C.line("INFORMANTE", "…Mierda. Vale. Vale.", "preocupado")
 	await C.line("INFORMANTE", "Cobramos «protección» a todo el barrio. El que no paga, arde. Esta noche hacen la recaudación en el almacén textil de la calle Grant.", "preocupado")
-	await C.line("BRUCE_CIVIL", "¿Para quién?", "serio")
-	await C.line("INFORMANTE", "No lo sé, lo juro. El dinero baja a los muelles… al Muelle 14. Más arriba no pregunta nadie que quiera seguir respirando.", "miedo")
+	player.cine_pose = "grab"
+	informant.set_pose("pinned")
+	informant.rig.root_offset = Vector2(0, -16)
+	C.shake(4.0, 0.2)
+	await C.line("BRUCE_CIVIL", "El dinero. ¿A dónde va?", "serio")
+	await C.line("INFORMANTE", "No lo sé, lo juro. Baja a los muelles… al Muelle 14. Más arriba no pregunta nadie que quiera seguir respirando.", "miedo")
+	# lo suelta: el informante resbala por el muro
+	player.cine_pose = ""
+	informant.rig.root_offset = Vector2.ZERO
+	informant.set_pose("cower")
 	await C.line("ALFRED_TEL", "El Muelle 14. Lo anoto en la lista de lugares que no me gustan, señor. Está quedando muy completa.", "sarcastico")
 	C.hide_dialogue()
 	# Bruce lo deja inconsciente en el suelo: no avisará a nadie
@@ -383,20 +402,33 @@ func _play_ambush() -> void:
 	var w1 := [
 		_thug("ch2_w1_a", 5330.0, "knife", Thug.Kind.THUG, "Atracador", 0.0, 0.0, true, -1),
 		_thug("ch2_w1_b", 5420.0, "pipe", Thug.Kind.THUG, "Atracador", 0.0, 0.0, true, -1),
-		_thug("ch2_w1_c", 5250.0, "", Thug.Kind.THUG, "Atracador", 0.0, 0.0, true, -1),
+		_thug("ch2_w1_c", 5210.0, "", Thug.Kind.THUG, "Cabecilla", 0.0, 0.0, true, -1),
 	]
+	# con la IA en pausa el esqueleto no recibe la orientación: se fija a mano.
+	# Todos miran a los comerciantes; el cabecilla agarra al dueño por la camisa.
 	for e in w1:
 		(e as Thug).set_physics_process(false)
-	await C.begin(camera, player)
-	for e in w1:
 		(e as Thug).facing = -1
+		(e as Thug).rig.facing = -1
+	(w1[2] as Thug).rig.set_pose(HumanRig.named_pose("grab"), 10.0)
+	(w1[0] as Thug).rig.set_pose(HumanRig.named_pose("aim"), 10.0)
+	(w1[1] as Thug).rig.set_pose(HumanRig.named_pose("guard_sword"), 10.0)
+	(couple[0] as StoryActor).face(1)
+	(couple[0] as StoryActor).set_pose("hands_up")
+	(couple[1] as StoryActor).face(1)
+	(couple[1] as StoryActor).set_pose("protect")
+	await C.begin(camera, player)
 	await C.camera_to(Vector2(5250, -200), 1.15, 1.8)
 	await C.line("VECINA", "¡Por favor! ¡Ya os pagamos el lunes! ¡No tenemos más!", "miedo")
 	await C.line("PANDILLERO", "El lunes era el lunes, señora. Esta semana la tarifa ha subido.", "arrogante")
 	await C.camera_to(Vector2((player.global_position.x + 5250.0) * 0.5, -200), 0.95, 1.2)
 	await C.line("BRUCE_CIVIL", "Soltadlos.", "serio")
+	# el cabecilla suelta al dueño y se encara con Bruce
 	for e in w1:
 		(e as Thug).facing = -1
+		(e as Thug).rig.facing = -1
+		(e as Thug).rig.set_pose(HumanRig.named_pose("guard_sword"), 8.0)
+	(couple[0] as StoryActor).set_pose("protect")
 	await C.line("PANDILLERO", "¿Y tú quién eres? ¿El enterrador? Mira, chicos: viene sin pistola y sin placa.", "arrogante")
 	await C.line("ALFRED_TEL", "Tres hombres armados, señor, y usted viste únicamente un abrigo oscuro. Tenga extremo cuidado.", "preocupado")
 	C.hide_dialogue()

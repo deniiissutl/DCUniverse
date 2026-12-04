@@ -182,6 +182,9 @@ def glow(cv, center, r, col, amt=0.8):
 
 BAT = dict(suit=hexc("#161d2b"), suit_dark=hexc("#0b0f17"), plate=hexc("#232d40"), plate_hi=hexc("#4a5f80"),
            boot=hexc("#0a0d13"), cowl=hexc("#101622"), skin=hexc("#7a5f50"), cape=hexc("#0e131c"))
+# Prototipo NS-9 sin pintar: Kevlar crudo gris oliva y placas de carbono desnudo
+RAW = dict(suit=hexc("#4a4b43"), suit_dark=hexc("#2b2c27"), plate=hexc("#3a3e45"), plate_hi=hexc("#6d7580"),
+           boot=hexc("#25272b"), cowl=hexc("#3a3e45"), skin=hexc("#7a5f50"), cape=hexc("#2b2c27"))
 DROID = dict(suit=hexc("#9aa3ad"), suit_dark=hexc("#3a4048"), plate=hexc("#c9d0d8"), plate_hi=hexc("#eef3f8"),
              boot=hexc("#2b3036"), cowl=hexc("#c9d0d8"), led=hexc("#5fd0ff"))
 
@@ -269,7 +272,7 @@ def boot(P, droid=False):
     return cv
 
 
-def torso(P, droid=False):
+def torso(P, droid=False, emblem=True):
     # pelvis en (0,0), pecho a -62 (arriba = -y). +x = delante.
     cv = Canvas(64, 96, -30, -84)
     body = cv.mask_poly([(-16, 4), (16, 4), (19, -20), (26, -50), (24, -64), (15, -72), (-17, -72), (-24, -60), (-21, -34), (-18, -18)])
@@ -279,10 +282,16 @@ def torso(P, droid=False):
         plate = cv.mask_poly([(-17, -40), (-12, -66), (14, -68), (24, -60), (25, -46), (19, -36), (0, -34)])
         shade(cv, plate, P["plate"], bevel=3, spec=0.5, tex=carbon(cv), rim=0.6)
         # emblema del murciélago (perfil 3/4, comprimido)
-        bat = [(0, 0), (3, -3), (5, -1), (7, -5), (9, 0), (11, -5), (13, -1), (15, -3), (18, 0), (13, 2), (9, 5), (5, 2)]
-        cx, cy = 3.5, -56
-        emb = cv.mask_poly([(cx + x * 1.0, cy + y * 1.25) for x, y in bat])
-        shade(cv, emb, hexc("#05070b"), bevel=0.6, spec=0.2, rim=0.2, ao=0)
+        if emblem:
+            bat = [(0, 0), (3, -3), (5, -1), (7, -5), (9, 0), (11, -5), (13, -1), (15, -3), (18, 0), (13, 2), (9, 5), (5, 2)]
+            cx, cy = 3.5, -56
+            emb = cv.mask_poly([(cx + x * 1.0, cy + y * 1.25) for x, y in bat])
+            shade(cv, emb, hexc("#05070b"), bevel=0.6, spec=0.2, rim=0.2, ao=0)
+        else:
+            # placa pectoral lisa, con marcas de rotulador de taller y remaches
+            for (rx, ry) in ((-8, -60), (18, -62), (20, -42), (-10, -42)):
+                cv.fill(cv.mask_ellipse((rx, ry), 1.1, 1.1), (0.75, 0.78, 0.82), 0.8)
+            line_stroke(cv, [(0, -58), (12, -52)], 0.6, (0.85, 0.82, 0.6), 0.55)
         # abdominales segmentados
         for k in range(3):
             y = -12 - k * 8
@@ -381,15 +390,16 @@ def cape_texture():
     print("   batman/cape.png", im.size)
 
 
-def body_set(folder, P, dims, droid=False):
+def body_set(folder, P, dims, droid=False, raw=False):
     ua, fa, th, sh = dims
     upper_arm(P, ua, droid).save(os.path.join(ROOT, folder, "upper_arm.png"))
     forearm(P, fa, droid).save(os.path.join(ROOT, folder, "forearm.png"))
     thigh(P, th, droid).save(os.path.join(ROOT, folder, "thigh.png"))
     shin(P, sh, droid).save(os.path.join(ROOT, folder, "shin.png"))
     boot(P, droid).save(os.path.join(ROOT, folder, "boot.png"))
-    torso(P, droid).save(os.path.join(ROOT, folder, "torso.png"))
-    cowl(P, droid).save(os.path.join(ROOT, folder, "head.png"))
+    torso(P, droid, emblem=not raw).save(os.path.join(ROOT, folder, "torso.png"))
+    if not raw:
+        cowl(P, droid).save(os.path.join(ROOT, folder, "head.png"))
 
 
 # ------------------------------------------------------------------ retratos
@@ -485,98 +495,138 @@ def lucius(frame):
 
 
 def batman_portrait(frame):
+    """Retrato de novela gráfica neo-noir (256x256): orejas afiladas, ceño
+    marcado sobre lentes blancas, mandíbula angulosa y doble luz de contorno
+    (acero #8FB3C4 por la derecha, dorado envejecido #C9A24B por la izquierda)."""
     cv = portrait_canvas()
     P = BAT
-    # manto y hombros blindados
-    bust = cv.mask_poly([(4, 200), (14, 158), (48, 136), (100, 128), (152, 136), (186, 158), (196, 200)])
-    shade(cv, bust, P["cape"], bevel=12, tex=weave(cv, 0.5, 0.05), rim=0.7)
-    chest = cv.mask_poly([(52, 200), (60, 152), (100, 144), (140, 152), (148, 200)])
-    shade(cv, chest, P["plate"], bevel=8, spec=0.4, tex=carbon(cv, 0.35, 0.08), rim=0.5)
-    bat = [(-26, 0), (-17, -6), (-12, -2), (-7, -9), (-3, -3), (0, -6), (3, -3), (7, -9), (12, -2), (17, -6), (26, 0), (14, 3), (6, 9), (0, 5), (-6, 9), (-14, 3)]
-    emb = cv.mask_poly([(100 + x * 1.1, 178 + y * 1.1) for x, y in bat])
-    shade(cv, emb, hexc("#04060a"), bevel=1, spec=0.3, rim=0.3, ao=0)
-    # cuello
-    neck = cv.mask_poly([(80, 112), (122, 112), (126, 146), (100, 152), (76, 146)])
-    shade(cv, neck, P["cowl"], bevel=5, rim=0.5)
-    # mandíbula y boca
-    jaw = cv.mask_poly([(76, 96), (128, 94), (130, 112), (118, 130), (100, 136), (84, 130), (74, 112)])
-    shade(cv, jaw, BAT["skin"], bevel=8, spec=0.15, rim=0.5, tex=grain(cv, 0.05))
-    stub = cv.mask_poly([(78, 108), (126, 106), (118, 128), (100, 134), (84, 128)])
-    cv.fill(ndimage.gaussian_filter(stub, 3 * cv.k), (0.06, 0.05, 0.05), 0.4)
+    key_l = np.array([-0.62, -0.78])
+    # capa y hombros blindados
+    bust = cv.mask_poly([(0, 200), (8, 166), (40, 140), (100, 130), (160, 140), (192, 166), (200, 200)])
+    shade(cv, bust, P["cape"], bevel=14, tex=weave(cv, 0.5, 0.05), rim=0.8)
+    chest = cv.mask_poly([(48, 200), (58, 154), (100, 144), (142, 154), (152, 200)])
+    shade(cv, chest, P["plate"], bevel=9, spec=0.45, tex=carbon(cv, 0.35, 0.08), rim=0.55)
+    bat = [(-28, 0), (-18, -6), (-13, -2), (-8, -10), (-3, -3), (0, -7), (3, -3), (8, -10), (13, -2), (18, -6), (28, 0), (15, 3), (6, 10), (0, 5), (-6, 10), (-15, 3)]
+    emb = cv.mask_poly([(100 + x * 1.15, 180 + y * 1.15) for x, y in bat])
+    shade(cv, emb, hexc("#03050a"), bevel=1, spec=0.35, rim=0.3, ao=0)
+    # cuello de la capucha
+    neck = cv.mask_poly([(76, 114), (124, 114), (130, 148), (100, 156), (70, 148)])
+    shade(cv, neck, P["cowl"], bevel=6, rim=0.5)
+    # mandíbula angulosa: planos duros, mentón cuadrado con hendidura
+    jaw = cv.mask_poly([(72, 94), (128, 94), (132, 108), (124, 128), (110, 138), (90, 138), (76, 128), (68, 108)])
+    shade(cv, jaw, hexc("#8a6b58"), bevel=6, spec=0.2, rim=0.4, tex=grain(cv, 0.05), gloss_dir=key_l)
+    # plano en sombra del lado derecho de la cara y bajo los pómulos
+    side = cv.mask_poly([(108, 96), (128, 94), (132, 108), (124, 128), (110, 138), (104, 126)])
+    cv.fill(ndimage.gaussian_filter(side, 2.2 * cv.k), (0.08, 0.05, 0.05), 0.55)
+    for sx in (-1, 1):
+        cheek = cv.mask_poly([(100 + sx * 10, 104), (100 + sx * 28, 100), (100 + sx * 24, 116)])
+        cv.fill(ndimage.gaussian_filter(cheek, 2 * cv.k), (0.1, 0.06, 0.05), 0.4)
+    stub = cv.mask_poly([(76, 110), (124, 110), (118, 132), (100, 138), (82, 132)])
+    cv.fill(ndimage.gaussian_filter(stub, 3 * cv.k), (0.05, 0.04, 0.04), 0.45)
+    line_stroke(cv, [(100, 131), (100, 137)], 0.9, (0.18, 0.1, 0.08), 0.6, blur=0.4)
     if frame == "talk":
-        cv.fill(cv.mask_ellipse((102, 117), 9, 3.2), (0.1, 0.03, 0.03), 1.0)
+        cv.fill(cv.mask_ellipse((101, 119), 9, 3.4), (0.1, 0.03, 0.03), 1.0)
     else:
-        line_stroke(cv, [(92, 117), (102, 118), (112, 116.5)], 1.2, (0.12, 0.06, 0.05), 0.95)
-    # capucha con orejas
-    cowl_m = cv.mask_poly([(66, 110), (62, 70), (68, 44), (84, 32), (100, 30), (118, 32), (134, 44), (140, 70), (136, 110),
-                           (128, 96), (116, 92), (104, 96), (100, 104), (96, 96), (84, 92), (74, 96)])
-    ears = cv.mask_poly([(72, 46), (76, 4), (88, 34)]) + cv.mask_poly([(130, 46), (126, 4), (114, 34)])
-    shade(cv, np.clip(cowl_m + ears, 0, 1), P["cowl"], bevel=10, spec=0.55, tex=carbon(cv, 0.6, 0.05), rim=0.85,
+        line_stroke(cv, [(90, 119), (101, 120.5), (112, 118.5)], 1.3, (0.12, 0.05, 0.04), 0.95)
+    line_stroke(cv, [(86, 126), (114, 126)], 0.8, (0.95, 0.85, 0.75), 0.12, blur=0.6)
+    # capucha con orejas altas y afiladas, ligeramente abiertas
+    cowl_m = cv.mask_poly([(64, 112), (58, 72), (64, 46), (80, 30), (100, 27), (120, 30), (136, 46), (142, 72), (136, 112),
+                           (128, 98), (116, 92), (104, 97), (100, 106), (96, 97), (84, 92), (72, 98)])
+    ears = cv.mask_poly([(68, 50), (70, 0), (74, -2), (86, 34)]) + cv.mask_poly([(132, 50), (130, 0), (126, -2), (114, 34)])
+    shade(cv, np.clip(cowl_m + ears, 0, 1), P["cowl"], bevel=11, spec=0.6, tex=carbon(cv, 0.6, 0.05), rim=0.9,
           gloss_dir=np.array([-0.5, -0.86]))
-    # nariz de la capucha
-    line_stroke(cv, [(100, 60), (100, 92)], 1.0, STEEL, 0.25, blur=0.5)
-    # lentes blancas (rasgadas, gesto duro)
+    # ceño: arista en V que baja hacia la nariz y sombra profunda sobre las lentes
+    brow = cv.mask_poly([(66, 62), (100, 74), (134, 62), (134, 67), (100, 80), (66, 67)])
+    shade(cv, brow, P["cowl"] * 1.6, bevel=2.5, spec=0.8, rim=0.4, gloss_dir=np.array([-0.3, -0.95]))
+    under = cv.mask_poly([(70, 68), (100, 80), (130, 68), (128, 80), (100, 88), (72, 80)])
+    cv.fill(ndimage.gaussian_filter(under, 1.6 * cv.k), (0.0, 0.0, 0.01), 0.7)
+    line_stroke(cv, [(100, 80), (100, 96)], 1.1, STEEL, 0.3, blur=0.5)
+    # lentes blancas luminosas, rasgadas hacia dentro
     for side in (-1, 1):
-        lens = cv.mask_poly([(100 + side * 6, 72), (100 + side * 25, 66), (100 + side * 23, 74), (100 + side * 8, 77)])
-        cv.fill(lens, (0.94, 0.97, 1.0), 1.0)
-        glow(cv, (100 + side * 15, 71), 9, (0.7, 0.82, 1.0), 0.3)
-    # luz de contorno de la ciudad
-    line_stroke(cv, [(130, 46), (126, 6)], 0.8, STEEL, 0.6, blur=0.3)
-    line_stroke(cv, [(136, 70), (136, 108)], 1.0, STEEL, 0.4, blur=0.5)
+        lens = cv.mask_poly([(100 + side * 7, 82), (100 + side * 27, 72), (100 + side * 25, 80), (100 + side * 9, 86)])
+        glow(cv, (100 + side * 17, 79), 13, (0.75, 0.86, 1.0), 0.35)
+        cv.fill(lens, (0.96, 0.98, 1.0), 1.0)
+    # luz de contorno: acero por la derecha, dorado envejecido por la izquierda
+    line_stroke(cv, [(130, 0), (132, 50), (142, 72), (136, 112)], 1.2, STEEL, 0.75, blur=0.35)
+    line_stroke(cv, [(160, 140), (192, 166)], 1.4, STEEL, 0.5, blur=0.5)
+    line_stroke(cv, [(70, 0), (68, 50), (58, 72), (64, 112)], 1.2, GOLD, 0.6, blur=0.35)
+    line_stroke(cv, [(68, 108), (76, 128), (90, 138)], 1.0, GOLD, 0.45, blur=0.4)
+    line_stroke(cv, [(8, 166), (40, 140)], 1.4, GOLD, 0.35, blur=0.5)
     return cv
 
 
 # ------------------------------------------------------------------ props
 
 def batmobile():
-    """Batmóvil de grado militar (vista lateral, frente a la derecha).
-    Chasis pesado, placas angulares de blindaje, cabina tintada, ariete
-    frontal, turbina trasera. Ruedas aparte (wheel.png)."""
-    cv = Canvas(640, 230, -320, -215, ppu=2.0)
-    P = BAT
-    # sombra bajo el vehículo
-    sh = cv.mask_ellipse((0, 2), 300, 10)
+    """Batmóvil inspirado en el modelo de 1989 (vista lateral, frente a la
+    derecha): carrocería larga y baja en negro brillante, turbina central en el
+    morro, pasos de rueda esculpidos, cabina baja blindada y alerones traseros
+    en ala de murciélago. Ruedas aparte (wheel.png); la llama de postcombustión
+    se dibuja en el juego."""
+    cv = Canvas(660, 230, -330, -215, ppu=2.0)
+    gloss = hexc("#0b0d12")
+    sh = cv.mask_ellipse((0, 2), 310, 10)
     cv.fill(ndimage.gaussian_filter(sh, 4 * cv.k), (0, 0, 0), 0.6)
-    hull = cv.mask_poly([(-300, -40), (-306, -96), (-270, -128), (-150, -140), (-70, -170), (40, -176), (130, -150),
-                         (230, -128), (296, -104), (312, -70), (300, -40), (240, -30), (-240, -30)])
-    shade(cv, hull, hexc("#1b2230"), bevel=10, spec=0.35, tex=carbon(cv, 0.12, 0.05) * grain(cv, 0.03), rim=0.7)
-    # placas de blindaje superpuestas
-    plates = [
-        [(-290, -96), (-262, -124), (-160, -134), (-150, -104), (-280, -86)],
-        [(-140, -132), (-66, -162), (-40, -150), (-60, -108), (-146, -104)],
-        [(150, -146), (232, -124), (290, -102), (300, -76), (200, -84), (160, -114)],
-        [(-250, -70), (-40, -78), (40, -78), (250, -66), (260, -46), (-260, -50)],
-    ]
-    for pl in plates:
-        m = cv.mask_poly(pl)
-        shade(cv, m, hexc("#253045"), bevel=4, spec=0.6, tex=carbon(cv, 0.15, 0.06), rim=0.8)
-    # cabina tintada
-    canopy = cv.mask_poly([(-50, -148), (36, -170), (120, -146), (100, -118), (-40, -112)])
-    shade(cv, canopy, hexc("#081019"), bevel=5, spec=1.0, rim=0.6, ao=0.1)
-    line_stroke(cv, [(-30, -146), (40, -164), (100, -146)], 1.2, (0.6, 0.75, 0.9), 0.35, blur=0.3)
-    glow(cv, (40, -140), 40, hexc("#3f7fb0"), 0.18)
-    # ariete frontal y faros
-    ram = cv.mask_poly([(270, -70), (330, -64), (324, -40), (270, -36)])
-    shade(cv, ram, hexc("#2a3446"), bevel=3, spec=0.7, rim=0.7)
-    for y in (-92, -80):
-        cv.fill(cv.mask_poly([(286, y), (306, y + 2), (304, y + 6), (284, y + 5)]), (0.95, 0.9, 0.75), 1.0)
-        glow(cv, (300, y + 3), 14, (1.0, 0.9, 0.7), 0.5)
-    # turbina trasera
-    tub = cv.mask_ellipse((-306, -84), 18, 30)
-    shade(cv, tub, hexc("#2f3a4e"), bevel=4, spec=0.7, rim=0.6)
-    cv.fill(cv.mask_ellipse((-308, -84), 10, 20), (0.05, 0.04, 0.04), 1.0)
-    # pasos de rueda
-    for x, r in ((-200, 66), (200, 56)):
-        arch = cv.mask_ellipse((x, -30), r + 14, r + 10)
-        cv.fill(arch * (cv.uy < -30 + 4), (0.01, 0.015, 0.02), 1.0)
-    # remaches y líneas de panel
-    for x in range(-260, 280, 40):
-        cv.fill(cv.mask_ellipse((x, -60), 2, 2), STEEL * 0.8, 0.7)
-    line_stroke(cv, [(-300, -100), (-150, -112), (150, -116), (300, -88)], 1.0, STEEL, 0.25, blur=0.2)
-    # emblema estampado en la puerta
-    bat = [(-26, 0), (-17, -6), (-12, -2), (-7, -9), (-3, -3), (0, -6), (3, -3), (7, -9), (12, -2), (17, -6), (26, 0), (14, 3), (6, 9), (0, 5), (-6, 9), (-14, 3)]
-    emb = cv.mask_poly([(20 + x * 0.9, -92 + y * 0.9) for x, y in bat])
-    cv.fill(emb, (0.03, 0.04, 0.06), 0.9)
+    # alerones traseros en ala de murciélago (detrás de la carrocería)
+    fin = cv.mask_poly([(-120, -112), (-210, -150), (-262, -196), (-282, -212), (-300, -186), (-318, -160),
+                        (-330, -132), (-300, -112)])
+    # festón del borde de salida del ala: tres mordidas como en un ala de murciélago
+    for cx, cy, r in ((-292, -196, 13), (-310, -170, 12), (-322, -146, 10)):
+        fin = fin * (1.0 - cv.mask_ellipse((cx, cy), r, r))
+    shade(cv, fin, gloss, bevel=6, spec=0.9, spec_pow=26, rim=0.9)
+    line_stroke(cv, [(-120, -112), (-210, -150), (-262, -196), (-276, -206)], 1.0, STEEL, 0.55, blur=0.2)
+    # carrocería larga y baja
+    hull = cv.mask_poly([(-322, -48), (-326, -96), (-300, -116), (-160, -124), (-70, -132), (-40, -150), (60, -154),
+                         (110, -130), (200, -116), (280, -104), (316, -92), (328, -70), (322, -48), (250, -36), (-250, -36)])
+    shade(cv, hull, gloss, bevel=12, spec=1.0, spec_pow=30, tex=grain(cv, 0.02), rim=0.85)
+    # reflejo largo de la ciudad sobre la laca negra
+    line_stroke(cv, [(-300, -104), (-160, -112), (-60, -120), (120, -118), (290, -96)], 2.2, (0.75, 0.85, 0.95), 0.22, blur=1.2)
+    line_stroke(cv, [(-280, -60), (-120, -64), (130, -64), (300, -60)], 1.0, (0.6, 0.72, 0.85), 0.18, blur=0.6)
+    # pasos de rueda esculpidos (aleta abultada sobre cada rueda)
+    for x, r in ((-200, 64), (200, 56)):
+        fender = cv.mask_ellipse((x, -50), r + 26, r + 18) * (cv.uy < -40)
+        shade(cv, fender * (cv.uy > -130), gloss, bevel=8, spec=0.9, spec_pow=26, rim=0.8)
+        # hueco del paso de rueda: transparente para que la rueda (sprite aparte,
+        # detrás de la carrocería) se vea girar; borde interior oscuro
+        wc = (x, -64 if x < 0 else -56)
+        rim_m = cv.mask_ellipse(wc, r + 12, r + 12) * (cv.uy < -30)
+        hole = cv.mask_ellipse(wc, r + 6, r + 6) * (cv.uy < -30)
+        cv.fill(np.clip(rim_m - hole, 0, 1), (0.01, 0.012, 0.016), 1.0)
+        cv.a = cv.a * (1.0 - hole)
+    # faldón inferior con tomas laterales
+    for x0 in (-130, 40):
+        vent = cv.mask_poly([(x0, -58), (x0 + 90, -60), (x0 + 84, -48), (x0 + 4, -46)])
+        cv.fill(vent, (0.02, 0.025, 0.03), 0.9)
+        for k in range(5):
+            line_stroke(cv, [(x0 + 10 + k * 16, -58), (x0 + 6 + k * 16, -48)], 1.0, STEEL, 0.25)
+    # cabina baja blindada con cristal tintado
+    canopy = cv.mask_poly([(-58, -132), (-34, -150), (56, -153), (104, -132), (60, -126), (-40, -124)])
+    shade(cv, canopy, hexc("#05080e"), bevel=5, spec=1.0, rim=0.6, ao=0.1)
+    line_stroke(cv, [(-36, -146), (52, -149), (92, -134)], 1.2, (0.6, 0.75, 0.9), 0.4, blur=0.3)
+    glow(cv, (20, -138), 34, hexc("#3f7fb0"), 0.14)
+    # turbina central en el morro: gran toma circular con álabes
+    tc = (300, -78)
+    ring = cv.mask_ellipse(tc, 30, 30)
+    shade(cv, ring, hexc("#1a1e26"), bevel=4, spec=1.0, rim=0.9)
+    cv.fill(cv.mask_ellipse(tc, 22, 22), (0.01, 0.012, 0.016), 1.0)
+    for k in range(10):
+        a = k * math.pi / 5
+        blade = cv.mask_poly([(tc[0] + math.cos(a) * 4, tc[1] + math.sin(a) * 4), (tc[0] + math.cos(a + 0.35) * 21, tc[1] + math.sin(a + 0.35) * 21),
+                              (tc[0] + math.cos(a + 0.55) * 20, tc[1] + math.sin(a + 0.55) * 20)])
+        cv.fill(blade, (0.35, 0.4, 0.48), 0.8)
+    cv.fill(cv.mask_ellipse(tc, 5, 5), GOLD * 0.8, 1.0)
+    glow(cv, tc, 18, hexc("#ff8a3c"), 0.12)
+    # faros estrechos bajo la turbina
+    for y in (-58, -50):
+        cv.fill(cv.mask_poly([(298, y), (324, y - 1), (322, y + 3), (296, y + 4)]), (0.95, 0.9, 0.75), 1.0)
+        glow(cv, (318, y + 1), 12, (1.0, 0.9, 0.7), 0.45)
+    # tobera de postcombustión trasera
+    noz = cv.mask_poly([(-326, -98), (-306, -102), (-306, -66), (-326, -70)])
+    shade(cv, noz, hexc("#2b313c"), bevel=3, spec=0.8, rim=0.7)
+    cv.fill(cv.mask_ellipse((-326, -84), 6, 15), (0.05, 0.02, 0.01), 1.0)
+    # líneas de panel
+    line_stroke(cv, [(-40, -124), (-40, -60)], 0.8, STEEL, 0.2)
+    line_stroke(cv, [(104, -128), (110, -60)], 0.8, STEEL, 0.2)
     cv.save(os.path.join(ROOT, "props", "batmobile.png"))
 
 
@@ -592,8 +642,10 @@ def wheel():
         spoke = cv.mask_poly([(math.cos(a - 0.12) * 12, math.sin(a - 0.12) * 12), (math.cos(a - 0.2) * 38, math.sin(a - 0.2) * 38),
                               (math.cos(a + 0.2) * 38, math.sin(a + 0.2) * 38), (math.cos(a + 0.12) * 12, math.sin(a + 0.12) * 12)])
         cv.fill(spoke, (0.02, 0.025, 0.03), 0.85)
-    hub = cv.mask_ellipse((0, 0), 11, 11)
-    shade(cv, hub, GOLD * 0.7, bevel=2, spec=0.8)
+    hub = cv.mask_ellipse((0, 0), 13, 13)
+    shade(cv, hub, hexc("#0b0d12"), bevel=2, spec=0.9)
+    bat = [(-26, 0), (-17, -6), (-12, -2), (-7, -9), (-3, -3), (0, -6), (3, -3), (7, -9), (12, -2), (17, -6), (26, 0), (14, 3), (6, 9), (0, 5), (-6, 9), (-14, 3)]
+    cv.fill(cv.mask_poly([(x * 0.42, y * 0.42) for x, y in bat]), GOLD * 0.85, 1.0)
     cv.save(os.path.join(ROOT, "props", "wheel.png"))
 
 
@@ -666,12 +718,14 @@ def main():
     # Batman: dimensiones de HeroRig (brazo 36/34, muslo 49, espinilla 48)
     body_set("batman", BAT, (36, 34, 49, 48))
     cape_texture()
+    # prototipo NS-9 sin pintar (arnés de Ciencias Aplicadas, sin emblema ni capucha)
+    body_set("batman_raw", RAW, (36, 34, 49, 48), raw=True)
     # maniquí táctico: dimensiones de ThugRig (31/29, 42/42)
     body_set("droid", DROID, (31, 29, 42, 42), droid=True)
     for fr in ("base", "talk", "blink"):
         lucius(fr).save(os.path.join(ROOT, "portraits", "lucius_%s.png" % fr))
     for fr in ("base", "talk"):
-        batman_portrait(fr).save(os.path.join(ROOT, "portraits", "batman_%s.png" % fr))
+        batman_portrait(fr).save(os.path.join(ROOT, "portraits", "batman_%s.png" % fr), final_size=(256, 256))
     batmobile()
     wheel()
     drone()

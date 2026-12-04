@@ -22,6 +22,9 @@ var cape_prev: PackedVector2Array = PackedVector2Array()
 var glide: float = 0.0
 var cape_wind: float = 0.0
 var visor_glow: float = 1.0
+## Fase de montaje del traje NS-9 (Cap 3B): 0 = arnés sin pintar sobre maniquí,
+## 1 = + capucha con orejas, 2 = + capa, 3 = traje terminado (pintado y emblema).
+var build: int = 3
 var _last_anchor: Vector2 = Vector2.ZERO
 var _time: float = 0.0
 
@@ -92,7 +95,7 @@ func _update_extra(delta: float) -> void:
 
 
 func _draw_back_layer() -> void:
-	if cape.size() < 2:
+	if cape.size() < 2 or build < 2:
 		return
 	var pts := PackedVector2Array()
 	for p in cape:
@@ -274,7 +277,7 @@ func _draw_body_tex() -> void:
 	var hu: Vector2 = J["head_up"]
 	var hf: Vector2 = Vector2(-hu.y, hu.x)
 	var S: Vector2 = J["shoulder"]
-	const B := "batman"
+	var B: String = "batman" if build >= 3 else "batman_raw"
 	# brazo y pierna traseros, en sombra
 	tex_limb(B, "upper_arm", S - f * 3.0, J["l_elbow"], 0.42)
 	tex_limb(B, "forearm", J["l_elbow"], J["l_hand"], 0.42)
@@ -297,14 +300,16 @@ func _draw_body_tex() -> void:
 		C - u * 4.0 + f * 10.0,
 		C - u * 6.0 - f * 20.0,
 	])
-	poly(mantle, CAPE_TOP)
-	# capucha con orejas y lentes (PNG de radio 16 centrado en la cabeza)
+	if build >= 2:
+		poly(mantle, CAPE_TOP)
+	# capucha con orejas y lentes (PNG de radio 16 centrado en la cabeza);
+	# sin capucha todavía, cabeza lisa de maniquí
 	var k: float = (head_r + 1.0) / 16.0
-	tex_part(B, "head", H, -hu, Rect2(-24 * k, -42 * k, 52 * k, 70 * k))
+	tex_part("batman" if build >= 1 else "droid", "head", H, -hu, Rect2(-24 * k, -42 * k, 52 * k, 70 * k), 0.0 if build >= 1 else 0.6)
 	# lentes: brillo vivo encima del PNG (visión detective)
 	var r: float = head_r + 1.0
 	var g: float = visor_glow * (0.88 + 0.12 * sin(_time * 3.0))
-	if g > 1.05:
+	if g > 1.05 and build >= 1:
 		draw_line(H + hf * 0.42 * r + hu * 0.22 * r, H + hf * 0.9 * r + hu * 0.18 * r, Color(0.6, 0.85, 1.0, 0.45 * (g - 1.0) * 2.0), 7.0, true)
 	# hombrera delantera
 	cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)

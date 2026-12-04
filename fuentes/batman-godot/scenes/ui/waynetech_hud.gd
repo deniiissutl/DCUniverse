@@ -528,3 +528,51 @@ func show_summary(title: String, sub: String, rows: Array, cb: Callable) -> void
 		cb.call())
 	box.add_child(b)
 	b.call_deferred("grab_focus")
+
+
+## Lector de documentos (periódicos, informes): texto con ajuste de línea
+## por palabras dentro de márgenes y scroll solo vertical. Emite
+## document_closed al cerrarse.
+signal document_closed
+
+func show_document(title: String, kicker: String, paragraphs: Array) -> void:
+	var box: VBoxContainer = _modal_panel(title, 900.0)
+	if kicker != "":
+		box.add_child(UIKit.label(kicker, 16, STEEL, UIKit.mono_font()))
+	var rule := ColorRect.new()
+	rule.color = Color(GOLD.r, GOLD.g, GOLD.b, 0.6)
+	rule.custom_minimum_size = Vector2(0, 2)
+	box.add_child(rule)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.custom_minimum_size = Vector2(0, 460)
+	scroll.follow_focus = true
+	box.add_child(scroll)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["margin_left", "margin_right"]:
+		margin.add_theme_constant_override(side, 28)
+	for side in ["margin_top", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 12)
+	scroll.add_child(margin)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 16)
+	margin.add_child(col)
+	for p in paragraphs:
+		var head: bool = String(p).begins_with("# ")
+		var txt: String = String(p).substr(2) if head else String(p)
+		var l: Label = UIKit.label(txt, 26 if head else 20, GOLD if head else Color(0.86, 0.89, 0.93), UIKit.title_font() if head else UIKit.body_font())
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.custom_minimum_size = Vector2(1, 0)
+		col.add_child(l)
+	var b := Button.new()
+	b.text = "Dejar el periódico"
+	b.pressed.connect(func() -> void:
+		AudioManager.play("ui_select")
+		_close_modal()
+		document_closed.emit())
+	box.add_child(b)
+	b.call_deferred("grab_focus")

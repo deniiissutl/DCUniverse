@@ -206,10 +206,11 @@ func _play_suit() -> void:
 	await C.wait(0.8)
 	lucius.look_at_x(player.global_position.x)
 	await C.line("LUCIUS", "Blindaje NS-9. Kevlar de doble trama sobre un tejido balístico, placas articuladas de fibra de carbono y refuerzo de titanio en las juntas.", "neutral")
+	await C.line("BRUCE_HERIDO", "Parece un arnés de artificiero.", "analiza")
+	await C.line("LUCIUS", "Es lo que la junta pagó: un prototipo militar sin pintar, sin capucha y sin capa. Lo demás lo he ido fabricando por mi cuenta.", "sarcastico")
 	await C.line("LUCIUS", "Detiene un cuchillo y una bala de pequeño calibre. Una bala del .38, por ejemplo.", "neutral")
 	await C.line("BRUCE_HERIDO", "Llega con un día de retraso.", "serio")
 	await C.line("LUCIUS", "Lo he notado. No lo vuelva a probar sin él puesto.", "sarcastico")
-	await C.line("LUCIUS", "La capa es nailon con memoria: tensión eléctrica y se vuelve rígida para planear. Y el cinturón táctico: batarangs de carbono, cápsulas de humo y un lanzagarfios con microcable de grafeno.", "neutral")
 	var pick: int = await C.choice("BRUCE_HERIDO", "¿Qué le pides a Lucius Fox?", PackedStringArray([
 		"«En negro. Y que la máscara oculte la parte superior del rostro.»",
 		"«Quiero que el miedo trabaje antes que los puños. Las orejas se quedan.»",
@@ -221,8 +222,9 @@ func _play_suit() -> void:
 	else:
 		GameState.add_fear(8.0)
 		GameState.flags["ch3_traje"] = "orejas"
-		await C.line("LUCIUS", "Un murciélago de 1,96 metros. Los delincuentes de Gotham van a dormir muy mal.", "sarcastico")
+		await C.line("LUCIUS", "Un murciélago del tamaño de una puerta. Los delincuentes de Gotham van a dormir muy mal.", "sarcastico")
 	C.hide_dialogue()
+	await _assemble_suit()
 	await C.fade_out(0.8)
 	C.sfx("armor", -2.0)
 	vault.empty = true
@@ -252,6 +254,46 @@ func _play_suit() -> void:
 	hud.toast_msg("TRAJE NS-9 · KEVLAR + FIBRA DE CARBONO · DAÑO RECIBIDO −40 %")
 	DialogueManager.say("LUCIUS FOX", "Batgarra: apunte a los anclajes de la pasarela. El cable aguanta tres veces su peso.")
 	hud.hint("%s  Batgarra hacia el anclaje · %s mantenido en el aire  planear con la capa" % [InputSetup.label_for("grapple"), InputSetup.label_for("jump")])
+
+
+## Banco de ensamblaje: Lucius trabaja en el terminal mientras el brazo de
+## soldadura acopla la capucha, la capa y, por último, pinta el traje y
+## estampa el emblema. Bruce lo ve nacer pieza a pieza.
+func _assemble_suit() -> void:
+	var C = CinematicManager
+	if C.skipping:
+		vault.set_build(3)
+		return
+	lucius.teleport(VAULT_X + 250.0)
+	lucius.face(-1)
+	lucius.set_pose("tend")
+	await C.camera_to(Vector2(VAULT_X + 60.0, -330), 1.35, 1.0)
+	C.sfx("keys", -6.0)
+	await C.line("LUCIUS", "Terminal de ensamblaje en línea. Primero, la capucha: grafito moldeado, comunicaciones y lentes con amplificación de luz.", "neutral")
+	await vault.weld("head", 1.6)
+	vault.set_build(1)
+	C.sfx("armor", -4.0)
+	C.shake(2.0, 0.2)
+	await C.wait(0.6)
+	await C.line("LUCIUS", "La capa es nailon con memoria: le paso una corriente y se vuelve rígida para planear.", "neutral")
+	await vault.weld("chest", 1.0)
+	vault.set_build(2)
+	C.sfx("whoosh", -2.0)
+	await C.wait(0.8)
+	C.sfx("keys", -6.0)
+	await C.line("LUCIUS", "Y por último la pintura. Negro mate, anti-reflectante. Y el símbolo en el pecho.", "neutral")
+	await C.line("BRUCE_HERIDO", "El blindaje más grueso, justo detrás del emblema.", "analiza")
+	await C.line("LUCIUS", "Quiere que le disparen ahí. Entendido. No me pida que lo apruebe.", "sarcastico")
+	await vault.paint(1.6)
+	vault.set_build(3)
+	C.sfx("scan_done", -4.0)
+	FX.flash(world, vault.part_pos("chest"), 1.6, Color(0.85, 0.92, 1.0))
+	C.shake(3.0, 0.3)
+	lucius.set_pose("upright")
+	lucius.look_at_x(player.global_position.x)
+	await C.wait(1.0)
+	await C.line("LUCIUS", "El cinturón táctico va aparte: batarangs de carbono, cápsulas de humo y un lanzagarfios con microcable de grafeno.", "neutral")
+	C.hide_dialogue()
 
 
 ## Sustituye a Bruce Wayne de traje por Batman con el blindaje NS-9.
@@ -562,12 +604,20 @@ class SuitVault:
 	var empty: bool = false
 	var _k: float = 0.0
 	var _rig: HeroRig
+	## brazo robótico de soldadura (punta en coordenadas locales)
+	var _tool: Vector2 = Vector2(150, -520)
+	var _tool_goal: Vector2 = Vector2(150, -520)
+	var _welding: bool = false
+	var _spark_t: float = 0.0
+	var _scan: float = -1.0
+	var _t: float = 0.0
 
 	func _ready() -> void:
 		z_index = -2
 		_rig = HeroRig.new()
 		_rig.position = Vector2(0, -60)
 		_rig.facing = 1
+		_rig.build = 0
 		add_child(_rig)
 		_rig.set_pose({"lean": 0.0, "head": 0.05, "l_sh": 0.18, "l_el": 0.1, "r_sh": -0.12, "r_el": 0.12, "l_hip": 0.06, "l_knee": 0.02, "r_hip": -0.06, "r_knee": 0.02, "drop": 0.0})
 		_rig.snap_pose()
@@ -580,9 +630,47 @@ class SuitVault:
 		l.position = Vector2(0, -260)
 		add_child(l)
 
+	func set_build(b: int) -> void:
+		_rig.build = b
+		if b >= 2:
+			_rig.reset_cape()
+		_welding = false
+		_tool_goal = Vector2(150, -520)
+
+	## Posición global de una articulación del maniquí ("head", "chest"...).
+	func part_pos(joint: String) -> Vector2:
+		return to_global(_rig.position + (_rig.J.get(joint, Vector2.ZERO) as Vector2))
+
+	## Lleva el soldador hasta la pieza y suelta chispas durante 'dur' segundos.
+	func weld(joint: String, dur: float) -> void:
+		_tool_goal = _rig.position + (_rig.J.get(joint, Vector2.ZERO) as Vector2) + Vector2(26, -6)
+		await get_tree().create_timer(0.6).timeout
+		_welding = true
+		AudioManager.play("spark", global_position, -4.0)
+		await get_tree().create_timer(dur).timeout
+		_welding = false
+
+	## Barrido de pintura de arriba abajo (luz de escaneo sobre el traje).
+	func paint(dur: float) -> void:
+		_tool_goal = Vector2(150, -520)
+		_scan = 0.0
+		var tw := create_tween()
+		tw.tween_property(self, "_scan", 1.0, dur)
+		await tw.finished
+		_scan = -1.0
+
 	func _process(delta: float) -> void:
+		_t += delta
 		_k = move_toward(_k, 1.0 if open else 0.0, delta * 0.8)
 		_rig.visible = not empty
+		_tool = _tool.lerp(_tool_goal, clampf(delta * 4.0, 0.0, 1.0))
+		if _welding:
+			_spark_t -= delta
+			if _spark_t <= 0.0:
+				_spark_t = 0.07
+				FX.burst(get_parent(), to_global(_tool), Color(1.0, 0.8, 0.45), 7, 360.0, 0.35, 2.5, 1200.0)
+				if randf() < 0.3:
+					FX.flash(get_parent(), to_global(_tool), 0.5, Color(0.8, 0.9, 1.0))
 		queue_redraw()
 
 	func _draw() -> void:
@@ -594,6 +682,25 @@ class SuitVault:
 		var gh: float = 500.0 * (1.0 - _k)
 		draw_rect(Rect2(-160, -60 - gh, 320, gh), Color(0.6, 0.75, 0.9, 0.12))
 		draw_line(Vector2(-160, -60 - gh), Vector2(160, -60 - gh), Color(0.8, 0.9, 1.0, 0.4), 2.0)
+		if empty:
+			return
+		# brazo robótico de ensamblaje colgado del techo
+		var base := Vector2(150, -556)
+		var elbow: Vector2 = base.lerp(_tool, 0.5) + Vector2(60, -20)
+		draw_rect(Rect2(base - Vector2(26, 6), Vector2(52, 12)), Color("#2a2f37"))
+		draw_line(base, elbow, Color("#3a414c"), 14.0, true)
+		draw_line(elbow, _tool, Color("#4a525e"), 10.0, true)
+		draw_circle(elbow, 9.0, Color("#C9A24B"))
+		draw_circle(_tool, 6.0, Color("#1b1f26"))
+		if _welding:
+			var fl: float = 0.6 + 0.4 * sin(_t * 60.0)
+			draw_circle(_tool, 9.0 * fl, Color(0.75, 0.88, 1.0, 0.85))
+			draw_circle(_tool, 4.0, Color(1, 1, 1, 1))
+		# barrido de pintura: banda luminosa que baja por el traje
+		if _scan >= 0.0:
+			var y: float = lerpf(-470.0, -70.0, _scan)
+			draw_rect(Rect2(-120, y - 6, 240, 12), Color(0.56, 0.7, 0.77, 0.35))
+			draw_line(Vector2(-130, y), Vector2(130, y), Color(0.85, 0.95, 1.0, 0.9), 2.0)
 
 
 class LabLight:

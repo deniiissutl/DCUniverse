@@ -9,3 +9,6 @@ desktop.ini
 
 # Actualizador del plugin de IA (copias de seguridad pesadas)
 fuentes/batman-godot/addons/.godot_ai_update/
+
+# Configuración local de Claude Code
+.claude/

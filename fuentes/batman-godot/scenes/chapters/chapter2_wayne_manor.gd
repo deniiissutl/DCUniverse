@@ -132,7 +132,19 @@ func _on_point(key: String) -> void:
 			await C.line("BRUCE_2012", "Veintidós años, Alfred. Y Gotham sigue fabricando hombres como Joe Chill cada noche.", "serio")
 		"periodico":
 			await C.camera_to(Vector2(PAPER_X, -190), 1.6, 1.2)
-			hud.show_analysis("GOTHAM GAZETTE · EDICIÓN DE NOCHE", "«El heredero de los Wayne regresa: frío, distante y sin fiestas.»\n«Ola de extorsiones en el East End: comercios que pagan «protección» a una banda callejera. Los que se niegan, arden.»")
+			hud.show_document("GOTHAM GAZETTE", "EDICIÓN DE NOCHE · GOTHAM, 2012", [
+				"# El heredero de los Wayne regresa: frío, distante y sin fiestas",
+				"Bruce Wayne, único hijo de Thomas y Martha Wayne, ha vuelto a Gotham tras años de ausencia en el extranjero. Quienes esperaban al playboy de las revistas se encontraron con un hombre callado que evitó a la prensa y se dirigió directamente a la Mansión Wayne.",
+				"En Empresas Wayne nadie confirma si piensa ocupar un sillón en la junta. Lucius Fox, consejero delegado, se limitó a declarar que «la puerta siempre ha estado abierta».",
+				"# Ola de extorsiones en el East End",
+				"Una banda callejera cobra semanalmente a los comercios del East End a cambio de «protección». Los dueños que se niegan a pagar amanecen con el escaparate roto… o con el local calcinado. Ya son once los incendios en lo que va de mes.",
+				"Fuentes vecinales aseguran que los cobradores actúan a cara descubierta y sin miedo a las patrullas. El GCPD califica la situación de «conflicto vecinal» y no ha practicado ninguna detención.",
+				"«Pagamos o cerramos», resume un comerciante que pide no ser identificado. «Aquí nadie va a venir a ayudarnos».",
+			])
+			if C.skipping:
+				hud._close_modal()
+			else:
+				await hud.document_closed
 			await C.line("BRUCE_2012", "Cobros semanales en el East End. Y el que no paga, amanece con el local calcinado.", "serio")
 			await C.line("ALFRED_M", "El GCPD lo llama «conflicto vecinal». Supongo que sale más barato que llamarlo por su nombre.", "sarcastico")
 			await C.line("BRUCE_2012", "Media comisaría cobra de alguien. Esta noche empiezo a averiguar de quién.", "serio")
@@ -222,7 +234,7 @@ func _play_departure() -> void:
 	await C.line("ALFRED_M", "Llevaré el teléfono encima. Si necesita algo, llame. Si necesita un cirujano… llame antes.", "neutral")
 	var pick: int = await C.choice("BRUCE_CIVIL", "¿Cómo inicias tu patrulla nocturna?", PackedStringArray([
 		"Infiltrarme por las escaleras de incendios del East End y vigilar desde los tejados.",
-		"Caminar directo hacia los callejones. Mi envergadura de 1,96 m hará el resto.",
+		"Caminar directo hacia los callejones. Que me vean llegar.",
 	]))
 	if pick == 0:
 		GameState.add_fear(5.0)
@@ -232,7 +244,7 @@ func _play_departure() -> void:
 	else:
 		GameState.add_fear(10.0)
 		GameState.flags["ch2_entrada"] = "calle"
-		await C.line("ALFRED_M", "Ciento noventa y seis centímetros de argumento. Esperemos que los atracadores de Gotham sepan leer.", "sarcastico")
+		await C.line("ALFRED_M", "Por la puerta principal, como un recaudador de impuestos. Esperemos que los atracadores de Gotham sepan leer.", "sarcastico")
 	await C.line("BRUCE_CIVIL", "No me esperes despierto.", "neutral")
 	await C.line("ALFRED_M", "Nunca lo hago, señor. Simplemente coincide que no duermo.", "sarcastico")
 	C.hide_dialogue()

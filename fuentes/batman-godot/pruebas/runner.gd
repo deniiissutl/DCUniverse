@@ -31,6 +31,26 @@ func _ready() -> void:
 			await _run_3b()
 		"3c":
 			await _run_3c()
+		"qa":
+			await _run_qa()
+		"murcielagos":
+			var root := Node2D.new()
+			var bg := ColorRect.new()
+			bg.color = Color("#141a22")
+			bg.position = Vector2(-1200, -700)
+			bg.size = Vector2(2400, 1400)
+			root.add_child(bg)
+			var cam := Camera2D.new()
+			cam.zoom = Vector2(0.9, 0.9)
+			root.add_child(cam)
+			var sw: Node2D = (load("res://scenes/chapters/chapter2_batcave_wounded.gd") as GDScript).BatSwarm.new()
+			root.add_child(sw)
+			get_tree().root.add_child(root)
+			cam.make_current()
+			await _secs(1.4)
+			await shot("bandada_1")
+			await _secs(0.5)
+			await shot("bandada_2")
 		_:
 			get_tree().change_scene_to_file(String(args.get("escena", "res://scenes/ui/Title.tscn")))
 			await _secs(float(args.get("t", "5")))
@@ -55,9 +75,19 @@ func _secs(t: float) -> void:
 var skip_cine: bool = true
 
 
+## Con pace > 0 las líneas avanzan cada 'pace' segundos (para capturas).
+var pace: float = 0.0
+var _pace_t: float = 0.0
+
+
 func _auto_cine() -> void:
 	if not CinematicManager.active:
 		return
+	if pace > 0.0 and not skip_cine:
+		_pace_t += get_process_delta_time()
+		if _pace_t < pace:
+			return
+		_pace_t = 0.0
 	if CinematicManager.get("_choosing"):
 		CinematicManager.set("_advance", true)
 	elif skip_cine and not CinematicManager.skipping:
@@ -99,6 +129,122 @@ func _wait_scene(path: String, max_t: float = 30.0) -> bool:
 			return true
 	_p("ERROR: no se llegó a " + path)
 	return false
+
+
+# ------------------------------------------------------------------ QA (revisión)
+
+## Reproduce sin saltar las cinemáticas corregidas y saca capturas.
+func _run_qa() -> void:
+	skip_cine = false
+	pace = 0.9
+	# 2A · Gotham Gazette con scroll
+	CampaignManager.start_chapter(2, 0)
+	await _wait_scene("res://scenes/chapters/Chapter2_WayneManor.tscn")
+	skip_cine = true
+	await _wait_free()
+	skip_cine = false
+	var L: Node = level()
+	L.call("_on_point", "periodico")
+	await _secs(3.2)
+	await shot("2a_gazette")
+	var hud = L.get("hud")
+	hud.call("_close_modal")
+	hud.emit_signal("document_closed")
+	await _wait_free(30.0)
+	_p("gazette cerrada · busy=%s" % str(L.get("busy")))
+	# Alfred caminando detrás de Bruce (seguimiento)
+	var alfred: StoryActor = L.get("alfred")
+	var pl: PlayerController = L.get("player")
+	alfred.follow_target = pl
+	Input.action_press("move_right")
+	await _secs(0.6)
+	_p("Alfred siguiendo: vel=%.0f pose=%s amp=%.2f" % [alfred.get("_measured_v"), alfred.pose_name, alfred.get("_amp")])
+	await shot("2a_alfred_camina")
+	Input.action_release("move_right")
+	# 2B · extorsión e interrogatorio
+	CampaignManager.start_chapter(2, 1)
+	await _wait_scene("res://scenes/chapters/Chapter2_FirstPatrol.tscn")
+	skip_cine = true
+	await _wait_free()
+	skip_cine = false
+	L = level()
+	pl = L.get("player")
+	await shot("2b_disfraz")
+	L.call("_on_lookouts_done")
+	await _secs(0.5)
+	await shot("2b_informante_agazapado")
+	pl.global_position = Vector2(3700, 0)
+	L.call("_play_interrogation")
+	await _secs(2.5)
+	await shot("2b_agarre")
+	var e: float = 0.0
+	for i in 7:
+		await _secs(1.8)
+		await shot("2b_interrogatorio_%d" % i)
+	await _wait_free(40.0)
+	pl.global_position = Vector2(4500, 0)
+	L.set("stage", 2)
+	L.call("_play_ambush")
+	await _secs(2.2)
+	await shot("2b_extorsion")
+	await _wait_free(40.0)
+	# 2C · murciélagos
+	CampaignManager.start_chapter(2, 2)
+	await _wait_scene("res://scenes/chapters/Chapter2_BatcaveWounded.tscn")
+	skip_cine = true
+	await _wait_free()
+	skip_cine = false
+	L = level()
+	(L.get("player") as Node2D).global_position = Vector2(7800.0, 0)
+	L.set("stage", 3)
+	L.call("_play_closing")
+	e = 0.0
+	var found: bool = false
+	while e < 90.0 and not found:
+		await get_tree().process_frame
+		e += get_process_delta_time()
+		_auto_cine()
+		for c in (L.get("world") as Node).get_children():
+			if c.has_method("_bat"):
+				found = true
+	_p("bandada de murciélagos: %s" % str(found))
+	# la prueba entra en el cierre sin pasar por la persecución: fija la cámara
+	var cam: Camera2D = L.get("camera")
+	cam.set("manual", true)
+	cam.global_position = Vector2(7880.0, -560.0)
+	cam.zoom = Vector2(0.9, 0.9)
+	await _secs(0.6)
+	await shot("2c_murcielagos")
+	await _secs(1.0)
+	await shot("2c_murcielagos_2")
+	# 3B · montaje del traje
+	CampaignManager.start_chapter(3, 1)
+	await _wait_scene("res://scenes/chapters/Chapter3_AppliedSciences.tscn")
+	skip_cine = true
+	await _wait_free()
+	skip_cine = false
+	L = level()
+	await shot("3b_arnes")
+	L.call("_play_suit")
+	var vault = L.get("vault")
+	var b_prev: int = -1
+	e = 0.0
+	while e < 90.0 and (CinematicManager.active or L.get("busy")):
+		await get_tree().process_frame
+		e += get_process_delta_time()
+		_auto_cine()
+		var rig = vault.get("_rig")
+		var b: int = int(rig.get("build")) if rig != null else -1
+		if b != b_prev:
+			b_prev = b
+			_p("montaje del traje · fase %d" % b)
+			await _secs(0.4)
+			await shot("3b_montaje_%d" % b)
+		if vault.get("_welding") and shots_dir != "" and int(e * 10) % 25 == 0:
+			await shot("3b_soldadura")
+	_p("traje montado: perfil=%s" % (L.get("player") as PlayerController).profile)
+	await shot("3b_batman")
+	pace = 0.0
 
 
 # ------------------------------------------------------------------ 3A
@@ -291,6 +437,12 @@ func _run_3c() -> void:
 		for r in L.get("ramps"):
 			if x > float(r[0]) - 900.0 and x < float(r[1]):
 				boost = true
+			# inclinación del chasis a mitad de la rampa y en el aire
+			if absf(x - (float(r[0]) + float(r[1])) * 0.5) < 25.0:
+				_p("rampa x=%.0f · inclinación %.1f°" % [x, rad_to_deg(car.rotation)])
+				await shot("3c_rampa")
+			if absf(x - float(r[1]) - 300.0) < 25.0:
+				_p("en el aire x=%.0f · inclinación %.1f° · vy=%.0f" % [x, rad_to_deg(car.rotation), float(car.get("vy"))])
 		for o in L.get("obstacles"):
 			var ox: float = (o as Node2D).position.x
 			var cls: String = (o.get_script() as Script).resource_path + str(o)
