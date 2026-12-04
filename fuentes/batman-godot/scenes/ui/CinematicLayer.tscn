@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/cinematic_layer.gd" id="1_cine"]
+
+[node name="CinematicLayer" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_cine")

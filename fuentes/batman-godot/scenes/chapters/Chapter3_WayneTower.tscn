@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/chapters/chapter3_wayne_tower.gd" id="1_ch3"]
+
+[node name="Chapter3WayneTower" type="Node2D"]
+script = ExtResource("1_ch3")

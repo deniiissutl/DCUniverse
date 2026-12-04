@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://c2mb71711s1l7"]
+
+[ext_resource type="Script" path="res://scenes/levels/level_east_end.gd" id="1_level"]
+
+[node name="EastEndDemo" type="Node2D"]
+script = ExtResource("1_level")

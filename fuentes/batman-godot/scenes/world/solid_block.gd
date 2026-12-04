@@ -1,0 +1,138 @@
+class_name SolidBlock
+extends StaticBody2D
+## Bloque sólido (cajas, contenedores, muros, verjas, puertas).
+## Origen: centro de la base.
+
+var size: Vector2 = Vector2(100, 100)
+var style: String = "crate"
+var occlude: bool = true
+var is_open: bool = false
+var open_k: float = 0.0
+var destroyed: bool = false
+var _shape: CollisionShape2D
+var _occ: LightOccluder2D
+
+
+func _ready() -> void:
+	collision_layer = 0
+	set_collision_layer_value(1, true)
+	collision_mask = 0
+	_shape = CollisionShape2D.new()
+	var r := RectangleShape2D.new()
+	r.size = size
+	_shape.shape = r
+	_shape.position = Vector2(0, -size.y * 0.5)
+	add_child(_shape)
+	if occlude:
+		_occ = LightOccluder2D.new()
+		var op := OccluderPolygon2D.new()
+		var hw: float = size.x * 0.5
+		op.polygon = PackedVector2Array([Vector2(-hw, 0), Vector2(hw, 0), Vector2(hw, -size.y), Vector2(-hw, -size.y)])
+		_occ.occluder = op
+		add_child(_occ)
+	z_index = 1
+	if style == "invisible":
+		visible = true
+		set_enabled(false)
+
+
+func set_enabled(on: bool) -> void:
+	_shape.set_deferred("disabled", not on)
+
+
+func open() -> void:
+	if is_open:
+		return
+	is_open = true
+	_shape.set_deferred("disabled", true)
+	if _occ != null:
+		_occ.visible = false
+	var t := create_tween()
+	t.tween_property(self, "open_k", 1.0, 1.2).set_trans(Tween.TRANS_CUBIC)
+	AudioManager.play("hack", global_position, -4.0)
+
+
+func destroy() -> void:
+	if destroyed:
+		return
+	destroyed = true
+	_shape.set_deferred("disabled", true)
+	if _occ != null:
+		_occ.visible = false
+	FX.explosion(get_parent(), global_position + Vector2(0, -size.y * 0.5))
+	queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	if style == "gate" or style == "door" or style == "weak":
+		queue_redraw()
+
+
+func _draw() -> void:
+	var hw: float = size.x * 0.5
+	var rect := Rect2(-hw, -size.y, size.x, size.y)
+	match style:
+		"invisible":
+			pass
+		"crate":
+			draw_rect(rect, Color("#2a2620"))
+			draw_rect(rect, Color("#3d362c"), false, 3.0)
+			draw_line(rect.position, rect.end, Color("#3d362c"), 3.0)
+			draw_line(Vector2(rect.position.x, rect.end.y), Vector2(rect.end.x, rect.position.y), Color("#3d362c"), 3.0)
+			draw_line(Vector2(-hw, -size.y), Vector2(hw, -size.y), Color(0.56, 0.7, 0.77, 0.2), 2.0)
+		"dumpster":
+			draw_rect(rect, Color("#1d2a24"))
+			draw_rect(Rect2(-hw - 6, -size.y - 8, size.x + 12, 12), Color("#15201b"))
+			draw_rect(Rect2(-hw + 12, -size.y + 20, size.x - 24, 8), Color("#121a16"))
+			draw_string(UIKit.mono_font(), Vector2(-hw + 16, -20), "D.E. 07", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.6, 0.5, 0.4))
+		"cache":
+			draw_rect(rect, Color("#2a2b22"))
+			for i in 3:
+				var bx: float = -hw + i * size.x / 3.0
+				draw_rect(Rect2(bx + 4, -size.y + 4, size.x / 3.0 - 8, size.y - 8), Color("#33362a"), false, 2.0)
+				draw_string(UIKit.mono_font(), Vector2(bx + 12, -size.y * 0.5), "7.62", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.7, 0.6, 0.3, 0.6))
+			if destroyed:
+				draw_rect(rect, Color(0.05, 0.04, 0.03, 0.8))
+		"wall":
+			if destroyed:
+				return
+			draw_rect(rect, Color("#1a1c21"))
+			var y: float = -size.y
+			while y < 0.0:
+				draw_line(Vector2(-hw, y), Vector2(hw, y), Color("#121418"), 1.0)
+				y += 24.0
+			draw_line(Vector2(-hw, -size.y), Vector2(-hw, 0), Color(0.56, 0.7, 0.77, 0.15), 2.0)
+		"weak":
+			if destroyed:
+				return
+			draw_rect(rect, Color("#1d1f24"))
+			var c := Color("#0b0c0f")
+			draw_line(Vector2(-hw * 0.6, -size.y * 0.9), Vector2(0, -size.y * 0.5), c, 2.0)
+			draw_line(Vector2(0, -size.y * 0.5), Vector2(hw * 0.5, -size.y * 0.2), c, 2.0)
+			draw_line(Vector2(0, -size.y * 0.5), Vector2(-hw * 0.3, -size.y * 0.1), c, 2.0)
+			if GameState.detective_mode:
+				draw_rect(rect, Color(0.79, 0.63, 0.29, 0.25))
+				draw_rect(rect, Color("#C9A24B"), false, 2.0)
+		"gate":
+			var lift: float = open_k * size.y * 0.92
+			var r2 := Rect2(-hw, -size.y - lift, size.x, size.y)
+			draw_rect(r2, Color("#16181c"))
+			var x: float = -hw
+			while x <= hw:
+				draw_line(Vector2(x, r2.position.y), Vector2(x, r2.end.y), Color("#3a3f47"), 3.0)
+				x += 10.0
+			draw_line(Vector2(-hw, r2.end.y - 6), Vector2(hw, r2.end.y - 6), Color("#4a505a"), 6.0)
+		"door":
+			var lift2: float = open_k * size.y * 0.95
+			var r3 := Rect2(-hw, -size.y - lift2, size.x, size.y)
+			draw_rect(r3, Color("#24262b"))
+			var yy: float = r3.position.y
+			while yy < r3.end.y:
+				draw_line(Vector2(-hw, yy), Vector2(hw, yy), Color("#2f3238"), 2.0)
+				yy += 16.0
+			if not is_open:
+				draw_circle(Vector2(0, -size.y * 0.55), 5.0, Color("#DC2626"))
+			else:
+				draw_circle(Vector2(0, -size.y * 0.55 - lift2), 5.0, Color("#8FB3C4"))
+		_:
+			draw_rect(rect, Color("#1e2026"))

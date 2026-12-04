@@ -1,0 +1,408 @@
+extends Node
+## GameState — estado global de la partida, progresión y SaveSystem.
+## Indicadores principales: Salud, Miedo (intimidación) e Inteligencia (detective).
+
+signal stats_changed(health: int, max_health: int, fear_level: float, combo: int)
+signal stealth_state_changed(is_hidden: bool)
+signal visibility_changed(value: float)
+signal detective_changed(on: bool)
+signal gadget_changed(gadget_name: String)
+signal dossier_changed
+signal toast(text: String)
+
+const GAME_TITLE := "BATMAN: GOTHAM 2012"
+const GAME_SUBTITLE := "EAST END · PRIMERA MISIÓN"
+
+# Paleta cromática oficial del proyecto
+const COLOR_ABYSS := Color("#020305")
+const COLOR_NIGHT_BLUE := Color("#070B12")
+const COLOR_STEEL_GRAY := Color("#8FB3C4")
+const COLOR_AGED_GOLD := Color("#C9A24B")
+const COLOR_SIGNAL_GREEN := Color("#00FF66")
+const COLOR_DANGER_RED := Color("#DC2626")
+
+const SAVE_PATH := "user://partida.json"
+const SETTINGS_PATH := "user://ajustes.json"
+const LEVEL_SCENE := "res://scenes/levels/EastEnd_Demo.tscn"
+const TITLE_SCENE := "res://scenes/ui/Title.tscn"
+
+const GADGETS := {
+	"disco": {
+		"name": "Batarang",
+		"desc": "Batarang de fibra de carbono con filo romo, fabricado por WayneTech. Aturde enemigos (incluso a los acorazados), revienta farolas y, al chocar contra una pared, crea una distracción sonora.",
+	},
+	"humo": {
+		"name": "Lanzador de humo",
+		"desc": "Nube densa de 6 s. Los enemigos dentro pierden tu rastro; tú te vuelves invisible mientras estés en ella. Cargas limitadas.",
+	},
+	"gancho": {
+		"name": "Batgarra",
+		"desc": "Te impulsa hasta salientes, gárgolas y vigas. Siempre equipado (tecla de gancho).",
+	},
+	"carga": {
+		"name": "Gel explosivo",
+		"desc": "Explosivo de expansión controlada para muros debilitados. Se coloca en puntos estructurales detectados con el modo detective.",
+	},
+	"vision": {
+		"name": "Visión detective",
+		"desc": "Modo detective: revela enemigos tras las paredes, su estado y armamento, rutas de luz y pruebas físicas.",
+	},
+}
+
+const DOCUMENTS := {
+	"doc_prensa": {
+		"title": "Gotham Gazette: «El East End, a oscuras»",
+		"body": "Tercer apagón del mes en el East End. La compañía eléctrica culpa al robo de cobre; los vecinos, a la falta de patrullas. «Aquí la policía solo viene a cobrar», declara un comerciante que prefiere no dar su nombre.",
+	},
+	"doc_parte": {
+		"title": "Parte del GCPD n.º 4471 (archivado)",
+		"body": "Denuncia por disparos en el almacén Hollis & Grant. Unidad asignada: ninguna. Nota manuscrita al margen: «Orden de arriba. No tocar.» La firma está tachada.",
+	},
+	"doc_cobblepot": {
+		"title": "Nota interna de los hombres de Cobblepot",
+		"body": "«Nadie habla con nadie hasta que el envío salga. Si alguien pregunta por el señor Cobblepot, no lo conocéis. Si alguien pregunta por el murciélago de los tejados, no existe. El señor Cobblepot no tolera los retrasos ni los chivatos.»",
+	},
+}
+
+const CLUES := {
+	"sangre": {
+		"title": "Rastro de sangre",
+		"text": "Sangre fresca, menos de dos horas. El goteo se aleja hacia la puerta trasera: el herido salió por su propio pie.",
+	},
+	"casquillos": {
+		"title": "Casquillos 7,62 mm",
+		"text": "Cuatro casquillos de fusil sobre la pasarela. El tirador disparaba desde arriba, a cubierto de la luz.",
+	},
+	"impacto": {
+		"title": "Impacto de bala",
+		"text": "Ángulo descendente de unos 34°. La trayectoria parte de la pasarela, no de la planta baja.",
+	},
+	"telefono": {
+		"title": "Teléfono desechable",
+		"text": "Último mensaje recibido: «Muelle 14. 03:00. Traed el resto. El señor Cobblepot supervisará la entrega en persona». Remitente: número oculto.",
+	},
+}
+
+const CHARACTERS := {
+	"Bruce Wayne / Batman": "Treinta años, 1,96 m. Heredero de Empresas Wayne. A los ocho años vio morir a Thomas y Martha Wayne a manos de Joe Chill, un atracador con un revólver del .38. Henri Ducard lo entrenó en el Himalaya. En 2012 abandona la fachada de playboy: frío, calculador, brutalidad controlada. Tiene una sola regla: nadie muere.",
+	"Alfred Pennyworth": "Cincuenta y cinco años. Mayordomo de la familia Wayne, estratega logístico y médico de la Batcueva. Postura rígida, elegancia británica y un sarcasmo quirúrgico que rara vez falla el blanco.",
+	"Thomas y Martha Wayne": "Médico y filántropa, pilares de Gotham. Asesinados en el Callejón del Crimen en 1990, a las 22:47 HRS, a la salida del cine con su hijo Bruce.",
+	"Joe Chill": "Atracador callejero común. Un revólver del calibre .38, un collar de perlas y una noche que Gotham no olvidará.",
+	"Henri Ducard / Ra's al Ghul": "Cuarenta y siete años. Demacrado, facciones angulares y mirada gélida; los Pozos de Lázaro le dejan una agresividad feral y espasmódica. Maestro y adversario de Bruce en el Himalaya.",
+	"Lucius Fox": "Cincuenta y cuatro años. CEO calculador de Empresas Wayne en la Torre Wayne y maestro de la contabilidad fantasma. Creador del traje de Kevlar y fibra de carbono y del Batmóvil de grado militar.",
+	"Jim Gordon": "Treinta y seis años. Robusto, gabardina, gafas y bigote. Un policía íntegro, agotado por la corrupción del GCPD.",
+	"Oswald Cobblepot": "El Pingüino, cincuenta y nueve años. Aristócrata mafioso: esmoquin, boquilla de marfil, paraguas trucado y un temperamento explosivo. Controla el contrabando de armas del East End.",
+}
+
+var max_health: int = 100
+var health: int = 100
+var fear_level: float = 0.0
+var intelligence: int = 10
+var combo_count: int = 0
+var best_combo: int = 0
+var combo_timer: float = 0.0
+var is_in_shadow: bool = false
+var visibility: float = 1.0
+var detective_mode: bool = false
+var suit_level: int = 1
+
+var usable_gadgets: Array[String] = ["disco", "humo"]
+var gadget_index: int = 0
+var smoke_charges: int = 3
+
+var documents: Array = []
+var clues: Array = []
+var flags: Dictionary = {}
+var ko_enemies: Array = []
+var checkpoint_id: String = "inicio"
+var stats: Dictionary = {}
+var in_level: bool = false
+var continue_requested: bool = false
+
+var settings: Dictionary = {
+	"music": 0.8,
+	"sfx": 1.0,
+	"ambience": 0.8,
+	"shake": 1.0,
+	"subtitles": true,
+	"fullscreen": false,
+	"render_full": false,
+}
+
+var camera: Camera2D = null
+var level: Node = null
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().root.size_changed.connect(apply_render_scale)
+	load_settings()
+	reset_run()
+
+
+func reset_run() -> void:
+	health = max_health
+	fear_level = 0.0
+	intelligence = 10
+	combo_count = 0
+	best_combo = 0
+	detective_mode = false
+	gadget_index = 0
+	smoke_charges = 3
+	documents = []
+	clues = []
+	flags = {}
+	ko_enemies = []
+	checkpoint_id = "inicio"
+	stats = {"silent": 0, "takedowns": 0, "counters": 0, "alerts": 0, "time": 0.0, "hits_taken": 0, "deaths": 0}
+
+
+func _process(delta: float) -> void:
+	if not in_level or get_tree().paused:
+		return
+	stats["time"] = float(stats["time"]) + delta
+	if combo_count > 0:
+		combo_timer -= delta
+		if combo_timer <= 0.0:
+			break_combo()
+
+
+# ------------------------------------------------------------------ indicadores
+
+func _emit_stats() -> void:
+	stats_changed.emit(health, max_health, fear_level, combo_count)
+
+
+func apply_damage(amount: int) -> void:
+	health = clampi(health - amount, 0, max_health)
+	stats["hits_taken"] = int(stats["hits_taken"]) + 1
+	combo_count = 0
+	_emit_stats()
+
+
+func heal_full() -> void:
+	health = max_health
+	_emit_stats()
+
+
+func register_hit(fear_gain: float = 5.0) -> void:
+	combo_count += 1
+	combo_timer = 2.4
+	best_combo = maxi(best_combo, combo_count)
+	add_fear(fear_gain)
+
+
+func break_combo() -> void:
+	combo_count = 0
+	_emit_stats()
+
+
+func add_fear(amount: float) -> void:
+	fear_level = clampf(fear_level + amount, 0.0, 100.0)
+	_emit_stats()
+
+
+func add_intelligence(amount: int) -> void:
+	intelligence += amount
+	_emit_stats()
+
+
+func set_shadow_state(hidden: bool) -> void:
+	if is_in_shadow != hidden:
+		is_in_shadow = hidden
+		stealth_state_changed.emit(is_in_shadow)
+
+
+func set_visibility(v: float) -> void:
+	if absf(v - visibility) > 0.01:
+		visibility = v
+		visibility_changed.emit(v)
+
+
+# ------------------------------------------------------------------ gadgets / visor
+
+func toggle_detective() -> void:
+	detective_mode = not detective_mode
+	detective_changed.emit(detective_mode)
+	AudioManager.play("hack" if detective_mode else "ui_move", Vector2.INF, -6.0, 0.0)
+
+
+func set_detective(on: bool) -> void:
+	if detective_mode != on:
+		toggle_detective()
+
+
+func current_gadget() -> String:
+	return usable_gadgets[gadget_index]
+
+
+func cycle_gadget() -> void:
+	gadget_index = (gadget_index + 1) % usable_gadgets.size()
+	gadget_changed.emit(current_gadget())
+	AudioManager.play("ui_move", Vector2.INF, -8.0, 0.0)
+
+
+# ------------------------------------------------------------------ expedientes
+
+func add_document(id: String) -> void:
+	if id in documents:
+		return
+	documents.append(id)
+	dossier_changed.emit()
+	toast.emit("EXPEDIENTE OBTENIDO · " + String(DOCUMENTS[id]["title"]))
+
+
+func add_clue(id: String) -> void:
+	if id in clues:
+		return
+	clues.append(id)
+	add_intelligence(1)
+	dossier_changed.emit()
+
+
+func mark_ko(enemy_id: String) -> void:
+	if not enemy_id in ko_enemies:
+		ko_enemies.append(enemy_id)
+
+
+# ------------------------------------------------------------------ efectos globales
+
+func hitstop(duration: float, scale: float = 0.08) -> void:
+	Engine.time_scale = scale
+	await get_tree().create_timer(duration, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func shake(amount: float, duration: float = 0.25) -> void:
+	if camera != null and camera.has_method("shake"):
+		camera.call("shake", amount * float(settings["shake"]), duration)
+
+
+func make_noise(pos: Vector2, radius: float, source: String = "") -> void:
+	get_tree().call_group("enemies", "hear_noise", pos, radius, source)
+
+
+# ------------------------------------------------------------------ SaveSystem
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+func save_game() -> void:
+	var data := {
+		"version": 1,
+		"checkpoint": checkpoint_id,
+		"fear": fear_level,
+		"intelligence": intelligence,
+		"best_combo": best_combo,
+		"smoke": smoke_charges,
+		"documents": documents,
+		"clues": clues,
+		"flags": flags,
+		"ko": ko_enemies,
+		"stats": stats,
+	}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(data, "\t"))
+		f.close()
+
+
+func load_game() -> bool:
+	if not has_save():
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return false
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	var d: Dictionary = parsed
+	reset_run()
+	checkpoint_id = String(d.get("checkpoint", "inicio"))
+	fear_level = float(d.get("fear", 0.0))
+	intelligence = int(d.get("intelligence", 10))
+	best_combo = int(d.get("best_combo", 0))
+	smoke_charges = int(d.get("smoke", 3))
+	documents = d.get("documents", [])
+	clues = d.get("clues", [])
+	flags = d.get("flags", {})
+	ko_enemies = d.get("ko", [])
+	var st: Dictionary = d.get("stats", {})
+	for k in st.keys():
+		stats[k] = st[k]
+	health = max_health
+	return true
+
+
+func delete_save() -> void:
+	if has_save():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+
+
+func new_game() -> void:
+	reset_run()
+	continue_requested = false
+
+
+func save_settings() -> void:
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(settings))
+		f.close()
+	apply_settings()
+
+
+func load_settings() -> void:
+	if FileAccess.file_exists(SETTINGS_PATH):
+		var f := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+		if f != null:
+			var parsed: Variant = JSON.parse_string(f.get_as_text())
+			f.close()
+			if typeof(parsed) == TYPE_DICTIONARY:
+				for k in (parsed as Dictionary).keys():
+					settings[k] = parsed[k]
+	apply_settings()
+
+
+func apply_settings() -> void:
+	AudioManager.set_bus_volume("Music", float(settings["music"]))
+	AudioManager.set_bus_volume("SFX", float(settings["sfx"]))
+	AudioManager.set_bus_volume("Ambience", float(settings["ambience"]))
+	apply_window_mode()
+	apply_render_scale()
+
+
+## En pantallas mayores que 1080p (monitores 4K, móviles con mucha densidad)
+## el juego se dibuja a 1920×1080 y se escala: dibujar 8 millones de píxeles
+## con niebla, luces y lluvia hundía los FPS. «render_full» lo desactiva.
+func apply_render_scale() -> void:
+	var win: Vector2i = get_tree().root.size
+	var big: bool = float(win.x) * float(win.y) > 1920.0 * 1080.0 * 1.3
+	var mode: int = Window.CONTENT_SCALE_MODE_VIEWPORT if big and not bool(settings.get("render_full", false)) else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	if get_tree().root.content_scale_mode != mode:
+		get_tree().root.content_scale_mode = mode
+
+
+## Pantalla completa / ventana maximizada (en web, el navegador decide).
+func apply_window_mode() -> void:
+	if OS.has_feature("web") or DisplayServer.get_name() == "headless":
+		return
+	var want_full: bool = bool(settings.get("fullscreen", false))
+	var mode: int = DisplayServer.window_get_mode()
+	var is_full: bool = mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	if want_full and not is_full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	elif not want_full and is_full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+
+
+func toggle_fullscreen() -> void:
+	settings["fullscreen"] = not bool(settings.get("fullscreen", false))
+	save_settings()
+
+
+func format_time(secs: float) -> String:
+	var s: int = int(secs)
+	return "%02d:%02d" % [s / 60, s % 60]

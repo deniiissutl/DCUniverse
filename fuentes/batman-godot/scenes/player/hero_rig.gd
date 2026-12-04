@@ -1,0 +1,355 @@
+class_name HeroRig
+extends RigBase
+## Batman — capucha blindada con orejas puntiagudas, lentes blancas, manto de cuello alto y gabardina-capa con física de tela (verlet).
+## Blindaje de placas sobre traje de fibra; el desgaste aumenta con el daño.
+
+const SUIT := Color("#131925")
+const SUIT_DARK := Color("#0b0f17")
+const PLATE := Color("#1f2838")
+const PLATE_HI := Color("#3b4c66")
+const RIM := Color("#8FB3C4")
+const GOLD := Color("#C9A24B")
+const BOOT := Color("#0a0d13")
+const CAPE_TOP := Color("#0d1119")
+const CAPE_BOT := Color("#05070b")
+const SKIN := Color("#5e4a40")
+
+const CAPE_N := 11
+const CAPE_SEG := 12.5
+
+var cape: PackedVector2Array = PackedVector2Array()
+var cape_prev: PackedVector2Array = PackedVector2Array()
+var glide: float = 0.0
+var cape_wind: float = 0.0
+var visor_glow: float = 1.0
+var _last_anchor: Vector2 = Vector2.ZERO
+var _time: float = 0.0
+
+
+func _init() -> void:
+	super()
+	torso_len = 62.0
+	neck_len = 9.0
+	head_r = 15.0
+	upper_arm = 36.0
+	fore_arm = 34.0
+	thigh = 49.0
+	shin = 48.0
+
+
+func reset_cape() -> void:
+	cape = PackedVector2Array()
+	cape_prev = PackedVector2Array()
+
+
+func _update_extra(delta: float) -> void:
+	_time += delta
+	if not J.has("chest"):
+		return
+	var anchor: Vector2 = to_global(body_xf * ((J["chest"] as Vector2) + Vector2(-10.0, 5.0)))
+	if cape.is_empty() or anchor.distance_to(_last_anchor) > 260.0:
+		cape = PackedVector2Array()
+		cape_prev = PackedVector2Array()
+		for i in CAPE_N:
+			var p: Vector2 = anchor + Vector2(-facing * 2.0 * i, i * CAPE_SEG)
+			cape.append(p)
+			cape_prev.append(p)
+	_last_anchor = anchor
+	var dt: float = minf(delta, 1.0 / 30.0)
+	var grav := Vector2(0.0, 1400.0)
+	var gust: float = sin(_time * 1.3) * 70.0 + sin(_time * 3.7) * 30.0 - 60.0 + cape_wind
+	if glide > 0.01:
+		grav = grav.lerp(Vector2(-facing * 2400.0, -250.0), glide)
+	for i in range(1, CAPE_N):
+		var p: Vector2 = cape[i]
+		var v: Vector2 = (p - cape_prev[i]) * 0.96
+		cape_prev[i] = p
+		var w: float = float(i) / CAPE_N
+		cape[i] = p + v + (grav + Vector2(gust * w, 0.0)) * dt * dt
+	cape[0] = anchor
+	cape_prev[0] = anchor
+	for _it in 4:
+		for i in range(1, CAPE_N):
+			var a: Vector2 = cape[i - 1]
+			var b: Vector2 = cape[i]
+			var d: Vector2 = b - a
+			var ln: float = d.length()
+			if ln > 0.001:
+				var diff: float = (ln - CAPE_SEG) / ln
+				if i == 1:
+					cape[i] = b - d * diff
+				else:
+					cape[i - 1] = a + d * diff * 0.5
+					cape[i] = b - d * diff * 0.5
+		# la tela no atraviesa el torso hacia delante
+		for i in range(1, CAPE_N):
+			var rel: float = (cape[i].x - anchor.x) * facing
+			var lim: float = 3.0 + i * 1.2
+			if rel > lim:
+				var q: Vector2 = cape[i]
+				q.x = anchor.x + facing * lim
+				cape[i] = q
+
+
+func _draw_back_layer() -> void:
+	if cape.size() < 2:
+		return
+	var pts := PackedVector2Array()
+	for p in cape:
+		pts.append(to_local(p))
+	var spread: float = 1.0 + glide * 0.7
+	var lefts := PackedVector2Array()
+	var rights := PackedVector2Array()
+	for i in pts.size():
+		var t: float = float(i) / (pts.size() - 1)
+		var dir: Vector2
+		if i < pts.size() - 1:
+			dir = (pts[i + 1] - pts[i])
+		else:
+			dir = (pts[i] - pts[i - 1])
+		if dir.length_squared() < 0.001:
+			dir = Vector2(0, 1)
+		var n: Vector2 = dir.normalized().orthogonal()
+		var w: float = lerpf(12.0, 30.0, t) * spread
+		lefts.append(pts[i] + n * w)
+		rights.append(pts[i] - n * w)
+	var cape_tex: Texture2D = RigBase.sprite("res://assets/sprites/batman/cape.png")
+	for i in pts.size() - 1:
+		var t: float = float(i) / (pts.size() - 1)
+		var t2: float = float(i + 1) / (pts.size() - 1)
+		var quad := PackedVector2Array([lefts[i], lefts[i + 1], rights[i + 1], rights[i]])
+		if cape_tex != null:
+			# tela con pliegues: la textura sigue a la física de la capa
+			var ca: Color = shade(Color(1, 1, 1).lerp(Color(0.55, 0.55, 0.6), t))
+			var cb: Color = shade(Color(1, 1, 1).lerp(Color(0.55, 0.55, 0.6), t2))
+			draw_primitive(quad, PackedColorArray([ca, cb, cb, ca]), PackedVector2Array([Vector2(1, t), Vector2(1, t2), Vector2(0, t2), Vector2(0, t)]), cape_tex)
+		else:
+			var c1: Color = shade(CAPE_TOP.lerp(CAPE_BOT, t))
+			draw_primitive(quad, PackedColorArray([c1, c1, c1, c1]), PackedVector2Array())
+	# dobladillo desgarrado
+	var last: int = pts.size() - 1
+	var tear: float = 1.0 - float(GameState.health) / float(GameState.max_health)
+	for k in 4:
+		var f: float = (float(k) + 0.5) / 4.0
+		var base_a: Vector2 = lefts[last].lerp(rights[last], f - 0.12)
+		var base_b: Vector2 = lefts[last].lerp(rights[last], f + 0.12)
+		var tip: Vector2 = lefts[last].lerp(rights[last], f) + (pts[last] - pts[last - 1]).normalized() * (10.0 + 6.0 * (k % 2) + tear * 8.0)
+		var cb: Color = shade(CAPE_BOT)
+		draw_primitive(PackedVector2Array([base_a, base_b, tip]), PackedColorArray([cb, cb, cb]), PackedVector2Array())
+	# luz de contorno de la ciudad
+	draw_polyline(lefts, Color(RIM.r, RIM.g, RIM.b, 0.22), 2.0, true)
+
+
+## Traje con piezas PNG (Capítulo 3 en adelante). Si faltan, se usa el vectorial.
+static func textured() -> bool:
+	return RigBase.sprite("res://assets/sprites/batman/torso.png") != null
+
+
+func _draw_body() -> void:
+	if not outline_pass and textured():
+		_draw_body_tex()
+		return
+	var P: Vector2 = J["pelvis"]
+	var C: Vector2 = J["chest"]
+	var H: Vector2 = J["head"]
+	var u: Vector2 = J["up"]
+	var f: Vector2 = J["fwd"]
+	var hu: Vector2 = J["head_up"]
+	var hf: Vector2 = Vector2(-hu.y, hu.x)
+	var S: Vector2 = J["shoulder"]
+
+	# brazo trasero
+	_arm(S + f * -3.0, J["l_elbow"], J["l_hand"], true)
+	# pierna trasera
+	_leg(P, J["l_knee"], J["l_foot"], true)
+
+	# torso blindado
+	var torso := PackedVector2Array([
+		P - f * 15.0,
+		P + f * 15.0,
+		P + u * 26.0 + f * 17.0,
+		C - u * 2.0 + f * 24.0,
+		C + u * 7.0 + f * 14.0,
+		C + u * 7.0 - f * 17.0,
+		C - u * 6.0 - f * 22.0,
+		P + u * 26.0 - f * 17.0,
+	])
+	poly(torso, SUIT)
+	if not outline_pass:
+		var plate := PackedVector2Array([
+			C - u * 22.0 + f * 19.0,
+			C - u * 1.0 + f * 22.0,
+			C + u * 5.0 + f * 12.0,
+			C + u * 4.0 - f * 12.0,
+			C - u * 4.0 - f * 18.0,
+			C - u * 24.0 - f * 12.0,
+		])
+		poly(plate, PLATE)
+		# emblema del murciélago
+		var ec: Vector2 = C - u * 13.0 + f * 6.0
+		var bat := Batarang.shape(0.75)
+		var emb := PackedVector2Array()
+		for bp in bat:
+			emb.append(ec + f * bp.x + u * -bp.y)
+		draw_colored_polygon(emb, shade(Color("#06080c")))
+		line(C - u * 22.0 + f * 19.0, C - u * 1.0 + f * 22.0, PLATE_HI, 2.0)
+		line(C + u * 3.0 - f * 2.0, C - u * 20.0 + f * 1.0, Color(RIM.r, RIM.g, RIM.b, 0.35), 1.5)
+		for k in 3:
+			var y: float = 4.0 + k * 7.0
+			line(P + u * y - f * 11.0, P + u * y + f * 13.0, SUIT_DARK, 2.0)
+		# desgaste del traje
+		var dmg: float = 1.0 - float(GameState.health) / float(GameState.max_health)
+		if dmg > 0.35:
+			line(C - u * 10.0 + f * 4.0, C - u * 18.0 + f * 15.0, Color(0.6, 0.65, 0.72, 0.55), 1.5)
+		if dmg > 0.6:
+			line(C - u * 4.0 - f * 8.0, C - u * 14.0 + f * 2.0, Color(0.6, 0.65, 0.72, 0.55), 1.5)
+			line(P + u * 18.0 + f * 6.0, P + u * 24.0 + f * 14.0, Color(0.5, 0.1, 0.1, 0.6), 2.0)
+	# cinturón táctico
+	cap(P + u * 3.0 - f * 15.0, P + u * 3.0 + f * 15.0, 5.5, 5.5, Color("#232b38"))
+	if not outline_pass:
+		for k in 3:
+			var bp: Vector2 = P + u * 3.0 + f * (-11.0 + k * 7.0)
+			draw_rect(Rect2(bp - Vector2(3, 4), Vector2(6, 8)), shade(Color("#2c3546")))
+		draw_circle(P + u * 3.0 + f * 13.0, 3.5, shade(GOLD))
+
+	# pierna delantera
+	_leg(P, J["r_knee"], J["r_foot"], false)
+
+	# manto de cuello alto
+	var mantle := PackedVector2Array([
+		H - hf * 12.0 - hu * 6.0,
+		H + hf * 5.0 - hu * 13.0,
+		C + u * 4.0 + f * 16.0,
+		C - u * 4.0 + f * 10.0,
+		C - u * 6.0 - f * 20.0,
+	])
+	poly(mantle, CAPE_TOP)
+
+	# cabeza: capucha blindada con orejas puntiagudas
+	var cowl := Color("#0e131c")
+	var r: float = head_r + 1.0
+	var F := func(x: float, y: float) -> Vector2: return H + hf * x * r + hu * y * r
+	# mandíbula descubierta (cabeza de perfil completa debajo de la capucha)
+	poly(head_shape(H, hu, hf, r, 1.16), SKIN)
+	var ear_f := PackedVector2Array([H + hu * 10.0 + hf * 2.0, H + hu * 13.0 + hf * 9.0, H + hu * 29.0 + hf * 6.5])
+	var ear_b := PackedVector2Array([H + hu * 10.0 - hf * 9.0, H + hu * 13.0 - hf * 2.0, H + hu * 28.0 - hf * 5.0])
+	poly(ear_b, cowl)
+	# capucha blindada: cráneo, frente y nariz cubiertos; boca y barbilla al aire
+	var mask := PackedVector2Array([F.call(-1.02, -0.7), F.call(-1.04, 0.5), F.call(-0.64, 0.96), F.call(-0.1, 1.1), F.call(0.46, 1.02),
+		F.call(0.84, 0.74), F.call(0.98, 0.42), F.call(1.02, 0.2), F.call(1.1, 0.08), F.call(1.26, -0.15), F.call(1.12, -0.24),
+		F.call(0.7, -0.22), F.call(0.34, -0.3), F.call(0.14, -0.62), F.call(-0.18, -0.92), F.call(-0.7, -0.96)])
+	poly(mask, cowl)
+	poly(ear_f, cowl)
+	# nuca de la capucha fundiéndose con la capa
+	poly(PackedVector2Array([H - hf * 14.0 + hu * 4.0, H - hf * 6.0 - hu * 14.0, H - hf * 18.0 - hu * 12.0]), cowl)
+	if not outline_pass:
+		# sombra bajo el borde de la máscara y boca
+		draw_polyline(PackedVector2Array([F.call(1.12, -0.24), F.call(0.7, -0.22), F.call(0.34, -0.3), F.call(0.14, -0.62)]), Color(0, 0, 0, 0.45), 2.0, true)
+		draw_line(F.call(0.86, -0.47), F.call(1.0, -0.46), shade(Color("#2a211d")), 1.5, true)
+		# lentes blancas de la máscara
+		var g: float = visor_glow * (0.88 + 0.12 * sin(_time * 3.0))
+		var eye := PackedVector2Array([F.call(0.42, 0.3), F.call(0.9, 0.24), F.call(0.86, 0.13), F.call(0.46, 0.17)])
+		draw_colored_polygon(eye, Color(0.92, 0.95, 1.0, g))
+		draw_line(F.call(0.42, 0.24), F.call(0.9, 0.19), Color(0.75, 0.85, 1.0, 0.25 * g), 6.0, true)
+		# brillo de la placa frontal de la capucha
+		draw_polyline(PackedVector2Array([F.call(-0.6, 0.94), F.call(-0.1, 1.08), F.call(0.46, 1.0), F.call(0.84, 0.72)]), Color(RIM.r, RIM.g, RIM.b, 0.3), 1.5, true)
+		# luz de contorno en orejas y capucha
+		draw_line(ear_f[1], ear_f[2], Color(RIM.r, RIM.g, RIM.b, 0.45), 1.5, true)
+
+	# hombrera delantera
+	cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)
+	if not outline_pass:
+		draw_arc(S, 13.0, -PI * 0.95, -PI * 0.15, 10, shade(Color(PLATE_HI.r, PLATE_HI.g, PLATE_HI.b, 0.8)), 2.0, true)
+
+	# brazo delantero
+	_arm(S, J["r_elbow"], J["r_hand"], false)
+
+
+func _draw_body_tex() -> void:
+	var P: Vector2 = J["pelvis"]
+	var C: Vector2 = J["chest"]
+	var H: Vector2 = J["head"]
+	var u: Vector2 = J["up"]
+	var f: Vector2 = J["fwd"]
+	var hu: Vector2 = J["head_up"]
+	var hf: Vector2 = Vector2(-hu.y, hu.x)
+	var S: Vector2 = J["shoulder"]
+	const B := "batman"
+	# brazo y pierna traseros, en sombra
+	tex_limb(B, "upper_arm", S - f * 3.0, J["l_elbow"], 0.42)
+	tex_limb(B, "forearm", J["l_elbow"], J["l_hand"], 0.42)
+	tex_limb(B, "thigh", P, J["l_knee"], 0.4)
+	tex_limb(B, "shin", J["l_knee"], J["l_foot"], 0.4)
+	tex_part(B, "boot", J["l_foot"], Vector2.DOWN, Rect2(-14, -24, 40, 28), 0.4)
+	# torso blindado (pelvis en el origen del PNG, pecho hacia arriba)
+	var sy: float = torso_len / 62.0
+	tex_part(B, "torso", P, -u, Rect2(-30, -84 * sy, 64, 96 * sy))
+	_suit_wear(P, C, u, f)
+	# pierna delantera
+	tex_limb(B, "thigh", P, J["r_knee"])
+	tex_limb(B, "shin", J["r_knee"], J["r_foot"])
+	tex_part(B, "boot", J["r_foot"], Vector2.DOWN, Rect2(-14, -24, 40, 28))
+	# manto de cuello alto que une la capa con la capucha
+	var mantle := PackedVector2Array([
+		H - hf * 12.0 - hu * 6.0,
+		H + hf * 5.0 - hu * 13.0,
+		C + u * 4.0 + f * 16.0,
+		C - u * 4.0 + f * 10.0,
+		C - u * 6.0 - f * 20.0,
+	])
+	poly(mantle, CAPE_TOP)
+	# capucha con orejas y lentes (PNG de radio 16 centrado en la cabeza)
+	var k: float = (head_r + 1.0) / 16.0
+	tex_part(B, "head", H, -hu, Rect2(-24 * k, -42 * k, 52 * k, 70 * k))
+	# lentes: brillo vivo encima del PNG (visión detective)
+	var r: float = head_r + 1.0
+	var g: float = visor_glow * (0.88 + 0.12 * sin(_time * 3.0))
+	if g > 1.05:
+		draw_line(H + hf * 0.42 * r + hu * 0.22 * r, H + hf * 0.9 * r + hu * 0.18 * r, Color(0.6, 0.85, 1.0, 0.45 * (g - 1.0) * 2.0), 7.0, true)
+	# hombrera delantera
+	cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)
+	draw_arc(S, 13.0, -PI * 0.95, -PI * 0.15, 10, shade(Color(PLATE_HI.r, PLATE_HI.g, PLATE_HI.b, 0.8)), 2.0, true)
+	# brazo delantero
+	tex_limb(B, "upper_arm", S, J["r_elbow"])
+	tex_limb(B, "forearm", J["r_elbow"], J["r_hand"])
+
+
+## Arañazos y cortes en el blindaje según el daño recibido.
+func _suit_wear(P: Vector2, C: Vector2, u: Vector2, f: Vector2) -> void:
+	var dmg: float = 1.0 - float(GameState.health) / float(GameState.max_health)
+	if dmg > 0.35:
+		line(C - u * 10.0 + f * 4.0, C - u * 18.0 + f * 15.0, Color(0.7, 0.75, 0.82, 0.6), 1.5)
+	if dmg > 0.6:
+		line(C - u * 4.0 - f * 8.0, C - u * 14.0 + f * 2.0, Color(0.7, 0.75, 0.82, 0.6), 1.5)
+		line(P + u * 18.0 + f * 6.0, P + u * 24.0 + f * 14.0, Color(0.5, 0.1, 0.1, 0.7), 2.0)
+
+
+func _arm(s: Vector2, e: Vector2, h: Vector2, back: bool) -> void:
+	var k: float = 0.62 if back else 1.0
+	var suit: Color = SUIT.darkened(1.0 - k) if back else SUIT
+	var plate: Color = PLATE.darkened(0.4) if back else PLATE
+	cap(s, e, 10.0, 8.5, suit)
+	cap(e, h, 9.0, 10.5, plate)
+	circ(h, 9.0, plate)
+	if not outline_pass and not back:
+		var d: Vector2 = (h - e).normalized()
+		var n: Vector2 = d.orthogonal()
+		line(e + d * 14.0 + n * 9.0, e + d * 14.0 - n * 9.0, PLATE_HI, 1.5)
+		line(e + d * 22.0 + n * 10.0, e + d * 22.0 - n * 10.0, PLATE_HI, 1.5)
+
+
+func _leg(p: Vector2, k: Vector2, ft: Vector2, back: bool) -> void:
+	var suit: Color = SUIT.darkened(0.38) if back else SUIT
+	var plate: Color = PLATE.darkened(0.4) if back else PLATE
+	cap(p, k, 13.0, 10.0, suit)
+	cap(k, ft + (k - ft).normalized() * 6.0, 10.5, 9.0, plate)
+	circ(k, 8.5, plate)
+	var boot := PackedVector2Array([
+		ft + Vector2(-9.0, -18.0),
+		ft + Vector2(10.0, -15.0),
+		ft + Vector2(21.0, -2.0),
+		ft + Vector2(-10.0, 1.0),
+	])
+	poly(boot, BOOT.darkened(0.3) if back else BOOT)
+	if not outline_pass and not back:
+		line(k + Vector2(-6, -2), k + Vector2(7, -3), PLATE_HI, 1.5)

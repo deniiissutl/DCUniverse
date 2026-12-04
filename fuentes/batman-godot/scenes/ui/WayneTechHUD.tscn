@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://ofg3nvgvik3a"]
+
+[ext_resource type="Script" path="res://scenes/ui/waynetech_hud.gd" id="1_hud"]
+
+[node name="GameHUD" type="CanvasLayer"]
+script = ExtResource("1_hud")

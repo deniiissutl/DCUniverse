@@ -1,0 +1,333 @@
+extends Node
+## Lanzador de pruebas automáticas (no se exporta).
+## Uso: Godot --path . res://pruebas/Runner.tscn -- escenario=3a|3b|3c|load shots=DIR escena=res://...
+## Salta cinemáticas, recorre el guion llamando a la lógica real del nivel y
+## (con ventana) guarda capturas en DIR.
+
+var args: Dictionary = {}
+var shots_dir: String = ""
+var _shot_n: int = 0
+var log_lines: Array = []
+
+
+func _ready() -> void:
+	if get_tree().current_scene == self:
+		# copia persistente en la raíz: sobrevive a los cambios de escena
+		var keeper: Node = (get_script() as Script).new()
+		keeper.name = "RunnerPersist"
+		get_tree().root.call_deferred("add_child", keeper)
+		return
+	for a in OS.get_cmdline_user_args():
+		var kv: PackedStringArray = a.split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	shots_dir = String(args.get("shots", ""))
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	await get_tree().process_frame
+	var sc: String = String(args.get("escenario", "load"))
+	match sc:
+		"3a":
+			await _run_3a()
+		"3b":
+			await _run_3b()
+		"3c":
+			await _run_3c()
+		_:
+			get_tree().change_scene_to_file(String(args.get("escena", "res://scenes/ui/Title.tscn")))
+			await _secs(float(args.get("t", "5")))
+			await shot("load")
+	_p("FIN DEL ESCENARIO " + sc)
+	get_tree().quit()
+
+
+func _p(s: String) -> void:
+	print("[PRUEBA] ", s)
+
+
+func _secs(t: float) -> void:
+	var e: float = 0.0
+	while e < t:
+		await get_tree().process_frame
+		e += get_process_delta_time()
+		_auto_cine()
+
+
+## Salta cinemáticas y elige la primera opción.
+var skip_cine: bool = true
+
+
+func _auto_cine() -> void:
+	if not CinematicManager.active:
+		return
+	if CinematicManager.get("_choosing"):
+		CinematicManager.set("_advance", true)
+	elif skip_cine and not CinematicManager.skipping:
+		CinematicManager.call("_skip")
+	else:
+		CinematicManager.set("_advance", true)
+
+
+func shot(name_: String) -> void:
+	if shots_dir == "" or DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	_shot_n += 1
+	img.save_png("%s/%02d_%s.png" % [shots_dir, _shot_n, name_])
+	_p("captura " + name_)
+
+
+func level() -> Node:
+	return get_tree().current_scene
+
+
+func _wait_free(max_t: float = 20.0) -> void:
+	var e: float = 0.0
+	while (CinematicManager.active or level().get("busy")) and e < max_t:
+		await get_tree().process_frame
+		e += get_process_delta_time()
+		_auto_cine()
+
+
+func _wait_scene(path: String, max_t: float = 30.0) -> bool:
+	var e: float = 0.0
+	while e < max_t:
+		await get_tree().process_frame
+		e += get_process_delta_time()
+		_auto_cine()
+		if get_tree().current_scene != null and get_tree().current_scene.scene_file_path == path:
+			await _secs(0.5)
+			return true
+	_p("ERROR: no se llegó a " + path)
+	return false
+
+
+# ------------------------------------------------------------------ 3A
+
+func _run_3a() -> void:
+	skip_cine = args.get("ver", "") == ""
+	CampaignManager.start_chapter(3, 0)
+	await _wait_scene("res://scenes/chapters/Chapter3_WayneTower.tscn")
+	await _wait_free()
+	await shot("3a_vestibulo")
+	var L: Node = level()
+	L.call("_play_reception")
+	await _secs(0.2)
+	await _wait_free()
+	L.call("_play_elevator")
+	await _secs(0.2)
+	await _wait_free()
+	await shot("3a_planta52")
+	# escucha: acercarse agachado a la primera conversación
+	var p: PlayerController = L.get("player")
+	var talks: Array = L.get("talks")
+	p.global_position = Vector2((talks[0] as Node2D).global_position.x - 200.0, -4)
+	Input.action_press("crouch_stealth")
+	for k in 13:
+		await _secs(1.0)
+		_p("  escucha t=%d prog=%.2f agachado=%s busy=%s activo=%s estado=%d" % [k, float(talks[0].get("progress")), str(p.crouching), str(L.get("busy")), str(talks[0].get("active")), p.state])
+	Input.action_release("crouch_stealth")
+	_p("escucha 1 terminada: %s · intel=%s" % [str((talks[0] as Node).get("finished")), str(L.get("intel"))])
+	await shot("3a_escucha")
+	for i in [1, 2]:
+		(talks[i] as Node).set("progress", 0.999)
+		p.global_position = Vector2((talks[i] as Node2D).global_position.x - 150.0, -4)
+		Input.action_press("crouch_stealth")
+		await _secs(0.6)
+		Input.action_release("crouch_stealth")
+	_p("intel total: %d" % (L.get("intel") as Dictionary).size())
+	L.call("_play_meeting")
+	await _secs(0.2)
+	await _wait_free()
+	L.call("_open_ledger")
+	await _secs(1.0)
+	var led: GhostLedger = L.get("_ledger")
+	await shot("3a_contabilidad")
+	# ronda 1: provocar un error (Fundación) y luego resolver
+	_set_alloc(led, {"Fundación Wayne · Filantropía": 6.0})
+	led.call("_execute")
+	_p("ronda 1 tras error: alertas=%d mensaje=%s" % [led.strikes, led.message])
+	await _secs(0.3)
+	await shot("3a_alerta")
+	_set_alloc(led, {"Defensa Aplicada · contrato cancelado": 3.0, "Patentes caducadas": 2.0, "Logística portuaria": 1.0})
+	led.call("_execute")
+	await _secs(7.0)
+	_p("ronda actual: %d estado=%s" % [led.round_i, led.state])
+	# ronda 2: Defensa/Patentes/Logística vigiladas (mitad): 1.5 + 1.5 + 1.0 + 0.5
+	_set_alloc(led, {"Mantenimiento de la Torre Wayne": 1.5, "Becas · Universidad de Gotham": 1.5, "Defensa Aplicada · contrato cancelado": 1.0, "Patentes caducadas": 0.5})
+	led.call("_execute")
+	_p("ronda 2: estado=%s alertas=%d %s" % [led.state, led.strikes, led.message])
+	await _secs(7.0)
+	await shot("3a_ronda3")
+	_set_alloc(led, {"Mantenimiento de la Torre Wayne": 1.5, "Defensa Aplicada · contrato cancelado": 3.0, "Patentes caducadas": 2.0,
+		"Becas · Universidad de Gotham": 1.5, "Seguros marítimos · filial en las Islas Caimán": 4.0})
+	led.call("_execute")
+	_p("ronda 3: estado=%s alertas=%d" % [led.state, led.strikes])
+	await _secs(7.0)
+	await _secs(0.5)
+	await _wait_free()
+	L.call("_play_descent")
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter3_AppliedSciences.tscn")
+	_p("3A -> 3B: " + str(ok) + " · parte guardada=" + str(CampaignManager.current_part))
+
+
+func _set_alloc(led: GhostLedger, m: Dictionary) -> void:
+	var accs: Array = led.rounds[led.round_i]["accounts"]
+	for i in accs.size():
+		led.alloc[i] = float(m.get(String(accs[i]["name"]), 0.0))
+
+
+# ------------------------------------------------------------------ 3B
+
+func _run_3b() -> void:
+	skip_cine = args.get("ver", "") == ""
+	CampaignManager.start_chapter(3, 1)
+	await _wait_scene("res://scenes/chapters/Chapter3_AppliedSciences.tscn")
+	await _wait_free()
+	await shot("3b_inicio")
+	var L: Node = level()
+	L.call("_play_suit")
+	await _secs(0.3)
+	await _wait_free()
+	var p: PlayerController = L.get("player")
+	_p("perfil tras el traje: %s · rig=%s · blindaje=%.2f" % [p.profile, p.rig.get_class(), p.armor_mul])
+	await _secs(1.0)
+	await shot("3b_batman")
+	# tramo 1: subir a la plataforma con la batgarra
+	p.global_position = Vector2(1300, -4)
+	p.facing = 1
+	await _secs(0.4)
+	Input.action_press("grapple")
+	await _secs(0.1)
+	Input.action_release("grapple")
+	await _secs(1.4)
+	_p("tras batgarra y=%.0f (plataforma a -560)" % p.global_position.y)
+	await shot("3b_batgarra")
+	L.call("_on_panel")
+	await _secs(0.5)
+	# tramo 2: batarangs contra los drones
+	p.global_position = Vector2(2600, -4)
+	p.facing = 1
+	await _secs(1.0)
+	for i in 6:
+		Input.action_press("gadget_use")
+		await _secs(0.1)
+		Input.action_release("gadget_use")
+		await _secs(0.9)
+		p.global_position.x += 120.0
+	var down: int = 0
+	for d in L.get("drones"):
+		if d.get("down"):
+			down += 1
+	_p("drones derribados con batarang: %d/3 · salud=%d" % [down, GameState.health])
+	await shot("3b_drones")
+	for d in L.get("drones"):
+		if not d.get("down"):
+			d.call("hit_by_disc", d.global_position, d.global_position)
+	await _secs(3.0)
+	# tramo 3: humo frente a los maniquíes armados
+	p.global_position = Vector2(3900, -4)
+	GameState.gadget_index = 1
+	await _secs(0.5)
+	Input.action_press("gadget_use")
+	await _secs(0.1)
+	Input.action_release("gadget_use")
+	await _secs(2.0)
+	await shot("3b_humo")
+	for e in L.get("turret_droids"):
+		(e as Thug).knockout(false)
+	await _secs(1.0)
+	# tramo 4: visión detective y muro
+	p.global_position = Vector2(5600, -4)
+	GameState.set_detective(true)
+	await _secs(0.8)
+	await shot("3b_detective")
+	var ch: Node = L.get("_charge")
+	_p("carga disponible con detective: " + str(ch.call("can_interact", p)))
+	ch.call("interact", p)
+	GameState.set_detective(false)
+	await _secs(2.6)
+	# tramo 5: combate real unos segundos y luego KO
+	p.global_position = Vector2(6000, -4)
+	for i in 10:
+		Input.action_press("attack_light")
+		await _secs(0.08)
+		Input.action_release("attack_light")
+		await _secs(0.25)
+	await shot("3b_combate")
+	for e in L.get("wave1"):
+		(e as Thug).knockout(false)
+	await _secs(2.5)
+	_p("oleada 2: %d maniquíes" % (L.get("wave2") as Array).size())
+	for e in L.get("wave2"):
+		(e as Thug).knockout(false)
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter3_BatmobileTest.tscn", 40.0)
+	_p("3B -> 3C: " + str(ok))
+
+
+# ------------------------------------------------------------------ 3C
+
+func _run_3c() -> void:
+	skip_cine = args.get("ver", "") == ""
+	CampaignManager.start_chapter(3, 2)
+	await _wait_scene("res://scenes/chapters/Chapter3_BatmobileTest.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var car: Node2D = L.get("car")
+	await shot("3c_salida")
+	Input.action_press("move_right")
+	var t: float = 0.0
+	var fails: int = 0
+	var was_failing: bool = false
+	var next_shot: float = 3.0
+	var last_x: float = 0.0
+	while t < 240.0 and not L.get("_done"):
+		await get_tree().process_frame
+		var dt: float = get_process_delta_time()
+		t += dt
+		_auto_cine()
+		var x: float = car.position.x
+		# piloto automático: propulsor antes de rampas, vagones y escombros
+		var boost: bool = false
+		for r in L.get("ramps"):
+			if x > float(r[0]) - 900.0 and x < float(r[1]):
+				boost = true
+		for o in L.get("obstacles"):
+			var ox: float = (o as Node2D).position.x
+			var cls: String = (o.get_script() as Script).resource_path + str(o)
+			if o.has_method("reset") and o.get("broken") == false and ox - x < 900.0 and ox - x > 0.0:
+				boost = true
+			if o.get("state") != null and o.get("t") != null:
+				var stt: int = int(o.get("state"))
+				if (stt == 1 or stt == 2) and absf(ox - x) < 900.0 and car.get("armor_cd") <= 0.0:
+					Input.action_press("counter")
+		if boost and float(car.get("energy")) > 5.0:
+			Input.action_press("run")
+		else:
+			Input.action_release("run")
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		Input.action_release("counter")
+		var f: bool = L.get("_failing")
+		if f and not was_failing:
+			fails += 1
+			_p("fallo en x=%.0f · salud=%d" % [x, GameState.health])
+		was_failing = f
+		if t > next_shot:
+			next_shot += 9.0
+			await shot("3c_conduccion")
+		if t - last_x > 4.0:
+			last_x = t
+			_p("t=%.1f x=%.0f y=%.0f v=%.0f suelo=%s salud=%d energia=%.0f ts=%.2f fps=%d" % [t, x, car.position.y, float(car.get("vx")), str(car.get("on_ground")), GameState.health, float(car.get("energy")), Engine.time_scale, Engine.get_frames_per_second()])
+	Input.action_release("move_right")
+	Input.action_release("run")
+	_p("3C terminado=%s · fallos=%d · x=%.0f · t=%.0f s" % [str(L.get("_done")), fails, car.position.x, t])
+	skip_cine = false
+	await _secs(3.0)
+	await shot("3c_muelles")
+	skip_cine = true
+	var e: float = 0.0
+	while e < 40.0 and get_tree().current_scene != null and get_tree().current_scene.scene_file_path != "res://scenes/ui/Title.tscn":
+		await get_tree().process_frame
+		e += get_process_delta_time()
+		_auto_cine()
+	_p("capítulo completado: %s · aviso=%s" % [str(CampaignManager.is_completed(3)), CampaignManager.title_notice])

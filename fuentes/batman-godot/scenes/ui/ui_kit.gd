@@ -1,0 +1,149 @@
+class_name UIKit
+extends RefCounted
+## Tipografías y tema de la interfaz Dark-OS (paneles oscuros, bordes metálicos,
+## indicadores dorados). Títulos: Cinzel (si está instalada); texto: Inter;
+## datos técnicos: JetBrains Mono (con alternativas del sistema).
+
+const GOLD := Color("#C9A24B")
+const STEEL := Color("#8FB3C4")
+const NIGHT := Color("#070B12")
+const ABYSS := Color("#020305")
+const RED := Color("#DC2626")
+
+static var _title: Font
+static var _body: Font
+static var _bold: Font
+static var _mono: Font
+static var _theme: Theme
+
+
+static func title_font() -> Font:
+	if _title == null:
+		_title = _variable("res://fonts/Cinzel.ttf", 600)
+		if _title == null:
+			var f := SystemFont.new()
+			f.font_names = PackedStringArray(["Cinzel", "Cinzel Decorative", "Trajan Pro", "Cormorant Garamond", "Georgia", "Times New Roman", "DejaVu Serif"])
+			f.font_weight = 600
+			_title = f
+	return _title
+
+
+## Fuente variable incluida en el proyecto (necesaria en la versión web, donde
+## no hay fuentes del sistema), con el peso indicado en el eje «wght».
+static func _variable(path: String, weight: int) -> Font:
+	if not ResourceLoader.exists(path):
+		return null
+	var base: Resource = load(path)
+	if not base is FontFile:
+		return null
+	var v := FontVariation.new()
+	v.base_font = base
+	v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+	return v
+
+
+static func body_font() -> Font:
+	if _body == null:
+		_body = _load_or_system("res://fonts/Inter-Regular.otf", ["Inter", "Segoe UI", "Arial"])
+	return _body
+
+
+static func bold_font() -> Font:
+	if _bold == null:
+		_bold = _load_or_system("res://fonts/Inter-Bold.otf", ["Inter", "Segoe UI", "Arial"])
+	return _bold
+
+
+static func mono_font() -> Font:
+	if _mono == null:
+		_mono = _variable("res://fonts/JetBrainsMono.ttf", 400)
+		if _mono == null:
+			var f := SystemFont.new()
+			f.font_names = PackedStringArray(["JetBrains Mono", "Cascadia Mono", "Consolas", "Courier New", "DejaVu Sans Mono"])
+			_mono = f
+	return _mono
+
+
+static func _load_or_system(path: String, names: Array) -> Font:
+	if ResourceLoader.exists(path):
+		var res: Resource = load(path)
+		if res is Font:
+			return res
+	var f := SystemFont.new()
+	f.font_names = PackedStringArray(names)
+	return f
+
+
+static func panel_style(border: Color = Color(0.56, 0.7, 0.77, 0.35), bg_alpha: float = 0.86) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(NIGHT.r, NIGHT.g, NIGHT.b, bg_alpha)
+	s.border_color = border
+	s.set_border_width_all(1)
+	s.border_width_left = 3
+	s.set_content_margin_all(18.0)
+	s.shadow_color = Color(0, 0, 0, 0.5)
+	s.shadow_size = 8
+	return s
+
+
+static func theme() -> Theme:
+	if _theme != null:
+		return _theme
+	var t := Theme.new()
+	t.default_font = body_font()
+	t.default_font_size = 22
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.027, 0.043, 0.07, 0.7)
+	normal.border_color = Color(0.56, 0.7, 0.77, 0.18)
+	normal.set_border_width_all(1)
+	normal.set_content_margin_all(12.0)
+	normal.content_margin_left = 22.0
+	var hover: StyleBoxFlat = normal.duplicate()
+	hover.bg_color = Color(0.06, 0.08, 0.12, 0.92)
+	hover.border_color = GOLD
+	hover.border_width_left = 4
+	var pressed: StyleBoxFlat = hover.duplicate()
+	pressed.bg_color = Color(0.12, 0.1, 0.05, 0.95)
+	var disabled: StyleBoxFlat = normal.duplicate()
+	disabled.bg_color = Color(0.02, 0.02, 0.03, 0.5)
+	t.set_stylebox("normal", "Button", normal)
+	t.set_stylebox("hover", "Button", hover)
+	t.set_stylebox("focus", "Button", hover)
+	t.set_stylebox("pressed", "Button", pressed)
+	t.set_stylebox("disabled", "Button", disabled)
+	t.set_color("font_color", "Button", Color(0.82, 0.86, 0.9))
+	t.set_color("font_hover_color", "Button", GOLD)
+	t.set_color("font_focus_color", "Button", GOLD)
+	t.set_color("font_pressed_color", "Button", GOLD)
+	t.set_color("font_disabled_color", "Button", Color(0.4, 0.42, 0.45))
+	t.set_font("font", "Button", bold_font())
+	t.set_font_size("font_size", "Button", 22)
+	t.set_constant("h_separation", "Button", 10)
+	t.set_color("font_color", "Label", Color(0.84, 0.87, 0.9))
+	t.set_stylebox("panel", "PanelContainer", panel_style())
+	t.set_stylebox("panel", "Panel", panel_style())
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = GOLD
+	grab.set_corner_radius_all(2)
+	var slider := StyleBoxFlat.new()
+	slider.bg_color = Color(0.2, 0.24, 0.3)
+	slider.content_margin_top = 3.0
+	slider.content_margin_bottom = 3.0
+	t.set_stylebox("slider", "HSlider", slider)
+	t.set_stylebox("grabber_area", "HSlider", grab)
+	t.set_stylebox("grabber_area_highlight", "HSlider", grab)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	t.set_stylebox("panel", "ScrollContainer", sb)
+	_theme = t
+	return t
+
+
+static func label(text: String, size: int = 22, color: Color = Color(0.84, 0.87, 0.9), font: Font = null) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if font != null:
+		l.add_theme_font_override("font", font)
+	return l

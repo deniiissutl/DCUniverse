@@ -6,3 +6,6 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Actualizador del plugin de IA (copias de seguridad pesadas)
+fuentes/batman-godot/addons/.godot_ai_update/
