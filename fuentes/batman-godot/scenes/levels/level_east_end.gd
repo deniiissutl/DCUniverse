@@ -178,7 +178,7 @@ func _build_player() -> void:
 	camera = GameCamera.new()
 	camera.limit_left = int(LEVEL_LEFT - 20.0)
 	camera.limit_right = int(LEVEL_RIGHT + 20.0)
-	camera.limit_bottom = 300
+	camera.limit_bottom = 220
 	camera.limit_top = -1700
 	camera.target = player
 	world.add_child(camera)

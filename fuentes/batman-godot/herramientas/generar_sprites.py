@@ -490,67 +490,6 @@ def lucius(frame):
     return cv
 
 
-def batman_portrait(frame):
-    """Retrato de novela gráfica neo-noir (256x256): orejas afiladas, ceño
-    marcado sobre lentes blancas, mandíbula angulosa y doble luz de contorno
-    (acero #8FB3C4 por la derecha, dorado envejecido #C9A24B por la izquierda)."""
-    cv = portrait_canvas()
-    P = BAT
-    key_l = np.array([-0.62, -0.78])
-    # capa y hombros blindados
-    bust = cv.mask_poly([(0, 200), (8, 166), (40, 140), (100, 130), (160, 140), (192, 166), (200, 200)])
-    shade(cv, bust, P["cape"], bevel=14, tex=weave(cv, 0.5, 0.05), rim=0.8)
-    chest = cv.mask_poly([(48, 200), (58, 154), (100, 144), (142, 154), (152, 200)])
-    shade(cv, chest, P["plate"], bevel=9, spec=0.45, tex=carbon(cv, 0.35, 0.08), rim=0.55)
-    bat = [(-28, 0), (-18, -6), (-13, -2), (-8, -10), (-3, -3), (0, -7), (3, -3), (8, -10), (13, -2), (18, -6), (28, 0), (15, 3), (6, 10), (0, 5), (-6, 10), (-15, 3)]
-    emb = cv.mask_poly([(100 + x * 1.15, 180 + y * 1.15) for x, y in bat])
-    shade(cv, emb, hexc("#03050a"), bevel=1, spec=0.35, rim=0.3, ao=0)
-    # cuello de la capucha
-    neck = cv.mask_poly([(76, 114), (124, 114), (130, 148), (100, 156), (70, 148)])
-    shade(cv, neck, P["cowl"], bevel=6, rim=0.5)
-    # mandíbula angulosa: planos duros, mentón cuadrado con hendidura
-    jaw = cv.mask_poly([(72, 94), (128, 94), (132, 108), (124, 128), (110, 138), (90, 138), (76, 128), (68, 108)])
-    shade(cv, jaw, hexc("#8a6b58"), bevel=6, spec=0.2, rim=0.4, tex=grain(cv, 0.05), gloss_dir=key_l)
-    # plano en sombra del lado derecho de la cara y bajo los pómulos
-    side = cv.mask_poly([(108, 96), (128, 94), (132, 108), (124, 128), (110, 138), (104, 126)])
-    cv.fill(ndimage.gaussian_filter(side, 2.2 * cv.k), (0.08, 0.05, 0.05), 0.55)
-    for sx in (-1, 1):
-        cheek = cv.mask_poly([(100 + sx * 10, 104), (100 + sx * 28, 100), (100 + sx * 24, 116)])
-        cv.fill(ndimage.gaussian_filter(cheek, 2 * cv.k), (0.1, 0.06, 0.05), 0.4)
-    stub = cv.mask_poly([(76, 110), (124, 110), (118, 132), (100, 138), (82, 132)])
-    cv.fill(ndimage.gaussian_filter(stub, 3 * cv.k), (0.05, 0.04, 0.04), 0.45)
-    line_stroke(cv, [(100, 131), (100, 137)], 0.9, (0.18, 0.1, 0.08), 0.6, blur=0.4)
-    if frame == "talk":
-        cv.fill(cv.mask_ellipse((101, 119), 9, 3.4), (0.1, 0.03, 0.03), 1.0)
-    else:
-        line_stroke(cv, [(90, 119), (101, 120.5), (112, 118.5)], 1.3, (0.12, 0.05, 0.04), 0.95)
-    line_stroke(cv, [(86, 126), (114, 126)], 0.8, (0.95, 0.85, 0.75), 0.12, blur=0.6)
-    # capucha con orejas altas y afiladas, ligeramente abiertas
-    cowl_m = cv.mask_poly([(64, 112), (58, 72), (64, 46), (80, 30), (100, 27), (120, 30), (136, 46), (142, 72), (136, 112),
-                           (128, 98), (116, 92), (104, 97), (100, 106), (96, 97), (84, 92), (72, 98)])
-    ears = cv.mask_poly([(68, 50), (70, 0), (74, -2), (86, 34)]) + cv.mask_poly([(132, 50), (130, 0), (126, -2), (114, 34)])
-    shade(cv, np.clip(cowl_m + ears, 0, 1), P["cowl"], bevel=11, spec=0.6, tex=carbon(cv, 0.6, 0.05), rim=0.9,
-          gloss_dir=np.array([-0.5, -0.86]))
-    # ceño: arista en V que baja hacia la nariz y sombra profunda sobre las lentes
-    brow = cv.mask_poly([(66, 62), (100, 74), (134, 62), (134, 67), (100, 80), (66, 67)])
-    shade(cv, brow, P["cowl"] * 1.6, bevel=2.5, spec=0.8, rim=0.4, gloss_dir=np.array([-0.3, -0.95]))
-    under = cv.mask_poly([(70, 68), (100, 80), (130, 68), (128, 80), (100, 88), (72, 80)])
-    cv.fill(ndimage.gaussian_filter(under, 1.6 * cv.k), (0.0, 0.0, 0.01), 0.7)
-    line_stroke(cv, [(100, 80), (100, 96)], 1.1, STEEL, 0.3, blur=0.5)
-    # lentes blancas luminosas, rasgadas hacia dentro
-    for side in (-1, 1):
-        lens = cv.mask_poly([(100 + side * 7, 82), (100 + side * 27, 72), (100 + side * 25, 80), (100 + side * 9, 86)])
-        glow(cv, (100 + side * 17, 79), 13, (0.75, 0.86, 1.0), 0.35)
-        cv.fill(lens, (0.96, 0.98, 1.0), 1.0)
-    # luz de contorno: acero por la derecha, dorado envejecido por la izquierda
-    line_stroke(cv, [(130, 0), (132, 50), (142, 72), (136, 112)], 1.2, STEEL, 0.75, blur=0.35)
-    line_stroke(cv, [(160, 140), (192, 166)], 1.4, STEEL, 0.5, blur=0.5)
-    line_stroke(cv, [(70, 0), (68, 50), (58, 72), (64, 112)], 1.2, GOLD, 0.6, blur=0.35)
-    line_stroke(cv, [(68, 108), (76, 128), (90, 138)], 1.0, GOLD, 0.45, blur=0.4)
-    line_stroke(cv, [(8, 166), (40, 140)], 1.4, GOLD, 0.35, blur=0.5)
-    return cv
-
-
 # ------------------------------------------------------------------ props
 
 def batmobile():
@@ -723,8 +662,9 @@ def main():
     body_set("droid", DROID, (31, 29, 42, 42), droid=True)
     for fr in ("base", "talk", "blink"):
         lucius(fr).save(os.path.join(ROOT, "portraits", "lucius_%s.png" % fr))
-    for fr in ("base", "talk"):
-        batman_portrait(fr).save(os.path.join(ROOT, "portraits", "batman_%s.png" % fr), final_size=(512, 512))
+    # retrato de diálogo de Batman (512 px, supermuestreo x4): herramientas/retrato_batman.py
+    import retrato_batman
+    retrato_batman.main()
     batmobile()
     wheel()
     drone()

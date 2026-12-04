@@ -147,6 +147,8 @@ func _ready() -> void:
 					(st as AudioStreamWAV).save_to_wav("%s/%s.wav" % [dir, k])
 					n += 1
 			_p("horneados %d sonidos en %s" % [n, dir])
+		"combate":
+			await _run_combate()
 		"murcielagos":
 			var root := Node2D.new()
 			var bg := ColorRect.new()
@@ -170,7 +172,50 @@ func _ready() -> void:
 			await _secs(float(args.get("t", "5")))
 			await shot("load")
 	_p("FIN DEL ESCENARIO " + sc)
-	get_tree().quit()
+	AudioManager.quit_game()
+
+
+## finalcap3: cadena jab · cruzado · patada sin blindaje, KO del remate y
+## hitstop solapado que respeta la cámara lenta de los QTE.
+func _run_combate() -> void:
+	get_tree().change_scene_to_file("res://scenes/chapters/Chapter2_FirstPatrol.tscn")
+	await _secs(2.0)
+	await _wait_free(30.0)
+	var p: Node2D = level().get("player")
+	var en: Node2D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if (e as Node).call("is_hittable"):
+			en = e
+			break
+	if p == null or en == null:
+		_p("sin jugador o enemigo")
+		return
+	p.global_position = en.global_position + Vector2(-110, 0)
+	p.set("facing", 1)
+	await _secs(0.1)
+	var chain: Array = []
+	var hp: Array = []
+	for i in 3:
+		p.call("_start_attack", false)
+		chain.append(int(p.get("atk_chain")))
+		_p("golpe %d: dist=%.0f st=%s objetivo=%s" % [i, absf(en.global_position.x - p.global_position.x), str(en.get("st")), str(p.get("atk_target") == en)])
+		await _secs(0.1)
+		_p("   +0.1s: dist=%.0f vel_en=%.0f estado_j=%d hecho=%s" % [absf(en.global_position.x - p.global_position.x), (en.get("velocity") as Vector2).x, int(p.get("state")), str(p.get("atk_hit_done"))])
+		await _secs(0.3)
+		hp.append(int(en.get("hp")))
+	_p("cadena=%s hp=%s ko=%s" % [str(chain), str(hp), str(not en.call("is_hittable"))])
+	await _secs(1.2)
+	p.call("_start_attack", false)
+	_p("cadena reiniciada tras la pausa: %d" % int(p.get("atk_chain")))
+	GameState.set_time_base(0.35)
+	GameState.hitstop(0.07)
+	await get_tree().create_timer(0.03, true, false, true).timeout
+	GameState.hitstop(0.035)
+	_p("durante el hitstop: %.2f" % Engine.time_scale)
+	await get_tree().create_timer(0.2, true, false, true).timeout
+	_p("tras el hitstop en cámara lenta: %.2f (esperado 0.35)" % Engine.time_scale)
+	GameState.set_time_base(1.0)
+	_p("al salir de la cámara lenta: %.2f" % Engine.time_scale)
 
 
 ## revision3: desbloqueo progresivo, selector, atajo QA, expedientes y diálogo.

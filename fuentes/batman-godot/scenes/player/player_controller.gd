@@ -69,6 +69,9 @@ var atk_hit_time: float = 0.12
 var atk_duration: float = 0.3
 var atk_lunge_x: float = 0.0
 var atk_buffer: String = ""
+## Tiempo desde el último golpe: la cadena jab · cruzado · patada se reinicia
+## si el jugador deja de atacar.
+var _atk_idle: float = 9.0
 var counter_targets: Array = []
 var takedown_target: Node2D = null
 var takedown_from_air: bool = false
@@ -128,6 +131,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	state_time += delta
 	invuln = maxf(0.0, invuln - delta)
+	if state != S.ATTACK:
+		_atk_idle += delta
 	counter_cd = maxf(0.0, counter_cd - delta)
 	throw_cd = maxf(0.0, throw_cd - delta)
 	drop_through = maxf(0.0, drop_through - delta)
@@ -400,9 +405,11 @@ func _start_attack(heavy: bool) -> void:
 			atk_hit_time = 0.18
 			atk_duration = 0.55
 	else:
-		atk_chain = (atk_chain + 1) % 3
+		# jab (0) · cruzado (1) · patada de remate (2)
+		atk_chain = (atk_chain + 1) % 3 if _atk_idle < 0.45 else 0
 		atk_hit_time = 0.11
-		atk_duration = 0.27
+		atk_duration = 0.27 if atk_chain < 2 else 0.33
+	_atk_idle = 0.0
 	if atk_target != null:
 		var dx: float = atk_target.global_position.x - global_position.x
 		facing = 1 if dx > 0.0 else -1
@@ -424,9 +431,10 @@ func _st_attack(delta: float) -> void:
 	if not atk_hit_done and state_time >= atk_hit_time:
 		atk_hit_done = true
 		_resolve_attack()
-	if state_time >= atk_duration * 0.55 and Input.is_action_just_pressed("attack_light"):
+	# búfer de entrada amplio: encadenar no exige clavar el fotograma
+	if state_time >= atk_duration * 0.3 and Input.is_action_just_pressed("attack_light"):
 		atk_buffer = "light"
-	if state_time >= atk_duration * 0.55 and Input.is_action_just_pressed("attack_heavy"):
+	if state_time >= atk_duration * 0.3 and Input.is_action_just_pressed("attack_heavy"):
 		atk_buffer = "heavy"
 	if Input.is_action_just_pressed("counter"):
 		_start_counter()
@@ -459,10 +467,11 @@ func _resolve_attack() -> void:
 	for t in targets:
 		var en: Node2D = t
 		var kind: String = "heavy" if atk_heavy else "light"
+		var finisher: bool = not atk_heavy and atk_chain == 2
 		var dmg: int = 2 if atk_heavy else 1
 		if unarmored:
-			# brutalidad marcial: el remate de la cadena y el golpe pesado hunden
-			dmg += 1 if (atk_heavy or atk_chain == 2) else 0
+			# brutalidad marcial: la patada de remate y el golpe pesado hunden
+			dmg += 1 if (atk_heavy or finisher) else 0
 		if atk_heavy and GameState.combo_count >= 6:
 			kind = "special"
 			dmg = 99
@@ -475,11 +484,21 @@ func _resolve_attack() -> void:
 			_set_state(S.STAGGER)
 			velocity.x = -facing * 380.0
 			return
-		GameState.register_hit(7.0 if atk_heavy else 4.0)
-		AudioManager.play("hit_heavy" if atk_heavy else "hit_light", hp)
-		FX.hit(get_parent(), hp, atk_heavy)
-		GameState.shake(9.0 if atk_heavy else 4.0, 0.14)
-		GameState.hitstop(0.07 if atk_heavy else 0.035)
+		GameState.register_hit(7.0 if atk_heavy else (5.0 if finisher else 4.0))
+		AudioManager.play("hit_heavy" if (atk_heavy or finisher) else "hit_light", hp, -3.0 if finisher else 0.0)
+		FX.hit(get_parent(), hp, atk_heavy or finisher)
+		if res == "ko":
+			# el golpe que tumba pesa más: pausa y temblor extra
+			GameState.shake(11.0, 0.18)
+			GameState.hitstop(0.09, 0.06)
+		elif atk_heavy or finisher:
+			GameState.shake(9.0 if atk_heavy else 6.0, 0.14)
+			GameState.hitstop(0.07 if atk_heavy else 0.05)
+		else:
+			GameState.shake(4.0, 0.12)
+			GameState.hitstop(0.035)
+		if finisher and res == "hit" and en.get("velocity") != null:
+			en.set("velocity", Vector2(facing * 360.0, -60.0))
 		if kind == "special":
 			GameState.combo_count = 0
 
@@ -570,6 +589,7 @@ func receive_attack(damage: int, attacker: Node2D, kind: String = "melee") -> bo
 	GameState.apply_damage(damage)
 	rig.flash = 1.0
 	GameState.shake(10.0, 0.2)
+	GameState.hitstop(0.05, 0.12)
 	AudioManager.play("hit_heavy", global_position, -2.0)
 	FX.hit(get_parent(), global_position + Vector2(0, -120), false)
 	if perch_node != null:

@@ -257,9 +257,16 @@ func _draw_hud() -> void:
 	# ---- objetivo (arriba izquierda)
 	if _obj_title != "" and in_play:
 		var p := Vector2(48, 52)
+		# el recuadro abarca el título, el detalle y el objetivo opcional (nada queda
+		# fuera ni se transparenta la geometría del nivel bajo el texto)
 		var w: float = maxf(360.0, body_f.get_string_size(_obj_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40.0)
-		canvas.draw_rect(Rect2(p - Vector2(16, 30), Vector2(w, 74)), Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.55))
-		canvas.draw_rect(Rect2(p - Vector2(16, 30), Vector2(3, 74)), GOLD.lerp(Color.WHITE, _obj_flash))
+		w = maxf(w, title_f.get_string_size(_obj_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 40.0)
+		var h: float = 74.0
+		if MissionManager.optional_detail != "":
+			w = maxf(w, body_f.get_string_size(MissionManager.optional_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 40.0)
+			h = 96.0
+		canvas.draw_rect(Rect2(p - Vector2(16, 30), Vector2(w, h)), Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.82))
+		canvas.draw_rect(Rect2(p - Vector2(16, 30), Vector2(3, h)), GOLD.lerp(Color.WHITE, _obj_flash))
 		canvas.draw_string(title_f, p, _obj_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, GOLD)
 		canvas.draw_string(body_f, p + Vector2(0, 30), _obj_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.85, 0.88, 0.92))
 		if MissionManager.optional_detail != "":

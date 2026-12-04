@@ -684,7 +684,8 @@ class WoundOverlay:
 	func _ready() -> void:
 		var g := Gradient.new()
 		g.set_color(0, Color(0.55, 0.0, 0.02, 0.0))
-		g.add_point(0.72, Color(0.55, 0.0, 0.02, 0.0))
+		g.add_point(0.62, Color(0.55, 0.0, 0.02, 0.0))
+		g.add_point(0.86, Color(0.5, 0.0, 0.02, 0.55))
 		g.set_color(g.get_point_count() - 1, Color(0.45, 0.0, 0.02, 1.0))
 		_tex = GradientTexture2D.new()
 		_tex.gradient = g
@@ -703,7 +704,8 @@ class WoundOverlay:
 
 	func _draw() -> void:
 		var s: Vector2 = size
-		var a: float = clampf(0.22 + (1.0 - blood) * 0.65 + _pulse * 0.16, 0.0, 0.95)
+		# con la sangre llena la viñeta apenas se insinúa; se cierra al desangrarse
+		var a: float = clampf(0.1 + (1.0 - blood) * 0.78 + _pulse * (0.1 + (1.0 - blood) * 0.12), 0.0, 0.95)
 		draw_texture_rect(_tex, Rect2(Vector2.ZERO, s), false, Color(1, 1, 1, a))
 		if exposure > 0.01:
 			draw_rect(Rect2(Vector2.ZERO, s), Color(0.6, 0.75, 1.0, exposure * 0.12))

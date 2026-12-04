@@ -250,7 +250,7 @@ func goto(path: String) -> void:
 		return
 	_busy = true
 	get_tree().paused = false
-	Engine.time_scale = 1.0
+	GameState.reset_time()
 	if _fade.color.a < 0.99:
 		var t := create_tween()
 		t.tween_property(_fade, "color:a", 1.0, 0.6)

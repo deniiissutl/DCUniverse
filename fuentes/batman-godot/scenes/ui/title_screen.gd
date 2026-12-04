@@ -23,7 +23,7 @@ func _ready() -> void:
 	theme = UIKit.theme()
 	GameState.in_level = false
 	get_tree().paused = false
-	Engine.time_scale = 1.0
+	GameState.reset_time()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var sky := ColorRect.new()
 	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -93,7 +93,7 @@ func _ready() -> void:
 		hub.disabled = true
 		hub.tooltip_text = "Disponible en la versión web del Hub"
 	if not OS.has_feature("web"):
-		_button("Salir", func() -> void: get_tree().quit())
+		_button("Salir", func() -> void: AudioManager.quit_game())
 	(cont if not cont.disabled else menu.get_child(1) as Button).call_deferred("grab_focus")
 
 	controls_panel = PanelContainer.new()

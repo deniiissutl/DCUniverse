@@ -153,6 +153,26 @@ func _start_loops() -> void:
 			pl.play()
 
 
+## Detiene todas las pistas antes de cerrar el juego: así el servidor de audio
+## no se queda con reproducciones vivas al salir (avisos de «leaked instance»).
+func shutdown() -> void:
+	for n in get_tree().root.find_children("*", "AudioStreamPlayer", true, false):
+		(n as AudioStreamPlayer).stop()
+	for n in get_tree().root.find_children("*", "AudioStreamPlayer2D", true, false):
+		(n as AudioStreamPlayer2D).stop()
+	for p in [_music_explore, _music_combat, _rain]:
+		if p != null:
+			p.stream = null
+	for p in _pool:
+		p.stream = null
+
+
+func quit_game() -> void:
+	shutdown()
+	await get_tree().process_frame
+	get_tree().quit()
+
+
 func toggle_mute() -> void:
 	muted = not muted
 	AudioServer.set_bus_mute(0, muted)

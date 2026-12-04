@@ -25,10 +25,13 @@ var _blink: float = 0.0
 var _next_blink: float = 2.6
 var _mouth: float = 0.0
 var _o: Vector2 = Vector2.ZERO   # origen del dibujo (con respiración)
+var _swap: float = 0.0            # fundido corto al cambiar de interlocutor
 var _k: float = 1.0               # escala (diseñado sobre 200 × 200)
 
 
 func setup(who_: String, expression_: String, radio_: bool, tint: Color) -> void:
+	if who_ != who:
+		_swap = 1.0
 	who = who_
 	expression = expression_
 	radio = radio_
@@ -45,6 +48,7 @@ func _process(delta: float) -> void:
 		_blink = 0.14
 		_next_blink = randf_range(2.4, 4.6)
 	_blink = maxf(0.0, _blink - delta)
+	_swap = maxf(0.0, _swap - delta * 4.5)
 	var goal: float = (0.35 + 0.65 * absf(sin(_t * 17.0))) if talking else 0.0
 	_mouth = move_toward(_mouth, goal, delta * 9.0)
 	queue_redraw()
@@ -100,6 +104,11 @@ func _draw() -> void:
 		_draw_vector()
 	if radio:
 		_draw_radio(sz)
+	if _swap > 0.0:
+		# corte de plano: el nuevo retrato emerge de la penumbra con un barrido acero
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(ABYSS.r, ABYSS.g, ABYSS.b, _swap * 0.9))
+		var sy: float = (1.0 - _swap) * sz.y
+		draw_line(Vector2(0, sy), Vector2(sz.x, sy), Color(STEEL.r, STEEL.g, STEEL.b, _swap * 0.6), 2.0)
 	# viñeta
 	for i in 4:
 		draw_rect(Rect2(Vector2(i, i), sz - Vector2(i, i) * 2.0), Color(0, 0, 0, 0.35 - i * 0.08), false, 1.0)
@@ -130,8 +139,17 @@ func _draw_png(id: String) -> bool:
 	if expression in ["ira", "serio"]:
 		c = Color(0.92, 0.94, 1.0)
 	draw_texture_rect(tex, Rect2(P(0, 0), Vector2(200, 200) * _k), false, c)
-	if who == "batman" and expression == "analiza":
-		draw_rect(Rect2(P(60, 60), Vector2(80, 22) * _k), Color(0.56, 0.7, 0.77, 0.12))
+	if who == "batman":
+		match expression:
+			"analiza":
+				# barrido táctico del visor sobre las lentes
+				var sy: float = 72.0 + fposmod(_t * 20.0, 18.0)
+				draw_rect(Rect2(P(64, 72), Vector2(72, 18) * _k), Color(0.56, 0.7, 0.77, 0.07))
+				draw_line(P(64, sy), P(136, sy), Color(0.56, 0.7, 0.77, 0.5), 1.2 * _k)
+			"ira":
+				# las lentes se intensifican
+				for sx in [-1.0, 1.0]:
+					draw_circle(P(100.0 + sx * 17.0, 82.0), 9.0 * _k, Color(0.85, 0.93, 1.0, 0.06 + 0.03 * sin(_t * 5.0)))
 	return true
 
 

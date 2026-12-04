@@ -1100,9 +1100,10 @@ class CarHUD:
 		var k: float = vs.y / 1080.0
 		var mono: Font = UIKit.mono_font()
 		var title_f: Font = UIKit.title_font()
-		var o := Vector2(vs.x - 470.0 * k, vs.y - 270.0 * k)
-		_c.draw_rect(Rect2(o, Vector2(440, 230) * k), Color(0.008, 0.012, 0.02, 0.82))
-		_c.draw_rect(Rect2(o, Vector2(440, 230) * k), Color(0.56, 0.7, 0.77, 0.35), false, 1.0)
+		var o := Vector2(vs.x - 470.0 * k, vs.y - 290.0 * k)
+		_c.draw_rect(Rect2(o, Vector2(440, 254) * k), Color(0.008, 0.012, 0.02, 0.82))
+		_c.draw_rect(Rect2(o, Vector2(440, 254) * k), Color(0.56, 0.7, 0.77, 0.35), false, 1.0)
+		var shield_col: Color = Color("#8FB3C4").lightened(0.3)
 		var kmh: int = int(maxf(car.vx, 0.0) * 0.16)
 		_c.draw_string(title_f, o + Vector2(24, 78) * k, "%03d" % kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, int(64 * k), Color("#C9A24B"))
 		_c.draw_string(mono, o + Vector2(170, 76) * k, "KM/H", HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * k), Color(0.56, 0.7, 0.77, 0.8))
@@ -1110,7 +1111,7 @@ class CarHUD:
 		var rows := [
 			["CHASIS", float(GameState.health) / float(GameState.max_health), Color("#DC2626") if GameState.health < 35 else Color(0.85, 0.9, 0.95)],
 			["PROPULSOR", car.energy / 100.0, Color(1.0, 0.6, 0.25) if car.boosting else Color("#C9A24B")],
-			["BLINDAJE", 1.0 if car.armored() else 1.0 - car.armor_cd / 2.2, Color(0.45, 0.85, 1.0)],
+			["BLINDAJE", 1.0 if car.armored() else 1.0 - car.armor_cd / 2.2, shield_col],
 		]
 		for i in rows.size():
 			var y: float = 110.0 + i * 38.0
@@ -1118,4 +1119,5 @@ class CarHUD:
 			_c.draw_rect(Rect2(o + Vector2(150, y) * k, Vector2(260, 16) * k), Color(1, 1, 1, 0.06))
 			_c.draw_rect(Rect2(o + Vector2(150, y) * k, Vector2(260 * clampf(float(rows[i][1]), 0.0, 1.0), 16) * k), rows[i][2])
 		var st: String = "ACTIVO" if car.armored() else ("LISTO · %s" % InputSetup.label_for("counter") if car.armor_cd <= 0.0 else "RECARGANDO")
-		_c.draw_string(mono, o + Vector2(260, 210) * k, st, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k), Color(0.45, 0.85, 1.0) if car.armor_cd <= 0.0 or car.armored() else Color(0.56, 0.7, 0.77, 0.5))
+		# estado del blindaje bajo su barra, alineado a la derecha (no se solapa)
+		_c.draw_string(mono, o + Vector2(150, 236) * k, st, HORIZONTAL_ALIGNMENT_RIGHT, 260.0 * k, int(15 * k), shield_col if car.armor_cd <= 0.0 or car.armored() else Color(0.56, 0.7, 0.77, 0.5))

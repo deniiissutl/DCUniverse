@@ -645,7 +645,7 @@ func _quick_time(action: String, text: String, window: float) -> bool:
 		return true
 	_qte = "%s  %s" % [InputSetup.label_for(action), text]
 	CinematicManager.layer.caption(_qte, "Pulsa a tiempo", window + 0.4)
-	Engine.time_scale = 0.35
+	GameState.set_time_base(0.35)
 	var t: float = 0.0
 	var ok: bool = false
 	while t < window:
@@ -654,7 +654,7 @@ func _quick_time(action: String, text: String, window: float) -> bool:
 		if Input.is_action_just_pressed(action):
 			ok = true
 			break
-	Engine.time_scale = 1.0
+	GameState.set_time_base(1.0)
 	_qte = ""
 	return ok
 

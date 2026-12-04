@@ -274,10 +274,31 @@ func mark_ko(enemy_id: String) -> void:
 
 # ------------------------------------------------------------------ efectos globales
 
-func hitstop(duration: float, scale: float = 0.08) -> void:
-	Engine.time_scale = scale
-	await get_tree().create_timer(duration, true, false, true).timeout
+## Escala de tiempo «de fondo» (cámara lenta de los QTE). El hitstop siempre
+## vuelve a ella, aunque varios impactos se solapen.
+var time_base: float = 1.0
+var _hitstop_end: int = 0
+
+
+func set_time_base(s: float) -> void:
+	time_base = s
+	if Time.get_ticks_msec() >= _hitstop_end:
+		Engine.time_scale = s
+
+
+func reset_time() -> void:
+	_hitstop_end = 0
+	time_base = 1.0
 	Engine.time_scale = 1.0
+
+
+func hitstop(duration: float, scale: float = 0.08) -> void:
+	_hitstop_end = maxi(_hitstop_end, Time.get_ticks_msec() + int(duration * 1000.0))
+	Engine.time_scale = minf(scale, time_base)
+	await get_tree().create_timer(duration, true, false, true).timeout
+	# solo el último impacto pendiente devuelve la escala de fondo
+	if Time.get_ticks_msec() + 4 >= _hitstop_end:
+		Engine.time_scale = time_base
 
 
 func shake(amount: float, duration: float = 0.25) -> void:

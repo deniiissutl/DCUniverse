@@ -312,18 +312,7 @@ class ManorHall:
 		draw_rect(Rect2(px - 210, -300, 420, 300), Color("#2a2522"))
 		draw_rect(Rect2(px - 240, -320, 480, 28), Color("#3a332e"))
 		draw_rect(Rect2(px - 130, -210, 260, 210), Color("#0b0807"))
-		draw_rect(Rect2(px - 150, -640, 300, 280), gold.darkened(0.25))
-		draw_rect(Rect2(px - 136, -626, 272, 252), Color("#241c17"))
-		# figuras del retrato: Thomas (bigote, traje) y Martha (perlas)
-		draw_circle(Vector2(px - 50, -540), 30.0, Color("#b8957a"))
-		draw_rect(Rect2(px - 95, -510, 90, 136), Color("#1b1d22"))
-		draw_line(Vector2(px - 64, -530), Vector2(px - 36, -530), Color("#2c2219"), 4.0)
-		draw_circle(Vector2(px + 50, -535), 28.0, Color("#caa48a"))
-		draw_circle(Vector2(px + 40, -570), 20.0, Color("#5a3020"))
-		draw_rect(Rect2(px + 8, -508, 86, 134), Color("#3b2531"))
-		for i in 7:
-			draw_circle(Vector2(px + 28 + i * 7.0, -498 + absf(i - 3) * 2.0), 3.0, Color("#efe9dc"))
-		draw_rect(Rect2(px - 60, -360, 120, 22), gold.darkened(0.35))
+		_family_portrait(px)
 		# mesa con la Gotham Gazette
 		var tx: float = 1460.0
 		draw_rect(Rect2(tx - 120, -110, 240, 14), Color("#3a2a1e"))
@@ -357,6 +346,93 @@ class ManorHall:
 		for i in 8:
 			draw_line(Vector2(3240, -400 + i * 50.0), Vector2(3460, -400 + i * 50.0), Color("#1d2026"), 3.0)
 		draw_string(UIKit.mono_font(), Vector2(3270, -420), "GARAJE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, gold.darkened(0.3))
+
+	func _ell(c: Vector2, rx: float, ry: float, col: Color, seg: int = 24) -> void:
+		var pts := PackedVector2Array()
+		for i in seg:
+			var a: float = TAU * float(i) / float(seg)
+			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_colored_polygon(pts, col)
+
+	## Óleo de Thomas y Martha Wayne sobre la chimenea: fondo de estudio en
+	## penumbra, luz de cuadro de latón, barniz cálido y placa grabada.
+	func _family_portrait(px: float) -> void:
+		var gold := Color("#C9A24B")
+		var fr := Rect2(px - 150, -640, 300, 280)
+		# luz de cuadro de latón y su cono sobre la pared
+		draw_colored_polygon(PackedVector2Array([Vector2(px - 60, -664), Vector2(px + 60, -664), Vector2(px + 190, -300), Vector2(px - 190, -300)]), Color(1.0, 0.82, 0.55, 0.045))
+		draw_line(Vector2(px, -700), Vector2(px, -672), gold.darkened(0.4), 3.0)
+		draw_rect(Rect2(px - 64, -674, 128, 10), gold.darkened(0.2))
+		draw_line(Vector2(px - 60, -664), Vector2(px + 60, -664), Color(1.0, 0.9, 0.7, 0.8), 2.0)
+		# marco tallado: moldura, bisel y filete interior
+		draw_rect(fr.grow(10), Color("#2a1d10"))
+		draw_rect(fr, gold.darkened(0.22))
+		draw_rect(fr.grow(-4), gold.lightened(0.1), false, 2.0)
+		draw_rect(fr.grow(-11), gold.darkened(0.55))
+		for c in [fr.position, fr.position + Vector2(fr.size.x, 0), fr.end, fr.position + Vector2(0, fr.size.y)]:
+			draw_circle(c, 9.0, gold.darkened(0.1))
+			draw_circle(c, 4.0, gold.darkened(0.5))
+		var cv := fr.grow(-14)
+		draw_rect(cv, Color("#17110c"))
+		# fondo de estudio: halo cálido detrás de las figuras y cortinaje
+		for i in 7:
+			draw_circle(cv.get_center() + Vector2(0, -24), 150.0 - i * 19.0, Color(0.36, 0.25, 0.15, 0.09 + i * 0.012))
+		draw_colored_polygon(PackedVector2Array([cv.position, cv.position + Vector2(44, 0), cv.position + Vector2(28, 110), cv.position + Vector2(40, cv.size.y), cv.position + Vector2(0, cv.size.y)]), Color("#2c1313"))
+		draw_line(cv.position + Vector2(20, 0), cv.position + Vector2(14, cv.size.y), Color("#3d1b18"), 3.0)
+		var floor_y: float = cv.end.y
+		# --- Thomas Wayne: traje oscuro, corbata granate, pelo castaño y bigote
+		var tx: float = px - 52.0
+		draw_colored_polygon(PackedVector2Array([Vector2(tx - 72, floor_y), Vector2(tx - 66, -440), Vector2(tx - 42, -462), Vector2(tx - 14, -468), Vector2(tx + 14, -468), Vector2(tx + 42, -462), Vector2(tx + 64, -440), Vector2(tx + 68, floor_y)]), Color("#16181d"))
+		draw_colored_polygon(PackedVector2Array([Vector2(tx - 15, -467), Vector2(tx, -428), Vector2(tx + 15, -467)]), Color("#d8d1c2"))
+		draw_colored_polygon(PackedVector2Array([Vector2(tx - 5, -462), Vector2(tx + 5, -462), Vector2(tx + 7, -420), Vector2(tx, -410), Vector2(tx - 7, -420)]), Color("#4a1c24"))
+		draw_line(Vector2(tx - 15, -467), Vector2(tx - 4, -404), Color("#0c0d10"), 3.0)
+		draw_line(Vector2(tx + 15, -467), Vector2(tx + 4, -404), Color("#0c0d10"), 3.0)
+		draw_line(Vector2(tx - 64, -440), Vector2(tx - 42, -461), Color(0.85, 0.7, 0.45, 0.35), 2.0)
+		draw_rect(Rect2(tx - 11, -486, 22, 22), Color("#a8826a"))
+		_ell(Vector2(tx - 23, -512), 4.5, 8.0, Color("#b08a70"))
+		_ell(Vector2(tx, -514), 23.0, 29.0, Color("#c29b7f"))
+		_ell(Vector2(tx + 9, -511), 14.0, 25.0, Color(0.25, 0.14, 0.1, 0.22))
+		_ell(Vector2(tx - 8, -522), 8.0, 10.0, Color(1.0, 0.9, 0.78, 0.12))
+		draw_colored_polygon(PackedVector2Array([Vector2(tx - 24, -514), Vector2(tx - 25, -530), Vector2(tx - 16, -545), Vector2(tx, -549), Vector2(tx + 16, -545), Vector2(tx + 25, -530), Vector2(tx + 24, -516), Vector2(tx + 18, -532), Vector2(tx - 4, -538), Vector2(tx - 18, -530)]), Color("#2b1c13"))
+		draw_line(Vector2(tx - 6, -548), Vector2(tx - 10, -536), Color("#1a110b"), 2.0)
+		for sx in [-1.0, 1.0]:
+			draw_line(Vector2(tx + sx * 4, -523), Vector2(tx + sx * 14, -524), Color("#2b1c13"), 2.5)
+			draw_circle(Vector2(tx + sx * 9, -517), 2.2, Color("#2a1e18"))
+		draw_polyline(PackedVector2Array([Vector2(tx + 1, -516), Vector2(tx + 3, -503), Vector2(tx - 2, -501)]), Color("#8a604a"), 1.5)
+		draw_colored_polygon(PackedVector2Array([Vector2(tx - 11, -497), Vector2(tx, -500), Vector2(tx + 11, -497), Vector2(tx + 9, -493), Vector2(tx, -495), Vector2(tx - 9, -493)]), Color("#2b1c13"))
+		draw_line(Vector2(tx - 6, -489), Vector2(tx + 6, -489), Color("#7a4a3a"), 2.0)
+		# --- Martha Wayne: vestido ciruela, pelo recogido castaño rojizo y perlas
+		var mx: float = px + 52.0
+		_ell(Vector2(mx + 4, -528), 27.0, 30.0, Color("#4a2216"))
+		_ell(Vector2(mx + 18, -550), 13.0, 12.0, Color("#4a2216"))
+		draw_colored_polygon(PackedVector2Array([Vector2(mx - 64, floor_y), Vector2(mx - 60, -436), Vector2(mx - 38, -456), Vector2(mx - 18, -460), Vector2(mx, -444), Vector2(mx + 18, -460), Vector2(mx + 38, -456), Vector2(mx + 58, -436), Vector2(mx + 62, floor_y)]), Color("#3b2230"))
+		draw_line(Vector2(mx + 56, -436), Vector2(mx + 60, floor_y), Color(0.0, 0.0, 0.0, 0.35), 6.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(mx - 18, -460), Vector2(mx - 9, -486), Vector2(mx + 9, -486), Vector2(mx + 18, -460), Vector2(mx, -444)]), Color("#c9a389"))
+		_ell(Vector2(mx, -517), 21.0, 27.0, Color("#d2ad93"))
+		_ell(Vector2(mx + 8, -514), 12.0, 23.0, Color(0.25, 0.13, 0.1, 0.18))
+		draw_colored_polygon(PackedVector2Array([Vector2(mx - 22, -514), Vector2(mx - 22, -532), Vector2(mx - 10, -545), Vector2(mx + 8, -547), Vector2(mx + 22, -536), Vector2(mx + 22, -518), Vector2(mx + 12, -534), Vector2(mx - 8, -536)]), Color("#56281a"))
+		for sx in [-1.0, 1.0]:
+			draw_line(Vector2(mx + sx * 4, -524), Vector2(mx + sx * 13, -526), Color("#3a1d12"), 2.0)
+			draw_circle(Vector2(mx + sx * 8.5, -519), 2.0, Color("#2a1e18"))
+			draw_circle(Vector2(mx + sx * 21, -506), 2.4, Color("#efe9dc"))
+		draw_polyline(PackedVector2Array([Vector2(mx + 1, -518), Vector2(mx + 2, -506), Vector2(mx - 2, -504)]), Color("#9a6c56"), 1.3)
+		draw_colored_polygon(PackedVector2Array([Vector2(mx - 7, -494), Vector2(mx, -496), Vector2(mx + 7, -494), Vector2(mx, -490)]), Color("#8c3a3a"))
+		for i in 11:
+			var a: float = lerpf(0.25, PI - 0.25, float(i) / 10.0)
+			draw_circle(Vector2(mx + cos(a) * 16.0, -472 + sin(a) * 12.0), 2.6, Color("#efe9dc"))
+		# barniz cálido, viñeta y craquelado
+		draw_rect(cv, Color(0.85, 0.6, 0.3, 0.05))
+		for i in 6:
+			draw_rect(cv.grow(-float(i) * 3.0), Color(0.0, 0.0, 0.0, 0.16 - i * 0.025), false, 3.0)
+		var rr := RandomNumberGenerator.new()
+		rr.seed = 1990
+		for i in 9:
+			var p0 := cv.position + Vector2(rr.randf() * cv.size.x, rr.randf() * cv.size.y)
+			draw_line(p0, p0 + Vector2(rr.randf_range(-14, 14), rr.randf_range(-10, 10)), Color(0.0, 0.0, 0.0, 0.12), 1.0)
+		# placa grabada
+		draw_rect(Rect2(px - 96, -356, 192, 22), gold.darkened(0.3))
+		draw_rect(Rect2(px - 96, -356, 192, 22), gold.lightened(0.05), false, 1.5)
+		draw_string(UIKit.mono_font(), Vector2(px - 90, -340), "THOMAS Y MARTHA WAYNE", HORIZONTAL_ALIGNMENT_CENTER, 180, 11, Color("#2a1d10"))
 
 	func _window(p: Vector2) -> void:
 		var r := Rect2(p, Vector2(260, 520))
@@ -442,8 +518,32 @@ class Fireplace:
 
 	func _draw() -> void:
 		var base := Vector2(0, -20)
+		# resplandor del hogar
 		for i in 5:
-			var h: float = 60.0 + 30.0 * sin(_t * 7.0 + i * 1.7)
-			var x: float = base.x - 70.0 + i * 35.0
-			draw_colored_polygon(PackedVector2Array([Vector2(x - 18, base.y), Vector2(x, base.y - h), Vector2(x + 18, base.y)]), Color(1.0, 0.5 + 0.1 * i, 0.15, 0.85))
+			draw_circle(base + Vector2(0, -40), 125.0 - i * 22.0, Color(1.0, 0.42, 0.1, 0.035 + i * 0.012))
+		# llamas en tres capas (rojo exterior, naranja, amarillo) con lenguas que se mecen
+		var cols: Array = [Color(0.78, 0.18, 0.05, 0.8), Color(1.0, 0.48, 0.1, 0.88), Color(1.0, 0.8, 0.32, 0.92)]
+		var scl: Array = [1.0, 0.7, 0.42]
+		for layer in 3:
+			var k: float = scl[layer]
+			for i in 6:
+				var x: float = base.x - 75.0 + i * 30.0
+				var h: float = (72.0 + 32.0 * sin(_t * 6.3 + i * 1.9) + 12.0 * sin(_t * 15.0 + i * 0.7)) * k
+				var w: float = 24.0 - layer * 5.0
+				var sw: float = sin(_t * 4.1 + i * 2.3) * 9.0 * k
+				var by: float = base.y - 4.0
+				draw_colored_polygon(PackedVector2Array([Vector2(x - w, by), Vector2(x - w * 0.62, by - h * 0.36), Vector2(x - w * 0.25 + sw * 0.5, by - h * 0.72),
+					Vector2(x + sw, by - h), Vector2(x + w * 0.3 + sw * 0.5, by - h * 0.66), Vector2(x + w * 0.62, by - h * 0.3), Vector2(x + w, by)]), cols[layer])
+		# leños cruzados y brasas
+		draw_colored_polygon(PackedVector2Array([Vector2(-96, -10), Vector2(72, -26), Vector2(78, -12), Vector2(-92, 4)]), Color("#3a2414"))
+		draw_colored_polygon(PackedVector2Array([Vector2(-72, -26), Vector2(96, -10), Vector2(92, 4), Vector2(-78, -12)]), Color("#2e1c10"))
+		for i in 12:
+			var ex: float = -84.0 + i * 15.0
+			var a: float = 0.45 + 0.4 * sin(_t * 5.0 + i * 1.3)
+			draw_circle(Vector2(ex, -8.0 + sin(i * 2.1) * 4.0), 3.0, Color(1.0, 0.45, 0.1, a))
+		# chispas que suben por el tiro
+		for i in 10:
+			var p: float = fmod(_t * 55.0 + i * 37.0, 170.0)
+			var sx: float = -60.0 + fmod(i * 53.0, 120.0) + sin(_t * 3.0 + i) * 10.0
+			draw_circle(Vector2(sx, base.y - 24.0 - p), 1.6, Color(1.0, 0.72, 0.3, 1.0 - p / 170.0))
 		draw_rect(Rect2(base.x - 100, base.y, 200, 12), Color("#2a1a10"))
