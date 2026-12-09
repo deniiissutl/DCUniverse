@@ -93,15 +93,19 @@ static func theme() -> Theme:
 	t.default_font = body_font()
 	t.default_font_size = 22
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.027, 0.043, 0.07, 0.7)
-	normal.border_color = Color(0.56, 0.7, 0.77, 0.18)
-	normal.set_border_width_all(1)
+	# Dark-OS: filas limpias con filete inferior de acero; la seleccionada lleva
+	# barra dorada a la izquierda y un velo dorado tenue
+	normal.bg_color = Color(0.027, 0.043, 0.07, 0.62)
+	normal.border_color = Color(0.56, 0.7, 0.77, 0.14)
+	normal.set_border_width_all(0)
+	normal.border_width_bottom = 1
 	normal.set_content_margin_all(12.0)
 	normal.content_margin_left = 22.0
 	var hover: StyleBoxFlat = normal.duplicate()
-	hover.bg_color = Color(0.06, 0.08, 0.12, 0.92)
+	hover.bg_color = Color(0.2, 0.16, 0.07, 0.55)
 	hover.border_color = GOLD
-	hover.border_width_left = 4
+	hover.border_width_bottom = 0
+	hover.border_width_left = 3
 	var pressed: StyleBoxFlat = hover.duplicate()
 	pressed.bg_color = Color(0.12, 0.1, 0.05, 0.95)
 	var disabled: StyleBoxFlat = normal.duplicate()

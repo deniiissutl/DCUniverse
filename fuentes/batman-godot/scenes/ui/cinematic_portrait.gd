@@ -1,9 +1,13 @@
 class_name CinePortrait
 extends Control
-## Retrato vectorial expresivo para el panel de diálogo cinematográfico.
-## Personajes: batman, bruce, alfred, cobblepot, thug, system, bruce_child,
-## bruce_young, thomas, martha, chill, ducard, league, gordon, nygma
-## (lucius y batman usan retratos PNG).
+## Retrato expresivo para el panel de diálogo cinematográfico.
+## Todo el reparto usa retratos PNG de 512 px con volumen (herramientas/
+## retratos.py; Batman: herramientas/retrato_batman.py): una imagen base por
+## expresión y recortes de boca (habla) y ojos (parpadeo) que se superponen,
+## según PortraitAtlas. Los dibujos vectoriales quedan como respaldo.
+## Personajes: batman, bruce, bruce_civil, bruce_young, bruce_child, alfred,
+## lucius, thomas, martha, chill, ducard, league, gordon, cobblepot, nygma,
+## thug, gcpd, executive, civil_f y system (visor WayneTech, vectorial).
 ## Expresiones: neutral, serio, ira, analiza, sonrisa, preocupado, sarcastico, arrogante.
 ## Anima respiración, parpadeo y boca mientras el texto se escribe; los
 ## interlocutores por radio o teléfono reciben líneas de barrido e interferencia.
@@ -127,6 +131,10 @@ func _png(id: String) -> Texture2D:
 
 
 func _draw_png(id: String) -> bool:
+	var key: String = PortraitAtlas.variant(id, expression)
+	if key != "" and _png(key) != null:
+		_draw_atlas(key)
+		return true
 	var base: Texture2D = _png(id + "_base")
 	if base == null:
 		return false
@@ -151,6 +159,47 @@ func _draw_png(id: String) -> bool:
 				for sx in [-1.0, 1.0]:
 					draw_circle(P(100.0 + sx * 17.0, 82.0), 9.0 * _k, Color(0.85, 0.93, 1.0, 0.06 + 0.03 * sin(_t * 5.0)))
 	return true
+
+
+## Retrato del atlas: base de la expresión + recorte de boca o de ojos.
+func _draw_atlas(key: String) -> void:
+	var c: Color = Color(1, 1, 1)
+	if expression in ["ira", "serio"]:
+		c = Color(0.92, 0.94, 1.0)
+	var jit := Vector2.ZERO
+	if who == "ducard" and expression == "feral":
+		# espasmos del arrebato de los Pozos de Lázaro
+		jit = Vector2(randf_range(-2.0, 2.0), randf_range(-1.2, 1.2)) * _k
+	_o += jit
+	draw_texture_rect(_png(key), Rect2(P(0, 0), Vector2(200, 200) * _k), false, c)
+	var crop: String = ""
+	if talking and _mouth > 0.55:
+		crop = key + "__talk"
+	elif not eyes_open():
+		crop = key + "__blink"
+	if crop != "" and PortraitAtlas.CROPS.has(crop):
+		var tex: Texture2D = _png(crop)
+		if tex != null:
+			var off: Vector2 = PortraitAtlas.CROPS[crop]
+			var u: float = 200.0 / 512.0
+			draw_texture_rect(tex, Rect2(P(off.x * u, off.y * u), tex.get_size() * u * _k), false, c)
+	_o -= jit
+	match expression:
+		"feral":
+			# vapor verde de Lázaro
+			for i in 3:
+				var y: float = 190.0 - fmod(_t * 18.0 + i * 30.0, 90.0)
+				draw_circle(P(40 + i * 60.0 + sin(_t + i) * 8.0, y), (10.0 + i * 3.0) * _k, Color(0.3, 0.9, 0.5, 0.06))
+		"llanto":
+			# lágrimas que caen
+			for side in [-1.0, 1.0]:
+				var y2: float = 100.0 + fmod(_t * 22.0 + (8.0 if side > 0 else 0.0), 26.0)
+				ell(100 + side * 15.0, y2, 1.3, 2.6, Color(0.75, 0.85, 1.0, 0.7))
+	if who == "cobblepot":
+		# humo de la boquilla
+		for i in 4:
+			var y3: float = 96.0 - i * 12.0 - fmod(_t * 10.0, 12.0)
+			draw_circle(P(150 + sin(_t + i) * 3.0, y3), (3.0 + i * 1.8) * _k, Color(0.7, 0.72, 0.76, 0.07 - i * 0.012))
 
 
 func _draw_vector() -> void:

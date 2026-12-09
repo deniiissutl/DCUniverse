@@ -660,8 +660,7 @@ def main():
     body_set("batman_raw", RAW, (36, 34, 49, 48), raw=True)
     # maniquí táctico: dimensiones de ThugRig (31/29, 42/42)
     body_set("droid", DROID, (31, 29, 42, 42), droid=True)
-    for fr in ("base", "talk", "blink"):
-        lucius(fr).save(os.path.join(ROOT, "portraits", "lucius_%s.png" % fr))
+    # retratos del reparto (Lucius incluido): herramientas/retratos.py
     # retrato de diálogo de Batman (512 px, supermuestreo x4): herramientas/retrato_batman.py
     import retrato_batman
     retrato_batman.main()

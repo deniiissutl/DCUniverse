@@ -306,9 +306,15 @@ func _show(key: String) -> void:
 
 ## Ficha de personaje: retrato animado con marco dorado y descripción canónica.
 func _dossier(name_: String) -> void:
+	# ficha Dark-OS: panel oscuro con filete de acero y retrato enmarcado
+	var card := PanelContainer.new()
+	var st: StyleBoxFlat = UIKit.panel_style(Color(0.56, 0.7, 0.77, 0.2), 0.9)
+	st.set_content_margin_all(20.0)
+	card.add_theme_stylebox_override("panel", st)
+	content.add_child(card)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 22)
-	content.add_child(row)
+	card.add_child(row)
 	var who: String = String(GameState.CHARACTER_PORTRAITS.get(name_, "system"))
 	row.add_child(UIKit.portrait_frame(who, Vector2(136, 136), "neutral"))
 	var v := VBoxContainer.new()

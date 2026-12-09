@@ -44,21 +44,21 @@ const CAST := {
 	"PANDILLERO": {"name": "Pandillero", "role": "EAST END · 2012", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
 	"LÍDER": {"name": "Cabecilla de la banda", "role": "EXTORSIÓN · EAST END", "portrait": "thug", "color": Color("#DC2626"), "radio": false},
 	"ATRACADOR": {"name": "Atracador", "role": "REVÓLVER CALIBRE .38", "portrait": "thug", "color": Color("#DC2626"), "radio": false},
-	"VECINA": {"name": "Vecina del East End", "role": "VÍCTIMA DEL ATRACO", "portrait": "system", "color": Color("#d8d8d8"), "radio": false},
+	"VECINA": {"name": "Vecina del East End", "role": "VÍCTIMA DEL ATRACO", "portrait": "civil_f", "color": Color("#d8d8d8"), "radio": false},
 	# Capítulo 3 — Forjando la leyenda (Torre Wayne)
 	"LUCIUS": {"name": "Lucius Fox", "role": "CEO · EMPRESAS WAYNE", "portrait": "lucius", "color": Color("#C9A24B"), "radio": false},
 	"LUCIUS_RADIO": {"name": "Lucius Fox", "role": "◉ CANAL SEGURO · CIENCIAS APLICADAS", "portrait": "lucius", "color": Color("#C9A24B"), "radio": true},
 	"BRUCE_HERIDO": {"name": "Bruce Wayne", "role": "TORRE WAYNE · HOMBRO IZQUIERDO VENDADO", "portrait": "bruce", "color": Color("#8FB3C4"), "radio": false},
 	"BATMAN_TRAJE": {"name": "Batman", "role": "TRAJE DE KEVLAR Y FIBRA DE CARBONO", "portrait": "batman", "color": Color("#8FB3C4"), "radio": false},
 	"BATMÓVIL": {"name": "Batmóvil", "role": "SISTEMA DE A BORDO · WAYNETECH", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
-	"EJECUTIVO": {"name": "Ejecutivo de la junta", "role": "EMPRESAS WAYNE · PLANTA 52", "portrait": "system", "color": Color("#a9a9a9"), "radio": false},
-	"RECEPCIÓN": {"name": "Recepción", "role": "TORRE WAYNE · VESTÍBULO", "portrait": "system", "color": Color("#d8d8d8"), "radio": false},
+	"EJECUTIVO": {"name": "Ejecutivo de la junta", "role": "EMPRESAS WAYNE · PLANTA 52", "portrait": "executive", "color": Color("#a9a9a9"), "radio": false},
+	"RECEPCIÓN": {"name": "Recepción", "role": "TORRE WAYNE · VESTÍBULO", "portrait": "civil_f", "color": Color("#d8d8d8"), "radio": false},
 	"COBBLEPOT_MUELLE": {"name": "Oswald Cobblepot", "role": "EL PINGÜINO · MUELLE 14", "portrait": "cobblepot", "color": Color("#DC2626"), "radio": false},
 	"GORDON": {"name": "Jim Gordon", "role": "TENIENTE · GCPD", "portrait": "gordon", "color": Color("#C9A24B"), "radio": false},
-	"SARGENTO": {"name": "Sargento del GCPD", "role": "COMISARÍA CENTRAL", "portrait": "system", "color": Color("#5b8fd6"), "radio": false},
-	"AGENTE": {"name": "Agente del GCPD", "role": "PATRULLA DEL PUERTO", "portrait": "system", "color": Color("#5b8fd6"), "radio": false},
+	"SARGENTO": {"name": "Sargento del GCPD", "role": "COMISARÍA CENTRAL", "portrait": "gcpd", "color": Color("#5b8fd6"), "radio": false},
+	"AGENTE": {"name": "Agente del GCPD", "role": "PATRULLA DEL PUERTO", "portrait": "gcpd", "color": Color("#5b8fd6"), "radio": false},
 	"ESCOLTA": {"name": "Escolta de Cobblepot", "role": "MUELLE 14", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
-	"GCPD": {"name": "Radio del GCPD", "role": "◉ FRECUENCIA POLICIAL", "portrait": "system", "color": Color("#5b8fd6"), "radio": true},
+	"GCPD": {"name": "Radio del GCPD", "role": "◉ FRECUENCIA POLICIAL", "portrait": "gcpd", "color": Color("#5b8fd6"), "radio": true},
 }
 
 var active: bool = false

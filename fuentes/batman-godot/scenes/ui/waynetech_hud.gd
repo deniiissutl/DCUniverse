@@ -265,12 +265,22 @@ func _draw_hud() -> void:
 		if MissionManager.optional_detail != "":
 			w = maxf(w, body_f.get_string_size(MissionManager.optional_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 40.0)
 			h = 96.0
-		canvas.draw_rect(Rect2(p - Vector2(16, 30), Vector2(w, h)), Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.82))
-		canvas.draw_rect(Rect2(p - Vector2(16, 30), Vector2(3, h)), GOLD.lerp(Color.WHITE, _obj_flash))
-		canvas.draw_string(title_f, p, _obj_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, GOLD)
-		canvas.draw_string(body_f, p + Vector2(0, 30), _obj_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.85, 0.88, 0.92))
+		# panel Dark-OS: esquina achaflanada, filo dorado y rótulo técnico
+		p.y += 22.0
+		h += 22.0
 		if MissionManager.optional_detail != "":
-			canvas.draw_string(body_f, p + Vector2(0, 58), MissionManager.optional_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.66, 0.72))
+			h += 12.0
+		var o: Vector2 = p - Vector2(16, 52)
+		_chamfer_panel(Rect2(o, Vector2(w + 8.0, h)), 20.0, Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.86))
+		canvas.draw_rect(Rect2(o, Vector2(3, h)), GOLD.lerp(Color.WHITE, _obj_flash))
+		canvas.draw_string(mono_f, p - Vector2(0, 26), "OBJETIVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(STEEL.r, STEEL.g, STEEL.b, 0.85))
+		canvas.draw_string(title_f, p + Vector2(0, 2), _obj_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, GOLD)
+		canvas.draw_string(body_f, p + Vector2(0, 32), _obj_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.85, 0.88, 0.92))
+		if MissionManager.optional_detail != "":
+			canvas.draw_line(p + Vector2(0, 46), p + Vector2(w - 40.0, 46), Color(STEEL.r, STEEL.g, STEEL.b, 0.22), 1.0)
+			var dm: Vector2 = p + Vector2(5, 66)
+			canvas.draw_polyline(PackedVector2Array([dm + Vector2(0, -5), dm + Vector2(5, 0), dm + Vector2(0, 5), dm + Vector2(-5, 0), dm + Vector2(0, -5)]), STEEL, 1.2, true)
+			canvas.draw_string(body_f, p + Vector2(18, 72), MissionManager.optional_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.66, 0.72))
 
 	var show_vitals: bool = in_play and player.profile != "child" and not vehicle_mode
 	hud_logo.visible = show_vitals and player.profile == "batman" and not player.unarmored
@@ -285,11 +295,22 @@ func _draw_hud() -> void:
 
 	# ---- aviso contextual del jugador
 	if player != null and player.prompt != "" and not _modal and not in_cine:
-		var tw: float = bold_f.get_string_size(player.prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		# «TECLA  acción»: la tecla va en una pastilla dorada
+		var key_s: String = ""
+		var act_s: String = player.prompt
+		var cut: int = player.prompt.find("  ")
+		if cut > 0 and cut <= 14:
+			key_s = player.prompt.substr(0, cut).to_upper()
+			act_s = player.prompt.substr(cut + 2)
+		var kw: float = (mono_f.get_string_size(key_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 20.0) if key_s != "" else 0.0
+		var tw: float = bold_f.get_string_size(act_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + kw + (14.0 if key_s != "" else 0.0)
 		var pp := Vector2(vs.x * 0.5 - tw * 0.5, vs.y - 196)
-		canvas.draw_rect(Rect2(pp - Vector2(16, 28), Vector2(tw + 32, 40)), Color(0.01, 0.015, 0.03, 0.75))
-		canvas.draw_rect(Rect2(pp - Vector2(16, 28), Vector2(tw + 32, 2)), GOLD)
-		canvas.draw_string(bold_f, pp, player.prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.92, 0.92, 0.9))
+		canvas.draw_rect(Rect2(pp - Vector2(20, 30), Vector2(tw + 40, 46)), Color(0.008, 0.012, 0.02, 0.8))
+		canvas.draw_rect(Rect2(pp - Vector2(20, 30), Vector2(tw + 40, 2)), GOLD)
+		if key_s != "":
+			canvas.draw_rect(Rect2(pp - Vector2(0, 21), Vector2(kw, 28)), GOLD)
+			canvas.draw_string(mono_f, pp + Vector2(10, -1), key_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#020305"))
+		canvas.draw_string(bold_f, pp + Vector2(kw + (14.0 if key_s != "" else 0.0), 0), act_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.92, 0.92, 0.9))
 
 	# ---- pista
 	if _hint_t > 0.0 and not _modal and not in_cine:
@@ -353,10 +374,22 @@ func _draw_hud() -> void:
 		canvas.draw_string(body_f, Vector2(120, vs.y * 0.62 + 46), _type_sub.substr(0, n2), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.85, 0.85, 0.85, a5))
 
 
+## Panel con la esquina superior derecha achaflanada (estilo Dark-OS).
+func _chamfer_panel(r: Rect2, cut: float, col: Color) -> void:
+	var p := r.position
+	var s := r.size
+	canvas.draw_colored_polygon(PackedVector2Array([p, p + Vector2(s.x - cut, 0), p + Vector2(s.x, cut), p + s, p + Vector2(0, s.y)]), col)
+	canvas.draw_line(p + Vector2(s.x - cut, 0), p + Vector2(s.x, cut), Color(STEEL.r, STEEL.g, STEEL.b, col.a * 0.5), 1.0, true)
+
+
 func _draw_vitals(vs: Vector2, mono_f: Font, bold_f: Font) -> void:
 	var base := Vector2(56, vs.y - 120)
-	canvas.draw_rect(Rect2(base - Vector2(20, 34), Vector2(440, 104)), Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.5))
-	canvas.draw_string(mono_f, base - Vector2(0, 10), "INTEGRIDAD", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(STEEL.r, STEEL.g, STEEL.b, 0.8))
+	_chamfer_panel(Rect2(base - Vector2(20, 38), Vector2(448, 112)), 18.0, Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.72))
+	canvas.draw_string(mono_f, base - Vector2(0, 12), "INTEGRIDAD DEL TRAJE" if player != null and not player.unarmored else "INTEGRIDAD", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(STEEL.r, STEEL.g, STEEL.b, 0.85))
+	if player == null or not (player.unarmored or player.wounded):
+		var hp_s: String = "%d / %d" % [GameState.health, GameState.max_health]
+		var hw2: float = mono_f.get_string_size(hp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		canvas.draw_string(mono_f, base + Vector2(396 - hw2, -12), hp_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.87, 0.9, 0.92))
 	if player != null and (player.unarmored or player.wounded):
 		# Capítulo 2: sin Kevlar, cada golpe cuenta
 		var tag: String = "HERIDO · BALA .38 · HOMBRO IZQ." if player.wounded else "SIN BLINDAJE · DAÑO RECIBIDO ×1,6"
@@ -374,8 +407,10 @@ func _draw_vitals(vs: Vector2, mono_f: Font, bold_f: Font) -> void:
 	# miedo
 	canvas.draw_string(mono_f, base + Vector2(0, 42), "MIEDO", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(GOLD.r, GOLD.g, GOLD.b, 0.85))
 	var fw: float = 260.0
-	canvas.draw_rect(Rect2(base + Vector2(64, 32), Vector2(fw, 8)), Color(0.12, 0.12, 0.1, 0.9))
+	canvas.draw_rect(Rect2(base + Vector2(64, 32), Vector2(fw, 8)), Color(0.1, 0.1, 0.08, 0.9))
 	canvas.draw_rect(Rect2(base + Vector2(64, 32), Vector2(fw * GameState.fear_level / 100.0, 8)), GOLD)
+	for i in range(1, 4):
+		canvas.draw_line(base + Vector2(64 + fw * i / 4.0, 30), base + Vector2(64 + fw * i / 4.0, 42), Color(0.008, 0.012, 0.02, 0.9), 2.0)
 	canvas.draw_string(mono_f, base + Vector2(336, 42), "INT %d" % GameState.intelligence, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.8, 0.85, 0.9))
 
 
@@ -383,8 +418,14 @@ func _draw_gadget(vs: Vector2, mono_f: Font, bold_f: Font) -> void:
 	var g: String = GameState.current_gadget()
 	var info: Dictionary = GameState.GADGETS[g]
 	var c := Vector2(vs.x - 130, vs.y - 110)
-	canvas.draw_circle(c, 52.0, Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.6))
-	canvas.draw_arc(c, 52.0, 0, TAU, 48, Color(STEEL.r, STEEL.g, STEEL.b, 0.35), 1.5, true)
+	canvas.draw_circle(c, 56.0, Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.78))
+	canvas.draw_arc(c, 56.0, 0, TAU, 56, Color(STEEL.r, STEEL.g, STEEL.b, 0.4), 1.2, true)
+	canvas.draw_arc(c, 49.0, 0, TAU, 56, Color(0.008, 0.012, 0.02, 0.6), 6.0, true)
+	# índice del gadget activo
+	var gl: Array = GameState.GADGETS.keys()
+	for i in gl.size():
+		var pa: float = -PI * 0.5 + (float(i) - (gl.size() - 1) * 0.5) * 0.32
+		canvas.draw_arc(c, 62.0, pa - 0.12, pa + 0.12, 6, GOLD if gl[i] == g else Color(0.23, 0.27, 0.31), 3.0, true)
 	if g == "disco":
 		var bat := Batarang.shape(2.4)
 		for i in bat.size():
@@ -434,6 +475,11 @@ func _draw_stealth(vs: Vector2, mono_f: Font) -> void:
 	canvas.draw_circle(c, 7.0 * open_k + 2.0, col)
 	var lw: float = mono_f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	canvas.draw_string(mono_f, c + Vector2(-lw * 0.5, 44), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+	var vw: float = mono_f.get_string_size("VISIBILIDAD", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	canvas.draw_string(mono_f, c + Vector2(-vw * 0.5, -32), "VISIBILIDAD", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.44, 0.51, 0.56))
+	var lvl: int = 4 if hunted else (3 if v > 0.6 else (2 if v > 0.25 else 1))
+	for i in 4:
+		canvas.draw_rect(Rect2(c + Vector2(-46 + i * 24.0, 56), Vector2(20, 3)), col if i < lvl else Color(0.16, 0.19, 0.22))
 	if GameState.detective_mode:
 		canvas.draw_string(mono_f, Vector2(vs.x * 0.5 - 90, 44), "◈ VISOR ANALÍTICO", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, STEEL)
 

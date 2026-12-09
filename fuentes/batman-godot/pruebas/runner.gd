@@ -35,6 +35,63 @@ func _ready() -> void:
 			await _run_4a()
 		"tiempo":
 			await _run_tiempo()
+		"garra":
+			await _run_garra()
+		"retratos":
+			# todo el reparto en CinePortrait (300 px) y en marco de expediente (136 px)
+			var layer := CanvasLayer.new()
+			get_tree().root.add_child(layer)
+			var bgr := ColorRect.new()
+			bgr.color = Color("#020305")
+			bgr.size = Vector2(1920, 1080)
+			layer.add_child(bgr)
+			var ids := [["gordon", "neutral"], ["gordon", "serio"], ["cobblepot", "arrogante"], ["cobblepot", "ira"], ["alfred", "neutral"],
+				["lucius", "neutral"], ["thomas", "neutral"], ["martha", "miedo"], ["bruce_civil", "dolor"], ["ducard", "feral"],
+				["bruce_child", "llanto"], ["chill", "panico"], ["nygma", "ira"], ["gcpd", "neutral"], ["civil_f", "neutral"], ["batman", "neutral"]]
+			for i in ids.size():
+				var cp := CinePortrait.new()
+				cp.position = Vector2(20 + (i % 8) * 236, 20 + (i / 8) * 250)
+				cp.size = Vector2(224, 224)
+				layer.add_child(cp)
+				cp.setup(String(ids[i][0]), String(ids[i][1]), false, Color("#C9A24B"))
+				cp.talking = i % 2 == 1
+			var who_list := ["gordon", "cobblepot", "lucius", "thomas", "chill", "ducard", "nygma", "alfred"]
+			for j in who_list.size():
+				var fr: Control = UIKit.portrait_frame(String(who_list[j]), Vector2(136, 136), "neutral")
+				fr.position = Vector2(40 + j * 220, 560)
+				layer.add_child(fr)
+			await _secs(0.9)
+			await shot("retratos")
+		"rigs":
+			# primer plano de los sprites de Cobblepot y Gordon (y Cobblepot con el paraguas abierto)
+			var root := Node2D.new()
+			var bg := ColorRect.new()
+			bg.color = Color("#1c222b")
+			bg.position = Vector2(-900, -600)
+			bg.size = Vector2(1800, 1200)
+			root.add_child(bg)
+			var cam := Camera2D.new()
+			cam.zoom = Vector2(2.6, 2.6)
+			cam.position = Vector2(0, -110)
+			root.add_child(cam)
+			var looks := [["cobblepot", -200.0, 0.0], ["cobblepot", -60.0, 1.0], ["gordon", 90.0, 0.0], ["gordon", 220.0, 0.0]]
+			var rigs_: Array = []
+			for lk in looks:
+				var rg := HumanRig.new()
+				rg.look_id = String(lk[0])
+				rg.position = Vector2(float(lk[1]), 0)
+				rg.facing = -1 if rigs_.size() == 3 else 1
+				root.add_child(rg)
+				rg.setup(0, 1)
+				rg.umbrella_open = float(lk[2])
+				rigs_.append(rg)
+			get_tree().root.add_child(root)
+			cam.make_current()
+			for rg in rigs_:
+				(rg as HumanRig).set_pose(HumanRig.named_pose("upright"), 30.0)
+				(rg as HumanRig).snap_pose()
+			await _secs(0.6)
+			await shot("rigs")
 		"4b":
 			await _run_4b()
 		"4c":
@@ -922,3 +979,53 @@ func _run_tiempo() -> void:
 			_p("ATASCADO tras el golpe %d: time_scale=%.2f" % [i, Engine.time_scale])
 			GameState.reset_time()
 	_p("hitstops atascados: %d/40" % stuck)
+
+
+## Batgarra frontal: recorre el puerto (4A) y la arena (4B) mirando a cada lado y
+## comprueba que el anclaje elegido nunca está detrás de Batman; luego lanza
+## la Batgarra de verdad y mide hacia dónde sale.
+func _run_garra() -> void:
+	skip_cine = true
+	for part in [0, 1]:
+		CampaignManager.start_chapter(4, part)
+		await _wait_scene("res://scenes/chapters/Chapter4_Docks.tscn" if part == 0 else "res://scenes/chapters/Chapter4_Cobblepot.tscn")
+		await _wait_free()
+		var L: Node = level()
+		var p: PlayerController = L.get("player")
+		var anchors: int = get_tree().get_nodes_in_group("grapple_points").size()
+		var checks: int = 0
+		var found: int = 0
+		var behind: int = 0
+		var x: float = 200.0
+		while x < 9000.0:
+			for f in [1, -1]:
+				for y in [0.0, -330.0]:
+					p.global_position = Vector2(x, y)
+					p.facing = f
+					var g: Node2D = p._find_grapple_point()
+					checks += 1
+					if g != null:
+						found += 1
+						var dx: float = (g.call("land_position") as Vector2).x - x
+						if dx * f < -p.GRAPPLE_ABOVE_TOL:
+							behind += 1
+			x += 60.0
+		_p("garra parte %d: anclajes=%d comprobaciones=%d con objetivo=%d DETRÁS=%d" % [part, anchors, checks, found, behind])
+		# disparo real: mirando a la izquierda junto a un anclaje que queda a la derecha
+		var gp: Node2D = get_tree().get_nodes_in_group("grapple_points")[0]
+		var lp: Vector2 = gp.call("land_position")
+		p.global_position = Vector2(lp.x - 120.0, lp.y + 300.0)
+		p.facing = -1
+		await _secs(0.05)
+		var tgt: Node2D = p._find_grapple_point()
+		var x0: float = p.global_position.x
+		p._try_grapple()
+		await _secs(1.2)
+		_p("  mirando a la izquierda con anclaje a la derecha: objetivo=%s · desplazamiento x=%.0f (no debe ser > +24)" % [
+			("x=%.0f" % (tgt.call("land_position") as Vector2).x) if tgt != null else "ninguno", p.global_position.x - x0])
+		p.facing = 1
+		p.global_position = Vector2(lp.x - 120.0, lp.y + 300.0)
+		p._set_state(PlayerController.S.NORMAL)
+		await _secs(0.1)
+		_p("  mirando a la derecha: retícula en %s" % (("x=%.0f" % (p.grapple_target.call("land_position") as Vector2).x) if p.grapple_target != null else "ninguno"))
+		await shot("garra_%d" % part)

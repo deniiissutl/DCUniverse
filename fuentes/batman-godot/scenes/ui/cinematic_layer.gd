@@ -350,7 +350,12 @@ func _draw_panel() -> void:
 		y += 4.0
 	# marco del retrato (dorado envejecido; doble filete e insignia para Batman / Bruce Wayne)
 	var hero: bool = portrait.who == "batman" or portrait.who.begins_with("bruce")
-	panel.draw_rect(Rect2(Vector2(18, 16), Vector2(208, 208)), Color(GOLD.r, GOLD.g, GOLD.b, 0.95 if hero else 0.85), false, 3.0 if hero else 2.0)
+	panel.draw_rect(Rect2(Vector2(18, 16), Vector2(208, 208)), Color(GOLD.r, GOLD.g, GOLD.b, 0.95 if hero else 0.55), false, 3.0 if hero else 1.0)
+	# escuadras doradas en las esquinas del retrato (Dark-OS)
+	for k in [[Vector2(12, 10), Vector2(1, 1)], [Vector2(232, 10), Vector2(-1, 1)], [Vector2(12, 230), Vector2(1, -1)], [Vector2(232, 230), Vector2(-1, -1)]]:
+		var c0: Vector2 = k[0]
+		var dd: Vector2 = k[1]
+		panel.draw_polyline(PackedVector2Array([c0 + Vector2(0, 22 * dd.y), c0, c0 + Vector2(22 * dd.x, 0)]), GOLD, 3.0)
 	if hero:
 		panel.draw_rect(Rect2(Vector2(13, 11), Vector2(218, 218)), Color(GOLD.r, GOLD.g, GOLD.b, 0.4), false, 1.0)
 		for c in [Vector2(13, 11), Vector2(231, 11), Vector2(13, 229), Vector2(231, 229)]:
@@ -385,7 +390,7 @@ func _draw_panel() -> void:
 		var bob: float = sin(_t * 5.0) * 3.0
 		var p := Vector2(s.x - 54, s.y - 34 + bob)
 		panel.draw_colored_polygon(PackedVector2Array([p, p + Vector2(16, 0), p + Vector2(8, 10)]), GOLD)
-		var hint: String = "%s / Clic" % InputSetup.label_for("jump")
+		var hint: String = "CONTINUAR · %s / CLIC" % InputSetup.label_for("jump").to_upper()
 		var f: Font = UIKit.mono_font()
 		var w: float = f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		panel.draw_string(f, Vector2(s.x - 66 - w, s.y - 22), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(STEEL.r, STEEL.g, STEEL.b, 0.7))

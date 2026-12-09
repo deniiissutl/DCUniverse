@@ -45,14 +45,21 @@ const LOOKS := {
 		"pants": "#18191d", "stubble": true, "gun": true},
 	"gcpd": {"size": 1.02, "skin": "#b48b70", "hair": "#1d2a44", "hair_style": "cap", "top": "#1b2a4a", "top_style": "blazer",
 		"shirt": "#c8ccd4", "tie": "#0f1626", "pants": "#151d30"},
-	# Oswald Cobblepot / El Pingüino (59 años): bajo y corpulento, esmoquin bajo un
-	# abrigo con cuello de piel, chistera, monóculo, boquilla de marfil y paraguas trucado
-	"cobblepot": {"size": 0.9, "skin": "#d8c0ad", "hair": "#16161a", "hair_style": "tophat", "top": "#0f1014", "top_style": "overcoat",
-		"shirt": "#e8e3d6", "bowtie": true, "pants": "#121318", "girth": 1.36, "fur": "#4a4642", "umbrella": true, "monocle": true,
-		"holder": true, "torso": 54.0, "thigh": 39.0, "shin": 38.0, "jaw": 1.08},
-	# Jim Gordon (36 años): robusto, gabardina, gafas y bigote
-	"gordon": {"size": 1.04, "skin": "#d6b096", "hair": "#7a4a2c", "hair_style": "parted", "top": "#5e5444", "top_style": "trench",
-		"shirt": "#cfd2d4", "tie": "#3a1d1d", "pants": "#2e2a24", "mustache": true, "glasses": true, "girth": 1.12, "jaw": 1.1},
+	# Oswald Cobblepot / El Pingüino (59 años), estética Arkham: bajo y corpulento,
+	# calvo con mechones negros engominados en la nuca, nariz ganchuda, monóculo
+	# grueso, abrigo pesado hasta los tobillos con cuello y ribete de piel sobre el
+	# esmoquin (chaleco de brocado desabrochado, pajarita), guantes sin dedos,
+	# boquilla de marfil y paraguas trucado con virolas de acero
+	"cobblepot": {"size": 0.9, "skin": "#d8bfa9", "hair": "#16151a", "hair_style": "bald_sides", "top": "#121318", "top_style": "overcoat",
+		"shirt": "#e8e3d6", "bowtie": true, "pants": "#121318", "girth": 1.36, "fur": "#4a4540", "fur_trim": true, "umbrella": true,
+		"monocle": true, "holder": true, "beak": true, "vest": "#3b2630", "coat_drop": 34.0, "gloves": "#26221f",
+		"torso": 54.0, "thigh": 39.0, "shin": 38.0, "jaw": 1.12},
+	# Jim Gordon (36 años), estética Arkham: robusto, gabardina clásica de cuello
+	# alzado con charreteras y cinturón, placa dorada del GCPD, gafas de pasta,
+	# bigote espeso y pelo castaño rojizo con canas prematuras en las sienes
+	"gordon": {"size": 1.04, "skin": "#d2a68a", "hair": "#5a3824", "hair_style": "slick", "top": "#7a6a4c", "top_style": "trench",
+		"shirt": "#aab6be", "tie": "#3b1e1e", "pants": "#2e2a24", "mustache": true, "thick_mustache": true, "browline": true,
+		"gray_temple": "#a39c92", "badge": true, "epaulettes": true, "collar_up": true, "coat_drop": 26.0, "girth": 1.14, "jaw": 1.12},
 	"league": {"size": 1.0, "skin": "#9c7a62", "hair": "#0e0f12", "hair_style": "hood", "top": "#121316", "top_style": "robe",
 		"sash": "#3a1a1a", "pants": "#111214", "mask": true},
 }
@@ -119,13 +126,17 @@ func _draw_body() -> void:
 	if style in ["overcoat", "trench", "robe", "coat_long"] or L.get("legs", "") == "skirt":
 		var lk: Vector2 = J["l_knee"]
 		var rk: Vector2 = J["r_knee"]
-		var drop: float = 34.0 if style == "robe" else 18.0
+		var drop: float = float(L.get("coat_drop", 34.0 if style == "robe" else 18.0))
 		var back_k: Vector2 = (lk if lk.x < rk.x else rk) + Vector2(-10, drop)
 		var front_k: Vector2 = (rk if rk.x >= lk.x else lk) + Vector2(10, drop)
 		var tails := PackedVector2Array([P - f * 16.0 * slim + u * 6.0, P + f * 16.0 * slim + u * 6.0, front_k, back_k])
 		poly(tails, jacket.darkened(0.08))
 		if not outline_pass:
 			line(P + u * 4.0, (back_k + front_k) * 0.5, jacket.darkened(0.3), 1.5)
+			if L.get("fur_trim", false):
+				# ribete de piel en el borde delantero del abrigo
+				var fur_c: Color = _c("fur")
+				cap(P + f * 15.0 * slim + u * 6.0, front_k + Vector2(-2, -2), 3.6, 2.6, fur_c.darkened(0.1))
 
 	# torso: cintura, pecho, hombros redondeados y espalda
 	var tl: float = (C - P).length()
@@ -155,13 +166,44 @@ func _draw_body() -> void:
 			"robe":
 				line(C + u * 5.0 - f * 12.0, P + u * 6.0 + f * 13.0, jacket.lightened(0.1), 2.0)
 				cap(P + u * 5.0 - f * 14.0, P + u * 5.0 + f * 15.0, 4.5, 4.5, _c("sash", "#333333"))
+	if not outline_pass and L.has("vest"):
+		# chaleco de brocado desabrochado con leontina dorada
+		var vest := PackedVector2Array([C + u * 2.0 + f * 9.0, C - u * 8.0 + f * 14.5 * slim, P + u * 12.0 + f * 13.5 * slim, P + u * 6.0 + f * 8.0])
+		poly(vest, _c("vest"))
+		for i in 3:
+			draw_circle(C - u * (8.0 + i * 7.0) + f * (12.0 * slim), 1.0, shade(Color(0.79, 0.64, 0.3, 0.55)))
+		draw_line(C - u * 16.0 + f * 12.0 * slim, P + u * 16.0 + f * 9.0, shade(Color("#C9A24B")), 1.2, true)
+	if not outline_pass and L.get("collar_up", false):
+		# cuello de la gabardina alzado detrás de la nuca
+		var back_n: Vector2 = C + u * 6.0 - f * 6.0
+		poly(PackedVector2Array([back_n - f * 6.0, back_n + u * 14.0 - f * 4.0, back_n + u * 16.0 + f * 3.0, back_n + f * 6.0]), jacket.darkened(0.18))
+		line(back_n + u * 14.0 - f * 4.0, back_n + u * 16.0 + f * 3.0, Color(0.56, 0.7, 0.77, 0.6), 1.2)
+	if not outline_pass and L.get("epaulettes", false):
+		cap(C + u * 6.0 - f * 12.0, C + u * 5.0 + f * 6.0, 2.6, 2.4, jacket.darkened(0.12))
+		draw_circle(C + u * 5.5 + f * 4.0, 1.4, shade(Color("#2a241c")))
+	if not outline_pass and style == "trench":
+		# hebilla del cinturón y placa dorada del GCPD
+		var bk: Vector2 = P + u * 6.0 + f * 12.0
+		draw_rect(Rect2(bk - Vector2(3, 3), Vector2(6, 6)), shade(Color("#3a3226")), false, 1.4)
+		if L.get("badge", false):
+			var bd: Vector2 = P + u * 6.0 + f * 4.0
+			draw_colored_polygon(PackedVector2Array([bd + u * 4.0 - f * 3.0, bd + u * 5.0, bd + u * 4.0 + f * 3.0, bd - u * 1.0 + f * 3.0,
+				bd - u * 4.0, bd - u * 1.0 - f * 3.0]), shade(Color("#C9A24B")))
+			draw_circle(bd + u * 1.0, 1.1, shade(Color("#7a5a20")))
+		for i in 2:
+			draw_circle(C - u * (6.0 + i * 12.0) + f * 14.0 * slim, 1.3, shade(Color("#2a241c")))
 	if not outline_pass and L.has("fur"):
 		# cuello de piel del abrigo de Cobblepot: vuelta sobre los hombros y ribete delantero
 		var fur: Color = _c("fur")
-		for i in 7:
-			var k: float = float(i) / 6.0
-			circ(C + u * (6.0 - k * 4.0) - f * (18.0 * slim) + f * (34.0 * slim) * k, 6.5 + 1.5 * sin(k * 9.0), fur)
-		cap(C + f * 15.0 * slim, P + u * 10.0 + f * 15.0 * slim, 4.5, 3.0, fur.darkened(0.1))
+		for i in 9:
+			var k: float = float(i) / 8.0
+			circ(C + u * (7.0 - k * 5.0) - f * (20.0 * slim) + f * (38.0 * slim) * k, 7.6 + 2.0 * sin(k * 11.0), fur.darkened(0.12 * (i % 2)))
+		# mechones sueltos del cuello de piel
+		for i in 10:
+			var k3: float = float(i) / 9.0
+			var c0: Vector2 = C + u * (12.0 - k3 * 3.0) - f * (20.0 * slim) + f * (38.0 * slim) * k3
+			draw_line(c0, c0 + u * 3.5 + f * (sin(i * 2.1) * 3.0), shade(fur.lightened(0.15)), 1.4, true)
+		cap(C + f * 15.0 * slim, P + u * 10.0 + f * 15.0 * slim, 5.0, 3.5, fur.darkened(0.1))
 	if not outline_pass and L.get("bowtie", false):
 		var bt: Vector2 = C + u * 3.0 + f * 9.0
 		poly(PackedVector2Array([bt, bt + u * 4.0 + f * 5.0, bt - u * 4.0 + f * 5.0]), Color("#0b0b0e"))
@@ -200,10 +242,27 @@ func _hhead(H: Vector2, hu: Vector2, hf: Vector2) -> void:
 	if L.get("stubble", false):
 		var st := PackedVector2Array([F.call(0.2, -0.3), F.call(0.98, -0.42), F.call(0.98 * jaw, -0.75), F.call(0.55, -0.92), F.call(0.1, -0.8), F.call(-0.1, -0.5)])
 		draw_colored_polygon(st, shade(Color(0.12, 0.1, 0.09, 0.3)))
+	if L.get("beak", false):
+		# nariz larga y ganchuda del Pingüino
+		poly(PackedVector2Array([F.call(0.86, 0.26), F.call(1.18, 0.08), F.call(1.42, -0.12), F.call(1.36, -0.24), F.call(1.16, -0.22),
+			F.call(1.0, -0.16), F.call(0.9, -0.08)]), skin.darkened(0.04))
+		draw_line(F.call(0.9, 0.22), F.call(1.36, -0.1), shade(Color(1.0, 0.92, 0.84, 0.35)), maxf(1.0, r * 0.07), true)
+		draw_circle(F.call(1.08, -0.2), maxf(1.0, r * 0.06), shade(skin.darkened(0.45)))
 	if L.get("mustache", false):
-		draw_line(F.call(0.82, -0.33), F.call(1.1, -0.36), shade(hair), maxf(2.5, r * 0.18), true)
+		if L.get("thick_mustache", false):
+			poly(PackedVector2Array([F.call(0.74, -0.24), F.call(1.08, -0.2), F.call(1.12, -0.32), F.call(1.02, -0.44), F.call(0.8, -0.42)]), hair.lightened(0.04))
+			draw_line(F.call(0.8, -0.3), F.call(1.04, -0.3), shade(Color(0.64, 0.6, 0.55, 0.5)), 1.0, true)
+		else:
+			draw_line(F.call(0.82, -0.33), F.call(1.1, -0.36), shade(hair), maxf(2.5, r * 0.18), true)
 	if L.get("goatee", false):
 		poly(PackedVector2Array([F.call(0.62, -0.62), F.call(1.0, -0.6), F.call(0.98, -0.92), F.call(0.7, -0.98)]), hair)
+	if L.get("browline", false):
+		# gafas de pasta: barra superior gruesa y oscura, cristal con reflejo
+		draw_circle(F.call(0.78, 0.16), r * 0.22, Color(0.8, 0.88, 0.95, 0.14))
+		draw_arc(F.call(0.78, 0.16), r * 0.22, 0.2, PI - 0.2, 12, shade(Color("#9aa2a8")), maxf(1.0, r * 0.05), true)
+		draw_line(F.call(0.56, 0.3), F.call(1.0, 0.3), shade(Color("#1d140e")), maxf(2.0, r * 0.13), true)
+		draw_line(F.call(0.56, 0.28), F.call(-0.14, 0.18), shade(Color("#1d140e")), maxf(1.2, r * 0.07), true)
+		draw_line(F.call(0.7, 0.12), F.call(0.82, 0.22), Color(1, 1, 1, 0.45), 1.0, true)
 	if L.get("glasses", false):
 		# gafas de montura fina
 		draw_arc(F.call(0.74, 0.2), r * 0.2, 0.0, TAU, 14, shade(Color("#c8c2b4")), maxf(1.0, r * 0.06), true)
@@ -244,8 +303,10 @@ func _hhead(H: Vector2, hu: Vector2, hf: Vector2) -> void:
 			draw_line(p0, H + hf * cos(top) * r * 1.05 + hu * sin(top) * r * 1.05, shade(Color(0, 0, 0, 0.25)), 1.0, true)
 		return
 	if L.get("monocle", false):
-		draw_arc(F.call(0.74, 0.2), r * 0.24, 0.0, TAU, 16, shade(Color("#C9A24B")), maxf(1.2, r * 0.08), true)
-		draw_circle(F.call(0.74, 0.2), r * 0.2, Color(0.8, 0.85, 0.9, 0.16))
+		# monóculo grueso incrustado, con reflejo y cadena
+		draw_circle(F.call(0.74, 0.2), r * 0.22, Color(0.8, 0.88, 0.95, 0.2))
+		draw_arc(F.call(0.74, 0.2), r * 0.25, 0.0, TAU, 18, shade(Color("#b79a58")), maxf(1.6, r * 0.12), true)
+		draw_line(F.call(0.66, 0.26), F.call(0.78, 0.34), Color(1, 1, 1, 0.6), 1.0, true)
 		draw_line(F.call(0.62, 0.0), F.call(0.2, -1.3), shade(Color(0.79, 0.63, 0.29, 0.7)), 1.0, true)
 	if L.get("holder", false):
 		# boquilla de marfil con el cigarrillo encendido
@@ -254,6 +315,14 @@ func _hhead(H: Vector2, hu: Vector2, hf: Vector2) -> void:
 		draw_line(m0, m1, shade(Color("#e8dcc0")), maxf(2.0, r * 0.14), true)
 		draw_line(m1, F.call(2.45, -0.22), shade(Color("#f2efe8")), maxf(2.0, r * 0.13), true)
 		draw_circle(F.call(2.48, -0.22), maxf(1.4, r * 0.08), Color(1.0, 0.45, 0.15, 0.9))
+	if hs == "bald_sides":
+		# calvo: brillo en la coronilla y mechones negros engominados en la nuca
+		poly(hair_points(H, hu, hf, r, [Vector2(-0.99, -0.1), Vector2(-1.03, 0.42), Vector2(-0.86, 0.7), Vector2(-0.5, 0.74),
+			Vector2(-0.28, 0.5), Vector2(-0.36, 0.12), Vector2(-0.62, -0.22)]), hair)
+		for i in 4:
+			draw_line(H + hf * (-0.9 + i * 0.12) * r + hu * 0.66 * r, H + hf * (-0.98 + i * 0.1) * r + hu * 0.0 * r, Color(0.56, 0.7, 0.77, 0.18), 1.0, true)
+		draw_arc(H + hu * 0.1 * r, r * 0.9, -PI * 0.92 + 0.3, -PI * 0.42, 10, Color(1, 0.95, 0.88, 0.22), maxf(1.2, r * 0.1), true)
+		return
 	if hs == "tophat":
 		# pelo negro asomando por la nuca y chistera con cinta granate
 		draw_hair(H, hu, hf, r, "buzz", hair)
@@ -266,6 +335,8 @@ func _hhead(H: Vector2, hu: Vector2, hf: Vector2) -> void:
 		poly(PackedVector2Array([H + hf * (head_r + 1.0) + hu * 0.0, H + hf * (head_r - 1.0) - hu * 10.0, H - hf * 6.0 - hu * 11.0, H - hf * 6.0 + hu * 0.0]), Color("#0b0c0e"))
 	if hs in ["short", "slick", "parted", "boy", "updo", "buzz"]:
 		draw_hair(H, hu, hf, r, hs, hair)
+		if L.has("gray_temple"):
+			poly(hair_points(H, hu, hf, r, [Vector2(-0.3, 0.32), Vector2(0.12, 0.58), Vector2(0.24, 0.46), Vector2(-0.1, 0.2)]), _c("gray_temple"))
 		return
 	match hs:
 		"boy":
@@ -342,7 +413,13 @@ func _umbrella(h: Vector2, d: Vector2, n: Vector2) -> void:
 		draw_line(h - d * 6.0, tip, shade(black), 3.0, true)
 		poly(PackedVector2Array([h + d * 18.0 - n * 4.5, h + d * 70.0 - n * 2.0, tip, h + d * 70.0 + n * 2.0, h + d * 18.0 + n * 4.5]), Color("#141418"))
 		draw_line(h + d * 30.0, h + d * 66.0, Color(0.56, 0.7, 0.77, 0.22), 1.0, true)
-		draw_circle(tip, 2.5, shade(Color("#8a8f96")))
+		# virolas de acero, abrazadera de la tela y cañón oculto en la contera
+		var steel := Color("#8a96a0")
+		for k in [0.0, 18.0, 44.0, 70.0]:
+			draw_line(h + d * (k - 1.5) - n * 3.2, h + d * (k - 1.5) + n * 3.2, shade(steel), 2.0, true)
+		draw_line(h + d * 74.0, tip + d * 4.0, shade(steel), 3.6, true)
+		draw_circle(tip + d * 4.0, 2.2, shade(Color("#1a1d22")))
+		draw_line(h + d * 76.0 + n * 1.2, tip + d * 2.0 + n * 1.2, Color(1, 1, 1, 0.35), 1.0, true)
 		if umbrella_flash > 0.01:
 			draw_circle(tip + d * 6.0, 10.0 * umbrella_flash, Color(1.0, 0.8, 0.4, 0.9 * umbrella_flash))
 			draw_circle(tip + d * 14.0, 6.0 * umbrella_flash, Color(1.0, 0.95, 0.8, umbrella_flash))
@@ -359,6 +436,15 @@ func _umbrella(h: Vector2, d: Vector2, n: Vector2) -> void:
 			var a2: float = lerpf(-PI * 0.42, PI * 0.42, float(i) / 4.0)
 			draw_line(c, c + (d * cos(a2) * 0.55 + n * sin(a2)) * R, Color(0.56, 0.7, 0.77, 0.22), 1.0, true)
 		draw_line(h - d * 4.0, c + d * R * 0.55, shade(black), 3.0, true)
+		# borde blindado y puntas de las varillas de acero
+		var rim := PackedVector2Array()
+		for i in 13:
+			var a3: float = lerpf(-PI * 0.5, PI * 0.5, float(i) / 12.0)
+			rim.append(c + (d * cos(a3) * 0.55 + n * sin(a3)) * R)
+		draw_polyline(rim, Color(0.56, 0.7, 0.77, 0.45), 1.6, true)
+		for i in 5:
+			var a4: float = lerpf(-PI * 0.42, PI * 0.42, float(i) / 4.0)
+			draw_circle(c + (d * cos(a4) * 0.55 + n * sin(a4)) * R, 1.6, shade(Color("#8a96a0")))
 
 
 func _hleg(p: Vector2, k: Vector2, ft: Vector2, back: bool) -> void:

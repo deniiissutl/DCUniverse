@@ -697,22 +697,61 @@ func _finish_takedown() -> void:
 
 # ================================================================ gancho / atalaya
 
+## Batgarra con dirección frontal estricta: solo cuentan los anclajes situados
+## DELANTE de Batman (según «facing») y dentro de un cono amplio hacia delante y
+## arriba. Un anclaje detrás nunca se elige, aunque sea el más cercano: para
+## engancharse hacia atrás hay que darse la vuelta primero. Dentro del cono no
+## hace falta apuntar: gana el más cercano, con una ligera preferencia por los
+## que quedan en diagonal (unos 50° de elevación), que son los más naturales.
+## Margen «encima»: un anclaje casi vertical (menos de GRAPPLE_ABOVE_TOL px por
+## detrás) cuenta como delante, porque subir en vertical no lanza hacia atrás.
+const GRAPPLE_ABOVE_TOL := 24.0
+const GRAPPLE_MIN_RISE := 60.0
+const GRAPPLE_MIN_ELEV := deg_to_rad(8.0)
+const GRAPPLE_BEST_ELEV := deg_to_rad(50.0)
+
+
 func _find_grapple_point() -> Node2D:
 	var best: Node2D = null
 	var best_d: float = 1e9
 	for g in get_tree().get_nodes_in_group("grapple_points"):
 		var gn: Node2D = g
-		if gn == perch_node:
+		if gn == perch_node or not gn.is_visible_in_tree():
 			continue
 		var lp: Vector2 = gn.call("land_position")
 		var d: Vector2 = lp - global_position
-		if d.y > -60.0 or d.length() > GRAPPLE_RANGE:
+		var dist: float = d.length()
+		if dist > GRAPPLE_RANGE:
 			continue
-		var score: float = d.length() + (0.0 if signf(d.x) == float(facing) else 260.0)
+		var rise: float = -d.y                 # altura del anclaje sobre Batman
+		var ahead: float = d.x * float(facing)  # avance en la dirección en la que mira
+		if rise < GRAPPLE_MIN_RISE:
+			continue
+		if ahead < -GRAPPLE_ABOVE_TOL:
+			continue                           # detrás de Batman: prohibido
+		var elev: float = atan2(rise, maxf(ahead, 0.0))
+		if elev < GRAPPLE_MIN_ELEV:
+			continue                           # demasiado rasante: fuera del cono
+		var score: float = dist * (1.0 + 0.45 * absf(elev - GRAPPLE_BEST_ELEV))
 		if score < best_d:
 			best_d = score
 			best = gn
 	return best
+
+
+## Anclaje frontal activo (se recalcula cada fotograma para la retícula).
+var grapple_target: Node2D = null
+var _reticle_t: float = 0.0
+
+
+func _update_grapple_target(delta: float) -> void:
+	var prev: Node2D = grapple_target
+	grapple_target = null
+	if state in [S.NORMAL, S.PERCH] and can("grapple") and not CinematicManager.active:
+		grapple_target = _find_grapple_point()
+	if grapple_target != prev:
+		_reticle_t = 0.0
+	_reticle_t += delta
 
 
 func _try_grapple() -> void:
@@ -723,7 +762,9 @@ func _try_grapple() -> void:
 	grapple_from = global_position
 	grapple_to = gp.call("land_position")
 	grapple_dur = 0.18 + grapple_from.distance_to(grapple_to) / 1500.0
-	facing = 1 if grapple_to.x > grapple_from.x else -1
+	# nunca se gira hacia atrás: un anclaje casi vertical conserva la orientación
+	if absf(grapple_to.x - grapple_from.x) > GRAPPLE_ABOVE_TOL:
+		facing = 1 if grapple_to.x > grapple_from.x else -1
 	perch_node = null
 	_set_state(S.GRAPPLE)
 	AudioManager.play("grapple", global_position)
@@ -1201,7 +1242,8 @@ func _blend(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	return out
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_update_grapple_target(delta)
 	queue_redraw()
 
 
@@ -1214,8 +1256,33 @@ func _draw() -> void:
 		var tip: Vector2 = hand.lerp(tgt, k)
 		draw_line(hand, tip, Color(0.75, 0.8, 0.86, 0.9), 2.0, true)
 		draw_circle(tip, 4.0, Color(0.8, 0.85, 0.9))
+	if grapple_target != null and is_instance_valid(grapple_target):
+		_draw_grapple_reticle(to_local(grapple_target.call("land_position")))
 	# anillo de escaneo
 	if state == S.SCAN and scan_progress > 0.0:
 		var c := Vector2(0, -230)
 		draw_arc(c, 26.0, 0.0, TAU, 40, Color(0.56, 0.7, 0.77, 0.25), 4.0, true)
 		draw_arc(c, 26.0, -PI * 0.5, -PI * 0.5 + TAU * scan_progress, 40, Color("#C9A24B"), 4.0, true)
+
+
+## Retícula sutil sobre el anclaje frontal al que saldría disparada la Batgarra:
+## cuatro esquinas de acero que se cierran al fijar el objetivo, punto dorado y
+## una flecha diminuta que indica el lado del avance.
+func _draw_grapple_reticle(c: Vector2) -> void:
+	var steel := Color(0.56, 0.7, 0.77)
+	var gold := Color("#C9A24B")
+	var lock: float = clampf(_reticle_t / 0.18, 0.0, 1.0)
+	var pulse: float = 0.5 + 0.5 * sin(_reticle_t * 5.0)
+	var r: float = lerpf(30.0, 17.0, lock) + pulse * 2.0
+	var arm: float = 7.0
+	var a: float = 0.35 + 0.35 * lock
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			var k := c + Vector2(sx * r, sy * r)
+			draw_line(k, k - Vector2(sx * arm, 0), Color(steel.r, steel.g, steel.b, a), 2.0, true)
+			draw_line(k, k - Vector2(0, sy * arm), Color(steel.r, steel.g, steel.b, a), 2.0, true)
+	draw_circle(c, 3.0, Color(gold.r, gold.g, gold.b, 0.55 + 0.35 * pulse))
+	# chevron hacia el lado en el que mira Batman
+	var f: float = float(facing)
+	var t := c + Vector2(f * (r + 10.0), 0)
+	draw_polyline(PackedVector2Array([t + Vector2(-f * 4.0, -5), t, t + Vector2(-f * 4.0, 5)]), Color(gold.r, gold.g, gold.b, 0.45 * lock), 1.6, true)
