@@ -31,7 +31,7 @@ func _ready() -> void:
 	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = load("res://scenes/shaders/sky.gdshader")
-	sky_mat.set_shader_parameter("moon_pos", Vector2(0.72, 0.22))
+	sky_mat.set_shader_parameter("moon_pos", Vector2(0.955, 0.36))   # fuera del panel de capítulos
 	sky.material = sky_mat
 	add_child(sky)
 
@@ -60,22 +60,25 @@ func _ready() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 140)
-	margin.add_theme_constant_override("margin_top", 96)
+	margin.add_theme_constant_override("margin_top", 110)
 	add_child(margin)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	margin.add_child(col)
 	# solo el emblema dorado sobre el título (2,3:1, algo más ancho que el PNG)
-	col.add_child(UIKit.emblem(Vector2(300, 130)))
-	col.add_child(UIKit.label(GameState.GAME_TITLE, 66, GOLD, UIKit.title_font()))
-	col.add_child(UIKit.label("GOTHAM · 1990 — 2012", 22, STEEL, UIKit.mono_font()))
+	col.add_child(UIKit.emblem(Vector2(200, 86)))
+	var sp0 := Control.new()
+	sp0.custom_minimum_size = Vector2(0, 18)
+	col.add_child(sp0)
+	col.add_child(UIKit.label(GameState.GAME_TITLE, 58, GOLD, UIKit.title_font()))
+	col.add_child(UIKit.label("GOTHAM · 1990 — 2012", 15, STEEL, UIKit.mono_font()))
 	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(0, 46)
+	sp.custom_minimum_size = Vector2(0, 60)
 	col.add_child(sp)
 	menu = VBoxContainer.new()
-	menu.custom_minimum_size = Vector2(420, 0)
+	menu.custom_minimum_size = Vector2(560, 0)
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	menu.add_theme_constant_override("separation", 10)
+	menu.add_theme_constant_override("separation", 6)
 	col.add_child(menu)
 	var cont := _button("Continuar", _on_continue)
 	var target: Vector2i = CampaignManager.continue_target()
@@ -97,7 +100,8 @@ func _ready() -> void:
 
 	controls_panel = PanelContainer.new()
 	controls_panel.visible = false
-	controls_panel.position = Vector2(700, 260)
+	controls_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	controls_panel.position = Vector2(1040, 120)
 	controls_panel.custom_minimum_size = Vector2(720, 0)
 	add_child(controls_panel)
 	var cv := VBoxContainer.new()
@@ -140,10 +144,10 @@ func _ready() -> void:
 
 
 func _button(text: String, cb: Callable) -> Button:
-	var b := Button.new()
+	var b := MenuEntry.new()
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(0, 56)
+	b.custom_minimum_size = Vector2(0, 52)
 	b.pressed.connect(func() -> void:
 		_ensure_audio()
 		AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
@@ -176,6 +180,9 @@ func _build_sound_button() -> void:
 	sound_button.offset_top = 40.0
 	sound_button.offset_bottom = 86.0
 	sound_button.tooltip_text = "Activar / silenciar el sonido"
+	for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		sound_button.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	sound_button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	sound_button.pressed.connect(func() -> void:
 		# el mismo clic que desbloquea el audio no debe silenciarlo
 		if Time.get_ticks_msec() - AudioManager.unlocked_msec < 700:
@@ -212,16 +219,19 @@ func _on_new() -> void:
 	_go(func() -> void: CampaignManager.new_campaign())
 
 
+## Un solo panel a la derecha: Capítulos por defecto, o Controles / Configuración.
+func _show_panel(p: Control) -> void:
+	var target: Control = chapters_panel if p.visible and p != chapters_panel else p
+	for q in [chapters_panel, controls_panel, settings_panel]:
+		(q as Control).visible = q == target
+
+
 func _on_controls() -> void:
-	chapters_panel.visible = false
-	settings_panel.visible = false
-	controls_panel.visible = not controls_panel.visible
+	_show_panel(controls_panel)
 
 
 func _on_settings() -> void:
-	chapters_panel.visible = false
-	controls_panel.visible = false
-	settings_panel.visible = not settings_panel.visible
+	_show_panel(settings_panel)
 	if settings_panel.visible:
 		_gfx_button.call_deferred("grab_focus")
 
@@ -230,7 +240,8 @@ func _on_settings() -> void:
 func _build_settings_panel() -> void:
 	settings_panel = PanelContainer.new()
 	settings_panel.visible = false
-	settings_panel.position = Vector2(700, 260)
+	settings_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	settings_panel.position = Vector2(1040, 120)
 	settings_panel.custom_minimum_size = Vector2(760, 0)
 	add_child(settings_panel)
 	var v := VBoxContainer.new()
@@ -270,24 +281,20 @@ func _build_settings_panel() -> void:
 
 
 func _on_chapters() -> void:
-	controls_panel.visible = false
-	settings_panel.visible = false
-	chapters_panel.visible = not chapters_panel.visible
-	if chapters_panel.visible:
-		chapter_selector.focus_first()
+	_show_panel(chapters_panel)
+	chapter_selector.focus_first()
 
 
 func _build_chapters_panel() -> void:
+	# sin caja: el selector flota sobre el cielo, a la derecha, abierto por defecto
 	chapters_panel = PanelContainer.new()
-	chapters_panel.visible = false
-	# más ancho (hacia el centro) para que los títulos largos se lean completos
-	chapters_panel.position = Vector2(1030, 96)
-	chapters_panel.custom_minimum_size = Vector2(850, 0)
-	chapters_panel.size = Vector2(850, 0)
+	chapters_panel.visible = true
+	chapters_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	chapters_panel.position = Vector2(1040, 120)
+	chapters_panel.custom_minimum_size = Vector2(740, 0)
+	chapters_panel.size = Vector2(740, 0)
 	add_child(chapters_panel)
 	chapter_selector = ChapterSelector.new()
-	chapter_selector.row_height = 58.0
-	chapter_selector.list_height = 8.0 * 58.0 + 7.0 * 6.0   # los 8 capítulos sin barra de desplazamiento
 	chapter_selector.show_missions = true
 	chapters_panel.add_child(chapter_selector)
 	chapter_selector.chapter_chosen.connect(func(n: int) -> void:
@@ -365,8 +372,8 @@ func _draw_deco() -> void:
 					wy += 20.0
 			x += w + r.randf_range(-10.0, 20.0)
 	# silueta original del protagonista sobre una cornisa
-	var c := Vector2(s.x * 0.78, s.y * 0.66)
-	deco.draw_rect(Rect2(c.x - 200, c.y + 8, 400, 30), Color("#06080c"))
+	var c := Vector2(s.x * 0.94, s.y * 0.7)   # en el borde derecho, sin tapar el selector
+	deco.draw_rect(Rect2(c.x - 80, c.y + 8, 200, 30), Color("#06080c"))
 	var sway: float = sin(_t * 1.3) * 6.0
 	var cape := PackedVector2Array([c + Vector2(-14, -150), c + Vector2(18, -150), c + Vector2(40 + sway, 0), c + Vector2(-60 + sway * 1.4, 4), c + Vector2(-34 + sway, -40)])
 	deco.draw_colored_polygon(cape, Color("#04060a"))
@@ -413,3 +420,36 @@ func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
 		var a: float = TAU * float(i) / 40.0
 		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
 	deco.draw_colored_polygon(pts, col)
+
+
+## Entrada del menú principal: solo texto; la activa (foco o ratón) en dorado
+## con un trazo corto delante. Sin cajas ni fondos.
+class MenuEntry:
+	extends Button
+	var _k: float = 0.0
+
+	func _ready() -> void:
+		for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+			var e := StyleBoxEmpty.new()
+			e.content_margin_left = 38
+			add_theme_stylebox_override(st, e)
+		add_theme_font_size_override("font_size", 21)
+		add_theme_color_override("font_color", Color("#B9C2CA"))
+		for st in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+			add_theme_color_override(st, Color("#C9A24B"))
+		add_theme_color_override("font_disabled_color", Color("#4A545E"))
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(func() -> void:
+			if not disabled:
+				grab_focus())
+
+	func _process(delta: float) -> void:
+		var on: bool = has_focus() and not disabled
+		var k: float = move_toward(_k, 1.0 if on else 0.0, delta * 8.0)
+		if k != _k:
+			_k = k
+			queue_redraw()
+
+	func _draw() -> void:
+		if _k > 0.0:
+			draw_rect(Rect2(0, size.y * 0.5 - 1.0, 22.0 * _k, 2.0), Color(0.79, 0.64, 0.29, _k))

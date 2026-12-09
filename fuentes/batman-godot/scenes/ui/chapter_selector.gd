@@ -1,249 +1,399 @@
 class_name ChapterSelector
 extends VBoxContainer
-## Selector de capítulos compartido por la pantalla de título y el menú de pausa.
+## Selector de capítulos minimalista (pantalla de título y menú de pausa).
 ##
-## - Un único botón por capítulo, que lo empieza desde el principio.
-## - Libertad de acceso: todos los capítulos con escena jugable están abiertos
-##   desde el principio (Completado o Disponible); los capítulos futuros,
-##   aún en desarrollo, aparecen con candado y no se pueden empezar.
+## - Pestañas CAPÍTULOS | MISIONES (las misiones solo en la pantalla de título).
+## - Solo los capítulos jugables, con aire y sin etiquetas repetidas: el
+##   seleccionado se marca con su número en dorado y un velo sutil.
+## - Los capítulos en desarrollo se resumen en una única línea discreta.
+## - Sinopsis integrada sin recuadro y botón principal «JUGAR CAPÍTULO».
+## - Ratón encima o foco de teclado/mando = seleccionado: resalte y sinopsis
+##   siempre coinciden.
 
 signal chapter_chosen(chapter: int)
 signal mission_chosen(id: String, resume: bool)
 
 const GOLD := Color("#C9A24B")
 const STEEL := Color("#8FB3C4")
-const MUTED := Color(0.45, 0.49, 0.55)
+const DIM := Color("#6E7B86")
+const FAINT := Color("#56616B")
+const TEXT := Color("#AEB8C1")
+const BRIGHT := Color("#F1ECE0")
 
-## Lista desplazable de esta altura (px) y alto de cada capítulo.
+## Se conserva por compatibilidad (el alto ya lo marca el contenido).
 var list_height: float = 640.0
-var row_height: float = 66.0
-## Incluye la sección de misiones sueltas (solo en la pantalla de título).
+var row_height: float = 76.0
+## Incluye la pestaña de misiones sueltas (solo en la pantalla de título).
 var show_missions: bool = false
 
+var _tabs: Array[Button] = []
+var _pages: Array[Control] = []
 var _list: VBoxContainer
+var _rows: Array[Button] = []
+var _row_parts: Array = []   # por fila: [número, título]
+var _chapters: Array[int] = []
+var _sel: int = -1
+var _syn_title: Label
 var _desc: Label
+var _scenes: Label
+var _play: Button
 var _missions: VBoxContainer
-var _current_button: Button
-## Sinopsis del elemento con el foco: es la que vuelve al quitar el ratón.
-var _focus_info: String = ""
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 10)
-	# cabecera: solo el título y la leyenda (sin retrato)
-	var hv := VBoxContainer.new()
-	hv.add_theme_constant_override("separation", 2)
-	add_child(hv)
-	hv.add_child(UIKit.label("CAPÍTULOS", 28, GOLD, UIKit.title_font()))
-	# leyenda con los mismos iconos dibujados (sin depender de glifos de la fuente web)
-	var legend := HBoxContainer.new()
-	legend.add_theme_constant_override("separation", 6)
-	hv.add_child(legend)
-	for st in [["completado", "COMPLETADO"], ["disponible", "DISPONIBLE"], ["bloqueado", "EN DESARROLLO"]]:
-		var ic := StatusIcon.new()
-		ic.status = st[0]
-		legend.add_child(ic)
-		legend.add_child(UIKit.label(String(st[1]) + "   ", 14, STEEL, UIKit.mono_font()))
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, list_height)
-	scroll.follow_focus = true
-	add_child(scroll)
+	add_theme_constant_override("separation", 0)
+	# ---- pestañas
+	var tabbar := HBoxContainer.new()
+	tabbar.add_theme_constant_override("separation", 48)
+	add_child(tabbar)
+	for t in (["CAPÍTULOS", "MISIONES"] if show_missions else ["CAPÍTULOS"]):
+		var b := TabButton.new()
+		b.text = t
+		var idx: int = _tabs.size()
+		b.pressed.connect(func() -> void: _show_tab(idx))
+		tabbar.add_child(b)
+		_tabs.append(b)
+	add_child(_hairline())
+	# ---- página de capítulos
+	var cap := VBoxContainer.new()
+	cap.add_theme_constant_override("separation", 0)
+	add_child(cap)
+	_pages.append(cap)
+	cap.add_child(_gap(30))
 	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 6)
-	scroll.add_child(_list)
-	# sinopsis del capítulo resaltado, en su propia tarjeta
-	var card := PanelContainer.new()
-	var cs: StyleBoxFlat = UIKit.panel_style(Color(0.56, 0.7, 0.77, 0.22), 0.55)
-	cs.set_content_margin_all(14)
-	card.add_theme_stylebox_override("panel", cs)
-	add_child(card)
-	_desc = UIKit.label("", 16, Color(0.76, 0.8, 0.85))
+	cap.add_child(_list)
+	cap.add_child(_gap(18))
+	var dev := HBoxContainer.new()
+	dev.add_theme_constant_override("separation", 12)
+	dev.name = "DevLine"
+	cap.add_child(dev)
+	cap.add_child(_gap(40))
+	var rule := ColorRect.new()
+	rule.color = Color(GOLD.r, GOLD.g, GOLD.b, 0.6)
+	rule.custom_minimum_size = Vector2(64, 1)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	cap.add_child(rule)
+	cap.add_child(_gap(20))
+	_syn_title = UIKit.label("", 24, Color("#E6E1D3"), UIKit.title_font())
+	_syn_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_syn_title.custom_minimum_size = Vector2(1, 0)
+	cap.add_child(_syn_title)
+	cap.add_child(_gap(10))
+	_desc = UIKit.label("", 17, Color("#9AA6B0"))
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc.custom_minimum_size = Vector2(1, 46)
-	card.add_child(_desc)
-	# misiones secundarias: separador dorado y tarjeta aparte
+	_desc.custom_minimum_size = Vector2(1, 84)
+	cap.add_child(_desc)
+	cap.add_child(_gap(22))
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 28)
+	cap.add_child(actions)
+	_play = PrimaryButton.new()
+	_play.text = "JUGAR CAPÍTULO"
+	_play.pressed.connect(func() -> void:
+		if _sel >= 0:
+			AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
+			chapter_chosen.emit(_chapters[_sel]))
+	actions.add_child(_play)
+	_scenes = UIKit.label("", 13, DIM, UIKit.mono_font())
+	_scenes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	actions.add_child(_scenes)
+	# ---- página de misiones
 	if show_missions:
-		var sep := ColorRect.new()
-		sep.color = Color(GOLD.r, GOLD.g, GOLD.b, 0.45)
-		sep.custom_minimum_size = Vector2(0, 1)
-		add_child(sep)
-		var mcard := PanelContainer.new()
-		var ms: StyleBoxFlat = UIKit.panel_style(Color(GOLD.r, GOLD.g, GOLD.b, 0.28), 0.45)
-		ms.set_content_margin_all(12)
-		mcard.add_theme_stylebox_override("panel", ms)
-		add_child(mcard)
 		_missions = VBoxContainer.new()
-		_missions.add_theme_constant_override("separation", 4)
-		mcard.add_child(_missions)
+		_missions.add_theme_constant_override("separation", 0)
+		_missions.visible = false
+		add_child(_missions)
+		_pages.append(_missions)
 	CampaignManager.progress_changed.connect(rebuild)
 	rebuild()
+	_show_tab(0)
 
 
-## Da el foco al capítulo en curso (o al primero disponible).
+## Da el foco al capítulo en curso (o al último jugable).
 func focus_first() -> void:
-	if _current_button != null and is_instance_valid(_current_button):
-		_current_button.call_deferred("grab_focus")
+	_show_tab(0)
+	if _rows.is_empty():
 		return
-	for n in _list.find_children("*", "Button", true, false):
-		var b: Button = n
-		if not b.disabled:
-			b.call_deferred("grab_focus")
-			return
+	var i: int = _chapters.find(CampaignManager.current_chapter)
+	if i < 0:
+		i = _rows.size() - 1
+	_rows[i].call_deferred("grab_focus")
 
 
 func rebuild() -> void:
 	if _list == null:
 		return
-	_current_button = null
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
+	_rows.clear()
+	_row_parts.clear()
+	_chapters.clear()
+	var dev_from: int = 0
+	var dev_to: int = 0
 	for c in CampaignManager.CHAPTERS:
-		_chapter_button(c)
-	if _missions != null:
-		for c in _missions.get_children():
-			_missions.remove_child(c)
-			c.queue_free()
-		_missions.add_child(UIKit.label("MISIONES SECUNDARIAS", 20, GOLD, UIKit.title_font()))
-		var m: Dictionary = CampaignManager.MISSIONS["east_end"]
-		var info: String = String(m["era"]) + " · " + String(m["desc"])
-		_mission_button(String(m["title"]) + " · nueva", info, func() -> void: mission_chosen.emit("east_end", false))
-		if GameState.has_save():
-			_mission_button(String(m["title"]) + " · continuar", info, func() -> void: mission_chosen.emit("east_end", true))
-
-
-## Enlaza un botón con la sinopsis: el ratón encima le da el foco (resaltado
-## y sinopsis siempre coinciden); al salir, vuelve la del elemento con foco.
-func _link_desc(b: Button, info: String) -> void:
-	b.focus_entered.connect(func() -> void:
-		AudioManager.play("ui_move", Vector2.INF, -12.0, 0.0)
-		_focus_info = info
-		_desc.text = info)
-	b.mouse_entered.connect(func() -> void:
-		if b.focus_mode != Control.FOCUS_NONE and not b.disabled:
-			if not b.has_focus():
-				b.grab_focus()
+		var n: int = int(c["n"])
+		if CampaignManager.chapter_status(n) == "bloqueado":
+			if dev_from == 0:
+				dev_from = n
+			dev_to = n
 		else:
-			_desc.text = info)
-	b.mouse_exited.connect(func() -> void:
-		if not b.has_focus():
-			_desc.text = _focus_info)
+			_chapter_row(c)
+	# capítulos en desarrollo: una sola línea discreta
+	var dev: HBoxContainer = find_child("DevLine", true, false)
+	for c in dev.get_children():
+		dev.remove_child(c)
+		c.queue_free()
+	dev.visible = dev_from > 0
+	if dev_from > 0:
+		dev.add_child(_gap(0, 22))
+		var lock := LockIcon.new()
+		lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dev.add_child(lock)
+		var span: String = ("CAPÍTULOS %d — %d" % [dev_from, dev_to]) if dev_to > dev_from else ("CAPÍTULO %d" % dev_from)
+		var l: Label = UIKit.label(span + " · PRÓXIMAMENTE · EN DESARROLLO", 13, FAINT, UIKit.mono_font())
+		dev.add_child(l)
+	_build_missions()
+	var i: int = _chapters.find(CampaignManager.current_chapter)
+	_select(i if i >= 0 else _rows.size() - 1)
 
 
-## Un capítulo = un botón: icono de estado, título completo y, debajo, época y estado.
-func _chapter_button(c: Dictionary) -> void:
+func _chapter_row(c: Dictionary) -> void:
 	var n: int = int(c["n"])
-	var status: String = CampaignManager.chapter_status(n)
-	var locked: bool = status == "bloqueado"
-	var here: bool = not locked and n == CampaignManager.current_chapter and not CampaignManager.is_completed(n)
-	var col: Color = {"completado": STEEL, "disponible": GOLD, "bloqueado": MUTED}[status]
-	var b := Button.new()
+	var idx: int = _rows.size()
+	var b := RowButton.new()
 	b.custom_minimum_size = Vector2(0, row_height)
-	b.disabled = locked
-	b.focus_mode = Control.FOCUS_NONE if locked else Control.FOCUS_ALL
-	b.mouse_default_cursor_shape = Control.CURSOR_ARROW if locked else Control.CURSOR_POINTING_HAND
-	var info: String = String(c["era"]) + " · " + String(c["desc"])
-	if locked:
-		info = "En desarrollo · " + info
 	b.tooltip_text = CampaignManager.chapter_label(n)
 	_list.add_child(b)
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 14
-	row.offset_right = -14
-	row.add_theme_constant_override("separation", 12)
+	row.offset_left = 22
+	row.offset_right = -22
+	row.add_theme_constant_override("separation", 28)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
-	var icon := StatusIcon.new()
-	icon.status = status
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(icon)
-	var col_v := VBoxContainer.new()
-	col_v.alignment = BoxContainer.ALIGNMENT_CENTER
-	col_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col_v.add_theme_constant_override("separation", 2)
-	col_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(col_v)
-	var title: Label = UIKit.label("CAPÍTULO %d · %s" % [n, String(c["title"]).to_upper()], 17, col, UIKit.bold_font())
+	var num: Label = UIKit.label("%02d" % n, 18, FAINT, UIKit.mono_font())
+	num.custom_minimum_size = Vector2(30, 0)
+	num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(num)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 6)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	var title: Label = UIKit.label(String(c["title"]), 22, TEXT, UIKit.body_font())
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.clip_text = true
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col_v.add_child(title)
-	# época a la izquierda y estado a la derecha: el título usa todo el ancho
-	var sub_row := HBoxContainer.new()
-	sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col_v.add_child(sub_row)
-	var sub_text: String = String(c["era"])
-	if locked:
-		sub_text = "Próximamente"
-	elif not (c["parts"] as Array).is_empty():
-		sub_text += " · %d escenas" % (c["parts"] as Array).size()
-	var sub: Label = UIKit.label(sub_text, 14, Color(0.6, 0.64, 0.7) if not locked else MUTED, UIKit.mono_font())
-	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sub_row.add_child(sub)
-	var tag_text: String = {"completado": "COMPLETADO", "disponible": "DISPONIBLE", "bloqueado": "EN DESARROLLO"}[status]
-	if here:
-		tag_text = "EN CURSO"
-	var tag: Label = UIKit.label(tag_text, 14, GOLD if here else col, UIKit.mono_font())
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sub_row.add_child(tag)
-	if here:
-		_current_button = b
-	if not locked:
-		b.pressed.connect(func() -> void:
-			AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
-			chapter_chosen.emit(n))
-	_link_desc(b, info)
-
-
-func _mission_button(text: String, desc: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = "   " + text
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(0, 44)
-	b.add_theme_font_size_override("font_size", 17)
-	b.clip_text = true
-	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.tooltip_text = text
+	col.add_child(title)
+	var parts: int = (c["parts"] as Array).size()
+	var meta: String = "%s · %d ESCENAS" % [String(c["era"]).get_slice(" · ", 0), parts]
+	if CampaignManager.is_completed(n):
+		meta += " · COMPLETADO"
+	elif n == CampaignManager.current_chapter:
+		meta += " · EN CURSO"
+	var m: Label = UIKit.label(meta.to_upper(), 13, DIM, UIKit.mono_font())
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(m)
+	_rows.append(b)
+	_row_parts.append([num, title])
+	_chapters.append(n)
+	b.focus_entered.connect(func() -> void:
+		AudioManager.play("ui_move", Vector2.INF, -12.0, 0.0)
+		_select(idx))
+	b.mouse_entered.connect(func() -> void:
+		if not b.has_focus():
+			b.grab_focus())
 	b.pressed.connect(func() -> void:
 		AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
-		cb.call())
-	_link_desc(b, desc)
-	_missions.add_child(b)
-	return b
+		chapter_chosen.emit(n))
 
 
-func _spacer(h: float) -> Control:
+## Marca la fila «i» como seleccionada y pone su sinopsis.
+func _select(i: int) -> void:
+	if i < 0 or i >= _rows.size():
+		return
+	_sel = i
+	for k in _rows.size():
+		var on: bool = k == i
+		(_rows[k] as RowButton).selected = on
+		_rows[k].queue_redraw()
+		var num: Label = _row_parts[k][0]
+		var title: Label = _row_parts[k][1]
+		num.add_theme_color_override("font_color", GOLD if on else FAINT)
+		title.add_theme_color_override("font_color", BRIGHT if on else TEXT)
+		title.add_theme_font_override("font", UIKit.bold_font() if on else UIKit.body_font())
+	var c: Dictionary = CampaignManager.chapter(_chapters[i])
+	_syn_title.text = "Capítulo %d · %s" % [_chapters[i], String(c["title"])]
+	_desc.text = String(c["desc"])
+	_scenes.text = "%s · %d ESCENAS" % [String(c["era"]).to_upper(), (c["parts"] as Array).size()]
+
+
+func _show_tab(t: int) -> void:
+	for k in _pages.size():
+		_pages[k].visible = k == t
+	for k in _tabs.size():
+		(_tabs[k] as TabButton).active = k == t
+		_tabs[k].queue_redraw()
+
+
+func _build_missions() -> void:
+	if _missions == null:
+		return
+	for c in _missions.get_children():
+		_missions.remove_child(c)
+		c.queue_free()
+	var m: Dictionary = CampaignManager.MISSIONS["east_end"]
+	_missions.add_child(_gap(40))
+	_missions.add_child(UIKit.label(String(m["era"]).to_upper(), 13, DIM, UIKit.mono_font()))
+	_missions.add_child(_gap(10))
+	var t: Label = UIKit.label(String(m["title"]), 28, Color("#E6E1D3"), UIKit.title_font())
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(1, 0)
+	_missions.add_child(t)
+	_missions.add_child(_gap(14))
+	var d: Label = UIKit.label(String(m["desc"]), 17, Color("#9AA6B0"))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(1, 0)
+	_missions.add_child(d)
+	_missions.add_child(_gap(34))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_missions.add_child(row)
+	if GameState.has_save():
+		var cont := PrimaryButton.new()
+		cont.text = "CONTINUAR MISIÓN"
+		cont.pressed.connect(func() -> void: mission_chosen.emit("east_end", true))
+		row.add_child(cont)
+	var fresh: Button = PrimaryButton.new() if not GameState.has_save() else GhostButton.new()
+	fresh.text = "EMPEZAR MISIÓN" if not GameState.has_save() else "EMPEZAR DE NUEVO"
+	fresh.pressed.connect(func() -> void: mission_chosen.emit("east_end", false))
+	row.add_child(fresh)
+
+
+func _hairline() -> ColorRect:
+	var r := ColorRect.new()
+	r.color = Color(STEEL.r, STEEL.g, STEEL.b, 0.14)
+	r.custom_minimum_size = Vector2(0, 1)
+	return r
+
+
+func _gap(h: float, w: float = 0.0) -> Control:
 	var s := Control.new()
-	s.custom_minimum_size = Vector2(0, h)
+	s.custom_minimum_size = Vector2(w, h)
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return s
 
 
-## Icono de estado dibujado a mano (no depende de glifos de la fuente):
-## visto bueno, triángulo de «jugar» o candado.
-class StatusIcon:
-	extends Control
-	var status: String = "disponible"
+static func _flat(b: Button) -> void:
+	for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+
+
+## Pestaña: texto mono espaciado y subrayado dorado si está activa.
+class TabButton:
+	extends Button
+	var active: bool = false
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(26, 26)
+		ChapterSelector._flat(self)
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		custom_minimum_size = Vector2(0, 52)
+		add_theme_font_override("font", UIKit.mono_font())
+		add_theme_font_size_override("font_size", 15)
+		add_theme_constant_override("h_separation", 0)
+
+	var _shown: Color = Color(0, 0, 0, 0)
+
+	func _draw() -> void:
+		if active:
+			draw_rect(Rect2(0, size.y - 2.0, size.x, 2.0), ChapterSelector.GOLD)
+
+	func _process(_d: float) -> void:
+		var c: Color = ChapterSelector.GOLD if active else (ChapterSelector.STEEL if is_hovered() else ChapterSelector.DIM)
+		if c != _shown:
+			_shown = c
+			for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+				add_theme_color_override(st, c)
+			queue_redraw()
+
+
+## Fila de capítulo: sin caja; el seleccionado lleva un velo dorado muy sutil.
+class RowButton:
+	extends Button
+	var selected: bool = false
+
+	func _ready() -> void:
+		ChapterSelector._flat(self)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+	func _draw() -> void:
+		if selected:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.79, 0.64, 0.29, 0.07))
+
+
+## Botón principal: dorado macizo con texto oscuro.
+class PrimaryButton:
+	extends Button
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(0, 56)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		add_theme_font_override("font", UIKit.bold_font())
+		add_theme_font_size_override("font_size", 16)
+		for pair in [["normal", 1.0], ["hover", 1.12], ["pressed", 0.9], ["focus", 1.12], ["hover_pressed", 0.9]]:
+			var s := StyleBoxFlat.new()
+			s.bg_color = ChapterSelector.GOLD * float(pair[1])
+			s.bg_color.a = 1.0
+			s.set_corner_radius_all(2)
+			s.content_margin_left = 34
+			s.content_margin_right = 34
+			if pair[0] == "focus":
+				s.draw_center = false
+				s.border_color = Color("#F1ECE0")
+				s.set_border_width_all(2)
+				s.set_expand_margin_all(3)
+			add_theme_stylebox_override(String(pair[0]), s)
+		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			add_theme_color_override(st, Color("#07080B"))
+
+
+## Botón secundario: solo un filete acero.
+class GhostButton:
+	extends Button
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(0, 56)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		add_theme_font_override("font", UIKit.body_font())
+		add_theme_font_size_override("font_size", 16)
+		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+			var s := StyleBoxFlat.new()
+			s.bg_color = Color(0.56, 0.7, 0.77, 0.08 if st in ["hover", "focus"] else 0.0)
+			s.border_color = Color(0.56, 0.7, 0.77, 0.6 if st in ["hover", "focus"] else 0.35)
+			s.set_border_width_all(1)
+			s.set_corner_radius_all(2)
+			s.content_margin_left = 26
+			s.content_margin_right = 26
+			add_theme_stylebox_override(st, s)
+		add_theme_color_override("font_color", Color("#C9D1D9"))
+
+
+## Candado discreto para la línea de capítulos en desarrollo.
+class LockIcon:
+	extends Control
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(14, 16)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var c := Vector2(13, 13)
-		match status:
-			"completado":
-				draw_circle(c, 11.0, Color(0.56, 0.7, 0.77, 0.18))
-				draw_polyline(PackedVector2Array([c + Vector2(-6, 0), c + Vector2(-1, 5), c + Vector2(7, -5)]), Color("#8FB3C4"), 2.5, true)
-			"disponible":
-				draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -8), c + Vector2(8, 0), c + Vector2(-5, 8)]), Color("#C9A24B"))
-			_:
-				var col := Color(0.5, 0.53, 0.58)
-				draw_arc(c + Vector2(0, -2), 5.5, PI, TAU, 12, col, 2.5, true)
-				draw_line(c + Vector2(-5.5, -2), c + Vector2(-5.5, 1), col, 2.5)
-				draw_line(c + Vector2(5.5, -2), c + Vector2(5.5, 1), col, 2.5)
-				draw_rect(Rect2(c + Vector2(-8, 1), Vector2(16, 11)), col)
-				draw_circle(c + Vector2(0, 6), 1.8, Color("#020305"))
+		var col := ChapterSelector.FAINT
+		draw_arc(Vector2(7, 6), 4.0, PI, TAU, 10, col, 1.6, true)
+		draw_line(Vector2(3, 6), Vector2(3, 8), col, 1.6)
+		draw_line(Vector2(11, 6), Vector2(11, 8), col, 1.6)
+		draw_rect(Rect2(1, 8, 12, 8), col, false, 1.6)

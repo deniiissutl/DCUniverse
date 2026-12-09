@@ -201,19 +201,21 @@ func _ready() -> void:
 			var cont: Button = (ts.get("menu") as Node).get_child(0)
 			_p("continuar: '%s' deshabilitado=%s" % [cont.text, str(cont.disabled)])
 			await shot("menu_inicio")
-			ts.call("_on_chapters")
-			await _secs(0.8)
 			var sel: Node = ts.get("chapter_selector")
-			var btns: Array = (sel.get("_list") as Node).get_children().filter(func(n): return n is Button)
-			for i in [2, 3, 4]:
-				(btns[i] as Button).mouse_entered.emit()
-				await _secs(0.3)
-				_p("hover cap %d -> sinopsis: %s · foco en cap 4=%s" % [i + 1, (sel.get("_desc") as Label).text.left(50), str((btns[3] as Button).has_focus())])
-				(btns[i] as Button).mouse_exited.emit()
-			(btns[3] as Button).grab_focus()
-			await _secs(0.5)
-			_p("foco cap 4 -> sinopsis: %s" % (sel.get("_desc") as Label).text.left(70))
+			var rows: Array = sel.get("_rows")
+			_p("capítulos jugables en la lista: %d · línea de desarrollo visible=%s" % [rows.size(), str((sel.find_child("DevLine", true, false) as Control).visible)])
+			for i in [0, 2, 1, 3]:
+				(rows[i] as Button).mouse_entered.emit()
+				await _secs(0.25)
+				_p("ratón sobre fila %d -> seleccionada=%d foco=%s sinopsis: %s" % [i, int(sel.get("_sel")), str((rows[i] as Button).has_focus()), (sel.get("_desc") as Label).text.left(46)])
 			await shot("menu_capitulos")
+			(menu_btn(ts, 3)).grab_focus()
+			await _secs(0.4)
+			await shot("menu_foco_config")
+			sel.call("_show_tab", 1)
+			await _secs(0.5)
+			await shot("menu_misiones")
+			sel.call("_show_tab", 0)
 		"titulo":
 			# pantalla de título: logo PNG e indicador de sonido
 			get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
@@ -1056,6 +1058,10 @@ func _run_bajar4a() -> void:
 		await _secs(1.0)
 		_p("%s · después: pos=%s estado=%d" % [intento, str(p.global_position.round()), p.state])
 		await shot("bajar_" + intento + "_despues")
+
+
+func menu_btn(ts: Node, i: int) -> Button:
+	return (ts.get("menu") as Node).get_child(i)
 
 
 ## IA real del jefe en cada fase, con Batman quieto: cuenta escudos, disparos,

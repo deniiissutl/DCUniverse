@@ -8,6 +8,16 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.7.0 — Menú principal minimalista
+- Rediseño diseñado en Claude Design e implementado en el título: sin cajas ni bordes;
+  menú solo texto con trazo dorado en la opción activa.
+- Selector con pestañas CAPÍTULOS | MISIONES. Solo los 4 capítulos jugables, con aire,
+  número dorado en el seleccionado y sin etiquetas repetidas; los capítulos 5–8 en una
+  línea discreta.
+- Sinopsis integrada sin recuadro y botón principal «JUGAR CAPÍTULO»; ratón o foco
+  seleccionan la fila y la sinopsis la sigue siempre.
+- Luna y silueta movidas al borde derecho para no tapar el selector.
+
 ## v6.6.2 — Menú principal
 - Cabecera sin retratos: solo el emblema dorado, más estilizado, con degradado
   envejecido (#C9A24B → #8C6D2E) y bisel. Bat-señal sutil en el cielo nublado.
