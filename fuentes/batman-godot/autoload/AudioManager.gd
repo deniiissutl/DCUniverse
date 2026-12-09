@@ -1,7 +1,8 @@
 extends Node
-## AudioManager — audio del juego a partir de archivos WAV importados (PCM 16
-## bits, 44100 Hz; mono para efectos y estéreo para lluvia y música) generados
-## con herramientas/generar_audio.py.
+## AudioManager — audio del juego a partir de archivos importados generados con
+## herramientas/generar_audio.py: efectos cortos en WAV (PCM 16 bits, 44100 Hz)
+## y bucles largos (música, lluvia, motor, drones) en Ogg Vorbis, que pesan
+## unas diez veces menos dentro de index.pck.
 ##
 ## Pensado para la exportación Web sin hilos, donde Godot reproduce cada sonido
 ## como una muestra de WebAudio:
@@ -15,7 +16,7 @@ extends Node
 
 signal audio_state_changed
 
-## Todos los sonidos: res://assets/audio/<nombre>.wav
+## Todos los sonidos: res://assets/audio/<nombre>.ogg (bucles) o .wav (efectos)
 const SOUNDS := [
 	"hit_light", "hit_heavy", "counter", "block", "whoosh", "takedown", "gunshot", "alert", "detect",
 	"ui_move", "ui_select", "scan_done", "glass", "spark", "explosion", "grapple", "thunder", "step",
@@ -63,7 +64,9 @@ func _ready() -> void:
 	_music_combat = _loop_player("MusicCombat")
 	_rain = _loop_player("Rain")
 	for n in SOUNDS:
-		var path: String = "res://assets/audio/%s.wav" % n
+		var path: String = "res://assets/audio/%s.ogg" % n
+		if not ResourceLoader.exists(path):
+			path = "res://assets/audio/%s.wav" % n
 		if ResourceLoader.exists(path):
 			sfx[n] = load(path)
 		else:

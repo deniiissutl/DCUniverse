@@ -94,6 +94,8 @@ func _ready() -> void:
 			await shot("rigs")
 		"4b":
 			await _run_4b()
+		"cp4":
+			await _run_cp4()
 		"4c":
 			await _run_4c()
 		"qa":
@@ -196,7 +198,7 @@ func _ready() -> void:
 			_p("tras reactivar: %s · buses mudos: %s" % [AudioManager.status_text(), str(AudioServer.is_bus_mute(0))])
 			for p in [AudioManager._music_explore, AudioManager._rain]:
 				var pl: AudioStreamPlayer = p
-				_p("%s sonando=%s bucle=%s" % [pl.bus, str(pl.playing), str((pl.stream as AudioStreamWAV).loop_mode)])
+				_p("%s sonando=%s bucle=%s" % [pl.bus, str(pl.playing), str(pl.stream.get("loop") if pl.stream is AudioStreamOggVorbis else (pl.stream as AudioStreamWAV).loop_mode)])
 		"hornear":
 			# guarda en WAV los sonidos sintetizados por AudioManager (herramienta)
 			var dir: String = String(args.get("dir", "user://hornear"))
@@ -912,6 +914,33 @@ func _run_4b() -> void:
 	skip_cine = true
 	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter4_GordonRooftop.tscn", 60.0)
 	_p("4B -> 4C: %s" % str(ok))
+
+
+## Punto de control del jefe: morir en la fase 2 reintenta desde la fase 2.
+func _run_cp4() -> void:
+	skip_cine = true
+	CampaignManager.start_chapter(4, 1)
+	await _wait_scene("res://scenes/chapters/Chapter4_Cobblepot.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	var boss: CobblepotBoss = L.get("boss")
+	var t: float = 0.0
+	while boss.phase < 2 and t < 30.0:
+		GameState.health = GameState.max_health
+		var dir: int = 1 if boss.global_position.x > p.global_position.x else -1
+		boss.shielding = 0.0
+		boss.take_hit(1, "heavy", dir)
+		await _secs(0.4)
+		t += 0.4
+	var hp_cp: int = boss.boss_hp
+	_p("fase alcanzada=%d · vida del jefe en el punto de control=%d" % [boss.phase, hp_cp])
+	GameState.health = 0
+	p.call("_die")
+	await _secs(6.0)
+	_p("tras morir: fase=%d vida=%d (esperado %d) · enganchado=%s · Batman vivo=%s" % [boss.phase, boss.boss_hp, hp_cp, str(boss.engaged), str(p.state != PlayerController.S.DEAD)])
+	_p("CP4 %s" % ("OK" if boss.phase == 2 and boss.boss_hp == hp_cp and p.state != PlayerController.S.DEAD else "FALLO"))
+	await shot("cp4_reintento")
 
 
 func _run_4c() -> void:

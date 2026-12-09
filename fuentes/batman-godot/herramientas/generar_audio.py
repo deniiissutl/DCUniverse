@@ -1,7 +1,8 @@
 """Genera todo el audio del juego como WAV PCM 16 bits a 44100 Hz con numpy/scipy.
 
 Uso:  python herramientas/generar_audio.py [carpeta_de_horneados]
-Salida: assets/audio/*.wav   (mono para efectos, estéreo para lluvia y música)
+Salida: assets/audio/*.wav   (efectos cortos: PCM 16 bits, 44100 Hz)
+        assets/audio/*.ogg   (bucles largos: música, lluvia, motor y drones en Ogg Vorbis)
 
 Los WAV se cargan como recursos importados (no hay síntesis en tiempo de
 ejecución): así funcionan en la exportación Web sin hilos, donde Godot reproduce
@@ -13,6 +14,7 @@ original del juego (escenario «hornear» de pruebas/runner.gd). Se remuestrean 
 """
 import glob
 import os
+import subprocess
 import sys
 import wave
 
@@ -129,9 +131,43 @@ def save(name, x, loop=False, peak=0.92):
         else:
             x = np.stack([fade(x[:, 0]), fade(x[:, 1])], axis=1)
     os.makedirs(OUT, exist_ok=True)
-    write_wav(os.path.join(OUT, name + ".wav"), x)
+    wav = os.path.join(OUT, name + ".wav")
+    write_wav(wav, x)
     GENERATED.add(name)
-    print("  ", name + ".wav", "estéreo" if x.ndim == 2 else "mono", round(len(x) / SR, 2), "s")
+    ext = ".wav"
+    if loop:
+        a_ogg(wav)
+        ext = ".ogg"
+    print("  ", name + ext, "estéreo" if x.ndim == 2 else "mono", round(len(x) / SR, 2), "s")
+
+
+OGG_IMPORT = """[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+
+[params]
+
+loop=true
+loop_offset=0.0
+bpm=0.0
+beat_count=0
+bar_beats=4
+"""
+
+
+def a_ogg(wav, calidad=5):
+    """Convierte un bucle largo a Ogg Vorbis (pesa ~10 veces menos en index.pck)
+    y borra el WAV. Requiere ffmpeg en el PATH. Godot lo importa con loop=true."""
+    ogg = os.path.splitext(wav)[0] + ".ogg"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libvorbis",
+                    "-q:a", str(calidad), "-ar", str(SR), ogg], check=True)
+    os.remove(wav)
+    if os.path.exists(wav + ".import"):
+        os.remove(wav + ".import")
+    if not os.path.exists(ogg + ".import"):
+        with open(ogg + ".import", "w", encoding="utf-8", newline="\n") as f:
+            f.write(OGG_IMPORT)
 
 
 def seamless(x, n, xf):

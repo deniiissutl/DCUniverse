@@ -30,6 +30,10 @@ var _failing: bool = false
 var _hint_shield: bool = false
 var _wave_tag: int = 0
 var _shield_bonus: bool = false
+## Punto de control del combate: fase de cólera alcanzada y vida del jefe al
+## alcanzarla. Al morir se reintenta desde ahí, no desde el 100 %.
+var _cp_phase: int = 1
+var _cp_hp: int = CobblepotBoss.MAX_BOSS_HP
 
 
 func _ready() -> void:
@@ -233,6 +237,10 @@ func _on_boss_phase(p: int) -> void:
 		return
 	GameState.hitstop(0.12, 0.08)
 	GameState.shake(8.0, 0.4)
+	if p > _cp_phase:
+		_cp_phase = p
+		_cp_hp = boss.boss_hp
+		hud.toast_msg("PUNTO DE CONTROL · FASE %d DE 3" % p)
 	var wave: Array = _spawn_wave(p)
 	for e in wave:
 		(e as Thug).go_combat(true)
@@ -396,13 +404,16 @@ func _on_player_died() -> void:
 		if is_instance_valid(e):
 			(e as Node).queue_free()
 	escorts.clear()
-	boss.reset_boss(Vector2(BOSS_X, 0))
-	_spawn_wave(1)
+	boss.reset_boss(Vector2(BOSS_X, 0), _cp_hp, _cp_phase)
+	_spawn_wave(_cp_phase)
 	player.revive_at(START)
 	camera.snap_to_target()
-	boss_bar.set_frac(1.0, 1)
+	boss_bar.set_frac(float(_cp_hp) / float(CobblepotBoss.MAX_BOSS_HP), _cp_phase)
 	hud.fade_from_black(0.8)
-	hud.toast_msg("REINTENTO · ESQUIVA EL PARAGUAS Y USA LOS CONTENEDORES")
+	if _cp_phase > 1:
+		hud.toast_msg("REINTENTO DESDE LA FASE %d · COBBLEPOT SIGUE HERIDO" % _cp_phase)
+	else:
+		hud.toast_msg("REINTENTO · ESQUIVA EL PARAGUAS Y USA LOS CONTENEDORES")
 	await get_tree().create_timer(1.0).timeout
 	boss.engage()
 	for e in escorts:

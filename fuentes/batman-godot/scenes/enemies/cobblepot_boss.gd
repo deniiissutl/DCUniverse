@@ -64,13 +64,15 @@ func engage() -> void:
 	_shot_cd = 1.6
 
 
-func reset_boss(pos: Vector2) -> void:
+## Recoloca al jefe. hp/phase_ > 0 lo dejan en el punto de control de una fase
+## de cólera ya alcanzada (reintento tras morir sin repetir el combate entero).
+func reset_boss(pos: Vector2, hp: int = MAX_BOSS_HP, phase_: int = 1) -> void:
 	global_position = pos
 	velocity = Vector2.ZERO
 	engaged = false
 	_won = false
-	boss_hp = MAX_BOSS_HP
-	phase = 1
+	boss_hp = clampi(hp, 1, MAX_BOSS_HP)
+	phase = clampi(phase_, 1, 3)
 	shielding = 0.0
 	_shots_left = 0
 	attack_phase = 0
@@ -79,7 +81,7 @@ func reset_boss(pos: Vector2) -> void:
 	rig.root_rot = 0.0
 	rig.root_offset = Vector2.ZERO
 	_set_st(St.WAIT)
-	health_changed.emit(1.0)
+	health_changed.emit(float(boss_hp) / float(MAX_BOSS_HP))
 
 
 func _physics_process(delta: float) -> void:

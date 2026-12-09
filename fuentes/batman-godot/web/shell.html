@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<!-- Plantilla HTML propia (WayneTech Dark-OS) para la exportación Web.
+		     Se configura en export_presets.cfg → html/custom_html_shell. -->
+		<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #8FB3C4; background: #020305; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+
+#wt-boot {
+	position: fixed; inset: 0; z-index: 10;
+	display: flex; flex-direction: column; align-items: center; justify-content: center;
+	background:
+		radial-gradient(ellipse 70% 55% at 50% 42%, rgba(201,162,75,0.07), transparent 70%),
+		linear-gradient(180deg, #070B12 0%, #020305 70%);
+	font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif;
+	transition: opacity 0.6s ease;
+}
+#wt-boot.out { opacity: 0; pointer-events: none; }
+#wt-boot::before {   /* líneas de escaneo muy tenues */
+	content: ''; position: absolute; inset: 0; pointer-events: none;
+	background: repeating-linear-gradient(0deg, rgba(143,179,196,0.025) 0 1px, transparent 1px 4px);
+}
+.wt-frame { position: relative; width: min(620px, 86vw); padding: 44px 40px 34px; }
+.wt-frame i { position: absolute; width: 22px; height: 22px; border-color: #C9A24B; border-style: solid; opacity: 0.8; }
+.wt-frame i:nth-child(1) { top: 0; left: 0; border-width: 1px 0 0 1px; }
+.wt-frame i:nth-child(2) { top: 0; right: 0; border-width: 1px 1px 0 0; }
+.wt-frame i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+.wt-frame i:nth-child(4) { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+.wt-emblem { display: block; width: 92px; margin: 0 auto 18px; fill: #C9A24B; opacity: 0.9;
+	filter: drop-shadow(0 0 14px rgba(201,162,75,0.35)); }
+.wt-kicker { font: 500 11px/1 'JetBrains Mono', Consolas, monospace; letter-spacing: 0.32em;
+	color: #8FB3C4; opacity: 0.75; text-align: center; }
+.wt-title { margin: 12px 0 4px; font: 600 clamp(26px, 4.2vw, 40px)/1.1 Cinzel, 'Trajan Pro', Georgia, serif;
+	letter-spacing: 0.12em; color: #C9A24B; text-align: center; }
+.wt-sub { font: 400 13px/1.4 Inter, 'Segoe UI', Arial, sans-serif; color: #8FB3C4; opacity: 0.7;
+	text-align: center; letter-spacing: 0.04em; }
+.wt-bar { position: relative; height: 6px; margin: 30px 0 10px; background: rgba(143,179,196,0.10);
+	clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.wt-bar b { position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+	background: linear-gradient(90deg, #8a6c2c, #C9A24B 70%, #f0d58a); transition: width 0.25s ease;
+	box-shadow: 0 0 12px rgba(201,162,75,0.6); }
+.wt-bar.indet b { width: 28%; animation: wt-sweep 1.3s ease-in-out infinite; }
+@keyframes wt-sweep { 0% { left: -28%; } 100% { left: 100%; } }
+.wt-row { display: flex; justify-content: space-between;
+	font: 500 11px/1 'JetBrains Mono', Consolas, monospace; letter-spacing: 0.14em; color: #8FB3C4; }
+.wt-row span:last-child { color: #C9A24B; }
+.wt-error { display: none; margin-top: 22px; padding: 14px 16px; border-left: 2px solid #DC2626;
+	background: rgba(220,38,38,0.08); color: #e6c9c9; font: 13px/1.45 Inter, 'Segoe UI', Arial, sans-serif; }
+.wt-error a { color: #C9A24B; }
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">Tu navegador no admite el elemento canvas.</canvas>
+		<noscript>Este juego necesita JavaScript.</noscript>
+
+		<div id="wt-boot">
+			<div class="wt-frame">
+				<i></i><i></i><i></i><i></i>
+				<svg class="wt-emblem" viewBox="0 0 200 90" aria-hidden="true">
+					<path d="M100 18 l6 -14 l4 16 c10 -6 30 -8 42 -2 c-8 4 -10 12 -6 20 c14 -10 34 -12 52 -4 c-22 10 -34 26 -36 48 c-10 -12 -24 -14 -34 -6 c-6 -10 -14 -12 -20 -4 c-4 -6 -6 -8 -8 -8 c-2 0 -4 2 -8 8 c-6 -8 -14 -6 -20 4 c-10 -8 -24 -6 -34 6 c-2 -22 -14 -38 -36 -48 c18 -8 38 -6 52 4 c4 -8 2 -16 -6 -20 c12 -6 32 -4 42 2 l4 -16 z"/>
+				</svg>
+				<div class="wt-kicker">WAYNETECH DARK-OS v6.0</div>
+				<div class="wt-title">BATMAN: GOTHAM 2012</div>
+				<div class="wt-sub" id="wt-msg">Estableciendo enlace seguro con la Batcueva…</div>
+				<div class="wt-bar indet" id="wt-bar"><b></b></div>
+				<div class="wt-row"><span id="wt-step">INICIANDO</span><span id="wt-pct">··</span></div>
+				<div class="wt-error" id="wt-error"></div>
+			</div>
+		</div>
+
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+
+// Versión de la compilación: el Hub abre juegos/batman/index.html?v=XXXX y ese
+// valor se añade a index.js, index.wasm e index.pck para que GitHub Pages y el
+// navegador no sirvan una copia antigua tras publicar una versión nueva.
+const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
+if (WT_VERSION) {
+	const nativeFetch = window.fetch.bind(window);
+	window.fetch = function (input, init) {
+		if (typeof input === 'string' && /(^|\/)index\.(pck|wasm)$/.test(input)) {
+			input += '?v=' + encodeURIComponent(WT_VERSION);
+		}
+		return nativeFetch(input, init);
+	};
+}
+
+(function () {
+	const boot = document.getElementById('wt-boot');
+	const bar = document.getElementById('wt-bar');
+	const fill = bar.firstElementChild;
+	const pct = document.getElementById('wt-pct');
+	const step = document.getElementById('wt-step');
+	const msg = document.getElementById('wt-msg');
+	const errBox = document.getElementById('wt-error');
+	const LINES = [
+		'Estableciendo enlace seguro con la Batcueva…',
+		'Descifrando archivos del caso…',
+		'Calibrando el traje NS-9…',
+		'Sincronizando la red de vigilancia de Gotham…',
+		'Cargando los expedientes del GCPD…',
+	];
+	let line = 0;
+	const ticker = setInterval(() => { line = (line + 1) % LINES.length; msg.textContent = LINES[line]; }, 2200);
+	let done = false;
+
+	function fail(err) {
+		console.error(err);
+		done = true;
+		clearInterval(ticker);
+		bar.style.display = 'none';
+		step.textContent = 'ERROR DE ARRANQUE';
+		pct.textContent = '';
+		const text = err instanceof Error ? err.message : (typeof err === 'string' ? err : 'Error desconocido.');
+		errBox.textContent = '';
+		text.split('\n').forEach((l) => { errBox.appendChild(document.createTextNode(l)); errBox.appendChild(document.createElement('br')); });
+		const back = document.createElement('a');
+		back.href = '../../index.html';
+		back.textContent = 'Volver al Hub DC Universe';
+		errBox.appendChild(back);
+		errBox.style.display = 'block';
+	}
+
+	function start() {
+		const engine = new Engine(GODOT_CONFIG);
+		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+		if (missing.length !== 0) {
+			fail('Tu navegador no tiene estas funciones necesarias para el juego:\n' + missing.join('\n'));
+			return;
+		}
+		step.textContent = 'DESCARGANDO';
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (done) { return; }
+				if (current > 0 && total > 0) {
+					const p = Math.min(100, Math.floor(current / total * 100));
+					bar.classList.remove('indet');
+					fill.style.width = p + '%';
+					pct.textContent = String(p).padStart(2, '0') + ' %';
+					step.textContent = p >= 100 ? 'INICIANDO MOTOR' : 'DESCARGANDO · ' + (current / 1048576).toFixed(1) + ' / ' + (total / 1048576).toFixed(1) + ' MB';
+				} else {
+					bar.classList.add('indet');
+				}
+			},
+		}).then(() => {
+			done = true;
+			clearInterval(ticker);
+			boot.classList.add('out');
+			setTimeout(() => boot.remove(), 700);
+		}, fail);
+	}
+
+	const s = document.createElement('script');
+	s.src = '$GODOT_URL' + (WT_VERSION ? '?v=' + encodeURIComponent(WT_VERSION) : '');
+	s.onload = start;
+	s.onerror = () => fail('No se pudo descargar el motor del juego (index.js).');
+	document.body.appendChild(s);
+}());
+		</script>
+	</body>
+</html>
