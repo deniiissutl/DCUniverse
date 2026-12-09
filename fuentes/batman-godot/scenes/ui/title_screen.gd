@@ -65,13 +65,9 @@ func _ready() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	margin.add_child(col)
-	var brand := HBoxContainer.new()
-	brand.add_theme_constant_override("separation", 26)
-	col.add_child(brand)
-	brand.add_child(UIKit.batman_icon(Vector2(150, 150)))
-	var logo: TextureRect = UIKit.logo(Vector2(300, 150), GOLD)
-	brand.add_child(logo)
-	col.add_child(UIKit.label(GameState.GAME_TITLE, 84, GOLD, UIKit.title_font()))
+	# solo el emblema dorado sobre el título (2,3:1, algo más ancho que el PNG)
+	col.add_child(UIKit.emblem(Vector2(300, 130)))
+	col.add_child(UIKit.label(GameState.GAME_TITLE, 66, GOLD, UIKit.title_font()))
 	col.add_child(UIKit.label("GOTHAM · 1990 — 2012", 22, STEEL, UIKit.mono_font()))
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 46)
@@ -82,11 +78,11 @@ func _ready() -> void:
 	menu.add_theme_constant_override("separation", 10)
 	col.add_child(menu)
 	var cont := _button("Continuar", _on_continue)
-	cont.disabled = not CampaignManager.is_playable(CampaignManager.current_chapter)
+	var target: Vector2i = CampaignManager.continue_target()
+	cont.disabled = target.x <= 0
 	if not cont.disabled:
-		var parts: Array = CampaignManager.chapter(CampaignManager.current_chapter).get("parts", [])
-		var pi: int = clampi(CampaignManager.current_part, 0, parts.size() - 1)
-		cont.text = "Continuar · Cap. %d · %s" % [CampaignManager.current_chapter, String(parts[pi][0]).get_slice(" · ", 0)]
+		var parts: Array = CampaignManager.chapter(target.x).get("parts", [])
+		cont.text = "Continuar · Cap. %d · %s" % [target.x, String(parts[target.y][0]).get_slice(" · ", 0)]
 	_button("Nueva partida", _on_new)
 	_button("Capítulos", _on_chapters)
 	_button("Configuración", _on_settings)
@@ -116,13 +112,18 @@ func _ready() -> void:
 	cv.add_child(UIKit.label("Compatible con mando (XInput).", 16, STEEL))
 	_build_chapters_panel()
 	_build_settings_panel()
-	var ver: Label = UIKit.label("v" + GameState.version(), 15, Color(STEEL.r, STEEL.g, STEEL.b, 0.55), UIKit.mono_font())
+	var ver: Label = UIKit.label("Fase 1 · Godot 4 · v" + GameState.version(), 15, Color(STEEL.r, STEEL.g, STEEL.b, 0.55), UIKit.mono_font())
 	add_child(ver)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 28)
+	# aviso breve bajo el menú (lo de «próximamente» ya lo dice el panel de capítulos)
 	if CampaignManager.title_notice != "":
-		var n: Label = UIKit.label(CampaignManager.title_notice, 18, GOLD, UIKit.mono_font())
-		n.position = Vector2(140, 1000)
-		add_child(n)
+		var short: String = CampaignManager.title_notice.get_slice(". ", 0).trim_suffix(".")
+		var n: Label = UIKit.label(short.to_upper(), 16, Color(GOLD.r, GOLD.g, GOLD.b, 0.8), UIKit.mono_font())
+		n.add_theme_constant_override("line_spacing", 0)
+		var sp2 := Control.new()
+		sp2.custom_minimum_size = Vector2(0, 8)
+		col.add_child(sp2)
+		col.add_child(n)
 		CampaignManager.title_notice = ""
 
 	fade = ColorRect.new()
@@ -279,12 +280,14 @@ func _on_chapters() -> void:
 func _build_chapters_panel() -> void:
 	chapters_panel = PanelContainer.new()
 	chapters_panel.visible = false
-	chapters_panel.position = Vector2(1180, 110)
-	chapters_panel.custom_minimum_size = Vector2(700, 0)
-	chapters_panel.size = Vector2(700, 0)
+	# más ancho (hacia el centro) para que los títulos largos se lean completos
+	chapters_panel.position = Vector2(1030, 96)
+	chapters_panel.custom_minimum_size = Vector2(850, 0)
+	chapters_panel.size = Vector2(850, 0)
 	add_child(chapters_panel)
 	chapter_selector = ChapterSelector.new()
-	chapter_selector.list_height = 700.0
+	chapter_selector.row_height = 58.0
+	chapter_selector.list_height = 8.0 * 58.0 + 7.0 * 6.0   # los 8 capítulos sin barra de desplazamiento
 	chapter_selector.show_missions = true
 	chapters_panel.add_child(chapter_selector)
 	chapter_selector.chapter_chosen.connect(func(n: int) -> void:
@@ -340,6 +343,7 @@ func _process(delta: float) -> void:
 
 func _draw_deco() -> void:
 	var s: Vector2 = deco.size
+	_draw_bat_signal(s)
 	var r := RandomNumberGenerator.new()
 	r.seed = 77
 	# dos capas de horizonte
@@ -374,4 +378,38 @@ func _draw_deco() -> void:
 	var g: float = 0.7 + 0.3 * sin(_t * 2.0)
 	deco.draw_line(c + Vector2(2, -172), c + Vector2(15, -173), Color(0.56, 0.7, 0.77, 0.25 * g), 7.0)
 	deco.draw_line(c + Vector2(2, -172), c + Vector2(15, -173), Color(0.7, 0.85, 0.95, g), 2.0)
-	deco.draw_string(UIKit.mono_font(), Vector2(s.x - 470, s.y - 30), "Prototipo · Fase 1 · Godot 4", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.56, 0.7, 0.77, 0.6))
+
+
+
+## Bat-señal sutil en el cielo, entre el menú y el panel derecho: haz de luz
+## que sube desde la ciudad y se difumina en la niebla con la lluvia delante.
+func _draw_bat_signal(s: Vector2) -> void:
+	var tex: Texture2D = UIKit.logo_texture()
+	var k: float = 0.85 + 0.15 * sin(_t * 0.7) + _flash * 0.25   # respira y se aviva con los relámpagos
+	var src := Vector2(s.x * 0.5, s.y * 0.82)
+	var c := Vector2(s.x * 0.415, s.y * 0.135)   # hueco entre el emblema/menú y el panel, sobre el título
+	var rad := Vector2(118.0, 70.0)
+	# haz: triángulo con alfa que se desvanece hacia la base
+	var dir: Vector2 = (c - src).normalized()
+	var nrm := Vector2(-dir.y, dir.x)
+	var beam := PackedVector2Array([src - nrm * 14.0, src + nrm * 14.0, c + nrm * rad.x * 0.8, c - nrm * rad.x * 0.8])
+	var bc := PackedColorArray([Color(0.75, 0.8, 0.85, 0.0), Color(0.75, 0.8, 0.85, 0.0), Color(0.78, 0.83, 0.88, 0.045 * k), Color(0.78, 0.83, 0.88, 0.045 * k)])
+	deco.draw_polygon(beam, bc)
+	# halo difuso por capas en la niebla
+	for i in 6:
+		var f: float = 1.0 + i * 0.22
+		_ellipse(c, rad * f, Color(0.8, 0.84, 0.88, 0.028 * k / f))
+	_ellipse(c, rad, Color(0.82, 0.86, 0.9, 0.07 * k))
+	# murciélago recortado dentro del óvalo
+	if tex != null:
+		var w: float = rad.x * 1.5
+		var h: float = w * 468.0 / 896.0
+		deco.draw_texture_rect_region(tex, Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h)), Rect2(64, 22, 896, 468), Color(0.02, 0.03, 0.05, 0.28 * k))
+
+
+func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 40:
+		var a: float = TAU * float(i) / 40.0
+		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
+	deco.draw_colored_polygon(pts, col)

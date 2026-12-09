@@ -8,6 +8,16 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.6.2 — Menú principal
+- Cabecera sin retratos: solo el emblema dorado, más estilizado, con degradado
+  envejecido (#C9A24B → #8C6D2E) y bisel. Bat-señal sutil en el cielo nublado.
+- Panel de capítulos 150 px más ancho: los títulos largos se leen completos; estado
+  (COMPLETADO / DISPONIBLE / EN DESARROLLO) igual que la leyenda, bajo el título.
+- La sinopsis sigue siempre al capítulo resaltado (ratón y teclado/mando) en su propia
+  tarjeta; «Misiones secundarias» separadas con filete dorado.
+- «Continuar» activo con cualquier progreso: retoma el capítulo en curso o el último
+  jugable completado. Aviso inferior reducido a una línea.
+
 ## v6.6.1
 - Final del combate contra El Pingüino: Batman ya no se queda quieto en el muelle entre
   los policías; espera agachado en la viga de la grúa mientras Gordon le habla.

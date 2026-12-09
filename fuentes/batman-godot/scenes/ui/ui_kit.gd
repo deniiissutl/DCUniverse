@@ -166,6 +166,26 @@ static func logo(size: Vector2, color: Color = Color("#C9A24B")) -> TextureRect:
 	return r
 
 
+## Emblema de la pantalla de título: recortado a su silueta, algo más ancho y
+## bajo que el original (estirado a «size») y con degradado y bisel dorados.
+static func emblem(size: Vector2) -> TextureRect:
+	var at := AtlasTexture.new()
+	at.atlas = load("res://assets/batman_logo.png")
+	at.region = Rect2(64, 22, 896, 468)
+	var r := TextureRect.new()
+	r.texture = at
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.custom_minimum_size = size
+	r.size = size
+	r.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/shaders/emblem.gdshader")
+	r.material = m
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
 ## Marco dorado envejecido (#C9A24B) para retratos e iconos.
 static func gold_frame(size: Vector2, width: int = 2) -> PanelContainer:
 	var p := PanelContainer.new()

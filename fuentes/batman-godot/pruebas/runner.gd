@@ -189,6 +189,31 @@ func _ready() -> void:
 				await _secs(1.8)
 				await shot("dialogo_" + who.to_lower())
 			CinematicManager.end()
+		"menu":
+			# menú principal con la campaña avanzada (solo en memoria: no toca la partida)
+			CampaignManager.completed = [1, 2, 3, 4]
+			CampaignManager.current_chapter = 5
+			CampaignManager.current_part = 0
+			CampaignManager.title_notice = "Capítulo 4 completado. Próximamente: " + CampaignManager.chapter_label(5) + " (en desarrollo)."
+			get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
+			await _secs(2.5)
+			var ts: Node = get_tree().current_scene
+			var cont: Button = (ts.get("menu") as Node).get_child(0)
+			_p("continuar: '%s' deshabilitado=%s" % [cont.text, str(cont.disabled)])
+			await shot("menu_inicio")
+			ts.call("_on_chapters")
+			await _secs(0.8)
+			var sel: Node = ts.get("chapter_selector")
+			var btns: Array = (sel.get("_list") as Node).get_children().filter(func(n): return n is Button)
+			for i in [2, 3, 4]:
+				(btns[i] as Button).mouse_entered.emit()
+				await _secs(0.3)
+				_p("hover cap %d -> sinopsis: %s · foco en cap 4=%s" % [i + 1, (sel.get("_desc") as Label).text.left(50), str((btns[3] as Button).has_focus())])
+				(btns[i] as Button).mouse_exited.emit()
+			(btns[3] as Button).grab_focus()
+			await _secs(0.5)
+			_p("foco cap 4 -> sinopsis: %s" % (sel.get("_desc") as Label).text.left(70))
+			await shot("menu_capitulos")
 		"titulo":
 			# pantalla de título: logo PNG e indicador de sonido
 			get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")

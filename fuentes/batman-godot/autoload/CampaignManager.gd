@@ -167,12 +167,35 @@ func start_mission(id: String) -> void:
 
 
 ## Continúa la campaña donde se dejó.
-func continue_campaign() -> void:
+## Dónde retoma «Continuar»: (capítulo, parte). El capítulo en curso si es
+## jugable; si no (p. ej. el siguiente aún está en desarrollo), el último
+## capítulo jugable completado o empezado, desde su principio. (0, 0) = nada.
+func continue_target() -> Vector2i:
 	if current_chapter > 0 and is_playable(current_chapter):
 		var parts: Array = chapter(current_chapter)["parts"]
+		return Vector2i(current_chapter, clampi(current_part, 0, parts.size() - 1))
+	var best: int = 0
+	for n in completed:
+		if is_playable(int(n)):
+			best = maxi(best, int(n))
+	if best == 0 and current_chapter > 0:
+		for n in range(mini(current_chapter, CHAPTERS.size()), 0, -1):
+			if is_playable(n):
+				best = n
+				break
+	return Vector2i(best, 0)
+
+
+func continue_campaign() -> void:
+	var tg: Vector2i = continue_target()
+	if tg.x > 0:
+		if tg.x != current_chapter:
+			start_chapter(tg.x, 0)
+			return
+		var parts: Array = chapter(tg.x)["parts"]
 		GameState.new_game()
 		_restore_stats()
-		goto(String(parts[clampi(current_part, 0, parts.size() - 1)][1]))
+		goto(String(parts[tg.y][1]))
 	else:
 		goto(TITLE_SCENE)
 
