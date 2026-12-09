@@ -190,6 +190,7 @@ func reset_run() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_time_scale()
 	if not in_level or get_tree().paused:
 		return
 	stats["time"] = float(stats["time"]) + delta
@@ -302,12 +303,14 @@ func mark_ko(enemy_id: String) -> void:
 ## Escala de tiempo «de fondo» (cámara lenta de los QTE). El hitstop siempre
 ## vuelve a ella, aunque varios impactos se solapen.
 var time_base: float = 1.0
+## Fin del hitstop en curso (reloj real, ms); 0 = ninguno.
 var _hitstop_end: int = 0
 
 
 func set_time_base(s: float) -> void:
 	time_base = s
-	if Time.get_ticks_msec() >= _hitstop_end:
+	if _hitstop_end == 0 or Time.get_ticks_msec() >= _hitstop_end:
+		_hitstop_end = 0
 		Engine.time_scale = s
 
 
@@ -317,12 +320,22 @@ func reset_time() -> void:
 	Engine.time_scale = 1.0
 
 
+## Congela un instante el juego al golpear. El final lo vigila _process con el
+## reloj real: un temporizador puede adelantarse al reloj con un tirón de
+## fotogramas (sobre todo en la web) y dejar el juego atascado a cámara lenta.
 func hitstop(duration: float, scale: float = 0.08) -> void:
 	_hitstop_end = maxi(_hitstop_end, Time.get_ticks_msec() + int(duration * 1000.0))
 	Engine.time_scale = minf(scale, time_base)
-	await get_tree().create_timer(duration, true, false, true).timeout
-	# solo el último impacto pendiente devuelve la escala de fondo
-	if Time.get_ticks_msec() + 4 >= _hitstop_end:
+
+
+## Devuelve la escala de fondo al acabar el último hitstop y corrige cualquier
+## escala que se haya quedado distinta de la de fondo.
+func _update_time_scale() -> void:
+	if _hitstop_end > 0:
+		if Time.get_ticks_msec() < _hitstop_end:
+			return
+		_hitstop_end = 0
+	if not is_equal_approx(Engine.time_scale, time_base):
 		Engine.time_scale = time_base
 
 

@@ -33,6 +33,8 @@ func _ready() -> void:
 			await _run_3c()
 		"4a":
 			await _run_4a()
+		"tiempo":
+			await _run_tiempo()
 		"4b":
 			await _run_4b()
 		"4c":
@@ -842,6 +844,8 @@ func _run_4b() -> void:
 		if boss.phase == 3 and t < 1.0:
 			await shot("4b_furia")
 	_p("jefe derrotado=%s · golpes bloqueados=%d · muertes de Batman=%d · etapa=%d" % [str(boss.boss_hp <= 0), blocked, deaths, int(L.get("stage"))])
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	_p("velocidad tras la derrota de Cobblepot: %.2f (esperado 1.00)" % Engine.time_scale)
 	pace = 0.9
 	skip_cine = false
 	await _secs(14.0)
@@ -896,3 +900,25 @@ func _run_4c() -> void:
 		e += get_process_delta_time()
 		_auto_cine()
 	_p("Capítulo 4 completado: %s · pacto=%s · aviso=%s" % [str(CampaignManager.is_completed(4)), str(GameState.flags.get("ch4_pacto", "")), CampaignManager.title_notice])
+
+
+## Hitstops solapados con tirones de fotogramas: la escala de tiempo debe volver a 1.
+func _run_tiempo() -> void:
+	var stuck: int = 0
+	for i in 40:
+		GameState.hitstop(0.09, 0.06)
+		if i % 3 == 0:
+			GameState.hitstop(0.035)
+		# tirón: un fotograma lento justo en mitad del hitstop
+		await get_tree().process_frame
+		OS.delay_msec(20 + (i * 7) % 60)
+		var e: float = 0.0
+		while e < 0.4:
+			await get_tree().process_frame
+			e += get_process_delta_time() / maxf(Engine.time_scale, 0.001)
+		await get_tree().create_timer(0.3, true, false, true).timeout
+		if Engine.time_scale < 0.99:
+			stuck += 1
+			_p("ATASCADO tras el golpe %d: time_scale=%.2f" % [i, Engine.time_scale])
+			GameState.reset_time()
+	_p("hitstops atascados: %d/40" % stuck)
