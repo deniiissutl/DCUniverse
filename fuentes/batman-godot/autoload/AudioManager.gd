@@ -23,6 +23,7 @@ const SOUNDS := [
 	"land", "throw", "smoke", "hack", "vent", "type", "radio", "ring", "pearls", "siren", "heartbeat",
 	"stitch", "rain", "music_explore", "music_combat", "engine", "boost", "armor", "crash", "debris",
 	"elevator", "keys", "alarm", "drone", "bats", "p_g3", "p_a3", "p_b3", "p_c4", "p_d4", "p_e4",
+	"umbrella_block", "shotgun", "zap", "flame", "spotlight",
 ]
 ## Volumen en dB de los buses [MusicExplore, MusicCombat] para cada estado musical.
 const MUSIC_STATES := {

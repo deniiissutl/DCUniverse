@@ -60,7 +60,7 @@ func _ready() -> void:
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hv.add_child(logo)
 	hv.add_child(UIKit.label("DARK-OS", 34, GOLD, UIKit.title_font()))
-	left.add_child(UIKit.label("TERMINAL TÁCTICA · v6.0", 15, STEEL, UIKit.mono_font()))
+	left.add_child(UIKit.label("TERMINAL TÁCTICA · v" + GameState.version(), 15, STEEL, UIKit.mono_font()))
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 24)
 	left.add_child(sp)

@@ -116,6 +116,9 @@ func _ready() -> void:
 	cv.add_child(UIKit.label("Compatible con mando (XInput).", 16, STEEL))
 	_build_chapters_panel()
 	_build_settings_panel()
+	var ver: Label = UIKit.label("v" + GameState.version(), 15, Color(STEEL.r, STEEL.g, STEEL.b, 0.55), UIKit.mono_font())
+	add_child(ver)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 28)
 	if CampaignManager.title_notice != "":
 		var n: Label = UIKit.label(CampaignManager.title_notice, 18, GOLD, UIKit.mono_font())
 		n.position = Vector2(140, 1000)

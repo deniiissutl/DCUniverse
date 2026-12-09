@@ -321,8 +321,11 @@ func _handle_actions() -> void:
 		var hold: float = inter.call("get_hold")
 		prompt = "%s  %s%s" % [InputSetup.label_for("interact"), lbl, " (mantén)" if hold > 0.0 else ""]
 	else:
+		var pt: Node2D = _find_pull_target() if can("grapple") else null
 		var gp: Node2D = _find_grapple_point() if can("grapple") else null
-		if gp != null and is_on_floor():
+		if pt != null:
+			prompt = "%s  Batgarra · arrancar el paraguas" % InputSetup.label_for("grapple")
+		elif gp != null and is_on_floor():
 			prompt = "%s  Batgarra" % InputSetup.label_for("grapple")
 
 	if td != null and (Input.is_action_just_pressed("takedown") or Input.is_action_just_pressed("interact")):
@@ -754,7 +757,30 @@ func _update_grapple_target(delta: float) -> void:
 	_reticle_t += delta
 
 
+## Enemigo al que la Batgarra puede arrancarle la guardia (el paraguas de
+## Cobblepot): tiene prioridad sobre los anclajes.
+func _find_pull_target() -> Node2D:
+	if state != S.NORMAL or not is_on_floor():
+		return null
+	for e in _enemies():
+		if (e as Node).has_method("can_be_grapple_pulled") and e.call("can_be_grapple_pulled", self):
+			return e
+	return null
+
+
+var pull_target: Node2D = null
+
+
 func _try_grapple() -> void:
+	var pt: Node2D = _find_pull_target()
+	if pt != null:
+		pull_target = pt
+		facing = 1 if pt.global_position.x > global_position.x else -1
+		pt.call("grapple_pull", self)
+		AudioManager.play("grapple", global_position)
+		GameState.register_hit(6.0)
+		_set_state(S.THROW)
+		return
 	var gp: Node2D = _find_grapple_point()
 	if gp == null:
 		return
@@ -808,7 +834,8 @@ func _st_perch(_delta: float) -> void:
 			below = en
 			break
 	if below != null:
-		prompt = "%s  Derribo desde las alturas" % InputSetup.label_for("takedown")
+		var lbl: String = String(below.call("drop_label")) if below.has_method("drop_label") else "Derribo desde las alturas"
+		prompt = "%s  %s" % [InputSetup.label_for("takedown"), lbl]
 	else:
 		prompt = "%s  Saltar  ·  %s  Soltarse" % [InputSetup.label_for("jump"), InputSetup.label_for("move_down")]
 	if (Input.is_action_just_pressed("takedown") or Input.is_action_just_pressed("interact")) and below != null:
@@ -1256,6 +1283,12 @@ func _draw() -> void:
 		var tip: Vector2 = hand.lerp(tgt, k)
 		draw_line(hand, tip, Color(0.75, 0.8, 0.86, 0.9), 2.0, true)
 		draw_circle(tip, 4.0, Color(0.8, 0.85, 0.9))
+	# tirón de la Batgarra contra un enemigo
+	if state == S.THROW and pull_target != null and is_instance_valid(pull_target) and state_time < 0.3:
+		var hand2: Vector2 = to_local(rig.joint_global("r_hand"))
+		var tgt2: Vector2 = to_local(pull_target.global_position + Vector2(0, -110))
+		var k2: float = clampf(state_time / 0.08, 0.0, 1.0)
+		draw_line(hand2, hand2.lerp(tgt2, k2), Color(0.75, 0.8, 0.86, 0.9), 2.0, true)
 	if grapple_target != null and is_instance_valid(grapple_target):
 		_draw_grapple_reticle(to_local(grapple_target.call("land_position")))
 	# anillo de escaneo

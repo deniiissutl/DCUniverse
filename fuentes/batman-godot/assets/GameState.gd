@@ -11,6 +11,12 @@ signal dossier_changed
 signal toast(text: String)
 
 const GAME_TITLE := "BATMAN: GOTHAM 2012"
+
+
+## Versión del juego (fuente única: application/config/version de project.godot;
+## se sube con herramientas/version.py).
+static func version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
 const GAME_SUBTITLE := "EAST END · PRIMERA MISIÓN"
 
 # Paleta cromática oficial del proyecto

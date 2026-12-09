@@ -1,0 +1,64 @@
+# Historial de versiones — BATMAN: GOTHAM 2012
+
+Versionado semántico `MAYOR.MENOR.PARCHE`. La versión vive en `project.godot`
+(`application/config/version`) y se sube con `python herramientas/version.py parche|menor|mayor`.
+Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
+
+- **MAYOR:** cambio de fase del proyecto (6 = remake en Godot 4).
+- **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
+- **PARCHE:** correcciones y pulido sin contenido nuevo.
+
+## v6.6.0 — Batalla contra El Pingüino
+- Combate contra Oswald Cobblepot rediseñado en 3 fases tácticas estilo Arkham:
+  paraguas blindado (Batgarra o ataque en picado), retirada a la pasarela con foco y
+  dos escoltas (generador, carga de la grúa o flanqueo por las vigas) y fase de pánico
+  con cuchilla (rojo: esquiva) y lanzallamas (azul: contraataque).
+- Muelle con verticalidad real: contenedores apilados, pasarela elevada y vigas de grúa.
+- Barra de jefe minimalista en el HUD, remate cinemático rompiendo el paraguas.
+- Punto de control por fase al empezar el combate y en cada cambio de fase.
+- Sonidos nuevos: bloqueo del paraguas, escopeta, descarga, lanzallamas y foco.
+- Pantalla de carga web con el emblema PNG y barra de progreso corregida.
+- Control de versiones: número de versión en título, pausa y carga; `version.py`; este historial.
+
+## v6.5.0 — Auditoría técnica
+- Limpieza de huérfanos, bucles de audio en OGG, pantalla de carga WayneTech,
+  `?v=` anticaché y primeros puntos de control contra Cobblepot.
+
+## v6.4.0 — Retratos estilo Arkham
+- Pingüino y Gordon rediseñados, todos los retratos mejorados, Batgarra frontal.
+
+## v6.3.1
+- Corregida la cámara lenta atascada tras el hitstop (Capítulo 4 y web).
+
+## v6.3.0 — Capítulos 3-4 y Modo Rendimiento
+- Selector de capítulos simplificado, avance de los Capítulos 3-4, Modo Rendimiento.
+
+## v6.2.4
+- Retrato de diálogo de Batman rediseñado; pulido de los Capítulos 1-3.
+
+## v6.2.3
+- Retrato/icono de Batman, morro del Batmóvil 1989, selector progresivo de capítulos.
+
+## v6.2.2
+- Audio web, botón del periódico y nuevo logo PNG de Batman.
+
+## v6.2.1
+- QA de los Capítulos 1-3: audio web, animaciones de NPC, Año Uno, Batmóvil 1989.
+
+## v6.2.0 — Capítulo 3
+- Capítulo 3 completo (Torre Wayne, traje y Batmóvil) y mejoras visuales/sonoras.
+
+## v6.1.3
+- Modelos de personajes renovados con volumen, perfiles y detalles.
+
+## v6.1.2
+- Corregidos los bajones de FPS en 4K y los aciertos perdidos en la sutura.
+
+## v6.1.1
+- Progreso entre capítulos, pantalla completa, menús y fichas canónicas.
+
+## v6.1.0 — Capítulo 2
+- Capítulo 2 jugable completo; corrección de Thomas Wayne en el Capítulo 1.
+
+## v6.0.0 — Remake en Godot 4
+- Sustituido el juego antiguo de Batman por la versión jugable en Godot 4.

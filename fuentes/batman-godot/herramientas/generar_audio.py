@@ -389,6 +389,78 @@ def gunshot38():
     return reverb(mix(x, echo), 0.9, 0.35)
 
 
+# ---------------------------------------------------------------- combate contra Cobblepot (Cap. 4)
+
+def umbrella_block():
+    """Bloqueo del paraguas blindado: golpe metálico con resonancia inarmónica."""
+    dur = 0.7
+    t = t_axis(dur)
+    ring = sum(np.sin(2 * np.pi * f * t) * a * np.exp(-t * d)
+               for f, a, d in [(830, 1.0, 9), (1370, 0.7, 11), (2215, 0.5, 14), (3080, 0.35, 18), (4410, 0.2, 24)])
+    hit = hp(noise(dur), 2500) * np.exp(-t * 70) * 1.2
+    thump = lp(noise(dur), 400) * np.exp(-t * 30) * 0.8
+    return reverb(np.tanh(mix(ring * 0.6, hit, thump) * 1.6), 0.3, 0.2)
+
+
+def shotgun():
+    """Disparo disperso del paraguas: estampido ancho y traqueteo de perdigones."""
+    dur = 1.2
+    t = t_axis(dur)
+    blast = lp(noise(dur), 2200) * np.exp(-t * 11) * 1.1
+    crack = bp(noise(dur), 1200, 8000) * np.exp(-t * 45)
+    body = sweep(130, 42, 0.5, 10) * env(0.5, 0.0005, 8) * 1.0
+    rattle = np.zeros(int(dur * SR))
+    for k in range(9):
+        p0 = int((0.03 + rng.random() * 0.12) * SR)
+        click = bp(noise(0.012), 2500, 9000) * 0.25
+        rattle[p0:p0 + len(click)] += click
+    x = mix(np.tanh((blast + crack) * 2.4) + pad(body, dur), rattle)
+    return reverb(x, 0.8, 0.3)
+
+
+def zap():
+    """Cortocircuito del generador: zumbido eléctrico con chasquidos."""
+    dur = 0.9
+    t = t_axis(dur)
+    buzz = np.sign(np.sin(2 * np.pi * 120 * t)) * 0.4 + _saw(240, t) * 0.3
+    gate = (rng.random(len(t)) > 0.45).astype(float)
+    gate = lp(gate, 60)
+    crackle = hp(noise(dur), 3000) * (rng.random(len(t)) > 0.985) * 3.0
+    x = (bp(buzz, 100, 5000) * gate + crackle) * np.exp(-t * 3.2)
+    pop = hp(noise(0.05), 1500) * np.exp(-t_axis(0.05) * 60) * 1.5
+    return np.tanh(mix(pop, x) * 1.8)
+
+
+def flame():
+    """Lanzallamas del paraguas: encendido seco y rugido de fuego."""
+    dur = 1.3
+    t = t_axis(dur)
+    roar = bp(noise(dur), 180, 2600)
+    flicker = 0.7 + 0.3 * lp(rng.standard_normal(len(t)), 18) * 8
+    shape = np.clip(t / 0.06, 0, 1) * np.clip((dur - t) / 0.35, 0, 1)
+    hiss = hp(noise(dur), 4000) * 0.25
+    ign = bp(noise(0.08), 300, 3000) * np.exp(-t_axis(0.08) * 40) * 1.4
+    return np.tanh(mix(ign, (roar * flicker + hiss) * shape) * 1.5)
+
+
+def spotlight():
+    """Foco de la pasarela: chasquido del interruptor, golpe grave y zumbido."""
+    dur = 0.9
+    t = t_axis(dur)
+    clunk = lp(noise(dur), 600) * np.exp(-t * 25) * 1.2
+    click = hp(noise(0.01), 3000) * 0.6
+    hum = (np.sin(2 * np.pi * 60 * t) + 0.4 * np.sin(2 * np.pi * 120 * t)) * np.clip(t / 0.1, 0, 1) * np.exp(-t * 2.5) * 0.3
+    return reverb(mix(click, clunk, hum), 0.4, 0.25)
+
+
+def combate_cobblepot():
+    save("umbrella_block", umbrella_block(), peak=0.85)
+    save("shotgun", shotgun(), peak=0.95)
+    save("zap", zap(), peak=0.8)
+    save("flame", flame(), peak=0.8)
+    save("spotlight", spotlight(), peak=0.7)
+
+
 def _saw(f, t, detune=0.0):
     ph = (f * (1 + detune) * t) % 1.0
     return 2 * ph - 1
@@ -513,9 +585,13 @@ def main():
     save("gunshot", gunshot38(), peak=0.95)
     save("music_explore", music_explore(), loop=True, peak=0.8)
     save("music_combat", music_combat(), loop=True, peak=0.85)
+    combate_cobblepot()
     if len(sys.argv) > 1:
         convertir_horneados(sys.argv[1])
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--cobblepot"]:
+        combate_cobblepot()   # solo los sonidos nuevos del combate (no toca el resto)
+    else:
+        main()

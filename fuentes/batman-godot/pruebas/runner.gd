@@ -96,6 +96,8 @@ func _ready() -> void:
 			await _run_4b()
 		"cp4":
 			await _run_cp4()
+		"ia4b":
+			await _run_ia4b()
 		"4c":
 			await _run_4c()
 		"qa":
@@ -859,64 +861,189 @@ func _run_4a() -> void:
 
 func _run_4b() -> void:
 	skip_cine = args.get("ver", "") == ""
-	if args.has("ver"):
-		pace = 1.6
 	CampaignManager.start_chapter(4, 1)
 	await _wait_scene("res://scenes/chapters/Chapter4_Cobblepot.tscn")
 	await _wait_free()
 	var L: Node = level()
 	var p: PlayerController = L.get("player")
 	var boss: CobblepotBoss = L.get("boss")
+	_p("checkpoint al empezar: %s" % str(GameState.flags.get("ch4b_cp")))
 	await shot("4b_combate")
-	# el jefe ataca solo unos segundos: disparos del paraguas, estocadas, escudo
-	var deaths: int = 0
-	var was_dead: bool = false
-	for k in 10:
+	# ---- FASE 1: unos segundos de IA libre (escudo, disparo disperso, estocada)
+	for k in 8:
 		await _secs(1.0)
-		var dead: bool = p.state == PlayerController.S.DEAD
-		if dead and not was_dead:
-			deaths += 1
-		was_dead = dead
-		_p("t=%d salud=%d boss_hp=%d fase=%d st=%d ap=%d escudo=%.1f x=%.0f" % [k, GameState.health, boss.boss_hp, boss.phase, boss.st, boss.attack_phase, boss.shielding, boss.global_position.x])
-		if k == 4:
-			await shot("4b_ataque")
-	GameState.heal_full()
-	# golpes: el escudo frontal bloquea; un Batarang lo rompe
-	var blocked: int = 0
-	var t: float = 0.0
-	while boss.boss_hp > 0 and t < 60.0:
-		GameState.health = GameState.max_health
-		var dir: int = 1 if boss.global_position.x > p.global_position.x else -1
-		var r: String
-		if boss.shielding > 0.0:
-			r = boss.take_hit(1, "heavy", dir)
-			if r == "blocked":
-				blocked += 1
-			r = boss.take_hit(1, "stun", dir)
-		else:
-			r = boss.take_hit(1, "heavy", dir)
-		for e in L.get("escorts"):
-			if is_instance_valid(e) and not (e as Thug).is_down():
-				(e as Thug).knockout(false)
-		await _secs(0.5)
-		t += 0.5
-		if boss.phase == 3 and t < 1.0:
-			await shot("4b_furia")
-	_p("jefe derrotado=%s · golpes bloqueados=%d · muertes de Batman=%d · etapa=%d" % [str(boss.boss_hp <= 0), blocked, deaths, int(L.get("stage"))])
+		GameState.health = maxi(GameState.health, 60)
+		if k == 3:
+			await shot("4b_fase1")
+	_p("fase1 IA: vida=%d escudo=%.1f ap=%d" % [boss.boss_hp, boss.shielding, boss.attack_phase])
+	# escudo frontal: bloquea golpes y Batarangs
+	p.global_position = boss.global_position + Vector2(-260, 0)
+	p.facing = 1
+	boss.attack_phase = 0
+	boss._set_st(Thug.St.COMBAT)
+	boss.facing = -1
+	boss.shielding = 3.0
+	var r1: String = boss.take_hit(1, "heavy", 1)
+	var r2: String = boss.take_hit(1, "stun", 1)
+	_p("escudo frontal: golpe=%s batarang=%s (esperado blocked/blocked)" % [r1, r2])
+	# tirón de la Batgarra
+	var hp0: int = boss.boss_hp
+	_p("tirón posible=%s" % str(boss.can_be_grapple_pulled(p)))
+	p.call("_try_grapple")
+	_p("tras el tirón: aturdido=%s escudo=%.1f" % [str(boss.st == Thug.St.STUNNED), boss.shielding])
+	boss.take_hit(1, "light", 1)
+	boss.take_hit(1, "heavy", 1)
+	_p("combo en la guardia abierta: %d -> %d" % [hp0, boss.boss_hp])
+	await _secs(2.6)
+	# ataque en picado desde las vigas
+	hp0 = boss.boss_hp
+	boss.begin_takedown(p)
+	boss.knockout(true)
+	_p("picado: %d -> %d · aturdido=%s" % [hp0, boss.boss_hp, str(boss.st == Thug.St.STUNNED)])
+	while boss.phase == 1:
+		boss.take_hit(1, "heavy", 1)
+		await _secs(0.1)
+	_p("FASE 2 con vida %d (%.0f %%) · checkpoint=%s" % [boss.boss_hp, 100.0 * boss.boss_hp / CobblepotBoss.MAX_BOSS_HP, str(GameState.flags.get("ch4b_cp"))])
+	# ---- FASE 2: retirada a la pasarela, foco y dos escoltas
+	await _secs(2.5)
+	var esc: Array = L.get("escorts")
+	_p("en la pasarela=%s y=%.0f · alcanzable desde el muelle=%s · foco=%s · escoltas=%d" % [str(boss.mode == "perch"), boss.global_position.y, str(boss.is_hittable()), str((L.get("searchlight") as Node).get("on")), esc.size()])
+	p.global_position = Vector2(1500, 0)
+	await _secs(2.0)
+	await shot("4b_fase2_foco")
+	# generador: Cobblepot sobre el charco
+	boss.global_position.x = 2380.0
+	var gen: Node2D = L.get("generator")
+	hp0 = boss.boss_hp
+	var a: Vector2 = gen.call("aim_point") + Vector2(-200, 0)
+	gen.call("hit_by_disc", a, a + Vector2(400, 0))
+	await _secs(1.0)
+	_p("generador: %d -> %d · en el muelle=%s · aturdido=%s" % [hp0, boss.boss_hp, str(boss.mode == "ground"), str(boss.st == Thug.St.STUNNED)])
+	await shot("4b_fase2_derribado")
+	boss.take_hit(1, "heavy", 1)
+	boss.take_hit(1, "heavy", 1)
+	var wt: float = 0.0
+	while boss.mode != "perch" and wt < 9.0:
+		await _secs(0.25)
+		wt += 0.25
+	_p("vuelve a subir: %s (a los %.1f s)" % [str(boss.mode == "perch"), wt])
+	# carga de la grúa: Cobblepot debajo y un escolta en el muelle
+	await _secs(0.5)
+	boss.global_position.x = 2560.0
+	for e in esc:
+		if is_instance_valid(e) and not (e as Thug).is_down():
+			(e as Node2D).global_position.x = 2560.0
+			break
+	var ld: Node2D = L.get("crane_load")
+	hp0 = boss.boss_hp
+	var b: Vector2 = ld.global_position + Vector2(-300, -60)
+	ld.call("hit_by_disc", b, b + Vector2(600, 0))
+	await _secs(1.2)
+	var downs: int = 0
+	for e in esc:
+		if is_instance_valid(e) and (e as Thug).is_down():
+			downs += 1
+	_p("carga de la grúa: %d -> %d · en el muelle=%s · escoltas aplastados=%d" % [hp0, boss.boss_hp, str(boss.mode == "ground"), downs])
+	await shot("4b_carga")
+	while boss.phase == 2:
+		boss.take_hit(1, "heavy", 1)
+		await _secs(0.1)
+	_p("FASE 3 con vida %d (%.0f %%) · modo=%s" % [boss.boss_hp, 100.0 * boss.boss_hp / CobblepotBoss.MAX_BOSS_HP, boss.mode])
+	for e in esc:
+		if is_instance_valid(e) and not (e as Thug).is_down():
+			(e as Thug).knockout(false)
+	# ---- FASE 3: cuchilla (rojo) y lanzallamas (azul)
+	await _secs(1.0)
+	p.global_position = boss.global_position + Vector2(-150, 0)
+	p.invuln = 0.0
+	GameState.health = 100
+	boss._set_st(Thug.St.COMBAT)
+	boss.attack_phase = 21
+	boss.attack_timer = 0.0
+	boss.set("_stabs_left", 1)
+	await _secs(0.25)
+	await shot("4b_fase3_rojo")
+	await _secs(0.6)
+	_p("cuchilla sin esquivar: salud %d (esperado < 100) · contraatacable=%s" % [GameState.health, str(boss.is_telegraphing())])
+	await _secs(1.5)
+	GameState.health = 100
+	p.invuln = 0.0
+	p.global_position = boss.global_position + Vector2(-150, 0)
+	boss._set_st(Thug.St.COMBAT)
+	boss.attack_phase = 31
+	boss.attack_timer = 0.0
+	await _secs(0.3)
+	await shot("4b_fase3_azul")
+	_p("lanzallamas: contraatacable=%s" % str(boss.is_telegraphing()))
+	p.counter_cd = 0.0
+	p.call("_start_counter")
+	await _secs(0.3)
+	_p("contraataque al lanzallamas: aturdido=%s salud=%d" % [str(boss.st == Thug.St.STUNNED), GameState.health])
+	while boss.boss_hp > 0:
+		boss._set_st(Thug.St.STUNNED)
+		boss.take_hit(1, "heavy", 1)
+		await _secs(0.05)
+	_p("jefe derrotado · etapa=%d · checkpoint borrado=%s" % [int(L.get("stage")), str(not GameState.flags.has("ch4b_cp"))])
 	await get_tree().create_timer(1.0, true, false, true).timeout
 	_p("velocidad tras la derrota de Cobblepot: %.2f (esperado 1.00)" % Engine.time_scale)
 	pace = 0.9
 	skip_cine = false
-	await _secs(14.0)
+	await _secs(9.0)
+	await shot("4b_remate")
+	await _secs(12.0)
 	await shot("4b_liberacion")
-	await _secs(10.0)
-	await shot("4b_gordon")
 	skip_cine = true
-	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter4_GordonRooftop.tscn", 60.0)
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter4_GordonRooftop.tscn", 90.0)
 	_p("4B -> 4C: %s" % str(ok))
 
 
-## Punto de control del jefe: morir en la fase 2 reintenta desde la fase 2.
+## IA real del jefe en cada fase, con Batman quieto: cuenta escudos, disparos,
+## estocadas, cuchilladas y llamaradas, y el daño recibido.
+func _run_ia4b() -> void:
+	skip_cine = true
+	CampaignManager.start_chapter(4, 1)
+	await _wait_scene("res://scenes/chapters/Chapter4_Cobblepot.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	var boss: CobblepotBoss = L.get("boss")
+	for ph in [1, 2, 3]:
+		if ph > 1:
+			while boss.phase < ph:
+				if boss.mode == "perch":
+					boss.shock()      # derribado con el generador, como haría el jugador
+					await _secs(0.8)
+				boss._set_st(Thug.St.STUNNED)
+				boss.take_hit(1, "heavy", 1)
+				await _secs(0.05)
+			await _secs(2.5)
+		var seen := {}
+		var dmg: int = 0
+		var last_ap: int = -1
+		var t: float = 0.0
+		p.global_position = Vector2(boss.global_position.x - 380.0, 0) if ph != 2 else Vector2(1700, 0)
+		while t < 14.0:
+			GameState.health = 100
+			await _secs(0.05)
+			t += 0.05
+			if not is_instance_valid(boss):
+				_p("jefe liberado · escena=%s · etapa=%s · muertes=%s" % [get_tree().current_scene.scene_file_path if get_tree().current_scene else "?", str(L.get("stage")) if is_instance_valid(L) else "?", str(GameState.stats.get("deaths"))])
+				return
+			dmg += 100 - GameState.health
+			if boss.attack_phase != last_ap:
+				last_ap = boss.attack_phase
+				seen[last_ap] = int(seen.get(last_ap, 0)) + 1
+			if boss.shielding > 0.0:
+				seen["escudo"] = 1
+			if ph == 2 and boss.lit_target:
+				seen["iluminado"] = 1
+			if t > 7.0 and t < 7.1:
+				await shot("ia4b_fase%d" % ph)
+		_p("fase %d · modo=%s · ataques vistos=%s · daño a Batman=%d" % [ph, boss.mode, str(seen), dmg])
+
+
+## Punto de control del jefe: morir en la fase 2 reanuda en la pasarela con la
+## misma vida; y al «continuar» la partida se retoma también desde ahí.
 func _run_cp4() -> void:
 	skip_cine = true
 	CampaignManager.start_chapter(4, 1)
@@ -925,22 +1052,33 @@ func _run_cp4() -> void:
 	var L: Node = level()
 	var p: PlayerController = L.get("player")
 	var boss: CobblepotBoss = L.get("boss")
-	var t: float = 0.0
-	while boss.phase < 2 and t < 30.0:
-		GameState.health = GameState.max_health
-		var dir: int = 1 if boss.global_position.x > p.global_position.x else -1
-		boss.shielding = 0.0
-		boss.take_hit(1, "heavy", dir)
-		await _secs(0.4)
-		t += 0.4
+	while boss.phase < 2:
+		boss._set_st(Thug.St.STUNNED)
+		boss.take_hit(1, "heavy", 1)
+		await _secs(0.05)
 	var hp_cp: int = boss.boss_hp
-	_p("fase alcanzada=%d · vida del jefe en el punto de control=%d" % [boss.phase, hp_cp])
+	await _secs(2.0)
+	_p("fase alcanzada=%d · vida del jefe en el punto de control=%d · guardado=%s" % [boss.phase, hp_cp, str(GameState.flags.get("ch4b_cp"))])
 	GameState.health = 0
 	p.call("_die")
 	await _secs(6.0)
-	_p("tras morir: fase=%d vida=%d (esperado %d) · enganchado=%s · Batman vivo=%s" % [boss.phase, boss.boss_hp, hp_cp, str(boss.engaged), str(p.state != PlayerController.S.DEAD)])
-	_p("CP4 %s" % ("OK" if boss.phase == 2 and boss.boss_hp == hp_cp and p.state != PlayerController.S.DEAD else "FALLO"))
+	var esc: int = 0
+	for e in L.get("escorts"):
+		if is_instance_valid(e):
+			esc += 1
+	_p("tras morir: fase=%d vida=%d (esperado %d) · pasarela=%s · escoltas=%d · Batman vivo=%s" % [boss.phase, boss.boss_hp, hp_cp, str(boss.mode == "perch"), esc, str(p.state != PlayerController.S.DEAD)])
+	var ok1: bool = boss.phase == 2 and boss.boss_hp == hp_cp and boss.mode == "perch" and esc <= 2 and p.state != PlayerController.S.DEAD
 	await shot("cp4_reintento")
+	# continuar la partida: el nivel se recarga y retoma la fase 2
+	CampaignManager.continue_campaign()
+	await _wait_scene("res://scenes/chapters/Chapter4_Cobblepot.tscn")
+	await _wait_free()
+	await _secs(2.5)
+	var L2: Node = level()
+	var b2: CobblepotBoss = L2.get("boss")
+	_p("continuar: fase=%d vida=%d pasarela=%s etapa=%d" % [b2.phase, b2.boss_hp, str(b2.mode == "perch"), int(L2.get("stage"))])
+	var ok2: bool = b2.phase == 2 and b2.boss_hp == hp_cp and int(L2.get("stage")) == 1
+	_p("CP4 %s" % ("OK" if ok1 and ok2 else "FALLO"))
 
 
 func _run_4c() -> void:

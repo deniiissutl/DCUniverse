@@ -177,6 +177,12 @@ func continue_campaign() -> void:
 		goto(TITLE_SCENE)
 
 
+## Punto de control dentro de una parte: guarda ya el progreso y las marcas
+## de GameState.flags (p. ej. la fase alcanzada contra Cobblepot).
+func save_checkpoint() -> void:
+	_save()
+
+
 ## Pasa a la siguiente parte del capítulo o, si no quedan, lo completa.
 func advance() -> void:
 	var parts: Array = chapter(current_chapter).get("parts", [])

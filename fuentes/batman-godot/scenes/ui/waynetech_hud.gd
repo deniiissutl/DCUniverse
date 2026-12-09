@@ -49,6 +49,16 @@ var _t: float = 0.0
 var _modal: bool = false
 ## En vehículo (Cap 3C) el panel del coche sustituye a los indicadores a pie.
 var vehicle_mode: bool = false
+## Barra de vida de jefe (arriba, centrada): nombre, marcadores de fase,
+## rótulo de la fase actual y rastro del daño reciente.
+var _boss_on: bool = false
+var _boss_name: String = ""
+var _boss_marks: Array = []
+var _boss_frac: float = 1.0
+var _boss_trail: float = 1.0
+var _boss_label: String = ""
+var _boss_alert: float = 0.0
+var _boss_hit: float = 0.0
 var hud_logo: HBoxContainer
 
 
@@ -163,6 +173,28 @@ func fade_from_black(dur: float) -> void:
 	t.tween_property(fade_rect, "color:a", 0.0, dur)
 
 
+func boss_show(boss_name: String, marks: Array = []) -> void:
+	_boss_on = true
+	_boss_name = boss_name
+	_boss_marks = marks
+	_boss_frac = 1.0
+	_boss_trail = 1.0
+
+
+func boss_set(frac: float, label: String = "") -> void:
+	frac = clampf(frac, 0.0, 1.0)
+	if frac < _boss_frac:
+		_boss_hit = 1.0
+	_boss_frac = frac
+	if label != "" and label != _boss_label:
+		_boss_label = label
+		_boss_alert = 1.0
+
+
+func boss_hide() -> void:
+	_boss_on = false
+
+
 func hint(text: String) -> void:
 	_hint = text
 	_hint_t = 7.0
@@ -219,6 +251,9 @@ func _process(delta: float) -> void:
 	_analysis_t = maxf(0.0, _analysis_t - delta)
 	_obj_flash = maxf(0.0, _obj_flash - delta * 0.8)
 	_combo_pop = maxf(0.0, _combo_pop - delta * 4.0)
+	_boss_alert = maxf(0.0, _boss_alert - delta * 0.6)
+	_boss_hit = maxf(0.0, _boss_hit - delta * 4.0)
+	_boss_trail = move_toward(_boss_trail, _boss_frac, delta * 0.3) if _boss_trail > _boss_frac else _boss_frac
 	if _type_t >= 0.0:
 		_type_t += delta
 		if _type_t > 7.0:
@@ -282,6 +317,9 @@ func _draw_hud() -> void:
 			canvas.draw_polyline(PackedVector2Array([dm + Vector2(0, -5), dm + Vector2(5, 0), dm + Vector2(0, 5), dm + Vector2(-5, 0), dm + Vector2(0, -5)]), STEEL, 1.2, true)
 			canvas.draw_string(body_f, p + Vector2(18, 72), MissionManager.optional_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.66, 0.72))
 
+	if _boss_on and in_play and not in_cine:
+		_draw_boss(vs, title_f, mono_f)
+
 	var show_vitals: bool = in_play and player.profile != "child" and not vehicle_mode
 	hud_logo.visible = show_vitals and player.profile == "batman" and not player.unarmored
 	if hud_logo.visible:
@@ -316,7 +354,7 @@ func _draw_hud() -> void:
 	if _hint_t > 0.0 and not _modal and not in_cine:
 		var a: float = clampf(_hint_t, 0.0, 1.0) * clampf((7.0 - _hint_t) * 3.0, 0.0, 1.0)
 		var hw: float = body_f.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-		var hp := Vector2(vs.x * 0.5 - hw * 0.5, 150)
+		var hp := Vector2(vs.x * 0.5 - hw * 0.5, 150.0)   # bajo la barra del jefe
 		canvas.draw_rect(Rect2(hp - Vector2(20, 28), Vector2(hw + 40, 42)), Color(0.02, 0.03, 0.05, 0.7 * a))
 		canvas.draw_rect(Rect2(hp - Vector2(20, 28), Vector2(2, 42)), Color(STEEL.r, STEEL.g, STEEL.b, a))
 		canvas.draw_string(body_f, hp, _hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.8, 0.86, 0.9, a))
@@ -375,6 +413,24 @@ func _draw_hud() -> void:
 
 
 ## Panel con la esquina superior derecha achaflanada (estilo Dark-OS).
+func _draw_boss(vs: Vector2, title_f: Font, _mono_f: Font) -> void:
+	# solo el nombre y la barra: los cambios de fase se ven (muescas y destello)
+	var w: float = 760.0
+	var x0: float = (vs.x - w) * 0.5
+	var y0: float = 84.0
+	var nw: float = title_f.get_string_size(_boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	canvas.draw_string(title_f, Vector2(vs.x * 0.5 - nw * 0.5, y0 - 14), _boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, GOLD.lerp(Color.WHITE, _boss_alert * 0.5))
+	var bar := Rect2(Vector2(x0, y0), Vector2(w, 12))
+	canvas.draw_rect(bar.grow(3.0), Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.75))
+	canvas.draw_rect(bar, Color(0.1, 0.11, 0.14, 0.95))
+	canvas.draw_rect(Rect2(bar.position, Vector2(w * _boss_trail, 12)), Color(0.95, 0.85, 0.7, 0.5))
+	canvas.draw_rect(Rect2(bar.position, Vector2(w * _boss_frac, 12)), RED.lerp(Color.WHITE, maxf(_boss_hit * 0.5, _boss_alert * 0.35)))
+	for m in _boss_marks:
+		var mx: float = x0 + w * float(m)
+		canvas.draw_line(Vector2(mx, y0 - 3), Vector2(mx, y0 + 15), Color("#020305"), 3.0)
+	canvas.draw_rect(bar, Color(STEEL.r, STEEL.g, STEEL.b, 0.45), false, 1.0)
+
+
 func _chamfer_panel(r: Rect2, cut: float, col: Color) -> void:
 	var p := r.position
 	var s := r.size

@@ -37,3 +37,8 @@ A partir del Capítulo 2, **los capítulos deben ser largos, entretenidos y divi
 - Repositorio oficial: `https://github.com/deniiissutl/DCUniverse.git`.
 - Mantener un `.gitignore` que excluya `.godot/` y archivos temporales. Tras completar cada funcionalidad o capítulo jugable, ejecutar `git add`, `git commit` (mensajes claros en español) y `git push` a `origin`.
 - El juego sustituye a la versión anterior en el Hub principal (`index.html`), apuntando `urlArchivo` de Batman a la exportación web de Godot (`juegos/batman/index.html`) e incluyendo un botón funcional para volver al Hub (`../../index.html`) en modo Web.
+
+## 6. VERSIONADO
+- Versión semántica `MAYOR.MENOR.PARCHE`, fuente única en `project.godot` (`application/config/version`); el título y la pausa la leen con `GameState.version()`.
+- Para subirla: `python herramientas/version.py parche|menor|mayor` (sincroniza la pantalla de carga web, el Visor WayneTech, la terminal de Lucius y el `?v=` del Hub).
+- En cada publicación: entrada en `CHANGELOG.md`, commit, `git tag -a vX.Y.Z` y `git push --tags`.

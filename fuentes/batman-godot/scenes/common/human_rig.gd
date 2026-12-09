@@ -74,6 +74,8 @@ var sword_out: bool = true
 var umbrella_open: float = 0.0
 ## Fogonazo del cañón oculto en la punta del paraguas.
 var umbrella_flash: float = 0.0
+## El paraguas trucado partido en el remate final: ya no se dibuja.
+var umbrella_broken: bool = false
 
 
 func setup(kind_: int, seed_: int) -> void:
@@ -389,7 +391,7 @@ func _harm(s: Vector2, e: Vector2, h: Vector2, back: bool) -> void:
 		poly(PackedVector2Array([g1 - n * 2.5, g1 + d * 17.0 - n * 2.5, g1 + d * 17.0 + n * 2.5, g1 + n * 2.5]), Color("#141416"))
 		draw_circle(g1 + d * 5.0, 4.0, shade(Color("#1c1c20")))
 		poly(PackedVector2Array([g1 + n * 2.0, g1 + n * 2.0 + d * 5.0, g1 + n * 10.0 + d * 2.0, g1 + n * 10.0 - d * 2.0]), Color("#2a2018"))
-	if L.get("umbrella", false):
+	if L.get("umbrella", false) and not umbrella_broken:
 		_umbrella(h, d, n)
 	if L.get("sword", false) and sword_out:
 		# espada recta de la Liga
