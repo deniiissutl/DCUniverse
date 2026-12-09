@@ -2,18 +2,17 @@ class_name ChapterSelector
 extends VBoxContainer
 ## Selector de capítulos compartido por la pantalla de título y el menú de pausa.
 ##
-## - Desbloqueo progresivo (CampaignManager.is_unlocked): Completado (rejugable),
-##   Disponible y Bloqueado (candado + «Completa el Capítulo X para desbloquear»).
-## - Cada capítulo desbloqueado ofrece sus tramos (escenas jugables) para repetir
-##   zonas concretas sin empezar el capítulo desde el principio.
-## - Atajo QA: Ctrl + Mayús + D desbloquea (o vuelve a bloquear) todos los capítulos.
+## - Un único botón por capítulo, que lo empieza desde el principio.
+## - Libertad de acceso: todos los capítulos con escena jugable están abiertos
+##   desde el principio (Completado o Disponible); solo quedan bloqueados, con
+##   candado, los capítulos futuros que aún están en desarrollo.
 
-signal part_chosen(chapter: int, part: int)
+signal chapter_chosen(chapter: int)
 signal mission_chosen(id: String, resume: bool)
 
 const GOLD := Color("#C9A24B")
 const STEEL := Color("#8FB3C4")
-const RED := Color("#DC2626")
+const MUTED := Color(0.45, 0.49, 0.55)
 
 ## Lista desplazable de esta altura (px).
 var list_height: float = 640.0
@@ -22,7 +21,6 @@ var show_missions: bool = false
 
 var _list: VBoxContainer
 var _desc: Label
-var _notice: Label
 var _current_button: Button
 
 
@@ -40,14 +38,11 @@ func _ready() -> void:
 	var legend := HBoxContainer.new()
 	legend.add_theme_constant_override("separation", 6)
 	hv.add_child(legend)
-	for st in [["completado", "COMPLETADO"], ["disponible", "DISPONIBLE"], ["bloqueado", "BLOQUEADO"]]:
+	for st in [["completado", "COMPLETADO"], ["disponible", "DISPONIBLE"], ["bloqueado", "EN DESARROLLO"]]:
 		var ic := StatusIcon.new()
 		ic.status = st[0]
 		legend.add_child(ic)
 		legend.add_child(UIKit.label(String(st[1]) + "   ", 14, STEEL, UIKit.mono_font()))
-	_notice = UIKit.label("", 14, RED, UIKit.mono_font())
-	_notice.visible = false
-	add_child(_notice)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size = Vector2(0, list_height)
@@ -55,7 +50,7 @@ func _ready() -> void:
 	add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 4)
+	_list.add_theme_constant_override("separation", 6)
 	scroll.add_child(_list)
 	_desc = UIKit.label("", 16, Color(0.7, 0.75, 0.8))
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -65,7 +60,7 @@ func _ready() -> void:
 	rebuild()
 
 
-## Da el foco al punto actual de la campaña (o al primer tramo disponible).
+## Da el foco al capítulo en curso (o al primero disponible).
 func focus_first() -> void:
 	if _current_button != null and is_instance_valid(_current_button):
 		_current_button.call_deferred("grab_focus")
@@ -84,60 +79,89 @@ func rebuild() -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
-	_notice.visible = CampaignManager.dev_unlock_all
-	_notice.text = "MODO QA · TODOS LOS CAPÍTULOS DESBLOQUEADOS (Ctrl + Mayús + D para desactivar)"
 	for c in CampaignManager.CHAPTERS:
-		_chapter_block(c)
+		_chapter_button(c)
 	if show_missions:
 		_list.add_child(_spacer(10))
 		_list.add_child(UIKit.label("MISIONES", 22, GOLD, UIKit.title_font()))
 		var m: Dictionary = CampaignManager.MISSIONS["east_end"]
 		var info: String = String(m["era"]) + " · " + String(m["desc"])
-		_part_button(String(m["title"]) + " · nueva", info, func() -> void: mission_chosen.emit("east_end", false))
+		_mission_button(String(m["title"]) + " · nueva", info, func() -> void: mission_chosen.emit("east_end", false))
 		if GameState.has_save():
-			_part_button(String(m["title"]) + " · continuar", info, func() -> void: mission_chosen.emit("east_end", true))
+			_mission_button(String(m["title"]) + " · continuar", info, func() -> void: mission_chosen.emit("east_end", true))
 
 
-func _chapter_block(c: Dictionary) -> void:
+## Un capítulo = un botón: icono de estado, título, época y etiqueta.
+func _chapter_button(c: Dictionary) -> void:
 	var n: int = int(c["n"])
 	var status: String = CampaignManager.chapter_status(n)
+	var locked: bool = status == "bloqueado"
+	var here: bool = not locked and n == CampaignManager.current_chapter and not CampaignManager.is_completed(n)
+	var col: Color = {"completado": STEEL, "disponible": GOLD, "bloqueado": MUTED}[status]
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, 66)
+	b.disabled = locked
+	b.focus_mode = Control.FOCUS_NONE if locked else Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_ARROW if locked else Control.CURSOR_POINTING_HAND
 	var info: String = String(c["era"]) + " · " + String(c["desc"])
-	_list.add_child(_spacer(6))
+	if locked:
+		info = "En desarrollo · " + info
+	b.tooltip_text = CampaignManager.chapter_label(n)
+	_list.add_child(b)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	_list.add_child(row)
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 14
+	row.offset_right = -14
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(row)
 	var icon := StatusIcon.new()
 	icon.status = status
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(icon)
-	var col: Color = {"completado": STEEL, "disponible": GOLD, "bloqueado": Color(0.42, 0.45, 0.5), "desarrollo": Color(0.5, 0.54, 0.6)}[status]
-	var title: Label = UIKit.label("CAPÍTULO %d · %s" % [n, String(c["title"]).to_upper()], 19, col, UIKit.bold_font())
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.custom_minimum_size = Vector2(1, 0)
-	row.add_child(title)
-	var tag_text: String = {"completado": "COMPLETADO", "disponible": "DISPONIBLE", "bloqueado": "BLOQUEADO", "desarrollo": "EN DESARROLLO"}[status]
-	row.add_child(UIKit.label(tag_text, 14, col, UIKit.mono_font()))
-	match status:
-		"bloqueado":
-			var l: Label = UIKit.label("      Completa el Capítulo %d para desbloquear" % (n - 1), 16, Color(0.55, 0.58, 0.62), UIKit.body_font())
-			_list.add_child(l)
-		"desarrollo":
-			_list.add_child(UIKit.label("      En desarrollo · " + String(c["era"]), 16, Color(0.5, 0.54, 0.6), UIKit.body_font()))
-		_:
-			var parts: Array = c["parts"]
-			for i in parts.size():
-				var part_i: int = i
-				var b: Button = _part_button("Tramo %d · %s" % [i + 1, String(parts[i][0])], info, func() -> void: part_chosen.emit(n, part_i))
-				if n == CampaignManager.current_chapter and i == CampaignManager.current_part and status == "disponible":
-					b.text += "   — aquí"
-					_current_button = b
+	var col_v := VBoxContainer.new()
+	col_v.alignment = BoxContainer.ALIGNMENT_CENTER
+	col_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_v.add_theme_constant_override("separation", 2)
+	col_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col_v)
+	var title: Label = UIKit.label("CAPÍTULO %d · %s" % [n, String(c["title"]).to_upper()], 18, col, UIKit.bold_font())
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.clip_text = true
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col_v.add_child(title)
+	var sub_text: String = String(c["era"])
+	if locked:
+		sub_text = "En desarrollo · próximamente"
+	elif not (c["parts"] as Array).is_empty():
+		sub_text += " · %d escenas" % (c["parts"] as Array).size()
+	var sub: Label = UIKit.label(sub_text, 14, Color(0.6, 0.64, 0.7) if not locked else MUTED, UIKit.mono_font())
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col_v.add_child(sub)
+	var tag_text: String = {"completado": "COMPLETADO", "disponible": "DISPONIBLE", "bloqueado": "BLOQUEADO"}[status]
+	if here:
+		tag_text = "EN CURSO"
+	var tag: Label = UIKit.label(tag_text, 14, GOLD if here else col, UIKit.mono_font())
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(tag)
+	if here:
+		_current_button = b
+	if not locked:
+		b.pressed.connect(func() -> void:
+			AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
+			chapter_chosen.emit(n))
+	b.focus_entered.connect(func() -> void:
+		AudioManager.play("ui_move", Vector2.INF, -12.0, 0.0)
+		_desc.text = info)
+	b.mouse_entered.connect(func() -> void: _desc.text = info)
 
 
-func _part_button(text: String, desc: String, cb: Callable) -> Button:
+func _mission_button(text: String, desc: String, cb: Callable) -> Button:
 	var b := Button.new()
-	b.text = "        " + text
+	b.text = "   " + text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(0, 40)
+	b.custom_minimum_size = Vector2(0, 44)
 	b.add_theme_font_size_override("font_size", 17)
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -159,17 +183,6 @@ func _spacer(h: float) -> Control:
 	return s
 
 
-func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
-		return
-	var k := event as InputEventKey
-	if k != null and k.pressed and not k.echo and k.keycode == KEY_D and k.ctrl_pressed and k.shift_pressed:
-		get_viewport().set_input_as_handled()
-		CampaignManager.toggle_dev_unlock()
-		AudioManager.play("scan_done", Vector2.INF, -6.0, 0.0)
-		focus_first()
-
-
 ## Icono de estado dibujado a mano (no depende de glifos de la fuente):
 ## visto bueno, triángulo de «jugar» o candado.
 class StatusIcon:
@@ -189,7 +202,7 @@ class StatusIcon:
 			"disponible":
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -8), c + Vector2(8, 0), c + Vector2(-5, 8)]), Color("#C9A24B"))
 			_:
-				var col := Color(0.5, 0.53, 0.58) if status == "bloqueado" else Color(0.4, 0.43, 0.48)
+				var col := Color(0.5, 0.53, 0.58)
 				draw_arc(c + Vector2(0, -2), 5.5, PI, TAU, 12, col, 2.5, true)
 				draw_line(c + Vector2(-5.5, -2), c + Vector2(-5.5, 1), col, 2.5)
 				draw_line(c + Vector2(5.5, -2), c + Vector2(5.5, 1), col, 2.5)

@@ -133,10 +133,16 @@ func build_player(profile: String, pos: Vector2) -> void:
 
 func build_ui() -> void:
 	hud = GameHUD.new()
-	add_child(hud)
+	add_ui(hud)
 	hud.bind_player(player)
 	pause_menu = PauseMenu.new()
-	add_child(pause_menu)
+	add_ui(pause_menu)
+
+
+## Interfaz del nivel (capas con texto): fuera del viewport del mundo cuando
+## hay RenderHost, para que siga nítida en el Modo Rendimiento.
+func add_ui(n: Node) -> void:
+	GameState.ui_parent(self).add_child(n)
 
 
 func enemy(id: String, look: String, x: float, pmin: float, pmax: float, post: bool, face: int, display: String) -> Thug:

@@ -33,7 +33,10 @@ const CHAPTERS := [
 			["Ciencias Aplicadas · El traje y el campo de pruebas", "res://scenes/chapters/Chapter3_AppliedSciences.tscn"],
 			["Túneles de Gotham · Prueba del Batmóvil", "res://scenes/chapters/Chapter3_BatmobileTest.tscn"]]},
 	{"n": 4, "title": "Los muelles de Cobblepot y la alianza con Jim Gordon", "era": "2012",
-		"desc": "Infiltración en el Almacén 14 contra el tráfico de armas de Oswald Cobblepot. Una azotea frente al GCPD.", "parts": []},
+		"desc": "Infiltración depredadora en el Muelle 14, combate contra Oswald Cobblepot, la policía corrupta que lo deja libre y el pacto con Jim Gordon junto a la Bat-señal.",
+		"parts": [["Muelle 14 · Infiltración en el puerto", "res://scenes/chapters/Chapter4_Docks.tscn"],
+			["Muelle 14 · Enfrentamiento con Oswald Cobblepot", "res://scenes/chapters/Chapter4_Cobblepot.tscn"],
+			["Comisaría central · Pacto en la azotea con Jim Gordon", "res://scenes/chapters/Chapter4_GordonRooftop.tscn"]]},
 	{"n": 5, "title": "El hackeo de Enygma y el Museo de Gotham", "era": "2012",
 		"desc": "Edward Nygma secuestra las pantallas de Gotham. Acertijos, trampas y bombas en el museo.", "parts": []},
 	{"n": 6, "title": "El gran giro bajo la comisaría", "era": "2012",
@@ -94,19 +97,19 @@ func is_completed(n: int) -> bool:
 	return n in completed
 
 
-## Desbloqueo progresivo: el Capítulo 1 siempre; el resto al completar el anterior.
+## Libertad de selección: todo capítulo con escena jugable está abierto desde
+## el principio, sin necesidad de completar los anteriores. Solo los capítulos
+## futuros, todavía sin escena, siguen bloqueados.
 func is_unlocked(n: int) -> bool:
-	return n == 1 or dev_unlock_all or (n - 1) in completed or n in completed
+	return is_playable(n)
 
 
-## "completado" (rejugable), "disponible", "bloqueado" o "desarrollo".
+## "completado" (rejugable), "disponible" o "bloqueado" (en desarrollo).
 func chapter_status(n: int) -> String:
+	if not is_playable(n):
+		return "bloqueado"
 	if is_completed(n):
 		return "completado"
-	if not is_unlocked(n):
-		return "bloqueado"
-	if not is_playable(n):
-		return "desarrollo"
 	return "disponible"
 
 
@@ -199,7 +202,7 @@ func complete_chapter(n: int) -> void:
 	current_part = 0
 	_save()
 	if next <= CHAPTERS.size():
-		title_notice = "Capítulo %d completado. Desbloqueado: %s (en desarrollo)." % [n, chapter_label(next)]
+		title_notice = "Capítulo %d completado. Próximamente: %s (en desarrollo)." % [n, chapter_label(next)]
 	goto(TITLE_SCENE)
 
 
@@ -256,7 +259,12 @@ func goto(path: String) -> void:
 		t.tween_property(_fade, "color:a", 1.0, 0.6)
 		await t.finished
 	DialogueManager.clear()
-	get_tree().change_scene_to_file(path)
+	if path.begins_with("res://scenes/chapters/") or path.begins_with("res://scenes/levels/"):
+		# los niveles se dibujan dentro del RenderHost (escala del Modo Rendimiento)
+		RenderHost.pending_path = path
+		get_tree().change_scene_to_file(RenderHost.SCENE)
+	else:
+		get_tree().change_scene_to_file(path)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var t2 := create_tween()

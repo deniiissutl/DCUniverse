@@ -82,8 +82,8 @@ static func burst(parent: Node, pos: Vector2, color: Color, amount: int = 14, sp
 
 ## Destello aditivo breve en el punto de impacto («game juice»).
 static func flash(parent: Node, pos: Vector2, size: float = 1.0, col: Color = Color(0.85, 0.92, 1.0)) -> void:
-	if parent == null:
-		return
+	if parent == null or GameState.low_gfx():
+		return   # Modo Rendimiento: sin destellos aditivos
 	var s := Sprite2D.new()
 	s.texture = radial_texture()
 	var m := CanvasItemMaterial.new()

@@ -45,6 +45,14 @@ const LOOKS := {
 		"pants": "#18191d", "stubble": true, "gun": true},
 	"gcpd": {"size": 1.02, "skin": "#b48b70", "hair": "#1d2a44", "hair_style": "cap", "top": "#1b2a4a", "top_style": "blazer",
 		"shirt": "#c8ccd4", "tie": "#0f1626", "pants": "#151d30"},
+	# Oswald Cobblepot / El Pingüino (59 años): bajo y corpulento, esmoquin bajo un
+	# abrigo con cuello de piel, chistera, monóculo, boquilla de marfil y paraguas trucado
+	"cobblepot": {"size": 0.9, "skin": "#d8c0ad", "hair": "#16161a", "hair_style": "tophat", "top": "#0f1014", "top_style": "overcoat",
+		"shirt": "#e8e3d6", "bowtie": true, "pants": "#121318", "girth": 1.36, "fur": "#4a4642", "umbrella": true, "monocle": true,
+		"holder": true, "torso": 54.0, "thigh": 39.0, "shin": 38.0, "jaw": 1.08},
+	# Jim Gordon (36 años): robusto, gabardina, gafas y bigote
+	"gordon": {"size": 1.04, "skin": "#d6b096", "hair": "#7a4a2c", "hair_style": "parted", "top": "#5e5444", "top_style": "trench",
+		"shirt": "#cfd2d4", "tie": "#3a1d1d", "pants": "#2e2a24", "mustache": true, "glasses": true, "girth": 1.12, "jaw": 1.1},
 	"league": {"size": 1.0, "skin": "#9c7a62", "hair": "#0e0f12", "hair_style": "hood", "top": "#121316", "top_style": "robe",
 		"sash": "#3a1a1a", "pants": "#111214", "mask": true},
 }
@@ -55,6 +63,10 @@ var pearls_broken: bool = false
 ## Herida de bala en el hombro izquierdo (Capítulo 2): mancha de sangre que crece.
 var wound: float = 0.0
 var sword_out: bool = true
+## Paraguas trucado de Cobblepot: 0 cerrado (bastón / cañón), 1 abierto (escudo).
+var umbrella_open: float = 0.0
+## Fogonazo del cañón oculto en la punta del paraguas.
+var umbrella_flash: float = 0.0
 
 
 func setup(kind_: int, seed_: int) -> void:
@@ -97,7 +109,7 @@ func _draw_body() -> void:
 	var hf: Vector2 = Vector2(-hu.y, hu.x)
 	var S: Vector2 = J["shoulder"]
 	var style: String = L.get("top_style", "blazer")
-	var slim: float = 0.86 if L.get("gaunt", false) or look_id == "martha" else 1.0
+	var slim: float = (0.86 if L.get("gaunt", false) or look_id == "martha" else 1.0) * float(L.get("girth", 1.0))
 
 	_harm(S, J["l_elbow"], J["l_hand"], true)
 	_hleg(P, J["l_knee"], J["l_foot"], true)
@@ -143,6 +155,17 @@ func _draw_body() -> void:
 			"robe":
 				line(C + u * 5.0 - f * 12.0, P + u * 6.0 + f * 13.0, jacket.lightened(0.1), 2.0)
 				cap(P + u * 5.0 - f * 14.0, P + u * 5.0 + f * 15.0, 4.5, 4.5, _c("sash", "#333333"))
+	if not outline_pass and L.has("fur"):
+		# cuello de piel del abrigo de Cobblepot: vuelta sobre los hombros y ribete delantero
+		var fur: Color = _c("fur")
+		for i in 7:
+			var k: float = float(i) / 6.0
+			circ(C + u * (6.0 - k * 4.0) - f * (18.0 * slim) + f * (34.0 * slim) * k, 6.5 + 1.5 * sin(k * 9.0), fur)
+		cap(C + f * 15.0 * slim, P + u * 10.0 + f * 15.0 * slim, 4.5, 3.0, fur.darkened(0.1))
+	if not outline_pass and L.get("bowtie", false):
+		var bt: Vector2 = C + u * 3.0 + f * 9.0
+		poly(PackedVector2Array([bt, bt + u * 4.0 + f * 5.0, bt - u * 4.0 + f * 5.0]), Color("#0b0b0e"))
+		poly(PackedVector2Array([bt, bt + u * 4.0 - f * 5.0, bt - u * 4.0 - f * 5.0]), Color("#0b0b0e"))
 	# collar de perlas de Martha
 	if L.get("pearls", false) and not pearls_broken and not outline_pass:
 		for i in 9:
@@ -220,6 +243,25 @@ func _hhead(H: Vector2, hu: Vector2, hf: Vector2) -> void:
 			var top: float = lerpf(a0, a1, k)
 			draw_line(p0, H + hf * cos(top) * r * 1.05 + hu * sin(top) * r * 1.05, shade(Color(0, 0, 0, 0.25)), 1.0, true)
 		return
+	if L.get("monocle", false):
+		draw_arc(F.call(0.74, 0.2), r * 0.24, 0.0, TAU, 16, shade(Color("#C9A24B")), maxf(1.2, r * 0.08), true)
+		draw_circle(F.call(0.74, 0.2), r * 0.2, Color(0.8, 0.85, 0.9, 0.16))
+		draw_line(F.call(0.62, 0.0), F.call(0.2, -1.3), shade(Color(0.79, 0.63, 0.29, 0.7)), 1.0, true)
+	if L.get("holder", false):
+		# boquilla de marfil con el cigarrillo encendido
+		var m0: Vector2 = F.call(0.9, -0.5)
+		var m1: Vector2 = F.call(2.1, -0.28)
+		draw_line(m0, m1, shade(Color("#e8dcc0")), maxf(2.0, r * 0.14), true)
+		draw_line(m1, F.call(2.45, -0.22), shade(Color("#f2efe8")), maxf(2.0, r * 0.13), true)
+		draw_circle(F.call(2.48, -0.22), maxf(1.4, r * 0.08), Color(1.0, 0.45, 0.15, 0.9))
+	if hs == "tophat":
+		# pelo negro asomando por la nuca y chistera con cinta granate
+		draw_hair(H, hu, hf, r, "buzz", hair)
+		poly(hair_points(H, hu, hf, r, [Vector2(-1.45, 0.62), Vector2(1.5, 0.62), Vector2(1.46, 0.8), Vector2(-1.4, 0.8)]), Color("#0b0b0e"))
+		poly(hair_points(H, hu, hf, r, [Vector2(-0.92, 0.72), Vector2(0.92, 0.72), Vector2(0.98, 2.05), Vector2(-0.98, 2.05)]), Color("#0d0d11"))
+		poly(hair_points(H, hu, hf, r, [Vector2(-0.93, 0.8), Vector2(0.93, 0.8), Vector2(0.94, 1.02), Vector2(-0.94, 1.02)]), Color("#3a1414"))
+		draw_line(H + hf * -0.7 * r + hu * 1.9 * r, H + hf * -0.75 * r + hu * 0.95 * r, Color(0.56, 0.7, 0.77, 0.25), maxf(1.0, r * 0.08), true)
+		return
 	if L.get("mask", false):
 		poly(PackedVector2Array([H + hf * (head_r + 1.0) + hu * 0.0, H + hf * (head_r - 1.0) - hu * 10.0, H - hf * 6.0 - hu * 11.0, H - hf * 6.0 + hu * 0.0]), Color("#0b0c0e"))
 	if hs in ["short", "slick", "parted", "boy", "updo", "buzz"]:
@@ -276,6 +318,8 @@ func _harm(s: Vector2, e: Vector2, h: Vector2, back: bool) -> void:
 		poly(PackedVector2Array([g1 - n * 2.5, g1 + d * 17.0 - n * 2.5, g1 + d * 17.0 + n * 2.5, g1 + n * 2.5]), Color("#141416"))
 		draw_circle(g1 + d * 5.0, 4.0, shade(Color("#1c1c20")))
 		poly(PackedVector2Array([g1 + n * 2.0, g1 + n * 2.0 + d * 5.0, g1 + n * 10.0 + d * 2.0, g1 + n * 10.0 - d * 2.0]), Color("#2a2018"))
+	if L.get("umbrella", false):
+		_umbrella(h, d, n)
 	if L.get("sword", false) and sword_out:
 		# espada recta de la Liga
 		var tip: Vector2 = h + d * 84.0 + n * -6.0
@@ -283,6 +327,38 @@ func _harm(s: Vector2, e: Vector2, h: Vector2, back: bool) -> void:
 		draw_line(h - n * 7.0, h + n * 7.0, shade(Color("#C9A24B")), 3.0, true)
 		draw_line(h, tip, shade(Color("#c9d2da")), 3.0, true)
 		draw_line(h + d * 6.0, tip, Color(1, 1, 1, 0.35), 1.0, true)
+
+
+## Paraguas trucado: cerrado es un bastón con un cañón oculto en la punta;
+## abierto, una cúpula de tela blindada que hace de escudo frontal.
+func _umbrella(h: Vector2, d: Vector2, n: Vector2) -> void:
+	var o: float = clampf(umbrella_open, 0.0, 1.0)
+	var black := Color("#0c0c10")
+	# empuñadura curva de marfil
+	draw_arc(h - d * 10.0 + n * 6.0, 7.0, PI * 0.5, PI * 1.6, 10, shade(Color("#e2d6bc")), 3.5, true)
+	if o < 0.5:
+		# cerrado: varilla y tela plegada a lo largo del antebrazo
+		var tip: Vector2 = h + d * 92.0
+		draw_line(h - d * 6.0, tip, shade(black), 3.0, true)
+		poly(PackedVector2Array([h + d * 18.0 - n * 4.5, h + d * 70.0 - n * 2.0, tip, h + d * 70.0 + n * 2.0, h + d * 18.0 + n * 4.5]), Color("#141418"))
+		draw_line(h + d * 30.0, h + d * 66.0, Color(0.56, 0.7, 0.77, 0.22), 1.0, true)
+		draw_circle(tip, 2.5, shade(Color("#8a8f96")))
+		if umbrella_flash > 0.01:
+			draw_circle(tip + d * 6.0, 10.0 * umbrella_flash, Color(1.0, 0.8, 0.4, 0.9 * umbrella_flash))
+			draw_circle(tip + d * 14.0, 6.0 * umbrella_flash, Color(1.0, 0.95, 0.8, umbrella_flash))
+	else:
+		# abierto: cúpula delante del cuerpo
+		var c: Vector2 = h + d * 28.0
+		var R: float = 46.0 + 22.0 * (o - 0.5) * 2.0
+		var dome := PackedVector2Array()
+		for i in 13:
+			var a: float = lerpf(-PI * 0.5, PI * 0.5, float(i) / 12.0)
+			dome.append(c + (d * cos(a) * 0.55 + n * sin(a)) * R)
+		poly(dome, Color("#101015"))
+		for i in 5:
+			var a2: float = lerpf(-PI * 0.42, PI * 0.42, float(i) / 4.0)
+			draw_line(c, c + (d * cos(a2) * 0.55 + n * sin(a2)) * R, Color(0.56, 0.7, 0.77, 0.22), 1.0, true)
+		draw_line(h - d * 4.0, c + d * R * 0.55, shade(black), 3.0, true)
 
 
 func _hleg(p: Vector2, k: Vector2, ft: Vector2, back: bool) -> void:

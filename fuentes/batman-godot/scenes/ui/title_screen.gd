@@ -14,6 +14,8 @@ var sky_mat: ShaderMaterial
 var controls_panel: PanelContainer
 var chapters_panel: PanelContainer
 var chapter_selector: ChapterSelector
+var settings_panel: PanelContainer
+var _gfx_button: GraphicsToggle
 var _starting: bool = false
 var sound_button: Button
 var _sound_refresh: float = 0.0
@@ -87,6 +89,7 @@ func _ready() -> void:
 		cont.text = "Continuar · Cap. %d · %s" % [CampaignManager.current_chapter, String(parts[pi][0]).get_slice(" · ", 0)]
 	_button("Nueva partida", _on_new)
 	_button("Capítulos", _on_chapters)
+	_button("Configuración", _on_settings)
 	_button("Controles", _on_controls)
 	var hub := _button("Volver al Hub DC Universe", func() -> void: CampaignManager.return_to_hub())
 	if not CampaignManager.can_return_to_hub():
@@ -112,6 +115,7 @@ func _ready() -> void:
 	cv.add_child(UIKit.label(txt, 18, Color(0.82, 0.86, 0.9), UIKit.mono_font()))
 	cv.add_child(UIKit.label("Compatible con mando (XInput).", 16, STEEL))
 	_build_chapters_panel()
+	_build_settings_panel()
 	if CampaignManager.title_notice != "":
 		var n: Label = UIKit.label(CampaignManager.title_notice, 18, GOLD, UIKit.mono_font())
 		n.position = Vector2(140, 1000)
@@ -206,11 +210,64 @@ func _on_new() -> void:
 
 func _on_controls() -> void:
 	chapters_panel.visible = false
+	settings_panel.visible = false
 	controls_panel.visible = not controls_panel.visible
+
+
+func _on_settings() -> void:
+	chapters_panel.visible = false
+	controls_panel.visible = false
+	settings_panel.visible = not settings_panel.visible
+	if settings_panel.visible:
+		_gfx_button.call_deferred("grab_focus")
+
+
+## Configuración: Modo Rendimiento, subtítulos y volúmenes.
+func _build_settings_panel() -> void:
+	settings_panel = PanelContainer.new()
+	settings_panel.visible = false
+	settings_panel.position = Vector2(700, 260)
+	settings_panel.custom_minimum_size = Vector2(760, 0)
+	add_child(settings_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	settings_panel.add_child(v)
+	v.add_child(UIKit.label("CONFIGURACIÓN", 28, GOLD, UIKit.title_font()))
+	_gfx_button = GraphicsToggle.new()
+	v.add_child(_gfx_button)
+	var info: Label = UIKit.label("Bajo (Modo Rendimiento): lluvia y partículas al 30 %, sin destellos ni post-proceso pesado y el escenario al 70 % de resolución. La interfaz y los textos siguen nítidos. Recomendado en navegadores sin aceleración por GPU.", 16, Color(0.62, 0.67, 0.72))
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size = Vector2(700, 0)
+	v.add_child(info)
+	var sub := CheckButton.new()
+	sub.text = "Subtítulos"
+	sub.button_pressed = bool(GameState.settings["subtitles"])
+	sub.toggled.connect(func(on: bool) -> void:
+		GameState.settings["subtitles"] = on
+		GameState.save_settings())
+	v.add_child(sub)
+	for s in [["Música", "music"], ["Efectos", "sfx"], ["Ambiente (lluvia)", "ambience"], ["Temblor de cámara", "shake"]]:
+		var row := HBoxContainer.new()
+		var l: Label = UIKit.label(String(s[0]), 19)
+		l.custom_minimum_size = Vector2(260, 0)
+		row.add_child(l)
+		var sl := HSlider.new()
+		sl.min_value = 0.0
+		sl.max_value = 1.0
+		sl.step = 0.05
+		var key: String = s[1]
+		sl.value = float(GameState.settings[key])
+		sl.custom_minimum_size = Vector2(380, 30)
+		sl.value_changed.connect(func(val: float) -> void:
+			GameState.settings[key] = val
+			GameState.save_settings())
+		row.add_child(sl)
+		v.add_child(row)
 
 
 func _on_chapters() -> void:
 	controls_panel.visible = false
+	settings_panel.visible = false
 	chapters_panel.visible = not chapters_panel.visible
 	if chapters_panel.visible:
 		chapter_selector.focus_first()
@@ -227,8 +284,8 @@ func _build_chapters_panel() -> void:
 	chapter_selector.list_height = 700.0
 	chapter_selector.show_missions = true
 	chapters_panel.add_child(chapter_selector)
-	chapter_selector.part_chosen.connect(func(n: int, part: int) -> void:
-		_go(func() -> void: CampaignManager.start_chapter(n, part)))
+	chapter_selector.chapter_chosen.connect(func(n: int) -> void:
+		_go(func() -> void: CampaignManager.start_chapter(n, 0)))
 	chapter_selector.mission_chosen.connect(func(id: String, resume: bool) -> void:
 		if resume:
 			_go(func() -> void:

@@ -18,3 +18,12 @@ float fbm(vec2 p) {
 	}
 	return v;
 }
+// Modo Rendimiento: tres octavas en lugar de cinco.
+float fbm_lite(vec2 p) {
+	float v = 0.5 * vnoise(p);
+	p *= 2.03;
+	v += 0.25 * vnoise(p);
+	p *= 2.03;
+	v += 0.125 * vnoise(p);
+	return v * 1.1;
+}

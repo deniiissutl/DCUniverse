@@ -409,6 +409,8 @@ func _draw_overlay() -> void:
 		overlay.draw_string(mono, Vector2(80, BAR_H + 78), "LAT 40.71 · LON -74.00 · CALLE GRANT · LLUVIA 92%", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(STEEL.r, STEEL.g, STEEL.b, 0.6 * scan_k))
 	# marcadores tácticos proyectados desde el mundo
 	var xf: Transform2D = overlay.get_viewport().get_canvas_transform()
+	if GameState.camera != null and is_instance_valid(GameState.camera) and GameState.camera.is_inside_tree():
+		xf = GameState.camera.get_viewport().get_canvas_transform()
 	for m in _marks:
 		var tgt: Variant = m["target"]
 		var wp: Vector2

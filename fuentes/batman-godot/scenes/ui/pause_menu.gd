@@ -88,6 +88,13 @@ func _ready() -> void:
 		left.add_child(b)
 		buttons.append(b)
 		n += 1
+	# selector rápido del Modo Rendimiento (también en Configuración)
+	var gsp := Control.new()
+	gsp.custom_minimum_size = Vector2(0, 10)
+	left.add_child(gsp)
+	var gfx := GraphicsToggle.new()
+	gfx.compact = true
+	left.add_child(gfx)
 
 	var right_panel := PanelContainer.new()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -252,11 +259,13 @@ func _show(key: String) -> void:
 			sel.list_height = 600.0
 			sel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			content.add_child(sel)
-			sel.part_chosen.connect(func(n: int, part: int) -> void:
+			sel.chapter_chosen.connect(func(n: int) -> void:
 				close()
-				CampaignManager.start_chapter(n, part))
+				CampaignManager.start_chapter(n, 0))
 		"settings":
 			_h("CONFIGURACIÓN")
+			content.add_child(GraphicsToggle.new())
+			_p("Bajo (Modo Rendimiento): lluvia y partículas al 30 %, sin destellos ni post-proceso pesado y el escenario al 70 % de resolución. La interfaz y los textos siguen nítidos.", Color(0.6, 0.65, 0.7), 16)
 			_slider("Música", "music")
 			_slider("Efectos", "sfx")
 			_slider("Ambiente (lluvia)", "ambience")

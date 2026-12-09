@@ -83,6 +83,22 @@ class Clue:
 				draw_rect(Rect2(-12, -6, 24, 6), Color("#111316"))
 				if int(_t * 1.5) % 2 == 0:
 					draw_rect(Rect2(-9, -6, 18, 3), Color(0.4, 0.5, 0.6, 0.8))
+			"papers":
+				# manifiesto de carga con un sello del GCPD
+				draw_rect(Rect2(-16, -10, 32, 8), Color(0.82, 0.8, 0.72, 0.9 if det else 0.55))
+				draw_rect(Rect2(-12, -14, 26, 6), Color(0.75, 0.73, 0.66, 0.85 if det else 0.5))
+				draw_circle(Vector2(6, -10), 4.0, Color(0.2, 0.32, 0.6, 0.9 if det else 0.4))
+			"rifle":
+				# fusil de asalto con la etiqueta del depósito de pruebas
+				draw_line(Vector2(-34, -6), Vector2(30, -9), Color("#15161a"), 5.0)
+				draw_line(Vector2(-34, -6), Vector2(-46, -2), Color("#2a2018"), 7.0)
+				draw_rect(Rect2(-6, -14, 14, 8), Color(0.85, 0.75, 0.25, 0.9 if det else 0.45))
+			"radio":
+				# radio policial sintonizada en la frecuencia del puerto
+				draw_rect(Rect2(-8, -26, 16, 26), Color("#16181c"))
+				draw_line(Vector2(4, -26), Vector2(6, -44), Color("#2a2d33"), 2.0)
+				if int(_t * 2.0) % 2 == 0:
+					draw_circle(Vector2(0, -20), 2.5, Color(0.36, 0.56, 0.84, 0.9))
 			"hole":
 				if det:
 					draw_circle(Vector2.ZERO, 6.0, Color(0.02, 0.02, 0.02))

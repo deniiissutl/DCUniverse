@@ -31,6 +31,12 @@ func _ready() -> void:
 			await _run_3b()
 		"3c":
 			await _run_3c()
+		"4a":
+			await _run_4a()
+		"4b":
+			await _run_4b()
+		"4c":
+			await _run_4c()
 		"qa":
 			await _run_qa()
 		"traje":
@@ -105,9 +111,9 @@ func _ready() -> void:
 			await _run_r3()
 		"dialogo":
 			# diálogos reales de un capítulo (marco dorado del retrato de Bruce / Batman)
-			get_tree().change_scene_to_file(String(args.get("escena", "res://scenes/chapters/Chapter3_WayneTower.tscn")))
+			_load_level(String(args.get("escena", "res://scenes/chapters/Chapter3_WayneTower.tscn")))
 			await _secs(3.0)
-			var cam: Camera2D = get_viewport().get_camera_2d()
+			var cam: Camera2D = GameState.camera
 			if CinematicManager.active:
 				await CinematicManager.finished
 			skip_cine = false
@@ -168,7 +174,14 @@ func _ready() -> void:
 			await _secs(0.5)
 			await shot("bandada_2")
 		_:
-			get_tree().change_scene_to_file(String(args.get("escena", "res://scenes/ui/Title.tscn")))
+			if args.has("bajo"):
+				GameState.settings["low_gfx"] = args["bajo"] == "1"
+				GameState.apply_settings()
+			var esc: String = String(args.get("escena", "res://scenes/ui/Title.tscn"))
+			if esc.begins_with("res://scenes/chapters/") or esc.begins_with("res://scenes/levels/"):
+				_load_level(esc)
+			else:
+				get_tree().change_scene_to_file(esc)
 			await _secs(float(args.get("t", "5")))
 			await shot("load")
 	_p("FIN DEL ESCENARIO " + sc)
@@ -178,7 +191,7 @@ func _ready() -> void:
 ## finalcap3: cadena jab · cruzado · patada sin blindaje, KO del remate y
 ## hitstop solapado que respeta la cámara lenta de los QTE.
 func _run_combate() -> void:
-	get_tree().change_scene_to_file("res://scenes/chapters/Chapter2_FirstPatrol.tscn")
+	_load_level("res://scenes/chapters/Chapter2_FirstPatrol.tscn")
 	await _secs(2.0)
 	await _wait_free(30.0)
 	var p: Node2D = level().get("player")
@@ -223,12 +236,12 @@ func _run_combate() -> void:
 func _run_r3() -> void:
 	var CM = CampaignManager
 	var backup: PackedByteArray = FileAccess.get_file_as_bytes(CM.SAVE_PATH) if FileAccess.file_exists(CM.SAVE_PATH) else PackedByteArray()
-	var st := [CM.current_chapter, CM.current_part, CM.completed.duplicate(), CM.dev_unlock_all]
-	CM.dev_unlock_all = false
+	var st := [CM.current_chapter, CM.current_part, CM.completed.duplicate()]
 	CM.completed = []
-	_p("partida nueva: cap1=%s cap2=%s cap3=%s" % [CM.chapter_status(1), CM.chapter_status(2), CM.chapter_status(3)])
-	CM.completed = [1]
-	_p("tras completar el 1: cap2=%s cap3=%s" % [CM.chapter_status(2), CM.chapter_status(3)])
+	var sts: Array = []
+	for n in range(1, 9):
+		sts.append("%d=%s" % [n, CM.chapter_status(n)])
+	_p("partida nueva: " + ", ".join(sts))
 	CM.completed = [1, 2]
 	CM.current_chapter = 3
 	CM.current_part = 1
@@ -238,18 +251,16 @@ func _run_r3() -> void:
 	ts.call("_on_chapters")
 	await _secs(0.6)
 	await shot("r3_selector")
-	var k := InputEventKey.new()
-	k.keycode = KEY_D
-	k.physical_keycode = KEY_D
-	k.ctrl_pressed = true
-	k.shift_pressed = true
-	k.pressed = true
-	Input.parse_input_event(k)
-	await _secs(0.5)
-	_p("Ctrl+Mayús+D -> dev=%s cap5=%s" % [str(CM.dev_unlock_all), CM.chapter_status(5)])
-	await shot("r3_selector_qa")
-	CM.toggle_dev_unlock()
-	_p("de nuevo -> dev=%s cap5=%s" % [str(CM.dev_unlock_all), CM.chapter_status(5)])
+	ts.call("_on_chapters")
+	ts.call("_on_settings")
+	await _secs(0.6)
+	await shot("r3_configuracion")
+	var low0: bool = GameState.low_gfx()
+	GameState.set_low_gfx(true)
+	await _secs(0.3)
+	_p("modo rendimiento desde la portada: low=%s" % str(GameState.low_gfx()))
+	await shot("r3_configuracion_bajo")
+	GameState.set_low_gfx(low0)
 	# menú de pausa: expedientes y capítulos
 	var pm: CanvasLayer = (load("res://scenes/ui/pause_menu.gd") as GDScript).new()
 	get_tree().root.add_child(pm)
@@ -268,7 +279,6 @@ func _run_r3() -> void:
 	CM.current_chapter = st[0]
 	CM.current_part = st[1]
 	CM.completed = st[2]
-	CM.dev_unlock_all = st[3]
 	if backup.is_empty():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(CM.SAVE_PATH))
 	else:
@@ -326,7 +336,16 @@ func shot(name_: String) -> void:
 
 
 func level() -> Node:
-	return get_tree().current_scene
+	var cs: Node = get_tree().current_scene
+	if cs is RenderHost:
+		return (cs as RenderHost).level
+	return cs
+
+
+## Carga un nivel como lo hace el juego: dentro del RenderHost.
+func _load_level(path: String) -> void:
+	RenderHost.pending_path = path
+	get_tree().change_scene_to_file(RenderHost.SCENE)
 
 
 func _wait_free(max_t: float = 20.0) -> void:
@@ -343,7 +362,7 @@ func _wait_scene(path: String, max_t: float = 30.0) -> bool:
 		await get_tree().process_frame
 		e += get_process_delta_time()
 		_auto_cine()
-		if get_tree().current_scene != null and get_tree().current_scene.scene_file_path == path:
+		if level() != null and level().scene_file_path == path:
 			await _secs(0.5)
 			return true
 	_p("ERROR: no se llegó a " + path)
@@ -696,9 +715,184 @@ func _run_3c() -> void:
 	await _secs(3.0)
 	await shot("3c_muelles")
 	skip_cine = true
+	var ok4: bool = await _wait_scene("res://scenes/chapters/Chapter4_Docks.tscn", 40.0)
+	_p("capítulo completado: %s · enlaza con el Capítulo 4: %s" % [str(CampaignManager.is_completed(3)), str(ok4)])
+
+
+# ------------------------------------------------------------------ Capítulo 4
+
+## Pulsa el primer botón visible cuyo texto contenga 'needle'.
+func _press(root: Node, needle: String) -> bool:
+	for n in root.find_children("*", "Button", true, false):
+		var b: Button = n
+		if b.is_visible_in_tree() and needle in b.text:
+			b.pressed.emit()
+			return true
+	return false
+
+
+func _run_4a() -> void:
+	skip_cine = args.get("ver", "") == ""
+	CampaignManager.start_chapter(4, 0)
+	await _wait_scene("res://scenes/chapters/Chapter4_Docks.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	await shot("4a_azotea")
+	_p("4A etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_title])
+	# la IA patrulla unos segundos con Batman en la azotea
+	await _secs(4.0)
+	var yard: Array = L.get("yard")
+	for k in 3:
+		var states: Array = []
+		for e in yard:
+			states.append("%d@%.0f" % [int((e as Thug).st), (e as Thug).global_position.x])
+		_p("patio t=%d: %s · salud=%d" % [k, str(states), GameState.health])
+		await _secs(3.0)
+	# Batman baja al patio y se deja ver: prueba de la alarma y de la muerte
+	p.global_position = Vector2(1180, 0)
+	await _secs(5.0)
+	_p("expuesto: alarma=%s salud=%d" % [str(L.get("_alarm")), GameState.health])
+	await shot("4a_patio")
+	p.global_position = Vector2(260, -430)
+	await _secs(1.0)
+	var fear0: float = GameState.fear_level
+	for e in yard:
+		(e as Thug).knockout(true)
+		await _secs(0.35)
+	await _secs(1.0)
+	_p("patio despejado: etapa=%d miedo %.0f -> %.0f" % [int(L.get("stage")), fear0, GameState.fear_level])
+	for c in L.get("clues"):
+		var cl: InteractableTypes.Clue = c
+		p.global_position = cl.global_position + Vector2(-60, 0)
+		await _secs(0.3)
+		cl.interact(p)
+		await _secs(0.4)
+	await shot("4a_pruebas")
+	await _secs(2.8)
+	await shot("4a_deduccion")
+	var hud: Node = L.get("hud")
+	_p("deducción incorrecta pulsada: %s" % str(_press(hud, "cuartel del ejército")))
+	await _secs(3.2)
+	_p("deducción correcta pulsada: %s" % str(_press(hud, "depósito de pruebas")))
+	await _secs(0.3)
+	await _wait_free()
+	_p("tras la deducción: etapa=%d verja abierta=%s int=%d" % [int(L.get("stage")), str((L.get("gate") as SolidBlock).is_open), GameState.intelligence])
+	p.global_position = Vector2(5640, 0)
+	await _secs(1.5)
+	var cg: Array = L.get("cranes_group")
+	_p("grúas activas: %s" % str((cg[0] as Thug).is_physics_processing()))
+	await shot("4a_gruas")
+	for e in cg:
+		(e as Thug).knockout(true)
+		await _secs(0.3)
+	await _secs(1.0)
+	_p("grúas despejadas: etapa=%d" % int(L.get("stage")))
+	var dp: StoryPoint = L.get("door_point")
+	p.global_position = dp.global_position + Vector2(-40, 0)
+	await _secs(0.3)
+	dp.interact(p)
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter4_Cobblepot.tscn")
+	_p("4A -> 4B: %s · parte=%d" % [str(ok), CampaignManager.current_part])
+
+
+func _run_4b() -> void:
+	skip_cine = args.get("ver", "") == ""
+	if args.has("ver"):
+		pace = 1.6
+	CampaignManager.start_chapter(4, 1)
+	await _wait_scene("res://scenes/chapters/Chapter4_Cobblepot.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	var boss: CobblepotBoss = L.get("boss")
+	await shot("4b_combate")
+	# el jefe ataca solo unos segundos: disparos del paraguas, estocadas, escudo
+	var deaths: int = 0
+	var was_dead: bool = false
+	for k in 10:
+		await _secs(1.0)
+		var dead: bool = p.state == PlayerController.S.DEAD
+		if dead and not was_dead:
+			deaths += 1
+		was_dead = dead
+		_p("t=%d salud=%d boss_hp=%d fase=%d st=%d ap=%d escudo=%.1f x=%.0f" % [k, GameState.health, boss.boss_hp, boss.phase, boss.st, boss.attack_phase, boss.shielding, boss.global_position.x])
+		if k == 4:
+			await shot("4b_ataque")
+	GameState.heal_full()
+	# golpes: el escudo frontal bloquea; un Batarang lo rompe
+	var blocked: int = 0
+	var t: float = 0.0
+	while boss.boss_hp > 0 and t < 60.0:
+		GameState.health = GameState.max_health
+		var dir: int = 1 if boss.global_position.x > p.global_position.x else -1
+		var r: String
+		if boss.shielding > 0.0:
+			r = boss.take_hit(1, "heavy", dir)
+			if r == "blocked":
+				blocked += 1
+			r = boss.take_hit(1, "stun", dir)
+		else:
+			r = boss.take_hit(1, "heavy", dir)
+		for e in L.get("escorts"):
+			if is_instance_valid(e) and not (e as Thug).is_down():
+				(e as Thug).knockout(false)
+		await _secs(0.5)
+		t += 0.5
+		if boss.phase == 3 and t < 1.0:
+			await shot("4b_furia")
+	_p("jefe derrotado=%s · golpes bloqueados=%d · muertes de Batman=%d · etapa=%d" % [str(boss.boss_hp <= 0), blocked, deaths, int(L.get("stage"))])
+	pace = 0.9
+	skip_cine = false
+	await _secs(14.0)
+	await shot("4b_liberacion")
+	await _secs(10.0)
+	await shot("4b_gordon")
+	skip_cine = true
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter4_GordonRooftop.tscn", 60.0)
+	_p("4B -> 4C: %s" % str(ok))
+
+
+func _run_4c() -> void:
+	skip_cine = args.get("ver", "") == ""
+	CampaignManager.start_chapter(4, 2)
+	await _wait_scene("res://scenes/chapters/Chapter4_GordonRooftop.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	var heli: Node2D = L.get("heli")
+	await shot("4c_tejados")
+	# Batman se queda bajo el foco: debe volver al último tejado
+	var cone: PackedVector2Array = heli.call("cone_global")
+	var spotted0: int = int(L.get("_spotted_n"))
+	for k in 30:
+		cone = heli.call("cone_global")
+		p.global_position = (cone[1] + cone[2]) * 0.5 + Vector2(0, -40)
+		p.velocity = Vector2.ZERO
+		await _secs(0.1)
+		if int(L.get("_spotted_n")) > spotted0:
+			break
+	_p("foco: detectado=%s · vuelta a %s · pos=%s" % [str(int(L.get("_spotted_n")) > spotted0), str(L.get("_checkpoint")), str(p.global_position)])
+	await _wait_free()
+	p.global_position = Vector2(2700, -560)
+	heli.position.x = 2900.0
+	await _secs(0.6)
+	await shot("4c_foco")
+	p.global_position = Vector2(L.get("_checkpoint"))
+	# llegada a la azotea de la comisaría
+	skip_cine = false
+	pace = 0.9
+	p.global_position = Vector2(5100.0, -770)
+	await _secs(7.5)
+	await shot("4c_senal")
+	await _secs(6.0)
+	await shot("4c_gordon")
+	await _secs(9.0)
+	await shot("4c_pacto")
+	skip_cine = true
 	var e: float = 0.0
-	while e < 40.0 and get_tree().current_scene != null and get_tree().current_scene.scene_file_path != "res://scenes/ui/Title.tscn":
+	while e < 60.0 and level() != null and level().scene_file_path != "res://scenes/ui/Title.tscn":
 		await get_tree().process_frame
 		e += get_process_delta_time()
 		_auto_cine()
-	_p("capítulo completado: %s · aviso=%s" % [str(CampaignManager.is_completed(3)), CampaignManager.title_notice])
+	_p("Capítulo 4 completado: %s · pacto=%s · aviso=%s" % [str(CampaignManager.is_completed(4)), str(GameState.flags.get("ch4_pacto", "")), CampaignManager.title_notice])

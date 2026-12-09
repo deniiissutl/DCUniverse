@@ -27,6 +27,8 @@ const SPEAKERS := {
 	"CABECILLA": Color("#DC2626"),
 	"VECINA": Color("#d8d8d8"),
 	"GCPD": Color("#5b8fd6"),
+	"ESCOLTA": Color("#a9a9a9"),
+	"GORDON": Color("#C9A24B"),
 }
 const RADIO_SPEAKERS := ["ALFRED", "SISTEMA", "GCPD"]
 

@@ -323,7 +323,7 @@ func _start_surgery() -> void:
 	MissionManager.set_objective("La Batcueva", "Aguanta mientras Alfred extrae la bala y cose la herida")
 	var layer := CanvasLayer.new()
 	layer.layer = 40
-	add_child(layer)
+	add_ui(layer)
 	surgery = SurgeryUI.new()
 	surgery.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(surgery)

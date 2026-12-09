@@ -58,7 +58,7 @@ func _ready() -> void:
 	car_hud = CarHUD.new()
 	car_hud.car = car
 	car_hud.level = self
-	add_child(car_hud)
+	add_ui(car_hud)
 	GameState.max_health = 100
 	GameState.health = 100
 	AudioManager.set_rain(false)
@@ -205,6 +205,11 @@ func level_process(delta: float) -> void:
 		_engine.volume_db = lerpf(_engine.volume_db, -10.0 + k * 6.0 if not _done else -30.0, clampf(delta * 3.0, 0.0, 1.0))
 	if busy or _done:
 		return
+	# la cámara se abre con la velocidad (propulsor a fondo = más pista a la vista)
+	if car.control:
+		var sp: float = clampf((car.vx - car.CRUISE) / (car.BOOST - car.CRUISE), 0.0, 1.0)
+		var z: float = lerpf(camera.zoom.x, 0.8 - sp * 0.07, clampf(delta * 1.8, 0.0, 1.0))
+		camera.zoom = Vector2(z, z)
 	# puntos de control y tramos
 	for i in checkpoints.size():
 		if car.position.x > float(checkpoints[i]) and _cp < float(checkpoints[i]):
@@ -305,7 +310,7 @@ func _finish() -> void:
 	await C.camera_to(Vector2(PARK_X, -240), 1.4, 2.0)
 	await C.wait(0.8)
 	await C.fade_out(1.6)
-	await C.chapter_card("CAPÍTULO 3 COMPLETADO · FORJANDO LA LEYENDA", "PRÓXIMAMENTE · CAPÍTULO 4", "Corrupción y aliados · Los muelles de Oswald Cobblepot", 4.0)
+	await C.chapter_card("CAPÍTULO 3 COMPLETADO · FORJANDO LA LEYENDA", "SIGUIENTE · CAPÍTULO 4", "Corrupción y aliados · Los muelles de Oswald Cobblepot", 4.0)
 	CampaignManager.cover()
 	if _engine != null:
 		_engine.stop()
@@ -356,6 +361,10 @@ class Batmobile:
 	## 0..1: empuje del motor (llama de postcombustión al acelerar)
 	var _thrust: float = 0.0
 	var _prev_vx: float = 0.0
+	## Margen para saltar justo al salir del borde de un hueco y salto
+	## memorizado si se pulsa un instante antes de tocar el suelo.
+	var _coyote: float = 0.0
+	var _jump_buf: float = 0.0
 	const G := 2300.0
 	const CRUISE := 760.0
 	const BOOST := 1300.0
@@ -465,6 +474,7 @@ class Batmobile:
 		armor_cd = maxf(0.0, armor_cd - delta)
 		armor_t = maxf(0.0, armor_t - delta)
 		_jump_cd = maxf(0.0, _jump_cd - delta)
+		_jump_buf = maxf(0.0, _jump_buf - delta)
 		rev = maxf(0.0, rev - delta * 1.5)
 		_armor_fx = maxf(0.0, _armor_fx - delta * 3.0)
 		var lvl = level
@@ -489,9 +499,20 @@ class Batmobile:
 				acc = 2600.0
 			if on_ground or boosting:
 				vx = move_toward(vx, target, acc * delta)
-			if Input.is_action_just_pressed("jump") and on_ground and _jump_cd <= 0.0:
+			elif vx > 0.0:
+				# en el aire: un poco de control (echar el peso atrás para frenar o
+				# adelante para estirar el salto), sin robar el impulso del propulsor
+				if thr < -0.2:
+					vx = move_toward(vx, CRUISE * 0.45, 240.0 * delta)
+				elif thr > 0.2 and vx < CRUISE:
+					vx = move_toward(vx, CRUISE, 240.0 * delta)
+			if Input.is_action_just_pressed("jump"):
+				_jump_buf = 0.16
+			if _jump_buf > 0.0 and (on_ground or _coyote > 0.0) and _jump_cd <= 0.0:
 				vy = -1150.0
 				on_ground = false
+				_coyote = 0.0
+				_jump_buf = 0.0
 				_jump_cd = 0.5
 				_susp_v = 400.0
 				AudioManager.play("land", global_position, -2.0)
@@ -536,9 +557,12 @@ class Batmobile:
 					FX.dust(get_parent(), global_position + Vector2(200, 0))
 					FX.sparks(get_parent(), global_position + Vector2(0, -4))
 					_susp_v = vy * 0.5
+					# el golpe contra la vía roba algo de velocidad
+					vx *= lerpf(0.97, 0.88, k)
 				position.y = fy2
 				vy = 0.0
 				on_ground = true
+		_coyote = 0.12 if on_ground else maxf(0.0, _coyote - delta)
 		# suspensión con muelle
 		_susp_v += (-_susp * 220.0 - _susp_v * 14.0) * delta
 		_susp += _susp_v * delta

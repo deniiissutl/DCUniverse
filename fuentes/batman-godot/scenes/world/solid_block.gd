@@ -134,5 +134,24 @@ func _draw() -> void:
 				draw_circle(Vector2(0, -size.y * 0.55), 5.0, Color("#DC2626"))
 			else:
 				draw_circle(Vector2(0, -size.y * 0.55 - lift2), 5.0, Color("#8FB3C4"))
+		"container":
+			# contenedor de carga ondulado (Muelle 14): color según su posición
+			var cols := [Color("#3a1f1c"), Color("#1c2a3a"), Color("#24322c"), Color("#3a3324"), Color("#2b2d33")]
+			var base: Color = cols[absi(int(global_position.x / 37.0 + global_position.y / 53.0)) % cols.size()]
+			draw_rect(rect, base)
+			var x2: float = -hw + 8.0
+			while x2 < hw - 4.0:
+				draw_line(Vector2(x2, -size.y + 8.0), Vector2(x2, -8.0), base.darkened(0.35), 3.0)
+				draw_line(Vector2(x2 + 4.0, -size.y + 8.0), Vector2(x2 + 4.0, -8.0), base.lightened(0.06), 1.0)
+				x2 += 16.0
+			draw_rect(Rect2(-hw, -size.y, size.x, 8.0), base.darkened(0.45))
+			draw_rect(Rect2(-hw, -8.0, size.x, 8.0), base.darkened(0.5))
+			draw_rect(rect, base.darkened(0.55), false, 3.0)
+			# cerrojos de las puertas y estarcido de la autoridad portuaria
+			for bx in [hw - 30.0, hw - 52.0]:
+				draw_line(Vector2(bx, -size.y + 14.0), Vector2(bx, -14.0), Color(0.55, 0.55, 0.5, 0.35), 2.5)
+			if size.x > 220.0:
+				draw_string(UIKit.mono_font(), Vector2(-hw + 22.0, -size.y * 0.5 + 8.0), "GPA %04d" % (absi(int(global_position.x)) % 9000 + 1000), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.85, 0.82, 0.72, 0.28))
+			draw_line(Vector2(-hw, -size.y), Vector2(hw, -size.y), Color(0.56, 0.7, 0.77, 0.18), 2.0)
 		_:
 			draw_rect(rect, Color("#1e2026"))

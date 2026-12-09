@@ -217,6 +217,8 @@ func play(sound_name: String, world_pos: Vector2 = Vector2.INF, volume_db: float
 	var vol: float = volume_db
 	if world_pos != Vector2.INF:
 		var cam: Camera2D = get_viewport().get_camera_2d()
+		if cam == null and GameState.camera != null and is_instance_valid(GameState.camera) and GameState.camera.is_inside_tree():
+			cam = GameState.camera   # el mundo vive en el SubViewport del RenderHost
 		if cam != null:
 			var d: float = cam.get_screen_center_position().distance_to(world_pos)
 			if d > 2200.0:

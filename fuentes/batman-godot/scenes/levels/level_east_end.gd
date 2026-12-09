@@ -403,10 +403,10 @@ func _rain_emitter(amount: int, col: Color, z: int, speed_mul: float) -> CPUPart
 
 func _build_ui() -> void:
 	hud = GameHUD.new()
-	add_child(hud)
+	GameState.ui_parent(self).add_child(hud)
 	hud.bind_player(player)
 	pause_menu = PauseMenu.new()
-	add_child(pause_menu)
+	GameState.ui_parent(self).add_child(pause_menu)
 
 
 # =================================================================== progreso

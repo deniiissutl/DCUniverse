@@ -58,6 +58,14 @@ const DOCUMENTS := {
 		"title": "Parte del GCPD n.º 4471 (archivado)",
 		"body": "Denuncia por disparos en el almacén Hollis & Grant. Unidad asignada: ninguna. Nota manuscrita al margen: «Orden de arriba. No tocar.» La firma está tachada.",
 	},
+	"doc_muelle14": {
+		"title": "Hoja de turnos del Muelle 14",
+		"body": "«Jueves, 03:00. Patrulla del puerto: NINGUNA (orden verbal de la comisaría central). Si aparece un coche patrulla, es de los nuestros. El señor Cobblepot quiere el envío en el barco antes del amanecer.»",
+	},
+	"doc_gordon": {
+		"title": "Informe de Jim Gordon (copia sin registrar)",
+		"body": "«Tercera vez este mes que una detención en el Muelle 14 se anula antes de llegar al calabozo. Pido una investigación interna. Sé que este informe no saldrá de la mesa del sargento.» — J. G. · Copia entregada en mano a Batman en la azotea de la comisaría central.",
+	},
 	"doc_cobblepot": {
 		"title": "Nota interna de los hombres de Cobblepot",
 		"body": "«Nadie habla con nadie hasta que el envío salga. Si alguien pregunta por el señor Cobblepot, no lo conocéis. Si alguien pregunta por el murciélago de los tejados, no existe. El señor Cobblepot no tolera los retrasos ni los chivatos.»",
@@ -76,6 +84,18 @@ const CLUES := {
 	"impacto": {
 		"title": "Impacto de bala",
 		"text": "Ángulo descendente de unos 34°. La trayectoria parte de la pasarela, no de la planta baja.",
+	},
+	"manifiesto_gcpd": {
+		"title": "Manifiesto con sello del GCPD",
+		"text": "Albarán del envío del Muelle 14: «Material incautado · Depósito de pruebas del GCPD · Destrucción autorizada». Las cajas nunca llegaron al horno.",
+	},
+	"fusiles_gcpd": {
+		"title": "Fusiles del depósito de pruebas",
+		"text": "Fusiles de asalto con etiquetas amarillas de pruebas policiales. Números de caso de 2009 a 2011: alguien dentro del GCPD los está vendiendo.",
+	},
+	"radio_gcpd": {
+		"title": "Radio policial del puerto",
+		"text": "Una radio del GCPD sintonizada en la frecuencia del puerto. Última transmisión de la central: «Ignoren el aviso del teniente Gordon sobre el Muelle 14. Ninguna unidad al puerto». La policía no vigila a Cobblepot: le avisa.",
 	},
 	"telefono": {
 		"title": "Teléfono desechable",
@@ -134,6 +154,10 @@ var settings: Dictionary = {
 	"subtitles": true,
 	"fullscreen": false,
 	"render_full": false,
+	## Modo Rendimiento (gráficos bajos): lluvia y partículas al 30 %, sin
+	## destellos aditivos ni post-proceso pesado y el mundo al 70 % de
+	## resolución (la interfaz y los textos siguen nítidos).
+	"low_gfx": false,
 }
 
 var camera: Camera2D = null
@@ -143,6 +167,7 @@ var level: Node = null
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.size_changed.connect(apply_render_scale)
+	get_tree().node_added.connect(_on_node_added)
 	load_settings()
 	reset_run()
 
@@ -400,6 +425,7 @@ func apply_settings() -> void:
 	AudioManager.set_bus_volume("Ambience", float(settings["ambience"]))
 	apply_window_mode()
 	apply_render_scale()
+	_apply_graphics()
 
 
 ## En pantallas mayores que 1080p (monitores 4K, móviles con mucha densidad)
@@ -411,6 +437,119 @@ func apply_render_scale() -> void:
 	var mode: int = Window.CONTENT_SCALE_MODE_VIEWPORT if big and not bool(settings.get("render_full", false)) else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	if get_tree().root.content_scale_mode != mode:
 		get_tree().root.content_scale_mode = mode
+
+
+# ---------------------------------------------------------------- Modo Rendimiento
+
+signal graphics_changed(low: bool)
+
+const LOW_RENDER_SCALE := 0.7
+const LOW_PARTICLES := 0.3
+## Shaders que leen la pantalla (copia del búfer) y su versión ligera.
+const SHADERS_LITE := {
+	"res://scenes/shaders/wet_floor.gdshader": "res://scenes/shaders/wet_floor_lite.gdshader",
+	"res://scenes/shaders/post.gdshader": "res://scenes/shaders/post_lite.gdshader",
+}
+## Shaders de ruido con un uniforme «lite» (menos octavas).
+const SHADERS_LITE_FLAG := ["res://scenes/shaders/fog.gdshader", "res://scenes/shaders/sky.gdshader"]
+
+## RenderHost activo: la interfaz del nivel se cuelga aquí, fuera del
+## viewport reducido del mundo, para que los textos no pierdan nitidez.
+var ui_host: Node = null
+var _gfx_applied: int = -1
+
+
+func low_gfx() -> bool:
+	return bool(settings.get("low_gfx", false))
+
+
+## Escala de resolución del mundo (el HUD y los diálogos siempre al 100 %).
+func world_render_scale() -> float:
+	return LOW_RENDER_SCALE if low_gfx() else 1.0
+
+
+## Dónde colgar la interfaz de un nivel (HUD, menú de pausa, paneles).
+func ui_parent(fallback: Node) -> Node:
+	if ui_host != null and is_instance_valid(ui_host) and ui_host.is_inside_tree():
+		return ui_host
+	return fallback
+
+
+func set_low_gfx(on: bool) -> void:
+	settings["low_gfx"] = on
+	save_settings()
+
+
+## Cada nodo nuevo con partículas continuas, luces con sombra o shaders caros
+## se registra para poder rebajarlo (o restaurarlo) en caliente.
+func _on_node_added(n: Node) -> void:
+	if n is CPUParticles2D or n is GPUParticles2D or n is Light2D:
+		_gfx_register.call_deferred(n)
+	elif n is CanvasItem and (n as CanvasItem).material is ShaderMaterial:
+		_gfx_register.call_deferred(n)
+
+
+func _gfx_register(n: Node) -> void:
+	if not is_instance_valid(n) or not n.is_inside_tree():
+		return
+	if n is CPUParticles2D or n is GPUParticles2D:
+		if bool(n.get("one_shot")) or n.has_meta("gfx_base"):
+			return   # ráfagas de impacto: cortas y baratas
+		n.set_meta("gfx_base", int(n.get("amount")))
+		n.add_to_group("gfx_particles")
+		_gfx_particles(n)
+	elif n is Light2D:
+		if not (n as Light2D).shadow_enabled or n.has_meta("gfx_shadow"):
+			return
+		n.set_meta("gfx_shadow", true)
+		n.add_to_group("gfx_lights")
+		(n as Light2D).shadow_enabled = not low_gfx()
+	elif n is CanvasItem:
+		var m: ShaderMaterial = (n as CanvasItem).material as ShaderMaterial
+		if m == null or m.shader == null or n.has_meta("gfx_shader"):
+			return
+		var path: String = m.shader.resource_path
+		if not (SHADERS_LITE.has(path) or path in SHADERS_LITE_FLAG):
+			return
+		n.set_meta("gfx_shader", path)
+		n.add_to_group("gfx_shaders")
+		_gfx_shader(n)
+
+
+func _gfx_particles(n: Node) -> void:
+	var base: int = int(n.get_meta("gfx_base", 1))
+	var want: int = maxi(1, int(round(base * (LOW_PARTICLES if low_gfx() else 1.0))))
+	if int(n.get("amount")) != want:
+		n.set("amount", want)
+
+
+func _gfx_shader(n: Node) -> void:
+	var m: ShaderMaterial = (n as CanvasItem).material as ShaderMaterial
+	if m == null:
+		return
+	var path: String = String(n.get_meta("gfx_shader", ""))
+	if SHADERS_LITE.has(path):
+		var want: String = String(SHADERS_LITE[path]) if low_gfx() else path
+		if m.shader == null or m.shader.resource_path != want:
+			m.shader = load(want)
+	else:
+		m.set_shader_parameter("lite", low_gfx())
+
+
+func _apply_graphics() -> void:
+	var low: bool = low_gfx()
+	if int(low) == _gfx_applied:
+		return
+	_gfx_applied = int(low)
+	if not is_inside_tree():
+		return
+	for n in get_tree().get_nodes_in_group("gfx_particles"):
+		_gfx_particles(n)
+	for n in get_tree().get_nodes_in_group("gfx_lights"):
+		(n as Light2D).shadow_enabled = not low
+	for n in get_tree().get_nodes_in_group("gfx_shaders"):
+		_gfx_shader(n)
+	graphics_changed.emit(low)
 
 
 ## Pantalla completa / ventana maximizada (en web, el navegador decide).

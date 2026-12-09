@@ -53,6 +53,11 @@ const CAST := {
 	"BATMÓVIL": {"name": "Batmóvil", "role": "SISTEMA DE A BORDO · WAYNETECH", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
 	"EJECUTIVO": {"name": "Ejecutivo de la junta", "role": "EMPRESAS WAYNE · PLANTA 52", "portrait": "system", "color": Color("#a9a9a9"), "radio": false},
 	"RECEPCIÓN": {"name": "Recepción", "role": "TORRE WAYNE · VESTÍBULO", "portrait": "system", "color": Color("#d8d8d8"), "radio": false},
+	"COBBLEPOT_MUELLE": {"name": "Oswald Cobblepot", "role": "EL PINGÜINO · MUELLE 14", "portrait": "cobblepot", "color": Color("#DC2626"), "radio": false},
+	"GORDON": {"name": "Jim Gordon", "role": "TENIENTE · GCPD", "portrait": "gordon", "color": Color("#C9A24B"), "radio": false},
+	"SARGENTO": {"name": "Sargento del GCPD", "role": "COMISARÍA CENTRAL", "portrait": "system", "color": Color("#5b8fd6"), "radio": false},
+	"AGENTE": {"name": "Agente del GCPD", "role": "PATRULLA DEL PUERTO", "portrait": "system", "color": Color("#5b8fd6"), "radio": false},
+	"ESCOLTA": {"name": "Escolta de Cobblepot", "role": "MUELLE 14", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
 	"GCPD": {"name": "Radio del GCPD", "role": "◉ FRECUENCIA POLICIAL", "portrait": "system", "color": Color("#5b8fd6"), "radio": true},
 }
 

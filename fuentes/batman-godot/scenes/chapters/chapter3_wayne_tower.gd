@@ -341,7 +341,7 @@ func _open_ledger() -> void:
 	player.facing = 1
 	hud.hint("")
 	_ledger = GhostLedger.new()
-	add_child(_ledger)
+	add_ui(_ledger)
 	_ledger.start(_rounds())
 	_ledger.finished.connect(_on_ledger_done)
 
