@@ -35,6 +35,8 @@ var wounded: bool = false
 var _limp_t: float = 4.0
 ## Pose con nombre (HumanRig.pose) mientras el jugador está bloqueado en una cinemática.
 var cine_pose: String = ""
+## En cinemáticas: Batman se queda clavado donde lo ponen (vigas, cornisas) sin gravedad.
+var cine_hold: bool = false
 var rig: RigBase
 var state: int = S.NORMAL
 var state_time: float = 0.0
@@ -173,6 +175,11 @@ func _physics_process(delta: float) -> void:
 		S.CLIMB:
 			_st_climb(delta)
 		S.DEAD, S.LOCKED:
+			if cine_hold and state == S.LOCKED:
+				velocity = Vector2.ZERO
+				_update_visibility()
+				_update_pose(delta)
+				return
 			_apply_gravity(delta)
 			velocity.x = move_toward(velocity.x, 0.0, 2000.0 * delta)
 			move_and_slide()
@@ -242,6 +249,11 @@ func _st_normal(delta: float) -> void:
 		coyote = 0.12
 	else:
 		coyote -= delta
+	# ↓ sobre una pasarela o plataforma atravesable: dejarse caer (también ↓ + saltar)
+	if on_floor and Input.is_action_just_pressed("move_down") and _on_platform():
+		drop_through = 0.3
+		position.y += 4.0
+		coyote = 0.0
 	if Input.is_action_just_pressed("jump") and can("jump"):
 		jump_buffer = 0.15
 	else:
@@ -1007,6 +1019,7 @@ func lock(on: bool) -> void:
 	if on:
 		_set_state(S.LOCKED)
 	elif state == S.LOCKED:
+		cine_hold = false
 		_set_state(S.NORMAL)
 
 

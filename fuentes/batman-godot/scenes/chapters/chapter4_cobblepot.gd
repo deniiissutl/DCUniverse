@@ -28,7 +28,7 @@ const ARENA_L := 560.0
 const ARENA_R := 3340.0
 const BOSS_X := 2080.0
 const LEVEL_R := 3900.0
-const PERCH := Vector2(1900, -760)
+const BEAMS := [Vector2(1550, -700), Vector2(2050, -700), Vector2(2400, -930), Vector2(2720, -930)]   # vigas de la grúa
 const START := Vector2(1000, 0)
 ## Pasarela elevada (nivel alto) y su charco metálico.
 const CW_L := 2250.0
@@ -146,7 +146,7 @@ func _build_dock() -> void:
 	# VIGAS DE LA GRÚA · atalayas para el picado y para flanquearlo
 	var beams := CraneBeams.new()
 	world.add_child(beams)
-	for b in [Vector2(1550, -700), Vector2(2050, -700), Vector2(2400, -930), Vector2(2720, -930)]:
+	for b in BEAMS:
 		WorldPieces.gargoyle(world, b.x, b.y, 1, "beam")
 	# entorno interactivo
 	generator = Generator.new()
@@ -529,8 +529,12 @@ func _play_release() -> void:
 	cob.set_pose("sit")
 	C.sfx("grapple", -2.0)
 	await C.fade_out(0.35)
-	player.global_position = PERCH
-	player.facing = 1
+	# a la viga baja más cercana, siempre por delante de los coches que llegan
+	var perch: Vector2 = BEAMS[0] if absf(bx - BEAMS[0].x) < absf(bx - BEAMS[1].x) else BEAMS[1]
+	player.velocity = Vector2.ZERO
+	player.cine_hold = true   # la viga no es suelo: que no caiga durante la escena
+	player.global_position = perch
+	player.facing = 1 if bx - 380.0 > perch.x else -1   # mirando hacia donde se quedará Gordon
 	player.cine_pose = "kneel"
 	await C.camera_cut(Vector2(bx - 500.0, -240), 0.9)
 	await C.fade_in(0.5)
@@ -580,7 +584,7 @@ func _play_release() -> void:
 	# Gordon se queda solo bajo la lluvia y mira hacia arriba
 	gordon.face(1)
 	gordon.set_pose("upright")
-	await C.camera_to((gordon.global_position + PERCH) * 0.5 + Vector2(0, -60), 0.85, 2.4)
+	await C.camera_to((gordon.global_position + perch) * 0.5 + Vector2(0, -60), 0.85, 2.4)
 	await C.line("GORDON", "Sé que sigues ahí arriba. Te he visto en la grúa cuando llegaban los coches.", "preocupado")
 	await C.line("GORDON", "Azotea de la comisaría central. Mañana, a medianoche. Si de verdad quieres limpiar esta ciudad, vas a necesitar a alguien dentro.", "serio")
 	C.sfx("thunder", -6.0)

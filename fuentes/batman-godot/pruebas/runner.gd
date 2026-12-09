@@ -98,6 +98,8 @@ func _ready() -> void:
 			await _run_cp4()
 		"ia4b":
 			await _run_ia4b()
+		"bajar4a":
+			await _run_bajar4a()
 		"4c":
 			await _run_4c()
 		"qa":
@@ -992,9 +994,43 @@ func _run_4b() -> void:
 	await shot("4b_remate")
 	await _secs(12.0)
 	await shot("4b_liberacion")
+	await _secs(14.0)
+	_p("Batman al final: pos=%s visible=%s pose=%s" % [str(p.global_position.round()), str(p.visible), p.cine_pose])
+	await shot("4b_gordon_mira_arriba")
 	skip_cine = true
 	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter4_GordonRooftop.tscn", 90.0)
 	_p("4B -> 4C: %s" % str(ok))
+
+
+## Bajar de la pasarela de la grúa al suelo del muelle (zona del generador).
+func _run_bajar4a() -> void:
+	skip_cine = true
+	CampaignManager.start_chapter(4, 0)
+	await _wait_scene("res://scenes/chapters/Chapter4_Docks.tscn")
+	await _wait_free()
+	var p: PlayerController = level().get("player")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		(e as Node2D).process_mode = Node.PROCESS_MODE_DISABLED
+	(level().get("hud") as Node).call("show_analysis", "Radio policial del puerto", "Una radio del GCPD sintonizada en la frecuencia del puerto. Última transmisión de la central: «Ignoren el aviso del teniente Gordon sobre el Muelle 14. Ninguna unidad al puerto». La policía no vigila a Cobblepot: le avisa.")
+	await _secs(1.0)
+	await shot("analisis_radio")
+	for intento in ["andar", "abajo"]:
+		p.global_position = Vector2(6380, -370)
+		p.velocity = Vector2.ZERO
+		await _secs(0.6)
+		_p("%s · en la pasarela: pos=%s suelo=%s" % [intento, str(p.global_position.round()), str(p.is_on_floor())])
+		await shot("bajar_" + intento + "_antes")
+		if intento == "andar":
+			Input.action_press("move_right")
+			await _secs(1.2)
+			Input.action_release("move_right")
+		else:
+			Input.action_press("move_down")
+			await _secs(0.15)
+			Input.action_release("move_down")
+		await _secs(1.0)
+		_p("%s · después: pos=%s estado=%d" % [intento, str(p.global_position.round()), p.state])
+		await shot("bajar_" + intento + "_despues")
 
 
 ## IA real del jefe en cada fase, con Batman quieto: cuenta escudos, disparos,

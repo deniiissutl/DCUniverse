@@ -374,7 +374,9 @@ func _draw_hud() -> void:
 	# ---- análisis forense
 	if _analysis_t > 0.0:
 		var a3: float = clampf(_analysis_t, 0.0, 1.0) * clampf((7.5 - _analysis_t) * 4.0, 0.0, 1.0)
-		var box := Rect2(vs.x - 620, vs.y * 0.5 - 120, 560, 190)
+		# alto según el texto real: nunca se desborda
+		var text_h: float = body_f.get_multiline_string_size(_analysis_text, HORIZONTAL_ALIGNMENT_LEFT, 516.0, 19).y
+		var box := Rect2(vs.x - 620, vs.y * 0.5 - 120, 560, maxf(190.0, 104.0 + text_h + 10.0))
 		canvas.draw_rect(box, Color(0.02, 0.04, 0.07, 0.86 * a3))
 		canvas.draw_rect(box, Color(STEEL.r, STEEL.g, STEEL.b, 0.5 * a3), false, 1.0)
 		canvas.draw_rect(Rect2(box.position, Vector2(box.size.x, 3)), Color(GOLD.r, GOLD.g, GOLD.b, a3))

@@ -149,7 +149,7 @@ func _build_crane_zone() -> void:
 	_ladder(5940.0, 360.0, 90.0)
 	WorldPieces.platform(world, 7080, -360, 520, "catwalk")
 	_ladder(7640.0, 360.0, -90.0)
-	_stack(6720.0, 320.0, 1)
+	_stack(6800.0, 260.0, 1)   # hueco de 170 px a cada lado para bajar al generador
 	_stack(8180.0, 300.0, 2)
 	WorldPieces.block(world, 6300, 0, Vector2(130, 100), "crate", true)
 	WorldPieces.block(world, 7420, 0, Vector2(120, 110), "crate", true)

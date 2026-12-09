@@ -8,6 +8,13 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.6.1
+- Final del combate contra El Pingüino: Batman ya no se queda quieto en el muelle entre
+  los policías; espera agachado en la viga de la grúa mientras Gordon le habla.
+- La tarjeta de análisis del Visor crece con el texto (ya no se desborda).
+- Muelles: ↓ basta para dejarse caer de pasarelas y plataformas, y hay hueco para bajar
+  al generador de las grúas.
+
 ## v6.6.0 — Batalla contra El Pingüino
 - Combate contra Oswald Cobblepot rediseñado en 3 fases tácticas estilo Arkham:
   paraguas blindado (Batgarra o ataque en picado), retirada a la pasarela con foco y

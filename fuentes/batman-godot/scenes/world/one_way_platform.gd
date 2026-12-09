@@ -1,7 +1,7 @@
 class_name OneWayPlatform
 extends StaticBody2D
 ## Plataforma atravesable desde abajo (azoteas, escaleras de incendios, pasarelas).
-## Origen: esquina superior izquierda. Mantén ↓ + saltar para dejarte caer.
+## Origen: esquina superior izquierda. Pulsa ↓ (o ↓ + saltar) para dejarte caer.
 
 var width: float = 200.0
 var style: String = "metal"
