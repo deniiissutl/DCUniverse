@@ -278,9 +278,24 @@ func try_deep_link() -> bool:
 	return true
 
 
+## Duración de los fundidos del cambio de escena (ágiles: 0,4-0,6 s).
+const FADE_OUT := 0.4
+const FADE_IN := 0.5
+
+
+var _covered: bool = false
+
+
 ## Cubre la pantalla de negro al instante (antes de cambiar de escena desde una cinemática).
 func cover() -> void:
 	_fade.color.a = 1.0
+	_covered = true
+
+
+## true desde cover() hasta que la escena siguiente está cargada: la escena
+## actual ya terminó y su jugador no debe volver a moverse.
+func is_covered() -> bool:
+	return _covered
 
 
 func goto(path: String) -> void:
@@ -291,7 +306,7 @@ func goto(path: String) -> void:
 	GameState.reset_time()
 	if _fade.color.a < 0.99:
 		var t := create_tween()
-		t.tween_property(_fade, "color:a", 1.0, 0.6)
+		t.tween_property(_fade, "color:a", 1.0, FADE_OUT)
 		await t.finished
 	DialogueManager.clear()
 	if path.begins_with("res://scenes/chapters/") or path.begins_with("res://scenes/levels/"):
@@ -302,8 +317,9 @@ func goto(path: String) -> void:
 		get_tree().change_scene_to_file(path)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_covered = false
 	var t2 := create_tween()
-	t2.tween_property(_fade, "color:a", 0.0, 0.8)
+	t2.tween_property(_fade, "color:a", 0.0, FADE_IN)
 	_busy = false
 
 

@@ -20,6 +20,8 @@ const CAPE_SEG := 12.5
 var cape: PackedVector2Array = PackedVector2Array()
 var cape_prev: PackedVector2Array = PackedVector2Array()
 var glide: float = 0.0
+## 0..1: postura de sigilo; la capa se pega a la espalda y envuelve los hombros.
+var crouch: float = 0.0
 var cape_wind: float = 0.0
 var visor_glow: float = 1.0
 ## Fase de montaje del traje NS-9 (Cap 3B): 0 = arnés sin pintar sobre maniquí,
@@ -61,7 +63,7 @@ func _update_extra(delta: float) -> void:
 	_last_anchor = anchor
 	var dt: float = minf(delta, 1.0 / 30.0)
 	var grav := Vector2(0.0, 1400.0)
-	var gust: float = sin(_time * 1.3) * 70.0 + sin(_time * 3.7) * 30.0 - 60.0 + cape_wind
+	var gust: float = (sin(_time * 1.3) * 70.0 + sin(_time * 3.7) * 30.0 - 60.0) * (1.0 - crouch * 0.75) + cape_wind
 	if glide > 0.01:
 		grav = grav.lerp(Vector2(-facing * 2400.0, -250.0), glide)
 	for i in range(1, CAPE_N):
@@ -93,6 +95,37 @@ func _update_extra(delta: float) -> void:
 				var q: Vector2 = cape[i]
 				q.x = anchor.x + facing * lim
 				cape[i] = q
+		if crouch > 0.01:
+			_drape_constraint(anchor)
+
+
+## Agazapado: la capa cae pegada a la espalda (por detrás del eje del torso,
+## prolongado hasta el suelo) y se arremolina sobre el suelo en vez de
+## atravesarlo.
+func _drape_constraint(anchor: Vector2) -> void:
+	var pel: Vector2 = joint_global("pelvis")
+	var che: Vector2 = joint_global("chest")
+	var axis: Vector2 = che - pel
+	if axis.length_squared() < 1.0:
+		return
+	axis = axis.normalized()
+	var back := Vector2(axis.y, -axis.x)
+	if back.x * facing > 0.0:
+		back = -back
+	var margin: float = 18.0 * crouch
+	var floor_y: float = global_position.y - 3.0
+	for i in range(1, CAPE_N):
+		var q: Vector2 = cape[i]
+		if (q - pel).dot(axis) < (che - pel).length():
+			var dist: float = (q - pel).dot(back)
+			if dist < margin:
+				q += back * (margin - dist)
+		# la tela se dibuja con grosor: su eje queda por encima del suelo
+		var lim_y: float = floor_y - lerpf(12.0, 30.0, float(i) / (CAPE_N - 1)) * 0.85
+		if q.y > lim_y:
+			q.y = lerpf(q.y, lim_y, crouch)
+		cape[i] = q
+	cape[0] = anchor
 
 
 func _draw_back_layer() -> void:
@@ -102,6 +135,7 @@ func _draw_back_layer() -> void:
 	for p in cape:
 		pts.append(to_local(p))
 	var spread: float = 1.0 + glide * 0.7
+	_draw_wings(pts)
 	var lefts := PackedVector2Array()
 	var rights := PackedVector2Array()
 	for i in pts.size():
@@ -114,7 +148,7 @@ func _draw_back_layer() -> void:
 		if dir.length_squared() < 0.001:
 			dir = Vector2(0, 1)
 		var n: Vector2 = dir.normalized().orthogonal()
-		var w: float = lerpf(12.0, 30.0, t) * spread
+		var w: float = lerpf(12.0 + crouch * 8.0, 30.0 + crouch * 4.0, t) * spread
 		lefts.append(pts[i] + n * w)
 		rights.append(pts[i] - n * w)
 	var cape_tex: Texture2D = RigBase.sprite("res://assets/sprites/batman/cape.png")
@@ -142,6 +176,78 @@ func _draw_back_layer() -> void:
 		draw_primitive(PackedVector2Array([base_a, base_b, tip]), PackedColorArray([cb, cb, cb]), PackedVector2Array())
 	# luz de contorno de la ciudad
 	draw_polyline(lefts, Color(RIM.r, RIM.g, RIM.b, 0.22), 2.0, true)
+
+
+## Planeo: cada mano sujeta un extremo de la capa y la abre en ala de
+## murciélago (borde de salida festoneado hasta la punta de la tela). Se pinta
+## en abanico desde el anclaje para no depender de la triangulación.
+func _draw_wings(pts: PackedVector2Array) -> void:
+	if glide < 0.05 or build < 2 or pts.size() < 3 or not J.has("l_hand"):
+		return
+	var root: Vector2 = pts[0]
+	var tip: Vector2 = pts[pts.size() - 1]
+	var sh: Vector2 = body_xf * (J["shoulder"] as Vector2)
+	for side in [["l_hand", 0.55], ["r_hand", 1.0]]:
+		var hand: Vector2 = body_xf * (J[String(side[0])] as Vector2)
+		var lit: float = float(side[1])
+		var claw: Vector2 = hand + (hand - sh).normalized() * 16.0
+		var edge := PackedVector2Array([sh, hand, claw])
+		var n: int = 6
+		for j in range(1, n + 1):
+			var p: Vector2 = claw.lerp(tip, float(j) / n)
+			if j % 2 == 1 and j < n:
+				p = p.lerp(root, 0.16)
+			edge.append(p)
+		var top: Color = shade(CAPE_TOP.lerp(PLATE, 0.25 * lit))
+		var bot: Color = shade(CAPE_BOT)
+		top.a = glide
+		bot.a = glide
+		var dark := Color(1.0 - 0.35 * (1.0 - lit), 1.0 - 0.35 * (1.0 - lit), 1.0 - 0.35 * (1.0 - lit), 1.0)
+		for k in edge.size() - 1:
+			var ca: Color = top.lerp(bot, float(k) / edge.size()) * dark
+			var cb: Color = top.lerp(bot, float(k + 1) / edge.size()) * dark
+			ca.a = glide
+			cb.a = glide
+			draw_primitive(PackedVector2Array([root, edge[k], edge[k + 1]]), PackedColorArray([top * dark, ca, cb]), PackedVector2Array())
+		# varillas del ala y luz de contorno en el borde de ataque
+		for j in [1, 3, 5]:
+			draw_line(root.lerp(sh, 0.4), claw.lerp(tip, float(j + 1) / n), Color(0, 0, 0, 0.25 * glide), 1.5, true)
+		draw_polyline(PackedVector2Array([sh, hand, claw]), Color(RIM.r, RIM.g, RIM.b, 0.3 * glide * lit), 2.0, true)
+
+
+## Agazapado: la capa envuelve los hombros y la espalda (encima de la
+## hombrera, debajo del brazo delantero) para fundirse con las sombras.
+func _draw_drape(P: Vector2, C: Vector2, u: Vector2, f: Vector2, S: Vector2) -> void:
+	if crouch < 0.05 or build < 2:
+		return
+	var a: float = clampf(crouch * 1.4, 0.0, 1.0)
+	var col: Color = CAPE_TOP.lerp(CAPE_BOT, 0.35)
+	col.a = a
+	var drape := PackedVector2Array([
+		C + u * 8.0 - f * 6.0,
+		S + u * 6.0 + f * 10.0,
+		S - u * 16.0 + f * 14.0,
+		S - u * 30.0 + f * 2.0,
+		P + u * 14.0 - f * 20.0,
+		C - u * 4.0 - f * 26.0,
+	])
+	poly(drape, col)
+	if not outline_pass:
+		var rim := Color(RIM.r, RIM.g, RIM.b, 0.28 * a)
+		draw_polyline(PackedVector2Array([drape[0], drape[1], drape[2]]), rim, 1.5, true)
+		var fold := Color(0, 0, 0, 0.35 * a)
+		draw_line(S + u * 2.0 + f * 4.0, S - u * 24.0 + f * 4.0, fold, 2.0, true)
+		draw_line(C - u * 2.0 - f * 14.0, P + u * 18.0 - f * 12.0, fold, 2.0, true)
+
+
+## Orientación de la bota: plana en el suelo; en el planeo, la punta sigue a
+## la espinilla (pie en punta, suela hacia arriba).
+func _boot_down(k: Vector2, ft: Vector2) -> Vector2:
+	if glide < 0.01:
+		return Vector2.DOWN
+	var d: Vector2 = (ft - k).normalized().rotated(PI * 0.5)
+	var v: Vector2 = Vector2.DOWN.lerp(d, glide)
+	return v.normalized() if v.length_squared() > 0.0001 else d
 
 
 ## Traje con piezas PNG (Capítulo 3 en adelante). Si faltan, se usa el vectorial.
@@ -264,6 +370,7 @@ func _draw_body() -> void:
 	cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)
 	if not outline_pass:
 		draw_arc(S, 13.0, -PI * 0.95, -PI * 0.15, 10, shade(Color(PLATE_HI.r, PLATE_HI.g, PLATE_HI.b, 0.8)), 2.0, true)
+	_draw_drape(P, C, u, f, S)
 
 	# brazo delantero
 	_arm(S, J["r_elbow"], J["r_hand"], false)
@@ -284,7 +391,7 @@ func _draw_body_tex() -> void:
 	tex_limb(B, "forearm", J["l_elbow"], J["l_hand"], 0.42)
 	tex_limb(B, "thigh", P, J["l_knee"], 0.4)
 	tex_limb(B, "shin", J["l_knee"], J["l_foot"], 0.4)
-	tex_part(B, "boot", J["l_foot"], Vector2.DOWN, Rect2(-14, -24, 40, 28), 0.4)
+	tex_part(B, "boot", J["l_foot"], _boot_down(J["l_knee"], J["l_foot"]), Rect2(-14, -24, 40, 28), 0.4)
 	# torso blindado (pelvis en el origen del PNG, pecho hacia arriba)
 	var sy: float = torso_len / 62.0
 	tex_part(B, "torso", P, -u, Rect2(-30, -84 * sy, 64, 96 * sy))
@@ -292,7 +399,7 @@ func _draw_body_tex() -> void:
 	# pierna delantera
 	tex_limb(B, "thigh", P, J["r_knee"])
 	tex_limb(B, "shin", J["r_knee"], J["r_foot"])
-	tex_part(B, "boot", J["r_foot"], Vector2.DOWN, Rect2(-14, -24, 40, 28))
+	tex_part(B, "boot", J["r_foot"], _boot_down(J["r_knee"], J["r_foot"]), Rect2(-14, -24, 40, 28))
 	# manto de cuello alto que une la capa con la capucha
 	var mantle := PackedVector2Array([
 		H - hf * 12.0 - hu * 6.0,
@@ -315,6 +422,7 @@ func _draw_body_tex() -> void:
 	# hombrera delantera
 	cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)
 	draw_arc(S, 13.0, -PI * 0.95, -PI * 0.15, 10, shade(Color(PLATE_HI.r, PLATE_HI.g, PLATE_HI.b, 0.8)), 2.0, true)
+	_draw_drape(P, C, u, f, S)
 	# brazo delantero
 	tex_limb(B, "upper_arm", S, J["r_elbow"])
 	tex_limb(B, "forearm", J["r_elbow"], J["r_hand"])
@@ -350,11 +458,12 @@ func _leg(p: Vector2, k: Vector2, ft: Vector2, back: bool) -> void:
 	cap(p, k, 13.0, 10.0, suit)
 	cap(k, ft + (k - ft).normalized() * 6.0, 10.5, 9.0, plate)
 	circ(k, 8.5, plate)
+	var br: float = _boot_down(k, ft).angle() - PI * 0.5
 	var boot := PackedVector2Array([
-		ft + Vector2(-9.0, -18.0),
-		ft + Vector2(10.0, -15.0),
-		ft + Vector2(21.0, -2.0),
-		ft + Vector2(-10.0, 1.0),
+		ft + Vector2(-9.0, -18.0).rotated(br),
+		ft + Vector2(10.0, -15.0).rotated(br),
+		ft + Vector2(21.0, -2.0).rotated(br),
+		ft + Vector2(-10.0, 1.0).rotated(br),
 	])
 	poly(boot, BOOT.darkened(0.3) if back else BOOT)
 	if not outline_pass and not back:

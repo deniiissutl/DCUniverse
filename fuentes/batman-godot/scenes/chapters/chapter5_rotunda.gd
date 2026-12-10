@@ -479,7 +479,8 @@ func _save_cp(n: int) -> void:
 
 
 func _on_player_died() -> void:
-	if _failing:
+	# Enygma ya ha caído: nada puede reabrir el combate ni devolver el control
+	if _failing or stage >= 3:
 		return
 	_failing = true
 	busy = true
@@ -558,24 +559,8 @@ class RotundaArt:
 			for k in 14:
 				var yy: float = r.position.y + fposmod(_t * 50.0 + k * 22.0, r.size.y)
 				draw_line(Vector2(r.position.x, yy), Vector2(r.end.x, yy), Color(0.0, 1.0, 0.4, 0.07), 1.0)
-			# silueta de Enygma en la señal pirata: bombín, rostro afilado, gafas y sonrisa ladeada
-			var face_c: Vector2 = r.get_center() + Vector2(60, 20)
-			var g := Color(0.0, 1.0, 0.4)
-			var head := PackedVector2Array()
-			for k in 20:
-				var a: float = TAU * float(k) / 20.0
-				head.append(face_c + Vector2(cos(a) * 46.0, sin(a) * 64.0 + (8.0 if sin(a) > 0.6 else 0.0)))
-			draw_colored_polygon(head, Color(g.r, g.g, g.b, 0.14))
-			draw_colored_polygon(PackedVector2Array([face_c + Vector2(-70, -54), face_c + Vector2(74, -60), face_c + Vector2(74, -50), face_c + Vector2(-70, -44)]), Color(g.r, g.g, g.b, 0.45))
-			var crown := PackedVector2Array()
-			for k in 13:
-				var a2: float = PI + PI * float(k) / 12.0
-				crown.append(face_c + Vector2(2 + cos(a2) * 44.0, -56 + sin(a2) * 52.0))
-			draw_colored_polygon(crown, Color(g.r, g.g, g.b, 0.35))
-			draw_rect(Rect2(face_c + Vector2(-38, -14), Vector2(30, 14)), Color(g.r, g.g, g.b, 0.55))
-			draw_rect(Rect2(face_c + Vector2(6, -14), Vector2(30, 14)), Color(g.r, g.g, g.b, 0.55))
-			draw_line(face_c + Vector2(-8, -8), face_c + Vector2(6, -8), Color(g.r, g.g, g.b, 0.55), 2.0)
-			draw_polyline(PackedVector2Array([face_c + Vector2(-20, 26), face_c + Vector2(0, 32), face_c + Vector2(22, 26), face_c + Vector2(30, 16)]), Color(g.r, g.g, g.b, 0.7), 3.0, true)
+			# rostro de Enygma en la señal pirata (holograma de neón)
+			EnygmaSignal.draw_face(self, r.get_center() + Vector2(70, 14), 1.0, _t + sx * 0.001)
 			draw_string(tf, r.position + Vector2(20, 90), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 80, Color(0.0, 1.0, 0.4, 0.35 + 0.15 * sin(_t * 3.0)))
 		# suelo de mármol en damero (franja visible delante del suelo)
 		x = from_x

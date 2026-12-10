@@ -8,6 +8,31 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.9.1 — Correcciones tras las pruebas del Capítulo 5/6
+- **Control bloqueado tras derrotar a Enygma (y en toda cinemática):** mientras hay
+  una cinemática, Batman queda fijado aunque algo intente soltarlo (reaparecer tras
+  una muerte, una ventana de deducción que se cierra o escenas que lo desbloqueaban
+  a mitad). Durante una cinemática no recibe daño, y en la Sala Central una muerte
+  tras la caída de Enygma ya no reabre el combate. Al terminar una parte, el
+  jugador queda inmóvil hasta que carga la escena siguiente.
+- **Transiciones entre capítulos ágiles:** los fundidos a/desde negro se limitan a
+  0,6 s (cambio de escena 0,4 s / 0,5 s), los rótulos de capítulo a 2,6 s, y la
+  cinemática final ya no espera a recoger las franjas tras tapar la pantalla.
+  Rótulo → Capítulo 6 visible: de 7,7 s a 3,5 s; negro puro tras el rótulo: de
+  2,9 s a 0,5 s.
+- **Rostro de Enygma en la señal pirata rediseñado** (pantallas de la Sala Central y
+  monitores de la guarida): holograma de neón con silueta casi negra, contorno con
+  resplandor por capas, bombín ladeado, antifaz con ojos encendidos, sonrisa torcida,
+  solapas del traje, líneas de barrido y fallos de señal; los marcos de la pared de
+  monitores cortan la imagen.
+- **Postura de sigilo:** centro de gravedad bajo, torso volcado hacia delante,
+  rodilla trasera casi en el suelo y mano lejana apoyada; la capa se pega a la
+  espalda, envuelve los hombros y descansa en el suelo sin atravesarlo.
+- **Postura de planeo:** cuerpo casi horizontal, piernas juntas detrás con los pies
+  en punta, brazos abiertos hacia atrás sujetando los extremos de la capa, que se
+  abre en alas de murciélago festoneadas, y ligera oscilación vertical con el viento.
+- Pruebas: escenarios `poses`, `enygma_tv` y `transicion` en `pruebas/Runner.tscn`.
+
 ## v6.9.0 — Capítulo 6: El gran giro bajo la comisaría
 - **Cierre del Capítulo 5 reescrito:** fuera el alquiler de Cobblepot y la patrulla
   corrupta que se llevaba a Nygma. Ahora Alfred completa la triangulación de la señal

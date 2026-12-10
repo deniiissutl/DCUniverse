@@ -436,7 +436,6 @@ func _on_files_done() -> void:
 	GameState.add_document("doc_contabilidad")
 	var C = CinematicManager
 	await C.begin(camera, player)
-	player.lock(false)
 	await C.camera_to(Vector2(TERMINAL_X, -560.0), 0.8, 1.6)
 	await C.line("BATMAN_TRAJE", "Lo ha descifrado. Cada partida opaca de Ciencias Aplicadas, cruzada con cada noche en que aparecí.", "analiza")
 	await C.line("BATMAN_TRAJE", "No buscaba a Batman. Buscaba quién paga el traje.", "serio")

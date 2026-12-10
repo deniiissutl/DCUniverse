@@ -140,6 +140,10 @@ func _physics_process(delta: float) -> void:
 	drop_through = maxf(0.0, drop_through - delta)
 	set_collision_mask_value(5, drop_through <= 0.0 and state != S.GRAPPLE)
 	prompt = ""
+	# Durante una cinemática Batman no se mueve, pase lo que pase (un
+	# reaparecer, un golpe en vuelo o una ventana de deducción que se cierra).
+	if state != S.LOCKED and CinematicManager.active and CinematicManager.player == self:
+		_set_state(S.LOCKED)
 
 	match state:
 		S.NORMAL:
@@ -587,6 +591,8 @@ func _st_dodge(delta: float) -> void:
 
 func receive_attack(damage: int, attacker: Node2D, kind: String = "melee") -> bool:
 	if state == S.DEAD or state == S.VENT:
+		return false
+	if CinematicManager.active and CinematicManager.player == self:
 		return false
 	if invuln > 0.0 or state == S.DODGE:
 		return false
@@ -1158,12 +1164,17 @@ func _update_pose(delta: float) -> void:
 	if rig is HeroRig:
 		var hero := rig as HeroRig
 		hero.glide = move_toward(hero.glide, 1.0 if gliding else 0.0, delta * 6.0)
+		hero.crouch = move_toward(hero.crouch, 1.0 if (crouching and state == S.NORMAL and is_on_floor()) else 0.0, delta * 5.0)
 		hero.visor_glow = 1.6 if GameState.detective_mode else 1.0
 	match state:
 		S.NORMAL:
 			if not is_on_floor():
 				if gliding:
-					rig.set_pose({"lean": 1.15, "head": -0.95, "l_sh": 1.35, "l_el": 0.1, "r_sh": 1.25, "r_el": 0.1, "l_hip": -0.2, "l_knee": 0.25, "r_hip": -0.35, "r_knee": 0.2, "drop": 0.0}, 10.0)
+					# planeo: cuerpo en ángulo aerodinámico, piernas juntas detrás y
+					# brazos abiertos hacia atrás sujetando la capa como alas
+					var flap: float = sin(t * 3.1) * 0.07
+					rig.set_pose({"lean": 1.3 + sin(t * 2.6) * 0.04, "head": -0.78, "l_sh": -3.85 + flap, "l_el": 0.3, "r_sh": -3.05 - flap, "r_el": 0.2,
+						"l_hip": -1.15, "l_knee": 0.25, "r_hip": -1.3, "r_knee": 0.1, "drop": -60.0}, 9.0)
 				elif velocity.y < 0.0:
 					rig.set_pose({"lean": 0.1, "head": 0.0, "l_sh": -0.5, "l_el": 0.6, "r_sh": 1.1, "r_el": 0.7, "l_hip": 0.95, "l_knee": 1.6, "r_hip": 0.15, "r_knee": 0.55, "drop": 0.0}, 14.0)
 				else:
@@ -1172,13 +1183,19 @@ func _update_pose(delta: float) -> void:
 				var s: float = sin(walk_phase)
 				var c: float = cos(walk_phase)
 				if crouching:
-					rig.set_pose({"lean": 0.5, "head": -0.3, "l_sh": 0.65, "l_el": 1.3, "r_sh": 0.45, "r_el": 1.5, "l_hip": 0.95 + s * 0.3, "l_knee": 1.7 + maxf(0.0, -c) * 0.4, "r_hip": 0.95 - s * 0.3, "r_knee": 1.7 + maxf(0.0, c) * 0.4, "drop": 0.0}, 18.0)
+					# sigilo en marcha: agazapado, pasos cortos y brazos recogidos
+					rig.set_pose({"lean": 0.72, "head": -0.5, "l_sh": -0.45 - s * 0.15, "l_el": 1.0, "r_sh": -0.1 + s * 0.15, "r_el": 0.2,
+						"l_hip": 0.75 - s * 0.25, "l_knee": 2.15 + maxf(0.0, -c) * 0.3, "r_hip": 1.1 + s * 0.25, "r_knee": 2.2 + maxf(0.0, c) * 0.3, "drop": 0.0}, 16.0)
 				elif running:
 					rig.set_pose({"lean": 0.3, "head": -0.15, "l_sh": -0.8 * s, "l_el": 1.4, "r_sh": 0.8 * s, "r_el": 1.4, "l_hip": 0.15 + s * 0.85, "l_knee": 0.25 + maxf(0.0, -c) * 1.4, "r_hip": 0.15 - s * 0.85, "r_knee": 0.25 + maxf(0.0, c) * 1.4, "drop": 0.0}, 22.0)
 				else:
 					rig.set_pose({"lean": 0.1 + in_combat_stance * 0.1, "head": -0.05, "l_sh": -0.4 * s, "l_el": 0.4, "r_sh": 0.4 * s, "r_el": 0.4, "l_hip": 0.05 + s * 0.48, "l_knee": 0.1 + maxf(0.0, -c) * 0.75, "r_hip": 0.05 - s * 0.48, "r_knee": 0.1 + maxf(0.0, c) * 0.75, "drop": 0.0}, 20.0)
 			elif crouching:
-				rig.set_pose({"lean": 0.55, "head": -0.3, "l_sh": 0.7, "l_el": 1.2, "r_sh": 0.5, "r_el": 1.4, "l_hip": 1.25, "l_knee": 2.1, "r_hip": 0.7, "r_knee": 1.6, "drop": 0.0}, 14.0)
+				# sigilo: centro de gravedad bajo, torso volcado hacia delante, rodilla
+				# trasera casi en el suelo y la mano lejana apoyada para equilibrarse
+				var br: float = sin(t * 1.6) * 0.015
+				rig.set_pose({"lean": 0.78 + br, "head": -0.53, "l_sh": -0.63, "l_el": 0.25, "r_sh": -0.1, "r_el": 0.2,
+					"l_hip": 0.75, "l_knee": 2.15, "r_hip": 1.1, "r_knee": 2.2, "drop": 0.0}, 12.0)
 			else:
 				var b: float = sin(t * 2.0) * 0.02
 				var idle := {"lean": 0.05 + b, "head": -0.02, "l_sh": -0.12, "l_el": 0.3, "r_sh": 0.1, "r_el": 0.4, "l_hip": 0.1, "l_knee": 0.12, "r_hip": -0.08, "r_knee": 0.08, "drop": 0.0}
@@ -1270,7 +1287,9 @@ func _update_pose(delta: float) -> void:
 		rig.set_pose({"lean": 0.2 + lb, "head": 0.12, "r_sh": 0.85, "r_el": 2.45, "l_sh": 0.1 + lb, "l_el": 0.15}, 12.0)
 	if state != S.DODGE and state != S.DEAD:
 		rig.root_rot = lerpf(rig.root_rot, 0.0, delta * 12.0)
-		rig.root_offset = rig.root_offset.lerp(Vector2.ZERO, delta * 10.0)
+		# en el planeo, ligera oscilación vertical con el viento
+		var bob := Vector2(0.0, sin(t * 2.4) * 5.0) if (gliding and state == S.NORMAL) else Vector2.ZERO
+		rig.root_offset = rig.root_offset.lerp(bob, delta * 10.0)
 	_cine_last_x = global_position.x
 
 

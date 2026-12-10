@@ -263,7 +263,6 @@ func _play_closing() -> void:
 	var C = CinematicManager
 	busy = true
 	await C.begin(camera, player)
-	player.lock(false)
 	player.global_position = Vector2(COMPUTER_X - 90.0, 0)
 	player.facing = 1
 	alfred.teleport(COMPUTER_X - 260.0)

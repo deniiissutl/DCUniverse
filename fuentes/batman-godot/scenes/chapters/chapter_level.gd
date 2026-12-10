@@ -305,6 +305,11 @@ func _set_flash(v: float) -> void:
 func finish_part() -> void:
 	busy = true
 	GameState.in_level = false
+	# fin de la parte: Batman queda inmóvil hasta que cargue la siguiente escena
+	if is_instance_valid(player):
+		if player.has_method("lock"):
+			player.call("lock", true)
+		(player as Node).set_physics_process(false)
 	CampaignManager.cover()
 	CampaignManager.advance()
 

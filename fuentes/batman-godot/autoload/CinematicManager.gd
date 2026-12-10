@@ -16,6 +16,11 @@ signal finished(skipped: bool)
 
 const LAYER_SCENE := "res://scenes/ui/CinematicLayer.tscn"
 const SKIP_HOLD := 0.7
+## Tope de los fundidos a/desde negro: los saltos entre escenas y capítulos
+## deben ser ágiles (0,4-0,6 s), aunque el guion pida uno más largo.
+const MAX_FADE := 0.6
+## Tope del tiempo que un rótulo de capítulo se queda en pantalla.
+const MAX_CARD_HOLD := 2.6
 
 ## Reparto: nombre visible, rol bajo el nombre, retrato, color y si habla por radio.
 const CAST := {
@@ -126,11 +131,17 @@ func begin(cam: Camera2D, ply: Node = null, opts: Dictionary = {}) -> void:
 	started.emit()
 
 
-## Cierra la cinemática y devuelve el control al jugador.
+## Cierra la cinemática y devuelve el control al jugador. Si la pantalla ya
+## está cubierta de negro para cambiar de escena (CampaignManager.cover), el
+## jugador sigue bloqueado y no se espera a recoger las franjas: el cambio de
+## capítulo arranca al instante y nadie puede mover a Batman tras el telón.
 func end() -> void:
 	if not active:
 		return
 	var was_skipped: bool = skipping
+	if CampaignManager.is_covered():
+		_end_covered(was_skipped)
+		return
 	layer.hide_line()
 	layer.clear_marks()
 	layer.set_scan(false)
@@ -156,6 +167,25 @@ func end() -> void:
 	_freeze(false)
 	if is_instance_valid(player) and player.has_method("lock"):
 		player.call("lock", false)
+	layer.visible = false
+	active = false
+	skipping = false
+	finished.emit(was_skipped)
+
+
+func _end_covered(was_skipped: bool) -> void:
+	layer.hide_line()
+	layer.clear_marks()
+	layer.set_scan(false)
+	layer.hide_card()
+	_kill_cam_tween()
+	layer.letterbox(false, 0.01)
+	layer.fade.color.a = 0.0
+	if is_instance_valid(player):
+		if player.has_method("lock"):
+			player.call("lock", true)
+		(player as Node).set_physics_process(false)
+	_frozen.clear()
 	layer.visible = false
 	active = false
 	skipping = false
@@ -273,16 +303,16 @@ func chapter_card(kicker: String, title: String, sub: String, hold: float = 3.5)
 	if skipping:
 		return
 	layer.chapter_card(kicker, title, sub)
-	await wait(hold)
+	await wait(minf(hold, MAX_CARD_HOLD))
 	layer.hide_card()
-	await wait(0.8)
+	await wait(0.3)
 
 
 func fade_out(duration: float) -> void:
 	if skipping:
 		layer.fade.color.a = 1.0
 		return
-	var t := layer.fade_to(1.0, duration)
+	var t := layer.fade_to(1.0, minf(duration, MAX_FADE))
 	while active and not skipping and t.is_running():
 		await get_tree().process_frame
 
@@ -290,7 +320,7 @@ func fade_out(duration: float) -> void:
 func fade_in(duration: float) -> void:
 	if skipping:
 		return
-	var t := layer.fade_to(0.0, duration)
+	var t := layer.fade_to(0.0, minf(duration, MAX_FADE))
 	while active and not skipping and t.is_running():
 		await get_tree().process_frame
 

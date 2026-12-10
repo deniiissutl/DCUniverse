@@ -583,7 +583,12 @@ class LairMonitors:
 					draw_rect(rect, Color(0.86, 0.15, 0.15, 0.25 * alarm))
 		var full := Rect2(o, total)
 		if mode == "face":
-			_face(full.get_center() + Vector2(0, 10), g, 2.6)
+			EnygmaSignal.draw_face(self, full.get_center() + Vector2(0, 2), 1.9, _t)
+			# los marcos de la pared de monitores cortan la imagen: es una señal, no un póster
+			for c2 in range(1, cols):
+				draw_rect(Rect2(o.x + c2 * (w + gap) - gap - 2.0, o.y - 4.0, gap + 4.0, total.y + 8.0), Color("#0a0d0b"))
+			for r2 in range(1, rows):
+				draw_rect(Rect2(o.x - 4.0, o.y + r2 * (h + gap) - gap - 2.0, total.x + 8.0, gap + 4.0), Color("#0a0d0b"))
 		elif mode == "name":
 			draw_rect(full, Color(0.0, 0.05, 0.02, 0.85))
 			var s: String = "BRUCE WAYNE"
@@ -608,23 +613,6 @@ class LairMonitors:
 		draw_string(mono, rect.position + Vector2(6, 14), String(FEEDS[idx % FEEDS.size()]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(g.r, g.g, g.b, 0.75))
 		if int(_t * 1.5 + idx) % 2 == 0:
 			draw_circle(rect.end - Vector2(10, rect.size.y - 10), 3.0, Color(0.86, 0.15, 0.15, 0.9))
-
-	## Rostro de Enygma en la señal pirata: bombín, rostro afilado, gafas y sonrisa ladeada.
-	func _face(c: Vector2, g: Color, s: float) -> void:
-		var head := PackedVector2Array()
-		for k in 24:
-			var a: float = TAU * float(k) / 24.0
-			head.append(c + Vector2(cos(a) * 46.0, sin(a) * 64.0 + (8.0 if sin(a) > 0.6 else 0.0)) * s)
-		draw_colored_polygon(head, Color(g.r, g.g, g.b, 0.16))
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-70, -54) * s, c + Vector2(74, -60) * s, c + Vector2(74, -50) * s, c + Vector2(-70, -44) * s]), Color(g.r, g.g, g.b, 0.5))
-		var crown := PackedVector2Array()
-		for k in 13:
-			var a2: float = PI + PI * float(k) / 12.0
-			crown.append(c + Vector2(2 + cos(a2) * 44.0, -56 + sin(a2) * 52.0) * s)
-		draw_colored_polygon(crown, Color(g.r, g.g, g.b, 0.38))
-		draw_rect(Rect2(c + Vector2(-38, -14) * s, Vector2(30, 14) * s), Color(g.r, g.g, g.b, 0.6))
-		draw_rect(Rect2(c + Vector2(6, -14) * s, Vector2(30, 14) * s), Color(g.r, g.g, g.b, 0.6))
-		draw_polyline(PackedVector2Array([c + Vector2(-20, 26) * s, c + Vector2(0, 32 + 3.0 * sin(_t * 6.0)) * s, c + Vector2(22, 26) * s, c + Vector2(30, 16) * s]), Color(g.r, g.g, g.b, 0.8), 4.0, true)
 
 
 ## Cascote que cae del techo: línea roja de aviso y luego el bloque. «hits»

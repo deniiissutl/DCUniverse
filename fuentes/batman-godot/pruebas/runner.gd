@@ -137,6 +137,12 @@ func _ready() -> void:
 			await _run_cp6()
 		"qa":
 			await _run_qa()
+		"poses":
+			await _run_poses()
+		"enygma_tv":
+			await _run_enygma_tv()
+		"transicion":
+			await _run_transicion()
 		"traje":
 			# primer plano del traje terminado (emblema PNG en el pecho)
 			var root := Node2D.new()
@@ -1544,6 +1550,156 @@ func _run_5c(chained: bool = false) -> void:
 		e2 += get_process_delta_time()
 		_auto_cine()
 	_p("Capítulo 5 completado: %s · interrogatorio=%s · aviso=%s · doc=%s" % [str(CampaignManager.is_completed(5)), str(GameState.flags.get("ch5_interrogatorio", "")), CampaignManager.title_notice, str("doc_enygma" in GameState.documents)])
+
+
+# ------------------------------------------------------------------ poses
+
+## Primeros planos del jugador real: sigilo quieto, sigilo en marcha y planeo.
+func _run_poses() -> void:
+	skip_cine = true
+	CampaignManager.start_chapter(5, 1)
+	await _wait_scene("res://scenes/chapters/Chapter5_Museum.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	var cam: Camera2D = L.get("camera")
+	_p("poses: cine=%s busy=%s estado=%d" % [str(CinematicManager.active), str(L.get("busy")), int(p.get("state"))])
+	for e in get_tree().get_nodes_in_group("enemies"):
+		(e as Node).set_physics_process(false)
+	cam.set("manual", true)
+	cam.limit_top = -100000
+	cam.limit_left = -100000
+	cam.limit_right = 100000
+	cam.limit_bottom = 100000
+	var follow := func(zoom: float) -> void:
+		cam.zoom = Vector2.ONE * zoom
+		cam.global_position = p.global_position + Vector2(0, -95)
+		cam.reset_smoothing()
+	p.facing = 1
+	Input.action_press("crouch_stealth")
+	for k in 40:
+		await get_tree().process_frame
+		follow.call(3.2)
+	await shot("pose_sigilo_quieto")
+	Input.action_press("move_right")
+	for k in 22:
+		await get_tree().process_frame
+		follow.call(3.2)
+	await shot("pose_sigilo_marcha")
+	Input.action_release("move_right")
+	Input.action_release("crouch_stealth")
+	await _secs(0.3)
+	# planeo: desde lo alto, con el salto mantenido
+	for dirn in [1, -1]:
+		p.global_position = p.global_position + Vector2(0, -600)
+		p.velocity = Vector2(dirn * 300.0, 0.0)
+		p.facing = dirn
+		Input.action_press("jump")
+		Input.action_press("move_right" if dirn > 0 else "move_left")
+		for k in 50:
+			await get_tree().process_frame
+			follow.call(2.2)
+		_p("planeo (%d): gliding=%s estado=%d" % [dirn, str(p.get("gliding")), int(p.get("state"))])
+		await shot("pose_planeo_%s" % ("der" if dirn > 0 else "izq"))
+		Input.action_release("jump")
+		Input.action_release("move_right")
+		Input.action_release("move_left")
+		await _secs(1.5)
+
+
+## Derrota de Enygma (5C) con fundidos reales: el jugador mantiene ←/→ y no
+## debe moverse; se mide cuánto dura el negro hasta ver el Capítulo 6.
+func _run_transicion() -> void:
+	skip_cine = true
+	CampaignManager.start_chapter(5, 2)
+	await _wait_scene("res://scenes/chapters/Chapter5_Rotunda.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	for e in L.get("wave1"):
+		(e as Thug).knockout(false)
+	skip_cine = false
+	pace = 0.15
+	L.call("_play_final")
+	await _secs(0.3)
+	var x0: float = p.global_position.x
+	var moved: float = 0.0
+	var states: Dictionary = {}
+	var t: float = 0.0
+	var t_card: float = -1.0
+	var t_cover: float = -1.0
+	var t_seen: float = -1.0
+	var lay: Node = CinematicManager.get("layer")
+	var fade_cm: ColorRect = CampaignManager.get("_fade")
+	var key: String = "move_left"
+	while t < 90.0:
+		# Batman intenta escapar durante toda la secuencia
+		if int(t * 2.0) % 2 == 0:
+			Input.action_release("move_right")
+			key = "move_left"
+		else:
+			Input.action_release("move_left")
+			key = "move_right"
+		Input.action_press(key)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		_auto_cine()
+		if is_instance_valid(p) and t_cover < 0.0:
+			if p.get("state") != PlayerController.S.LOCKED:
+				states[int(p.get("state"))] = true
+			# las teletransportaciones del guion no cuentan: solo el avance
+			# entre fotogramas consecutivos sin corte de cámara
+			var dx: float = absf(p.global_position.x - x0)
+			if dx < 60.0:
+				moved += dx
+			x0 = p.global_position.x
+		if t_card < 0.0 and float(lay.get("_card_goal")) > 0.5:
+			t_card = t
+		var cov: bool = bool(CampaignManager.call("is_covered")) if CampaignManager.has_method("is_covered") else (t_card >= 0.0 and fade_cm.color.a > 0.99)
+		if t_cover < 0.0 and cov:
+			t_cover = t
+		if t_cover >= 0.0 and level() != null and level().scene_file_path == "res://scenes/chapters/Chapter6_Precinct.tscn":
+			var fl: ColorRect = lay.get("fade")
+			if fade_cm.color.a < 0.1 and fl.color.a < 0.1:
+				t_seen = t
+				break
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	pace = 0.0
+	_p("transicion: estados libres durante la secuencia=%s · desplazamiento=%.1f px" % [str(states.keys()), moved])
+	_p("transicion: rótulo->tapado=%.2fs · tapado->Cap6 visible=%.2fs · rótulo->Cap6 visible=%.2fs" % [t_cover - t_card, t_seen - t_cover, t_seen - t_card])
+	await shot("transicion_cap6")
+
+
+## Rostro de Enygma en las pantallas de la Sala Central y en la guarida.
+func _run_enygma_tv() -> void:
+	skip_cine = true
+	_load_level("res://scenes/chapters/Chapter5_Rotunda.tscn")
+	await _secs(1.0)
+	await _wait_free()
+	var L: Node = level()
+	var cam: Camera2D = L.get("camera")
+	cam.set("manual", true)
+	cam.zoom = Vector2.ONE * 0.9
+	cam.global_position = Vector2(1500, -560)
+	cam.reset_smoothing()
+	await _secs(0.5)
+	await shot("enygma_rotonda")
+	_load_level("res://scenes/chapters/Chapter6_Escape.tscn")
+	await _secs(1.0)
+	await _wait_free()
+	L = level()
+	var mon: Node2D = L.get("monitors")
+	mon.set("mode", "face")
+	mon.set("broken", 0.0)
+	cam = L.get("camera")
+	cam.set("manual", true)
+	cam.zoom = Vector2.ONE * 1.4
+	cam.global_position = mon.global_position + Vector2(0, -230)
+	cam.reset_smoothing()
+	for k in 3:
+		await _secs(0.45)
+		await shot("enygma_guarida_%d" % k)
 
 
 # ------------------------------------------------------------------ Capítulo 6
