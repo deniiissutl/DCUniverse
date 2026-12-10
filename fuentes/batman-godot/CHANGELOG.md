@@ -8,6 +8,22 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.14.1 — Pantalla de elección tras los créditos
+- **Guardado inmediato:** al cerrar el Capítulo 8, la campaña completada y el Modo Libre
+  desbloqueado se guardan en disco (y en `localStorage` en la web) *antes* de los créditos
+  (`CampaignManager.mark_story_complete()`): el progreso no se pierde aunque se cierre el
+  navegador a mitad de ellos.
+- **`Credits.tscn` (nuevo):** los créditos son ahora una escena propia
+  (`CampaignManager.show_credits(after_story)`). Al terminar o al saltarlos aparece un panel
+  centrado (`#07080B` con marco dorado):
+  - **Tras el Capítulo 8:** «HISTORIA COMPLETADA · MODO LIBRE DESBLOQUEADO», con
+    «PERMANECER EN MODO LIBRE», que entra en el Modo Libre por el ascensor de la Batcueva,
+    o «SALIR AL MENÚ PRINCIPAL».
+  - **Desde la portada:** solo «VOLVER AL MENÚ».
+- Portada: botón nuevo **Créditos**.
+- Pruebas: `8b` comprueba el guardado previo y el panel (`salida=menu` para el otro botón);
+  hay una prueba nueva, `creditos`.
+
 ## v6.14.0 — Capítulo 8 (epílogo y créditos) y Modo Libre en la Mansión Wayne y la Batcueva
 - **Capítulo 8 jugable (2 partes):**
   - **8A · Batcueva · Regreso y reflexión:** el Batmóvil vuelve a la cueva tras entregar a

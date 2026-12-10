@@ -13,7 +13,6 @@ var manor: Dictionary = {}
 var alfred: StoryActor
 var portrait_point: StoryPoint
 var stage: int = 0    # 0 intro · 1 camino a la terraza · 2 final
-var credits: CreditsRoll
 
 
 func _ready() -> void:
@@ -116,21 +115,14 @@ func _play_finale() -> void:
 	C.hide_dialogue()
 	await C.camera_to(Vector2(OX + ManorKit.VISTA_X + 260.0, -520.0), 0.75, 3.0)
 	await C.fade_out(0.6)
-	await _roll_credits()
-	await C.fade_in(0.6)
 	GameState.add_document("doc_ace_emision")
-	await C.chapter_card("BATMAN: GOTHAM 2012 · HISTORIA COMPLETADA", "MODO LIBRE DESBLOQUEADO", "Mansión Wayne y Batcueva", 3.0)
+	# guardado inmediato: campaña completada y Modo Libre desbloqueado
+	CampaignManager.mark_story_complete()
+	busy = true
+	GameState.in_level = false
+	if is_instance_valid(player):
+		player.lock(true)
 	CampaignManager.cover()
 	await C.end()
-	finish_part()
-
-
-func _roll_credits() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 55
-	add_ui(layer)
-	credits = CreditsRoll.new()
-	layer.add_child(credits)
-	await credits.finished
-	layer.queue_free()
-	credits = null
+	# créditos y panel de decisión (Modo Libre / menú principal)
+	CampaignManager.show_credits(true)

@@ -19,6 +19,12 @@ const FREE_ROAM_SCENE := "res://scenes/levels/FreeRoam.tscn"
 ## true cuando lo último que se jugó fue el Modo Libre (o se acaba de terminar
 ## la historia): «Continuar» vuelve a la Mansión y la Batcueva.
 var in_free_roam: bool = false
+## Zona de entrada del Modo Libre: "manor" (portada) o "cave" (tras los créditos).
+var free_roam_start: String = "manor"
+## Credits.tscn: true tras completar el Capítulo 8 (panel Modo Libre / Menú);
+## false si se abren desde la portada (solo «Volver al menú»).
+const CREDITS_SCENE := "res://scenes/ui/Credits.tscn"
+var credits_after_story: bool = false
 
 ## Los 8 capítulos de la biblia. "parts": escenas jugables en orden
 ## ([título de la parte, ruta]); vacío = capítulo aún en desarrollo.
@@ -134,9 +140,10 @@ func is_free_roam_unlocked() -> bool:
 	return is_completed(8) or dev_unlock_all
 
 
-func start_free_roam() -> void:
+func start_free_roam(zone: String = "manor") -> void:
 	if not is_free_roam_unlocked():
 		return
+	free_roam_start = zone
 	in_free_roam = true
 	_save()
 	GameState.new_game()
@@ -250,6 +257,27 @@ func advance() -> void:
 		goto(String(parts[current_part][1]))
 	else:
 		complete_chapter(current_chapter)
+
+
+## Cierre del Capítulo 8: guarda YA en disco la campaña completada y el Modo
+## Libre desbloqueado, antes de los créditos (no se pierde aunque se cierre el
+## navegador a mitad de ellos).
+func mark_story_complete() -> void:
+	var n: int = CHAPTERS.size()
+	if not n in completed:
+		completed.append(n)
+	current_chapter = n
+	current_part = 0
+	in_free_roam = true
+	_save()
+	chapter_completed.emit(n)
+	progress_changed.emit()
+
+
+## Abre Credits.tscn: after_story = true tras completar la historia.
+func show_credits(after_story: bool) -> void:
+	credits_after_story = after_story
+	goto(CREDITS_SCENE)
 
 
 func complete_chapter(n: int) -> void:

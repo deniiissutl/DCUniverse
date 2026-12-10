@@ -99,6 +99,8 @@ func _ready() -> void:
 		free.text = "Modo Libre · Completa el Capítulo 8"
 	_button("Configuración", _on_settings)
 	_button("Controles", _on_controls)
+	_button("Créditos", func() -> void:
+		_go(func() -> void: CampaignManager.show_credits(false)))
 	var hub := _button("Volver al Hub DC Universe", func() -> void: CampaignManager.return_to_hub())
 	if not CampaignManager.can_return_to_hub():
 		hub.disabled = true

@@ -155,6 +155,8 @@ func _ready() -> void:
 		"cap8":
 			await _run_8a()
 			await _run_8b(true)
+		"creditos":
+			await _run_creditos()
 		"libre":
 			await _run_libre()
 		"c8perf":
@@ -3057,7 +3059,6 @@ func _run_8b(chained: bool = false) -> void:
 	await _secs(0.8)
 	Input.action_release("move_left")
 	var e: float = 0.0
-	var credits_shot: bool = false
 	var final_shot: bool = false
 	while e < 90.0 and level() != null and level().scene_file_path == "res://scenes/chapters/Chapter8_Dawn.tscn":
 		await get_tree().process_frame
@@ -3068,24 +3069,80 @@ func _run_8b(chained: bool = false) -> void:
 		if not final_shot and CinematicManager.get("_choosing"):
 			final_shot = true
 			await shot("8b_acertijo")
-		var cr: Node = L.get("credits")
-		if cr != null and is_instance_valid(cr):
-			if not credits_shot:
-				credits_shot = true
-				await _secs(4.0)
-				await shot("8b_creditos")
-			cr.call("skip")
+	var cs: CreditsScreen = await _wait_credits()
+	# el guardado en disco ya debe tener la campaña completada ANTES de los créditos
+	var cfg := ConfigFile.new()
+	cfg.load(CampaignManager.SAVE_PATH)
+	_p("guardado antes de los créditos: completados=%s · modo libre=%s" % [str(cfg.get_value("campana", "completed", [])), str(cfg.get_value("campana", "free_roam", false))])
+	_p("Capítulo 8 completado: %s · acertijo=%s · Modo Libre=%s" % [str(CampaignManager.is_completed(8)), str(GameState.flags.get("ch8_acertijo", "-")), str(CampaignManager.is_free_roam_unlocked())])
+	if cs == null:
+		return
+	await _secs(4.0)
+	await shot("8b_creditos")
+	cs.skip()
+	await _secs(1.4)
+	await shot("8b_eleccion")
+	_p("panel tras la historia: %s" % str(_button_texts(cs)))
+	if args.get("salida", "") == "menu":
+		cs.choose_menu()
+		await _secs(2.0)
+		var ts: Node = get_tree().current_scene
+		var cont_txt := ""
+		if ts != null:
+			for bt in ts.find_children("*", "Button", true, false):
+				if String((bt as Button).text).begins_with("Continuar"):
+					cont_txt = (bt as Button).text
+		_p("salir al menú: en título=%s · '%s'" % [str(ts != null and ts.scene_file_path == "res://scenes/ui/Title.tscn"), cont_txt])
+		await shot("8_titulo")
+	else:
+		cs.choose_free_roam()
+		await _wait_scene("res://scenes/levels/FreeRoam.tscn")
+		await _wait_free()
+		var fr: Node = level()
+		_p("permanecer en Modo Libre: zona=%s · inicio=%s · x=%d" % [str(fr.get("zone")), str(fr.get("start_zone")), int((fr.get("player") as Node2D).global_position.x)])
+		await shot("8b_libre_cueva")
+
+
+func _wait_credits(max_t: float = 20.0) -> CreditsScreen:
+	var e: float = 0.0
+	while e < max_t:
+		await get_tree().process_frame
+		e += get_process_delta_time()
+		var cs: Node = get_tree().current_scene
+		if cs is CreditsScreen:
+			await _secs(0.4)
+			return cs as CreditsScreen
+	_p("ERROR: no se llegó a Credits.tscn")
+	return null
+
+
+func _button_texts(n: Node) -> Array:
+	var out: Array = []
+	for bt in n.find_children("*", "Button", true, false):
+		if (bt as Button).visible:
+			out.append((bt as Button).text)
+	return out
+
+
+func _run_creditos() -> void:
 	await _secs(1.0)
-	_p("Capítulo 8 completado: %s · acertijo=%s · Modo Libre=%s · aviso=%s · en título=%s" % [str(CampaignManager.is_completed(8)), str(GameState.flags.get("ch8_acertijo", "-")), str(CampaignManager.is_free_roam_unlocked()), CampaignManager.title_notice, str(get_tree().current_scene != null and get_tree().current_scene.scene_file_path == "res://scenes/ui/Title.tscn")])
-	var cont_txt := ""
+	CampaignManager.show_credits(false)
+	var cs: CreditsScreen = await _wait_credits()
+	if cs == null:
+		return
+	cs.skip()
+	await _secs(1.4)
+	await shot("creditos_menu")
+	_p("créditos desde la portada: %s" % str(_button_texts(cs)))
+	cs.choose_menu()
+	await _secs(2.0)
 	var ts: Node = get_tree().current_scene
+	_p("volver al menú: en título=%s" % str(ts != null and ts.scene_file_path == "res://scenes/ui/Title.tscn"))
+	var has_btn: bool = false
 	if ts != null:
 		for bt in ts.find_children("*", "Button", true, false):
-			if String((bt as Button).text).begins_with("Continuar"):
-				cont_txt = (bt as Button).text
-	_p("menú tras la historia: '%s' · en modo libre=%s" % [cont_txt, str(CampaignManager.in_free_roam)])
-	await _secs(1.5)
-	await shot("8_titulo")
+			has_btn = has_btn or (bt as Button).text == "Créditos"
+	_p("botón Créditos en la portada: %s" % str(has_btn))
 
 
 func _run_libre() -> void:

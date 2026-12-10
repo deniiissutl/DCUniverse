@@ -18,6 +18,8 @@ const MANOR_TINT := Color(0.66, 0.6, 0.56)
 const CAVE_TINT := Color(0.56, 0.6, 0.7)
 
 var free_roam: bool = true
+## "manor" o "cave": dónde empieza esta visita al Modo Libre.
+var start_zone: String = "manor"
 var manor: Dictionary = {}
 var cave: Dictionary = {}
 var alfred: StoryActor
@@ -43,7 +45,14 @@ func _ready() -> void:
 	# muros entre la mansión y la cueva (se pasa por el reloj)
 	WorldPieces.block(world, MANOR_X + ManorKit.RIGHT + 60.0, 0, Vector2(120, 2600), "wall", false).visible = false
 	WorldPieces.block(world, CAVE_X + BatcaveKit.LEFT - 60.0, 0, Vector2(120, 2600), "wall", false).visible = false
-	_spawn_player("bruce", Vector2(MANOR_X + ManorKit.FIRE_X - 300.0, 0))
+	# tras los créditos del Capítulo 8 se entra por el ascensor de la Batcueva
+	start_zone = CampaignManager.free_roam_start
+	CampaignManager.free_roam_start = "manor"
+	if start_zone == "cave":
+		_spawn_player("bruce", Vector2(CAVE_X + BatcaveKit.LIFT_X - 40.0, 0))
+		player.facing = -1
+	else:
+		_spawn_player("bruce", Vector2(MANOR_X + ManorKit.FIRE_X - 300.0, 0))
 	build_ui()
 	rain = add_rain(500 if not GameState.low_gfx() else 220, Color(0.68, 0.76, 0.86, 0.3), 16, 1.0)
 	sim = cave["sim"]
@@ -58,7 +67,7 @@ func _ready() -> void:
 			GameState.documents.append(id)
 	MissionManager.set_objective("Modo Libre", "Mansión Wayne y Batcueva")
 	AudioManager.set_music_state("explore")
-	_set_zone("manor", true)
+	_set_zone(start_zone, true)
 	_intro_caption()
 
 
@@ -66,12 +75,18 @@ func _intro_caption() -> void:
 	var C = CinematicManager
 	busy = true
 	await C.begin(camera, player, {"black": true})
-	C.caption("MANSIÓN WAYNE", "Modo Libre · El reloj del estudio baja a la Batcueva")
+	if start_zone == "cave":
+		C.caption("LA BATCUEVA", "Modo Libre · El ascensor sube a la Mansión Wayne")
+	else:
+		C.caption("MANSIÓN WAYNE", "Modo Libre · El reloj del estudio baja a la Batcueva")
 	await C.fade_in(1.0)
 	await C.wait(0.8)
 	await C.end()
 	busy = false
-	hud.hint("%s  interactuar · el reloj del estudio baja a la Batcueva" % InputSetup.label_for("interact"))
+	if start_zone == "cave":
+		hud.hint("%s  interactuar · el Bat-Ordenador rejuega capítulos" % InputSetup.label_for("interact"))
+	else:
+		hud.hint("%s  interactuar · el reloj del estudio baja a la Batcueva" % InputSetup.label_for("interact"))
 
 
 # =================================================================== jugador
