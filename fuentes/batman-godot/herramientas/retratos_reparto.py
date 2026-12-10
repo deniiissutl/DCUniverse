@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 import retratos_kit as K
-from retratos_kit import hexc, blur, poly, ellipse, line_mask, tint, multiply, shade_h, pillow, garment, cloth
+from retratos_kit import hexc, blur, poly, ellipse, line_mask, tint, multiply, screen, shade_h, pillow, garment, cloth
 
 
 def face(**kw):
@@ -428,29 +428,87 @@ def league(expr, frame):
 
 
 # ================================================================== EDWARD NYGMA
-# 41 años: rostro estrecho, pelo negro repeinado con brillo, gafas rectangulares
-# finas, sonrisa de suficiencia. Traje oscuro entallado con alfiler de «?».
+# 41 años. Mezcla del diseño Arkham y del actor de referencia: rostro alargado
+# y anguloso, pelo castaño despeinado con flequillo bajo un bombín verde, gafas
+# rectangulares con cristal violeta y reflejo verde esmeralda (sus pantallas) y
+# sonrisa amplia de suficiencia. Traje verde apagado con «?» dorados, solapas y
+# corbata violeta oscuro con alfiler de «?» y camisa verde grisácea.
 
-NYG_F = face(skin=hexc("#e0c2ac"), head_rx=30, temple_w=29.5, cheek_w=29, cheek_y=97, jaw_w=23, jaw_y=121, chin_w=9.5, chin_y=139, top=35,
-             eye_y=85, eye_dx=13.4, eye_rx=5.8, eye_ry=2.7, iris=hexc("#3c4a3c"), brow_col=hexc("#1d1a1c"), brow_arch=2.8, brow_w=2.2,
-             nose_w=6.4, nose_h=5.6, nose_y=105, mouth_y=118.5, mouth_w=9.6, lip_col=hexc("#94585a"), age=0.35, hollow=0.5, cheekbone=1.4, neck_w=14)
+NYG_F = face(skin=hexc("#dcbea8"), head_rx=29.0, temple_w=28.5, cheek_w=28.0, cheek_y=97, jaw_w=21.5, jaw_y=122, chin_w=9.0, chin_y=141, top=35,
+             eye_y=85, eye_dx=13.4, eye_rx=5.9, eye_ry=2.6, iris=hexc("#4a3a2a"), brow_col=hexc("#2a1d16"), brow_arch=3.0, brow_w=2.3,
+             nose_w=6.6, nose_h=6.0, nose_y=105, mouth_y=119, mouth_w=10.6, lip_col=hexc("#90585a"), age=0.4, hollow=0.6, cheekbone=1.7,
+             neck_w=14, stubble=0.3, stubble_col=hexc("#3a2a20"))
 NYG_E = {
-    "neutral": dict(lid=0.3, br_in=-1.0, br_out=-2.2, curve_l=-0.8, curve_r=-1.9, sneer=0.2, gaze=(0.8, 0.2)),
+    "neutral": dict(lid=0.3, br_in=-1.0, br_out=-2.2, curve_l=-1.0, curve_r=-2.4, sneer=0.25, gaze=(0.8, 0.2)),
+    "sonrisa": dict(lid=0.32, bl_in=0.4, br_in=-1.4, bl_out=-0.6, br_out=-2.8, curve_l=-2.6, curve_r=-3.2, open=0.46, teeth=1.0, sneer=0.2, gaze=(-0.5, 0.1)),
     "ira": dict(lid=0.0, wide=0.6, bl_in=4.0, br_in=4.0, bl_out=-1.0, br_out=-1.0, open=0.75, snarl=0.8, teeth=1.0, frown_lines=1.0, curve=1.2),
 }
+NYG_GREEN = hexc("#00FF66")
+NYG_GOLD = hexc("#b8973f")
+
+
+def _question(cx, cy, k=1.0):
+    """Trazo de un signo de interrogación (sin el punto) centrado en (cx, cy)."""
+    return [(cx - 2.6 * k, cy - 3.0 * k), (cx - 1.4 * k, cy - 5.0 * k), (cx + 1.2 * k, cy - 5.2 * k), (cx + 2.8 * k, cy - 3.4 * k),
+            (cx + 1.8 * k, cy - 1.0 * k), (cx + 0.2 * k, cy + 0.4 * k), (cx + 0.1 * k, cy + 2.0 * k)]
+
+
+def _rot(pts, c, a):
+    ca, sa = math.cos(a), math.sin(a)
+    return [(c[0] + (x - c[0]) * ca - (y - c[1]) * sa, c[1] + (x - c[0]) * sa + (y - c[1]) * ca) for x, y in pts]
 
 
 def nygma(expr, frame):
     F, E = NYG_F, NYG_E[expr]
     cv = K.Cv(seed=41)
+    cx = 100
     K.draw_neck(cv, F, bottom=156)
-    K.suit(cv, F, hexc("#1b1826"), hexc("#d9dadc"), tie=hexc("#1f3326"), tex_scale=1.2)
-    pin = [(118, 174), (122, 170), (125, 173), (122, 177), (122, 179)]
-    tint(cv, line_mask(cv, pin, 0.8, 0.05), K.STEEL, 0.9)
-    K.g.glow(cv, (122, 182), 0.8, K.STEEL, 0.9)
+    jacket = hexc("#344d38")
+    K.suit(cv, F, jacket, hexc("#7f9482"), tie=hexc("#2b2338"), lapel_col=hexc("#2e2638"), tex_scale=1.2)
+    # «?» dorados estampados en la chaqueta (fuera de solapas y camisa)
+    qs = [(20, 182), (36, 168), (50, 192), (62, 160), (14, 198), (150, 166), (164, 186), (178, 170), (140, 194), (188, 194), (30, 196), (172, 156)]
+    for k, (qx, qy) in enumerate(qs):
+        pts = _rot(_question(qx, qy, 1.15), (qx, qy), (k % 3 - 1) * 0.35)
+        tint(cv, line_mask(cv, pts, 0.75, 0.25), NYG_GOLD, 0.62)
+        K.g.glow(cv, _rot([(qx + 0.1, qy + 4.2)], (qx, qy), (k % 3 - 1) * 0.35)[0], 0.7, NYG_GOLD, 0.55)
+    # cuadrícula tenue en solapas y corbata
+    for s in (-1, 1):
+        lap = poly(cv, [(cx + s * 13, 150), (cx + s * 26, 142), (cx + s * 33, 147), (cx + s * 28, 157), (cx + s * 36, 160), (cx + s * 22, 200), (cx + s * 18, 200), (cx + s * 12, 176)])
+        grid = (np.abs(np.sin(cv.ux * 2.2 + cv.uy * 2.2)) < 0.12) | (np.abs(np.sin(cv.ux * 2.2 - cv.uy * 2.2)) < 0.12)
+        tint(cv, lap * grid, hexc("#5a4c70"), 0.35)
+    # alfiler de «?» dorado en la corbata
+    pin = _question(cx, 174, 1.5)
+    m = line_mask(cv, pin, 0.9, 0.1)
+    shade_h(cv, m, pillow(cv, m, 0.6, 1.0), NYG_GOLD, amb=0.3, key=1.0, spec=0.9, spec_pow=30, rim=0.6, gold=0.3)
+    K.g.glow(cv, (cx + 0.1, 180), 1.0, NYG_GOLD, 0.9)
+    # ---------------------------------------------------------- cabeza
     K.draw_face(cv, F, E, frame)
-    K.hair_back(cv, F, hexc("#1d1a1c"), hairline=47, recede=5, volume=2.0, seed=411, sheen=0.7)
-    K.glasses(cv, F, style="rect", col=hexc("#6c6f78"), rim_w=0.7, scale=0.9)
+    # pelo castaño despeinado con flequillo (asoma bajo el bombín)
+    hair = hexc("#3a281c")
+    K.hair_back(cv, F, hair, hairline=48, volume=3.2, seed=411, sheen=0.45, fringe=60, flyaway=0.9, side_len=90)
+    fr = ellipse(cv, (cx - 5, 64), 23, 6.5)
+    K.stroke_hairs(cv, fr, hair * 1.3, 380, lambda x, y: math.pi / 2 + (x - cx) / 26 + 0.3, 7.5, 0.4, 417, 0.5, 0.75)
+    for sd in (-1, 1):
+        side = ellipse(cv, (cx + sd * 28, 68), 4.5, 9)
+        K.stroke_hairs(cv, side, hair * 1.2, 120, math.pi / 2 + sd * 0.5, 6.0, 0.35, 420 + sd, 0.5, 0.7)
+    K.glasses(cv, F, style="rect", col=hexc("#2e3036"), rim_w=0.85, scale=0.95, tint_col=(0.42, 0.28, 0.62), tint_amt=0.3,
+              refl_col=(0.25, 1.0, 0.55), refl_amt=0.8)
+    # ---------------------------------------------------------- bombín verde ladeado
+    tilt, pivot = -0.07, (cx, 57)
+    hat = hexc("#2f4a33")
+    crown = _rot([(cx - 26, 56), (cx - 27.5, 42), (cx - 23, 29), (cx - 11, 22.5), (cx + 2, 21.5), (cx + 14, 23.5), (cx + 24, 30), (cx + 27.5, 43), (cx + 26.5, 56)], pivot, tilt)
+    cm = poly(cv, crown)
+    garment(cv, crown, hat, bevel=9, depth=10, tex=cloth(cv, 1.4, 0.08), rim=0.8, gold=0.5, spec=0.12)
+    band = _rot([(cx - 26.6, 49), (cx + 26.8, 49), (cx + 26.6, 57), (cx - 26.2, 57)], pivot, tilt)
+    garment(cv, band, hexc("#15161a"), bevel=1.5, depth=1.6, curve=False, spec=0.3, rim=0.5)
+    brim = _rot([(cx + math.cos(a) * 43, 58.5 + math.sin(a) * 6.4) for a in np.linspace(0, 2 * math.pi, 36, endpoint=False)], pivot, tilt)
+    garment(cv, brim, hat * 0.9, bevel=2.5, depth=3.0, tex=cloth(cv, 1.4, 0.08), rim=0.9, gold=0.6, spec=0.1)
+    # sombra del ala sobre la frente
+    shadow = ellipse(cv, (cx, 66), 34, 7) * (1 - cm)
+    multiply(cv, blur(cv, shadow, 2.5) * cv.a, (0.35, 0.33, 0.36), 0.7)
+    # resplandor verde de las pantallas desde abajo, muy sutil
+    glow = np.clip(1 - np.hypot(cv.ux - 100, cv.uy - 150) / 70.0, 0, 1) ** 2 * cv.a
+    screen(cv, glow, (0.0, 0.5, 0.22), 0.14)
     K.finish(cv, grain_seed=41)
     return cv
 

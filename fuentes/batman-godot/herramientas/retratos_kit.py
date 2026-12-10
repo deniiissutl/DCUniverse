@@ -699,7 +699,8 @@ def fur(cv, region, col, seed, n=1600, ln=3.2, ang=None, rim=0.6):
     return m
 
 
-def glasses(cv, F, style="round", col=hexc("#8f969c"), top_col=None, tint_col=(0.75, 0.85, 0.95), rim_w=1.0, scale=1.0):
+def glasses(cv, F, style="round", col=hexc("#8f969c"), top_col=None, tint_col=(0.75, 0.85, 0.95), rim_w=1.0, scale=1.0,
+            tint_amt=0.07, refl_col=(0.85, 0.92, 1.0), refl_amt=0.35):
     """Gafas sobre los ojos: lentes con reflejo y montura con brillo."""
     cx = F["cx"]
     ey = F["eye_y"]
@@ -715,12 +716,12 @@ def glasses(cv, F, style="round", col=hexc("#8f969c"), top_col=None, tint_col=(0
             lens = poly(cv, box)
             rimpts = smooth(box)
             rimpts.append(rimpts[0])
-        tint(cv, lens, tint_col, 0.07)
+        tint(cv, lens, tint_col, tint_amt)
         # reflejo diagonal de la luz en el cristal
         refl = lens * np.clip(1 - np.abs((cv.ux - ex) + (cv.uy - ey) * 0.9 + 2.5) / 1.6, 0, 1)
-        screen(cv, refl, (0.85, 0.92, 1.0), 0.35)
+        screen(cv, refl, refl_col, refl_amt)
         refl2 = lens * np.clip(1 - np.abs((cv.ux - ex) + (cv.uy - ey) * 0.9 - 2.0) / 0.6, 0, 1)
-        screen(cv, refl2, (0.85, 0.92, 1.0), 0.2)
+        screen(cv, refl2, refl_col, refl_amt * 0.57)
         if style == "browline":
             tint(cv, line_mask(cv, rimpts, 0.55, 0.1, curve=False), col * 0.75, 0.9)
             top = [(ex - s * 8.6, ey - 4.4), (ex + s * 1.0, ey - 6.0), (ex + s * 10.9, ey - 4.6)]

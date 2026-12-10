@@ -72,6 +72,10 @@ const DOCUMENTS := {
 		"title": "Informe de Jim Gordon (copia sin registrar)",
 		"body": "«Tercera vez este mes que una detención en el Muelle 14 se anula antes de llegar al calabozo. Pido una investigación interna. Sé que este informe no saldrá de la mesa del sargento.» — J. G. · Copia entregada en mano a Batman en la azotea de la comisaría central.",
 	},
+	"doc_enygma": {
+		"title": "Acertijo de Enygma (descifrado en la Batcueva)",
+		"body": "«Tengo alas que no vuelan y huesos sin carne. Guardo el pasado tras el cristal y de noche nadie me visita… salvo tú.» — Respuesta: el Museo de Gotham. Nota de Batman: Nygma confesó que Oswald Cobblepot paga cada mes un alquiler a una sociedad fantasma con domicilio en el subsuelo de la comisaría central del GCPD. No figura en ningún plano.",
+	},
 	"doc_cobblepot": {
 		"title": "Nota interna de los hombres de Cobblepot",
 		"body": "«Nadie habla con nadie hasta que el envío salga. Si alguien pregunta por el señor Cobblepot, no lo conocéis. Si alguien pregunta por el murciélago de los tejados, no existe. El señor Cobblepot no tolera los retrasos ni los chivatos.»",

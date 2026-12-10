@@ -60,6 +60,11 @@ const LOOKS := {
 	"gordon": {"size": 1.04, "skin": "#d2a68a", "hair": "#5a3824", "hair_style": "slick", "top": "#7a6a4c", "top_style": "trench",
 		"shirt": "#aab6be", "tie": "#3b1e1e", "pants": "#2e2a24", "mustache": true, "thick_mustache": true, "browline": true,
 		"gray_temple": "#a39c92", "badge": true, "epaulettes": true, "collar_up": true, "coat_drop": 26.0, "girth": 1.14, "jaw": 1.12},
+	# Edward Nygma / Enygma (41 años): mezcla del diseño Arkham y del actor de
+	# referencia. Delgado y alto, bombín verde, traje verde apagado con «?»
+	# dorados, corbata violeta, gafas rectangulares y pelo castaño despeinado.
+	"nygma": {"size": 1.02, "skin": "#dcbea8", "hair": "#3a281c", "hair_style": "bowler", "top": "#344d38", "top_style": "blazer",
+		"shirt": "#7f9482", "tie": "#2b2338", "pants": "#22302a", "glasses": true, "gaunt": true, "qmarks": true, "stubble": true},
 	"league": {"size": 1.0, "skin": "#9c7a62", "hair": "#0e0f12", "hair_style": "hood", "top": "#121316", "top_style": "robe",
 		"sash": "#3a1a1a", "pants": "#111214", "mask": true},
 }
@@ -206,6 +211,13 @@ func _draw_body() -> void:
 			var c0: Vector2 = C + u * (12.0 - k3 * 3.0) - f * (20.0 * slim) + f * (38.0 * slim) * k3
 			draw_line(c0, c0 + u * 3.5 + f * (sin(i * 2.1) * 3.0), shade(fur.lightened(0.15)), 1.4, true)
 		cap(C + f * 15.0 * slim, P + u * 10.0 + f * 15.0 * slim, 5.0, 3.5, fur.darkened(0.1))
+	if not outline_pass and L.get("qmarks", false):
+		# «?» dorados estampados en la chaqueta de Enygma
+		for i in 3:
+			var q0: Vector2 = C - u * (10.0 + i * 13.0) + f * (8.0 - i * 6.0) * slim
+			var qa := PackedVector2Array([q0 + u * 2.0 - f * 2.0, q0 + u * 4.0, q0 + u * 2.5 + f * 2.2, q0 + f * 0.6, q0 - u * 2.0 + f * 0.4])
+			draw_polyline(qa, shade(Color(0.79, 0.63, 0.29, 0.8)), 1.0, true)
+			draw_circle(q0 - u * 3.6 + f * 0.4, 0.8, shade(Color(0.79, 0.63, 0.29, 0.8)))
 	if not outline_pass and L.get("bowtie", false):
 		var bt: Vector2 = C + u * 3.0 + f * 9.0
 		poly(PackedVector2Array([bt, bt + u * 4.0 + f * 5.0, bt - u * 4.0 + f * 5.0]), Color("#0b0b0e"))
@@ -266,7 +278,10 @@ func _hhead(H: Vector2, hu: Vector2, hf: Vector2) -> void:
 		draw_line(F.call(0.56, 0.28), F.call(-0.14, 0.18), shade(Color("#1d140e")), maxf(1.2, r * 0.07), true)
 		draw_line(F.call(0.7, 0.12), F.call(0.82, 0.22), Color(1, 1, 1, 0.45), 1.0, true)
 	if L.get("glasses", false):
-		# gafas de montura fina
+		# gafas de montura fina (las de Enygma, con cristal violeta y reflejo verde)
+		if look_id == "nygma":
+			draw_rect(Rect2(F.call(0.56, 0.32), F.call(0.98, 0.08) - F.call(0.56, 0.32)).abs(), Color(0.45, 0.3, 0.65, 0.35))
+			draw_line(F.call(0.62, 0.26), F.call(0.76, 0.12), Color(0.25, 1.0, 0.55, 0.7), 1.0, true)
 		draw_arc(F.call(0.74, 0.2), r * 0.2, 0.0, TAU, 14, shade(Color("#c8c2b4")), maxf(1.0, r * 0.06), true)
 		draw_line(F.call(0.54, 0.24), F.call(-0.12, 0.12), shade(Color("#c8c2b4")), maxf(1.0, r * 0.05), true)
 	if L.get("beard", false):
@@ -324,6 +339,21 @@ func _hhead(H: Vector2, hu: Vector2, hf: Vector2) -> void:
 		for i in 4:
 			draw_line(H + hf * (-0.9 + i * 0.12) * r + hu * 0.66 * r, H + hf * (-0.98 + i * 0.1) * r + hu * 0.0 * r, Color(0.56, 0.7, 0.77, 0.18), 1.0, true)
 		draw_arc(H + hu * 0.1 * r, r * 0.9, -PI * 0.92 + 0.3, -PI * 0.42, 10, Color(1, 0.95, 0.88, 0.22), maxf(1.2, r * 0.1), true)
+		return
+	if hs == "bowler":
+		# pelo castaño despeinado bajo un bombín verde con cinta negra, ladeado
+		draw_hair(H, hu, hf, r, "short", hair)
+		for i in 3:
+			draw_line(F.call(0.55 - i * 0.22, 0.62), F.call(0.72 - i * 0.24, 0.3), shade(hair.lightened(0.08)), maxf(1.2, r * 0.09), true)
+		var green: Color = Color("#2f4a33")
+		poly(hair_points(H, hu, hf, r, [Vector2(-1.32, 0.62), Vector2(1.42, 0.72), Vector2(1.4, 0.86), Vector2(-1.3, 0.78)]), green.darkened(0.15))
+		var crown := PackedVector2Array()
+		for i in 13:
+			var a: float = lerpf(0.0, PI, float(i) / 12.0)
+			crown.append(H + hf * (0.06 + cos(a) * 0.92) * r + hu * (0.74 + sin(a) * 0.98) * r)
+		poly(crown, green)
+		poly(hair_points(H, hu, hf, r, [Vector2(-0.86, 0.78), Vector2(0.98, 0.78), Vector2(0.98, 0.98), Vector2(-0.86, 0.98)]), Color("#141519"))
+		draw_arc(H + hu * 0.8 * r, r * 0.86, -PI * 0.85, -PI * 0.55, 8, Color(0.56, 0.7, 0.77, 0.25), maxf(1.0, r * 0.08), true)
 		return
 	if hs == "tophat":
 		# pelo negro asomando por la nuca y chistera con cinta granate

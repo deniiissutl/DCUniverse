@@ -153,5 +153,26 @@ func _draw() -> void:
 			if size.x > 220.0:
 				draw_string(UIKit.mono_font(), Vector2(-hw + 22.0, -size.y * 0.5 + 8.0), "GPA %04d" % (absi(int(global_position.x)) % 9000 + 1000), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.85, 0.82, 0.72, 0.28))
 			draw_line(Vector2(-hw, -size.y), Vector2(hw, -size.y), Color(0.56, 0.7, 0.77, 0.18), 2.0)
+		"vitrina":
+			# vitrina del Museo de Gotham: zócalo de mármol oscuro y urna iluminada
+			var bh: float = size.y * 0.42
+			draw_rect(Rect2(-hw, -bh, size.x, bh), Color("#1f2026"))
+			draw_rect(Rect2(-hw - 6, -bh - 6, size.x + 12, 8), Color("#2b2c33"))
+			draw_line(Vector2(-hw, -bh * 0.5), Vector2(hw, -bh * 0.5), Color(0.79, 0.63, 0.29, 0.25), 1.0)
+			var g := Rect2(-hw + 6, -size.y, size.x - 12, size.y - bh - 6)
+			draw_rect(g, Color(0.55, 0.68, 0.8, 0.08))
+			draw_rect(Rect2(g.position.x, g.position.y, g.size.x, 10), Color(1.0, 0.92, 0.75, 0.28))
+			# pieza expuesta (silueta) y reflejo diagonal en el cristal
+			draw_colored_polygon(PackedVector2Array([Vector2(-g.size.x * 0.18, g.end.y), Vector2(-g.size.x * 0.1, g.end.y - g.size.y * 0.55),
+				Vector2(0, g.end.y - g.size.y * 0.7), Vector2(g.size.x * 0.12, g.end.y - g.size.y * 0.5), Vector2(g.size.x * 0.2, g.end.y)]), Color(0.42, 0.36, 0.26, 0.85))
+			draw_line(g.position + Vector2(g.size.x * 0.2, 12), g.position + Vector2(g.size.x * 0.05, g.size.y - 8), Color(1, 1, 1, 0.12), 3.0)
+			draw_rect(g, Color(0.75, 0.85, 0.95, 0.35), false, 1.5)
+		"pedestal":
+			# pedestal de mármol con moldura dorada
+			draw_rect(rect, Color("#202127"))
+			draw_rect(Rect2(-hw - 8, -size.y, size.x + 16, 12), Color("#2b2c33"))
+			draw_rect(Rect2(-hw - 8, -12, size.x + 16, 12), Color("#2b2c33"))
+			draw_line(Vector2(-hw, -size.y + 18), Vector2(hw, -size.y + 18), Color(0.79, 0.63, 0.29, 0.35), 1.5)
+			draw_line(Vector2(-hw + 8, -size.y + 12), Vector2(-hw + 8, -12), Color(0.56, 0.7, 0.77, 0.12), 2.0)
 		_:
 			draw_rect(rect, Color("#1e2026"))

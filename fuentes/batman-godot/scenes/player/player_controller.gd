@@ -336,7 +336,7 @@ func _handle_actions() -> void:
 		var pt: Node2D = _find_pull_target() if can("grapple") else null
 		var gp: Node2D = _find_grapple_point() if can("grapple") else null
 		if pt != null:
-			prompt = "%s  Batgarra · arrancar el paraguas" % InputSetup.label_for("grapple")
+			prompt = "%s  Batgarra · %s" % [InputSetup.label_for("grapple"), String(pt.call("pull_label")) if pt.has_method("pull_label") else "arrancar el paraguas"]
 		elif gp != null and is_on_floor():
 			prompt = "%s  Batgarra" % InputSetup.label_for("grapple")
 
@@ -777,6 +777,10 @@ func _find_pull_target() -> Node2D:
 	for e in _enemies():
 		if (e as Node).has_method("can_be_grapple_pulled") and e.call("can_be_grapple_pulled", self):
 			return e
+	# objetos del escenario que la Batgarra arranca (nodos de control de Enygma…)
+	for n in get_tree().get_nodes_in_group("pull_targets"):
+		if n.call("can_be_grapple_pulled", self):
+			return n
 	return null
 
 
@@ -1299,7 +1303,7 @@ func _draw() -> void:
 	# tirón de la Batgarra contra un enemigo
 	if state == S.THROW and pull_target != null and is_instance_valid(pull_target) and state_time < 0.3:
 		var hand2: Vector2 = to_local(rig.joint_global("r_hand"))
-		var tgt2: Vector2 = to_local(pull_target.global_position + Vector2(0, -110))
+		var tgt2: Vector2 = to_local(pull_target.call("aim_point") if pull_target.has_method("aim_point") else pull_target.global_position + Vector2(0, -110))
 		var k2: float = clampf(state_time / 0.08, 0.0, 1.0)
 		draw_line(hand2, hand2.lerp(tgt2, k2), Color(0.75, 0.8, 0.86, 0.9), 2.0, true)
 	if grapple_target != null and is_instance_valid(grapple_target):

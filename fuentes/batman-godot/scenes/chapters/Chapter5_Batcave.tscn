@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/chapters/chapter5_batcave.gd" id="1_atcave"]
+
+[node name="Chapter5Batcave" type="Node2D"]
+script = ExtResource("1_atcave")

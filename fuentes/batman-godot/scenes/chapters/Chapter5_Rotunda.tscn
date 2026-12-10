@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/chapters/chapter5_rotunda.gd" id="1_otunda"]
+
+[node name="Chapter5Rotunda" type="Node2D"]
+script = ExtResource("1_otunda")

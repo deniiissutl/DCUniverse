@@ -8,6 +8,29 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.8.0 — Capítulo 5: El hackeo de Enygma y el Museo de Gotham
+- **5A · Batcueva:** Enygma secuestra la Batcomputadora en verde #00FF66 y rastrea las
+  cuentas de Empresas Wayne. Visión Detective para seguir la fibra hasta el servidor
+  aislado; minijuego de triangulación (3 repetidores, sintoniza la onda contra el reloj
+  del rastreo) y rueda de cifrado César para leer su acertijo; deducción con Alfred.
+- **5B · Museo de Gotham:** barrera láser que solo se apaga siguiendo el cable oculto
+  hasta el fusible con Visión Detective; Gran Galería depredadora (5 mercenarios,
+  pasarelas, gárgolas, rejilla) con miedo y opcional sin alarma; Sala de Aviación con
+  3 interruptores giratorios a Batarang para abrir la compuerta y oleada final.
+- **5C · Sala Central:** torretas con fijación láser que el humo ciega, trampas de
+  suelo temporizadas, oleadas cortas, burlas por megafonía y pantallas; nodos de
+  pared a Batarang y nodos colgantes arrancados con la Batgarra hasta romper la
+  cabina blindada. Interrogatorio (miedo o ego) y pista hacia el subsuelo de la
+  comisaría central del GCPD: gancho del Capítulo 6.
+- Puntos de control al inicio de cada sección y reinicio por fase al caer.
+- Retrato 512×512 de Edward Nygma: mezcla del diseño Arkham (bombín verde, traje
+  con «?» dorados, solapas violeta a cuadros, gafas tintadas) y el actor (rostro
+  alargado, flequillo, sonrisa amplia); reflejo esmeralda en las lentes y luz de
+  contorno dorada/acero. Expresiones neutral, sonrisa e ira; expediente y reparto
+  de cinemáticas actualizados, documento «doc_enygma».
+- Capítulo 5 jugable en el selector; capítulos 6–8 en la hoja de ruta. Modo
+  Rendimiento verificado en las tres escenas.
+
 ## v6.7.0 — Menú principal minimalista
 - Rediseño diseñado en Claude Design e implementado en el título: sin cajas ni bordes;
   menú solo texto con trazo dorado en la opción activa.

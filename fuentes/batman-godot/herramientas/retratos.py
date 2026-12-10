@@ -348,7 +348,7 @@ ALIASES = {
     "bruce_child": {"sonrisa": "neutral", "miedo": "llanto"},
     "chill": {"ira": "neutral", "miedo": "panico"},
     "ducard": {"serio": "neutral"},
-    "nygma": {"arrogante": "neutral", "sonrisa": "neutral"},
+    "nygma": {"arrogante": "sonrisa", "sarcastico": "sonrisa", "miedo": "ira", "dolor": "ira", "serio": "neutral"},
     "thug": {"arrogante": "neutral", "dolor": "miedo", "preocupado": "miedo"},
     "gcpd": {"ira": "serio"},
     "civil_f": {"preocupado": "miedo"},

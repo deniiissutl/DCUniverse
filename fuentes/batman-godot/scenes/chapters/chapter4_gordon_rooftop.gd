@@ -263,7 +263,7 @@ func _play_pact() -> void:
 	C.hide_dialogue()
 	await C.wait(1.0)
 	await C.fade_out(1.6)
-	await C.chapter_card("CAPÍTULO 4 COMPLETADO · CORRUPCIÓN Y ALIADOS", "PRÓXIMAMENTE · CAPÍTULO 5", "La amenaza de Enygma", 4.0)
+	await C.chapter_card("CAPÍTULO 4 COMPLETADO · CORRUPCIÓN Y ALIADOS", "CAPÍTULO 5", "El hackeo de Enygma y el Museo de Gotham", 4.0)
 	CampaignManager.cover()
 	await C.end()
 	finish_part()

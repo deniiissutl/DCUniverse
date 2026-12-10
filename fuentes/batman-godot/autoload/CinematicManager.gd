@@ -24,7 +24,7 @@ const CAST := {
 	"ALFRED": {"name": "Alfred Pennyworth", "role": "◉ CANAL SEGURO · BATCUEVA", "portrait": "alfred", "color": Color("#C9A24B"), "radio": true},
 	"COBBLEPOT": {"name": "Oswald Cobblepot", "role": "◉ LLAMADA ENTRANTE · MUELLE 14", "portrait": "cobblepot", "color": Color("#DC2626"), "radio": true},
 	"MATÓN": {"name": "Matón de Cobblepot", "role": "EAST END", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
-	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.7", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
+	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.8", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
 	# Capítulo 1 — 1990 y flashback en el Himalaya
 	"BRUCE_NIÑO": {"name": "Bruce Wayne", "role": "8 AÑOS · GOTHAM, 1990", "portrait": "bruce_child", "color": Color("#8FB3C4"), "radio": false},
 	"THOMAS": {"name": "Thomas Wayne", "role": "GOTHAM, 1990", "portrait": "thomas", "color": Color("#C9A24B"), "radio": false},
@@ -59,6 +59,10 @@ const CAST := {
 	"AGENTE": {"name": "Agente del GCPD", "role": "PATRULLA DEL PUERTO", "portrait": "gcpd", "color": Color("#5b8fd6"), "radio": false},
 	"ESCOLTA": {"name": "Escolta de Cobblepot", "role": "MUELLE 14", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
 	"GCPD": {"name": "Radio del GCPD", "role": "◉ FRECUENCIA POLICIAL", "portrait": "gcpd", "color": Color("#5b8fd6"), "radio": true},
+	# Capítulo 5 — El hackeo de Enygma y el Museo de Gotham
+	"ENYGMA": {"name": "Edward Nygma", "role": "ENYGMA · MUSEO DE GOTHAM", "portrait": "nygma", "color": Color("#00FF66"), "radio": false},
+	"ENYGMA_TV": {"name": "Enygma", "role": "◉ SEÑAL PIRATA · PANTALLAS DE GOTHAM", "portrait": "nygma", "color": Color("#00FF66"), "radio": true},
+	"MERCENARIO": {"name": "Mercenario de Enygma", "role": "MUSEO DE GOTHAM", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
 }
 
 var active: bool = false

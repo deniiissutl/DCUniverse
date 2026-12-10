@@ -10,6 +10,8 @@ signal choice_made(index: int)
 
 const SPEAKERS := {
 	"ALFRED": Color("#C9A24B"),
+	"ENYGMA": Color("#00FF66"),
+	"MERCENARIO": Color("#a9a9a9"),
 	"BATMAN": Color("#8FB3C4"),
 	"COBBLEPOT": Color("#DC2626"),
 	"MATÓN": Color("#a9a9a9"),
@@ -30,7 +32,7 @@ const SPEAKERS := {
 	"ESCOLTA": Color("#a9a9a9"),
 	"GORDON": Color("#C9A24B"),
 }
-const RADIO_SPEAKERS := ["ALFRED", "SISTEMA", "GCPD"]
+const RADIO_SPEAKERS := ["ALFRED", "SISTEMA", "GCPD", "ENYGMA"]
 
 var _queue: Array = []
 var _time_left: float = 0.0

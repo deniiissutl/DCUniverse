@@ -102,6 +102,18 @@ func _ready() -> void:
 			await _run_bajar4a()
 		"4c":
 			await _run_4c()
+		"5a":
+			await _run_5a()
+		"5b":
+			await _run_5b()
+		"5c":
+			await _run_5c()
+		"cap5":
+			await _run_5a()
+			await _run_5b(true)
+			await _run_5c(true)
+		"c5bajo":
+			await _run_c5_low()
 		"qa":
 			await _run_qa()
 		"traje":
@@ -1263,3 +1275,227 @@ func _run_garra() -> void:
 		await _secs(0.1)
 		_p("  mirando a la derecha: retícula en %s" % (("x=%.0f" % (p.grapple_target.call("land_position") as Vector2).x) if p.grapple_target != null else "ninguno"))
 		await shot("garra_%d" % part)
+
+
+# ------------------------------------------------------------------ Capítulo 5
+
+func _tap(action: String) -> void:
+	Input.action_press(action)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release(action)
+	await get_tree().process_frame
+
+
+## Modo Rendimiento en las tres escenas del Capítulo 5: sin sombras ni errores.
+func _run_c5_low() -> void:
+	var low0: bool = GameState.low_gfx()
+	GameState.set_low_gfx(true)
+	for sc in ["res://scenes/chapters/Chapter5_Batcave.tscn", "res://scenes/chapters/Chapter5_Museum.tscn", "res://scenes/chapters/Chapter5_Rotunda.tscn"]:
+		get_tree().change_scene_to_file(sc)
+		await _secs(2.5)
+		var lights: int = 0
+		var shadows: int = 0
+		var parts: int = 0
+		for n in get_tree().current_scene.find_children("*", "Light2D", true, false):
+			lights += 1
+			if (n as Light2D).shadow_enabled:
+				shadows += 1
+		for n in get_tree().current_scene.find_children("*", "CPUParticles2D", true, false):
+			parts += (n as CPUParticles2D).amount
+		_p("bajo %s: luces=%d sombras=%d partículas=%d fps=%d" % [sc.get_file(), lights, shadows, parts, Engine.get_frames_per_second()])
+	GameState.set_low_gfx(low0)
+
+
+func _run_5a() -> void:
+	skip_cine = args.get("ver", "") == ""
+	CampaignManager.start_chapter(5, 0)
+	await _wait_scene("res://scenes/chapters/Chapter5_Batcave.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("5A etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
+	await shot("5a_cueva")
+	GameState.set_detective(true)
+	var br: Node2D = L.get("breaker")
+	p.global_position = br.global_position + Vector2(-70, 0)
+	await _secs(0.6)
+	await shot("5a_cable_detective")
+	GameState.set_detective(false)
+	br.call("interact", p)
+	await _secs(0.5)
+	_p("servidor aislado: etapa=%d" % int(L.get("stage")))
+	var term: Node2D = L.get("terminal")
+	p.global_position = term.global_position + Vector2(-60, 0)
+	await _secs(0.3)
+	term.call("interact", p)
+	await _secs(0.5)
+	var ui: Control = L.get("trace_ui")
+	_p("triangulación abierta: %s" % str(ui != null))
+	await shot("5a_triangulacion")
+	# rastreo completo: se pierde el triangulado
+	ui.set("relay", 1)
+	ui.set("trace", 0.999)
+	await _secs(0.3)
+	_p("rastreo completo -> repetidor=%d rastreo=%.2f" % [int(ui.get("relay")), float(ui.get("trace"))])
+	for i in 3:
+		var tgt: float = float((ui.get("RELAYS") as Array)[i]["freq"])
+		ui.set("freq", tgt)
+		Input.action_press("interact")
+		await _secs(0.9)
+		Input.action_release("interact")
+		await _secs(0.2)
+		_p("repetidor fijado: %d" % int(ui.get("relay")))
+	await shot("5a_cifrado")
+	ui.set("shift", 3)
+	await _tap("interact")
+	_p("clave incorrecta -> fase=%d" % int(ui.get("phase")))
+	ui.set("shift", int(ui.get("KEY")))
+	await _secs(0.2)
+	await shot("5a_acertijo")
+	await _tap("interact")
+	await _secs(2.6)
+	var hud: Node = L.get("hud")
+	await shot("5a_deduccion")
+	_p("deducción incorrecta: %s" % str(_press(hud, "Ayuntamiento")))
+	await _secs(3.0)
+	_p("deducción correcta: %s" % str(_press(hud, "Museo de Gotham")))
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter5_Museum.tscn", 60.0)
+	_p("5A -> 5B: %s · parte=%d · int=%d" % [str(ok), CampaignManager.current_part, GameState.intelligence])
+
+
+func _run_5b(chained: bool = false) -> void:
+	skip_cine = args.get("ver", "") == ""
+	if not chained:
+		CampaignManager.start_chapter(5, 1)
+		await _wait_scene("res://scenes/chapters/Chapter5_Museum.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("5B etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
+	await shot("5b_vestibulo")
+	# tocar la barrera láser
+	var hp0: int = GameState.health
+	p.global_position = Vector2(1560.0, 0)
+	await _secs(1.6)
+	_p("láser: salud %d -> %d · x=%.0f" % [hp0, GameState.health, p.global_position.x])
+	var fuse: Node2D = L.get("fuse")
+	_p("fusible visible sin Visión Detective: %s" % str(fuse.call("is_hittable")))
+	p.global_position = Vector2(1100.0, -560.0)
+	GameState.set_detective(true)
+	await _secs(0.5)
+	await shot("5b_cable_fusible")
+	_p("fusible revelado: %s" % str(fuse.call("is_hittable")))
+	var c: Vector2 = fuse.call("aim_point")
+	fuse.call("hit_by_disc", c - Vector2(80, 20), c + Vector2(80, 20))
+	GameState.set_detective(false)
+	await _secs(0.5)
+	_p("láser apagado: %s · etapa=%d" % [str(not bool((L.get("lasers") as Node).get("active"))), int(L.get("stage"))])
+	p.global_position = Vector2(1900.0, -330.0)
+	await _secs(3.0)
+	await shot("5b_galeria")
+	for e in L.get("gallery"):
+		(e as Thug).knockout(true)
+		await _secs(0.3)
+	await _secs(1.0)
+	_p("galería despejada: etapa=%d" % int(L.get("stage")))
+	p.global_position = Vector2(5600.0, 0)
+	GameState.set_detective(true)
+	await _secs(0.6)
+	await shot("5b_interruptores")
+	GameState.set_detective(false)
+	for sw in L.get("switches"):
+		var n: int = 0
+		while not sw.call("aligned") and n < 4:
+			var a: Vector2 = sw.call("aim_point")
+			sw.call("hit_by_disc", a - Vector2(80, 0), a + Vector2(80, 0))
+			n += 1
+			await _secs(0.45)
+	await _secs(0.5)
+	await _wait_free()
+	_p("compuerta abierta: %s · etapa=%d · oleada=%d" % [str((L.get("vault") as SolidBlock).is_open), int(L.get("stage")), (L.get("wave") as Array).size()])
+	p.global_position = Vector2(7200.0, 0)
+	await _secs(1.5)
+	await shot("5b_oleada")
+	for e in L.get("wave"):
+		(e as Thug).knockout(false)
+		await _secs(0.3)
+	await _secs(1.0)
+	_p("oleada reducida: etapa=%d" % int(L.get("stage")))
+	var dp: StoryPoint = L.get("doors_point")
+	p.global_position = dp.global_position + Vector2(-40, 0)
+	await _secs(0.3)
+	dp.interact(p)
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter5_Rotunda.tscn", 40.0)
+	_p("5B -> 5C: %s · parte=%d" % [str(ok), CampaignManager.current_part])
+
+
+func _run_5c(chained: bool = false) -> void:
+	skip_cine = args.get("ver", "") == ""
+	if not chained:
+		CampaignManager.start_chapter(5, 2)
+		await _wait_scene("res://scenes/chapters/Chapter5_Rotunda.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("5C etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
+	var w1: Array = L.get("wave1")
+	for e in w1:
+		(e as Thug).set_physics_process(false)
+	var hp0: int = GameState.health
+	p.global_position = Vector2(1600.0, 0)
+	await _secs(3.5)
+	await shot("5c_torretas")
+	_p("torretas: salud %d -> %d" % [hp0, GameState.health])
+	GameState.heal_full()
+	# humo: las torretas no deben acertar
+	var sm := SmokeCloud.new()
+	sm.global_position = p.global_position + Vector2(0, -20)
+	p.get_parent().add_child(sm)
+	await _secs(0.4)
+	var hp1: int = GameState.health
+	await _secs(3.0)
+	_p("en el humo: salud %d -> %d" % [hp1, GameState.health])
+	for e in w1:
+		(e as Thug).set_physics_process(true)
+		(e as Thug).knockout(false)
+	for n in L.get("nodes1"):
+		var t: float = 0.0
+		while not n.call("is_open") and t < 6.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		var a: Vector2 = n.call("aim_point")
+		n.call("hit_by_disc", a - Vector2(80, 0), a + Vector2(80, 0))
+		await _secs(0.3)
+	await _secs(0.5)
+	await _wait_free()
+	_p("fase=%d tras los nodos de pared" % int(L.get("stage")))
+	await _secs(2.5)
+	await shot("5c_fase2")
+	for e in L.get("wave2"):
+		(e as Thug).knockout(false)
+	var traps_hit: int = 0
+	skip_cine = false
+	pace = 0.7
+	for n in L.get("nodes2"):
+		p.global_position = Vector2((n as Node2D).global_position.x - 300.0, 0)
+		p.facing = 1
+		await _secs(0.4)
+		_p("nodo colgante alcanzable con la Batgarra: %s" % str(n.call("can_be_grapple_pulled", p)))
+		Input.action_press("grapple")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		Input.action_release("grapple")
+		await _secs(0.6)
+	_p("nodos colgantes destruidos: %s" % str([L.get("nodes2")[0].get("dead"), L.get("nodes2")[1].get("dead")]))
+	await _secs(2.0)
+	await shot("5c_cabina")
+	await _secs(7.0)
+	await shot("5c_interrogatorio")
+	skip_cine = true
+	var e2: float = 0.0
+	while e2 < 60.0 and level() != null and level().scene_file_path != "res://scenes/ui/Title.tscn":
+		await get_tree().process_frame
+		e2 += get_process_delta_time()
+		_auto_cine()
+	_p("Capítulo 5 completado: %s · interrogatorio=%s · aviso=%s · doc=%s" % [str(CampaignManager.is_completed(5)), str(GameState.flags.get("ch5_interrogatorio", "")), CampaignManager.title_notice, str("doc_enygma" in GameState.documents)])
