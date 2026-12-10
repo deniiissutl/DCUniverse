@@ -42,7 +42,7 @@ const LINES := [
 	["role", "REPARTO"],
 	["text", "Bruce Wayne / Batman · Alfred Pennyworth · Jim Gordon"],
 	["text", "Lucius Fox · Oswald Cobblepot · Edward Nygma"],
-	["text", "Thomas y Martha Wayne · Joe Chill · Henri Ducard"],
+	["text", "Thomas Wayne · Martha Wayne · Joe Chill · Henri Ducard"],
 	["gap", ""],
 	["role", "AVISO"],
 	["text", "Batman y todos los personajes, nombres y lugares relacionados"],

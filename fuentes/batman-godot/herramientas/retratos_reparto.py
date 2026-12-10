@@ -183,7 +183,7 @@ def thomas(expr, frame):
 
 MAR_F = face(skin=hexc("#e8c4aa"), sss=hexc("#c0503a"), head_rx=30, temple_w=29.5, cheek_w=29.5, cheek_y=98, jaw_w=23.5, jaw_y=118, chin_w=9.5,
              chin_y=135, blush=0.6, top=37, cran_cy=74, cran_ry=37, eye_y=85, eye_dx=13.2, eye_rx=6.1, eye_ry=3.0, iris=hexc("#4a6a4a"), iris_r=2.5,
-             brow_y=75.5, brow_w=1.6, brow_col=hexc("#5a3020"), brow_arch=2.6, brow_len=14, nose_w=5.6, nose_tip=3.4, nose_h=4.2, nose_y=103,
+             brow_y=75.5, brow_w=1.6, brow_col=hexc("#2a1a14"), brow_arch=2.6, brow_len=14, nose_w=5.6, nose_tip=3.4, nose_h=4.2, nose_y=103,
              nose_bridge=2.4, mouth_y=116.5, mouth_w=8.6, lip_up=2.3, lip_low=3.3, lip_col=hexc("#9a2a38"), lipstick=1.0, lashes=1.8,
              neck_w=13.5, cheekbone=1.25, chin_h=0.8, brow_ridge=0.6, ear_y=89)
 MAR_E = {
@@ -197,7 +197,7 @@ def martha(expr, frame):
     cv = K.Cv(seed=41)
     cx = 100
     K.draw_neck(cv, F, bottom=170)
-    coat = hexc("#3b2531")
+    coat = hexc("#241c26")   # abrigo de noche oscuro, berenjena casi negro
     garment(cv, K.SHOULDERS, coat, bevel=9, depth=8, tex=cloth(cv, 1.0, 0.05), rim=0.7, gold=0.4,
             folds=[([(30, 172), (24, 200)], 2.0, -1.6), ([(170, 172), (176, 200)], 2.0, -1.6)])
     # vestido negro con escote barco
@@ -208,11 +208,20 @@ def martha(expr, frame):
         garment(cv, lap, coat * 1.15, bevel=2.5, depth=3.5, tex=cloth(cv, 1.0, 0.05), rim=0.8, gold=0.5)
     pearls(cv, [(cx + math.sin(a) * 15.5, 150 + math.cos(a) * 9.5) for a in np.linspace(-1.25, 1.25, 17)], 1.55)
     K.draw_face(cv, F, E, frame)
-    # recogido: volumen lateral y moño alto
+    # pelo oscuro: recogido alto con ondas suaves que enmarcan la cara
+    dark = hexc("#2b1c17")
     bun = ellipse(cv, (cx + 3, F["top"] - 3), 15, 9.5)
     gds = [[(cx - 12 + i * 4, F["top"] + 4), (cx - 14 + i * 5, F["top"] - 8), (cx + 3, F["top"] - 11)] for i in range(7)]
-    K.hair_mass(cv, bun, hexc("#6a3422"), gds, 900, 411, width=0.4, depth=4, bevel=3, sheen=0.4, contrast=0.7)
-    K.hair_back(cv, F, hexc("#6a3422"), hairline=50, recede=1, volume=4.5, seed=412, sheen=0.45, side_len=88)
+    K.hair_mass(cv, bun, dark, gds, 900, 411, width=0.4, depth=4, bevel=3, sheen=0.5, contrast=0.7)
+    K.hair_back(cv, F, dark, hairline=50, recede=1, volume=5.0, seed=412, sheen=0.55, side_len=88)
+    tw = F["temple_w"]
+    for s in (-1, 1):
+        # mechón ondulado que cae desde la sien hasta la mandíbula
+        wave = [(cx + s * (tw - 6 + 3.2 * math.sin(t * 2.2)), 58 + t * 11) for t in np.linspace(0, 4, 9)]
+        outer = [(x + s * 5.5, y) for x, y in wave]
+        lock = poly(cv, wave + outer[::-1])
+        K.hair_mass(cv, lock, dark * 1.05, [wave, outer], 500, 420 + s, width=0.35, depth=2.5, bevel=1.4, sheen=0.6,
+                    contrast=0.8, extra_h=cv.hgt * 0.8, soft_edge=0.8)
     for s in (-1, 1):
         pearls(cv, [(cx + s * (F["temple_w"] + 0.5), F["ear_y"] + 9)], 1.6)
     K.finish(cv, grain_seed=41)

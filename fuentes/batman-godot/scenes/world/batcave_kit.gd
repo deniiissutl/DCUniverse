@@ -410,59 +410,110 @@ class TrophyCase:
 ## armazón vacío (Batman lleva el traje puesto).
 class ArmoryCase:
 	extends Node2D
+	## Vitrina de la armería: armadura prototipo WayneTech NS-9 a escala 1:1
+	## (renderizada en 3D: herramientas/traje_vitrina.py), foco cenital y
+	## cristal con reflejos diagonales. Pared de gadgets a la derecha.
+	const SUIT_TEX := "res://assets/sprites/props/batsuit_display.png"
+	const SUIT_TOP_PX := 33.0      # filas medidas por traje_vitrina.py
+	const SUIT_SOLE_PX := 1011.0
+	## Altura de Bruce Wayne en el mundo (de la coronilla a la suela): el traje
+	## mide exactamente lo mismo al ponerse a su lado.
+	const HUMAN_H := 212.0
+	const HALF_W := 92.0
+	const CASE_H := 300.0
 	var suit_present: bool = true
+	var suit: Sprite2D
+	var glass: Node2D
+	var _t: float = 0.0
 
 	func _ready() -> void:
 		z_index = -1
+		suit = Sprite2D.new()
+		suit.texture = load(SUIT_TEX)
+		suit.centered = false
+		suit.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var k: float = HUMAN_H / (SUIT_SOLE_PX - SUIT_TOP_PX)
+		suit.scale = Vector2(k, k)
+		suit.position = Vector2(-256.0 * k, -SUIT_SOLE_PX * k)
+		add_child(suit)
+		glass = Node2D.new()
+		glass.draw.connect(_draw_glass)
+		add_child(glass)
+		suit.visible = suit_present
 
 	func set_suit(on: bool) -> void:
 		suit_present = on
+		if suit != null:
+			suit.visible = on
 		queue_redraw()
 
+	func _process(delta: float) -> void:
+		if GameState.aula_gfx():
+			return
+		_t += delta
+		if glass != null and int(_t * 20.0) != int((_t - delta) * 20.0):
+			glass.queue_redraw()
+
+	## Fondo de la vitrina, foco cenital y charco de luz (detrás del traje).
 	func _draw() -> void:
-		draw_rect(Rect2(-180, -560, 360, 560), Color("#0b0e12"))
-		draw_rect(Rect2(-170, -550, 340, 540), Color(0.05, 0.07, 0.1, 0.95))
-		draw_colored_polygon(PackedVector2Array([Vector2(-50, -550), Vector2(50, -550), Vector2(160, -20), Vector2(-160, -20)]), Color(0.7, 0.85, 1.0, 0.05))
-		# armazón
-		draw_line(Vector2(0, -470), Vector2(0, -20), Color("#232a33"), 6.0)
-		draw_rect(Rect2(-60, -30, 120, 12), Color("#232a33"))
-		if suit_present:
-			var suit := Color("#141a26")
-			var plate := Color("#1f2838")
-			# capa
-			draw_colored_polygon(PackedVector2Array([Vector2(-64, -400), Vector2(64, -400), Vector2(110, -60), Vector2(-110, -60)]), Color("#06080c"))
-			# torso blindado
-			draw_colored_polygon(PackedVector2Array([Vector2(-58, -400), Vector2(58, -400), Vector2(44, -250), Vector2(30, -230), Vector2(-30, -230), Vector2(-44, -250)]), suit)
-			draw_rect(Rect2(-40, -380, 80, 60), plate)
-			draw_rect(Rect2(-30, -312, 60, 50), plate)
-			draw_rect(Rect2(-44, -236, 88, 14), Color("#2a2f37"))
-			# piernas
-			draw_rect(Rect2(-36, -222, 30, 190), suit)
-			draw_rect(Rect2(6, -222, 30, 190), suit)
-			# capucha con orejas
-			draw_circle(Vector2(0, -430), 26.0, Color("#0e131c"))
-			draw_colored_polygon(PackedVector2Array([Vector2(-20, -448), Vector2(-14, -486), Vector2(-6, -452)]), Color("#0e131c"))
-			draw_colored_polygon(PackedVector2Array([Vector2(20, -448), Vector2(14, -486), Vector2(6, -452)]), Color("#0e131c"))
-			draw_line(Vector2(-14, -432), Vector2(-4, -430), Color(0.9, 0.95, 1.0, 0.7), 3.0)
-			draw_line(Vector2(4, -430), Vector2(14, -432), Color(0.9, 0.95, 1.0, 0.7), 3.0)
-			draw_line(Vector2(-58, -400), Vector2(58, -400), Color(0.56, 0.7, 0.77, 0.3), 2.0)
-		draw_rect(Rect2(-170, -550, 340, 540), Color(0.56, 0.7, 0.77, 0.35), false, 3.0)
-		draw_line(Vector2(-150, -530), Vector2(-60, -40), Color(1, 1, 1, 0.05), 12.0)
-		# pared de gadgets a la derecha
-		var gx: float = 220.0
-		draw_rect(Rect2(gx, -470, 180, 380), Color("#11151b"))
-		draw_rect(Rect2(gx, -470, 180, 380), Color(0.56, 0.7, 0.77, 0.25), false, 2.0)
-		for i in 4:
-			var c := Vector2(gx + 40 + (i % 2) * 90, -420 + (i / 2) * 60)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-22, 0), c + Vector2(-8, -8), c + Vector2(0, -2), c + Vector2(8, -8), c + Vector2(22, 0), c + Vector2(0, 8)]), Color("#2b3340"))
-		# Batgarra
-		draw_rect(Rect2(gx + 40, -290, 100, 24), Color("#262d37"))
-		draw_rect(Rect2(gx + 130, -286, 20, 16), Color("#3b4c66"))
-		# cargas de humo
+		draw_rect(Rect2(-HALF_W - 10, -CASE_H - 14, HALF_W * 2 + 20, CASE_H + 14), Color("#0a0d11"))
+		draw_rect(Rect2(-HALF_W, -CASE_H, HALF_W * 2, CASE_H), Color(0.035, 0.05, 0.07, 0.98))
+		# paneles del fondo
 		for i in 3:
-			draw_rect(Rect2(gx + 34 + i * 40, -220, 24, 60), Color("#2a2f37"))
-			draw_rect(Rect2(gx + 34 + i * 40, -220, 24, 8), GOLD.darkened(0.4))
-		draw_string(UIKit.mono_font(), Vector2(gx + 10, -484), "WAYNETECH · NS-9", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.56, 0.7, 0.77, 0.7))
+			var x: float = -HALF_W + 8 + i * (HALF_W * 2 - 16) / 3.0
+			draw_rect(Rect2(x, -CASE_H + 30, (HALF_W * 2 - 16) / 3.0 - 6, CASE_H - 44), Color(0.05, 0.066, 0.09, 0.9))
+		# cono del foco cenital
+		var lamp := Vector2(0, -CASE_H + 10)
+		for j in 5:
+			var w0: float = 10.0 + j * 4.0
+			var w1: float = 52.0 + j * 18.0
+			draw_colored_polygon(PackedVector2Array([lamp + Vector2(-w0, 0), lamp + Vector2(w0, 0), Vector2(w1, -2), Vector2(-w1, -2)]),
+				Color(0.95, 0.9, 0.78, 0.045))
+		# charco de luz en la base
+		for j in 4:
+			draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 0.16))
+			draw_circle(Vector2.ZERO, 70.0 - j * 14.0, Color(0.95, 0.88, 0.7, 0.05 + j * 0.03))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if not suit_present:
+			# soporte vacío: el maniquí espera
+			draw_line(Vector2(0, -CASE_H + 70), Vector2(0, -2), Color("#232a33"), 5.0)
+			draw_rect(Rect2(-22, -CASE_H + 66, 44, 8), Color("#232a33"))
+		# pared de gadgets a la derecha
+		var gx: float = HALF_W + 50.0
+		draw_rect(Rect2(gx, -300, 170, 250), Color("#11151b"))
+		draw_rect(Rect2(gx, -300, 170, 250), Color(0.56, 0.7, 0.77, 0.25), false, 2.0)
+		for i in 4:
+			var c := Vector2(gx + 42 + (i % 2) * 86, -262 + (i / 2) * 48)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-20, 0), c + Vector2(-7, -7), c + Vector2(0, -2), c + Vector2(7, -7), c + Vector2(20, 0), c + Vector2(0, 7)]), Color("#2b3340"))
+		draw_rect(Rect2(gx + 36, -172, 96, 20), Color("#262d37"))
+		draw_rect(Rect2(gx + 124, -169, 18, 14), Color("#3b4c66"))
+		for i in 3:
+			draw_rect(Rect2(gx + 34 + i * 40, -130, 22, 52), Color("#2a2f37"))
+			draw_rect(Rect2(gx + 34 + i * 40, -130, 22, 7), GOLD.darkened(0.4))
+		draw_string(UIKit.mono_font(), Vector2(gx + 8, -312), "WAYNETECH · NS-9", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.56, 0.7, 0.77, 0.7))
+
+	## Cristal delante del traje: marco, lámpara y reflejos diagonales.
+	func _draw_glass() -> void:
+		var r := Rect2(-HALF_W, -CASE_H, HALF_W * 2, CASE_H)
+		# reflejos diagonales (uno ancho y dos finos) que barren muy despacio
+		var drift: float = sin(_t * 0.35) * 10.0
+		for band in [[-60.0, 22.0, 0.06], [-18.0, 6.0, 0.08], [34.0, 10.0, 0.05]]:
+			var x0: float = float(band[0]) + drift
+			var bw: float = float(band[1])
+			var p := PackedVector2Array([Vector2(x0 + 40, -CASE_H + 4), Vector2(x0 + 40 + bw, -CASE_H + 4),
+				Vector2(x0 - 30 + bw, -4), Vector2(x0 - 30, -4)])
+			for i in p.size():
+				p[i].x = clampf(p[i].x, -HALF_W + 2, HALF_W - 2)
+			glass.draw_colored_polygon(p, Color(0.85, 0.93, 1.0, float(band[2])))
+		# brillo del borde superior del cristal y lámpara
+		glass.draw_rect(Rect2(-HALF_W, -CASE_H - 14, HALF_W * 2, 14), Color("#151a21"))
+		glass.draw_rect(Rect2(-30, -CASE_H - 2, 60, 5), Color(1.0, 0.95, 0.82, 0.85))
+		glass.draw_line(Vector2(-HALF_W, -CASE_H), Vector2(HALF_W, -CASE_H), GOLD.darkened(0.25), 2.0)
+		glass.draw_rect(r, Color(0.56, 0.7, 0.77, 0.38), false, 3.0)
+		glass.draw_line(Vector2(-HALF_W + 3, -CASE_H + 3), Vector2(-HALF_W + 3, -3), Color(1, 1, 1, 0.08), 2.0)
+		# zócalo
+		glass.draw_rect(Rect2(-HALF_W - 10, -4, HALF_W * 2 + 20, 6), Color("#1a1f27"))
+		glass.draw_line(Vector2(-HALF_W - 10, -4), Vector2(HALF_W + 10, -4), Color(0.56, 0.7, 0.77, 0.35), 1.0)
 
 
 ## Ascensor del reloj: jaula de latón y acero que sube por un pozo hasta el

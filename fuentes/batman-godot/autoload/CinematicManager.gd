@@ -29,7 +29,7 @@ const CAST := {
 	"ALFRED": {"name": "Alfred Pennyworth", "role": "◉ CANAL SEGURO · BATCUEVA", "portrait": "alfred", "color": Color("#C9A24B"), "radio": true},
 	"COBBLEPOT": {"name": "Oswald Cobblepot", "role": "◉ LLAMADA ENTRANTE · MUELLE 14", "portrait": "cobblepot", "color": Color("#DC2626"), "radio": true},
 	"MATÓN": {"name": "Matón de Cobblepot", "role": "EAST END", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
-	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.14", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
+	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.15", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
 	# Capítulo 1 — 1990 y flashback en el Himalaya
 	"BRUCE_NIÑO": {"name": "Bruce Wayne", "role": "8 AÑOS · GOTHAM, 1990", "portrait": "bruce_child", "color": Color("#8FB3C4"), "radio": false},
 	"THOMAS": {"name": "Thomas Wayne", "role": "GOTHAM, 1990", "portrait": "thomas", "color": Color("#C9A24B"), "radio": false},

@@ -15,7 +15,7 @@ const STEEL := Color("#8FB3C4")
 const GREEN := Color("#00FF66")
 ## Capítulo en que aparece cada personaje por primera vez.
 const FIRST_SEEN := {
-	"Bruce Wayne / Batman": 1, "Alfred Pennyworth": 2, "Thomas y Martha Wayne": 1, "Joe Chill": 1,
+	"Bruce Wayne / Batman": 1, "Alfred Pennyworth": 2, "Thomas Wayne": 1, "Martha Wayne": 1, "Joe Chill": 1,
 	"Henri Ducard / Ra's al Ghul": 1, "Lucius Fox": 3, "Jim Gordon": 4, "Oswald Cobblepot": 4,
 	"Edward Nygma / Enygma": 5,
 }
@@ -70,7 +70,7 @@ func _ready() -> void:
 	var tabbar := HBoxContainer.new()
 	tabbar.add_theme_constant_override("separation", 12)
 	col.add_child(tabbar)
-	for t in ["CAPÍTULOS", "PERSONAJES", "CASOS"]:
+	for t in ["CAPÍTULOS", "PERSONAJES", "CASOS", "MAPA"]:
 		var b := Button.new()
 		b.text = t
 		b.toggle_mode = true
@@ -89,6 +89,7 @@ func _ready() -> void:
 	_build_chapters(pages)
 	_build_characters(pages)
 	_build_cases(pages)
+	_build_map(pages)
 	show_tab(0)
 
 
@@ -168,26 +169,26 @@ func _build_characters(parent: Control) -> void:
 	parent.add_child(page)
 	_pages.append(page)
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 18)
+	grid.columns = 4   # 10 fichas: 4 + 4 + 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
 	page.add_child(grid)
 	var names: Array = GameState.CHARACTERS.keys()
 	for i in names.size():
 		var nm: String = String(names[i])
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(196, 196)
+		b.custom_minimum_size = Vector2(160, 172)
 		b.tooltip_text = ""
 		var who: String = String(GameState.CHARACTER_PORTRAITS.get(nm, "system"))
-		var f: PanelContainer = UIKit.portrait_frame(who, Vector2(150, 150), "neutral")
+		var f: PanelContainer = UIKit.portrait_frame(who, Vector2(128, 128), "neutral")
 		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		f.position = Vector2(23, 10)
+		f.position = Vector2(16, 10)
 		b.add_child(f)
 		var short: String = nm.get_slice(" / ", 0).to_upper()
 		var l: Label = UIKit.label(short, 12, GOLD, UIKit.mono_font())
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.position = Vector2(0, 168)
-		l.size = Vector2(196, 20)
+		l.position = Vector2(0, 146)
+		l.size = Vector2(160, 20)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)
 		var idx: int = i
@@ -241,6 +242,15 @@ func _show_character(i: int) -> void:
 
 
 # ------------------------------------------------------------------ casos
+
+## Mapa táctico de Gotham (el mismo que la pestaña «Mapa de Gotham» de la pausa).
+func _build_map(parent: Control) -> void:
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(c)
+	_pages.append(c)
+	c.add_child(GothamMap.panel(Vector2(1120, 700)))
+
 
 func _build_cases(parent: Control) -> void:
 	var scroll := ScrollContainer.new()

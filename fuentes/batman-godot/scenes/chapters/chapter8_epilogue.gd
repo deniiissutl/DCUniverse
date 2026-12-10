@@ -61,7 +61,7 @@ func _ready() -> void:
 
 func _build_points() -> void:
 	points["vitrina"] = _point(OX + BatcaveKit.TROPHY_X, "Vitrina de trofeos", Vector2(0, -470))
-	points["armeria"] = _point(OX + BatcaveKit.ARMORY_X, "Armería", Vector2(0, -610))
+	points["armeria"] = _point(OX + BatcaveKit.ARMORY_X, "Armería", Vector2(0, -370))
 	points["simulador"] = _point(OX + BatcaveKit.SIM_X, "Simulador de combate", Vector2(0, -400))
 	points["ordenador"] = _point(OX + BatcaveKit.COMPUTER_X, "Cerrar el expediente de Enygma", Vector2(0, -460))
 	(points["ordenador"] as StoryPoint).enabled = false

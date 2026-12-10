@@ -157,6 +157,10 @@ func _ready() -> void:
 			await _run_8b(true)
 		"creditos":
 			await _run_creditos()
+		"vitrina":
+			await _run_vitrina()
+		"mapa":
+			await _run_mapa()
 		"libre":
 			await _run_libre()
 		"c8perf":
@@ -3122,6 +3126,97 @@ func _button_texts(n: Node) -> Array:
 		if (bt as Button).visible:
 			out.append((bt as Button).text)
 	return out
+
+
+## Vitrina NS-9: Bruce de pie junto al traje (escala 1:1) en la Batcueva.
+func _run_vitrina() -> void:
+	skip_cine = true
+	if args.has("perfil"):
+		GameState.settings["gfx_profile"] = clampi(int(args["perfil"]), 0, 2)
+		GameState.apply_settings()
+	if not CampaignManager.is_completed(8):
+		CampaignManager.completed.append(8)
+	CampaignManager.start_free_roam("cave")
+	await _wait_scene("res://scenes/levels/FreeRoam.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	var case_: BatcaveKit.ArmoryCase = (L.get("cave") as Dictionary)["armory"]
+	p.global_position = Vector2(case_.global_position.x - 150.0, 0)
+	p.facing = 1
+	await _secs(1.2)
+	var tex_h: float = (case_.SUIT_SOLE_PX - case_.SUIT_TOP_PX) * case_.suit.scale.y
+	_p("vitrina: traje visible=%s · altura del traje=%.1f px · suela en y=%.1f" % [str(case_.suit.visible), tex_h, case_.suit.position.y + case_.SUIT_SOLE_PX * case_.suit.scale.y])
+	await shot("vitrina_bruce")
+	p.global_position = Vector2(case_.global_position.x + 150.0, 0)
+	p.facing = -1
+	await _secs(0.8)
+	await shot("vitrina_otro_lado")
+
+
+## Mapa táctico de Gotham: punto azul en Modo Libre (cueva / mansión), en el
+## Bat-Ordenador y en varios capítulos; fichas de Thomas y Martha Wayne.
+func _run_mapa() -> void:
+	skip_cine = true
+	if not CampaignManager.is_completed(8):
+		CampaignManager.completed.append(8)
+	CampaignManager.start_free_roam("cave")
+	await _wait_scene("res://scenes/levels/FreeRoam.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var pm: PauseMenu = L.get("pause_menu")
+	pm.open()
+	await _secs(0.6)
+	var maps: Array = pm.find_children("*", "GothamMap", true, false)
+	var m: GothamMap = maps[0] if not maps.is_empty() else null
+	_p("mapa en pausa=%s · ubicación=%s · punto=%s" % [str(m != null), m.here_label if m else "-", String(GothamMap.POIS[m.here][0]) if m and m.here >= 0 else "-"])
+	await shot("mapa_libre_cueva")
+	m.focus_poi(GothamMap.index_of("ace"))
+	await _secs(0.3)
+	await shot("mapa_ficha_ace")
+	pm.close()
+	await _secs(0.3)
+	L.call("_set_zone", "manor", false)
+	await _secs(0.3)
+	_p("mansión -> %s" % str(GothamMap.current_spot()))
+	# Bat-Ordenador: fichas y mapa
+	L.call("_set_zone", "cave", false)
+	await _secs(0.3)
+	var pts: Dictionary = L.get("points")
+	var p: PlayerController = L.get("player")
+	p.global_position = Vector2((pts["ordenador"] as Node2D).global_position.x - 60.0, 0)
+	(pts["ordenador"] as StoryPoint).interact(p)
+	await _secs(0.6)
+	var term: Node = L.get("terminal")
+	term.call("show_tab", 1)
+	await _secs(0.4)
+	var names: Array = GameState.CHARACTERS.keys()
+	_p("fichas=%d · thomas=%s · martha=%s" % [names.size(), str(names.has("Thomas Wayne")), str(names.has("Martha Wayne"))])
+	term.call("_show_character", names.find("Martha Wayne"))
+	await _secs(0.4)
+	await shot("fichas_martha")
+	term.call("_show_character", names.find("Thomas Wayne"))
+	await _secs(0.3)
+	await shot("fichas_thomas")
+	term.call("show_tab", 3)
+	await _secs(0.5)
+	await shot("batordenador_mapa")
+	term.call("close")
+	await _secs(0.3)
+	# capítulos
+	for cp in [[1, 0], [1, 1], [4, 0], [7, 0]]:
+		CampaignManager.start_chapter(cp[0], cp[1])
+		await _secs(2.5)
+		await _wait_free()
+		var CL: Node = level()
+		var cpm: PauseMenu = CL.get("pause_menu") if CL != null else null
+		_p("cap %d.%d -> %s" % [cp[0], cp[1], str(GothamMap.current_spot())])
+		if cpm != null:
+			cpm.open()
+			await _secs(0.5)
+			await shot("mapa_cap%d_%d" % [cp[0], cp[1]])
+			cpm.close()
+			await _secs(0.2)
 
 
 func _run_creditos() -> void:

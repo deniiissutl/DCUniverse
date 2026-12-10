@@ -8,6 +8,36 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.15.0 — Vitrina del traje 1:1, Thomas y Martha Wayne por separado y mapa táctico de Gotham
+- **Vitrina de la armería (Batcueva, Modo Libre y 8A):** la armadura prototipo
+  **WayneTech NS-9** es ahora un modelo 3D (casco táctico con visor, placas de grafito sobre
+  Kevlar, galones dorados, cinturón con bolsillos, hombreras dobles, guanteletes con aletas,
+  botas reforzadas y capa) renderizado con Blender/Cycles por `herramientas/blender_ns9.py`
+  y reducido a `assets/sprites/props/batsuit_display.png` (512×1024, con mipmaps) por
+  `herramientas/traje_vitrina.py`.
+  - Escala **1:1**: mide exactamente lo mismo que Bruce Wayne (212 px), con la suela en el
+    suelo.
+  - Vitrina más ajustada (184×300), **foco cenital** con cono de luz y charco en la base, y
+    cristal con **reflejos diagonales** que barren despacio (estáticos en Aula).
+- **Thomas Wayne y Martha Wayne, fichas separadas** en el Bat-Ordenador y en
+  «Expedientes» de la pausa:
+  - Thomas: cirujano jefe, filántropo e impulsor de la Fundación Wayne.
+  - Martha: filántropa, defensora de orfanatos y hospitales; retrato nuevo con el pelo
+    oscuro recogido y ondulado, abrigo oscuro y collar de perlas.
+  - La rejilla de personajes pasa a 4 columnas (10 fichas).
+- **Mapa táctico de Gotham** (`GothamMap`) en «2 Mapa de Gotham» de la pausa (capítulos y
+  Modo Libre) y en la pestaña nueva **MAPA** del Bat-Ordenador:
+  - Cartografía generada por `herramientas/mapa_gotham.py`: Costa Norte / Bristol, Isla
+    Norte, Isla Central, Isla Sur e Isla Arkham, canales, puentes colgantes, manzanas y
+    distritos.
+  - 12 puntos de interés con ficha táctica (ratón o ← →).
+  - **Punto azul `#2E86FF`** con halo de radar y «UBICACIÓN ACTUAL» según el capítulo y la
+    parte, o según la zona del Modo Libre (Batcueva / Mansión). El Himalaya se indica como
+    «fuera de Gotham».
+  - Sustituye al antiguo esquema del East End.
+- Pruebas nuevas: `vitrina` (escala 1:1; acepta `perfil=`) y `mapa` (ubicaciones, fichas y
+  pestaña del Bat-Ordenador).
+
 ## v6.14.1 — Pantalla de elección tras los créditos
 - **Guardado inmediato:** al cerrar el Capítulo 8, la campaña completada y el Modo Libre
   desbloqueado se guardan en disco (y en `localStorage` en la web) *antes* de los créditos

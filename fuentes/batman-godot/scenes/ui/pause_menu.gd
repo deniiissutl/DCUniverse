@@ -198,24 +198,13 @@ func _show(key: String) -> void:
 	_clear()
 	match key:
 		"map":
+			_h("MAPA DE GOTHAM")
 			var lvl: Node = GameState.level
 			if lvl != null and lvl.get("free_roam") == true:
-				_h(String(lvl.get("area_name")))
-				_p("MODO LIBRE · MANSIÓN Y BATCUEVA", Color("#C9A24B"), 18)
-				_p("Terraza · Biblioteca · Vestíbulo · Estudio  —  el reloj de pie baja a la Batcueva.", Color(0.6, 0.65, 0.7), 17)
-				_p("El Bat-Ordenador de la cueva permite rejugar capítulos y consultar las fichas de personajes.", Color(0.6, 0.65, 0.7), 17)
-				return
-			if lvl != null and lvl.get("is_chapter") == true:
-				_h(String(lvl.get("area_name")))
-				_p(CampaignManager.chapter_label(CampaignManager.current_chapter), Color("#C9A24B"), 18)
-				_p(String(CampaignManager.chapter(CampaignManager.current_chapter).get("desc", "")), Color(0.6, 0.65, 0.7), 17)
-				return
-			_h("GOTHAM · EAST END")
-			var m := MapView.new()
-			m.custom_minimum_size = Vector2(900, 420)
-			content.add_child(m)
-			_mono("◆ Posición actual    ◇ Objetivo    — Rutas de azotea")
-			_p("Gotham es demasiado grande para una sola noche. Esta noche solo importa el East End y el cargamento de Cobblepot.", Color(0.6, 0.65, 0.7), 17)
+				_mono(String(lvl.get("area_name")).to_upper())
+			elif lvl != null and lvl.get("is_chapter") == true:
+				_mono(CampaignManager.chapter_label(CampaignManager.current_chapter).to_upper())
+			content.add_child(GothamMap.panel(Vector2(1040, 650)))
 		"inventory":
 			_h("INVENTARIO")
 			if _unsuited():
@@ -378,50 +367,3 @@ func _slider(label_text: String, key: String) -> void:
 		GameState.save_settings())
 	row.add_child(s)
 	content.add_child(row)
-
-
-class MapView:
-	extends Control
-	const ZONES := [
-		["CALLEJÓN", 0.0, 1300.0],
-		["PATIO HOLLIS", 1300.0, 3000.0],
-		["CALLE GRANT", 3000.0, 4950.0],
-		["ALMACÉN", 4950.0, 7060.0],
-	]
-
-	func _process(_d: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		var s: Vector2 = size
-		var x0: float = 30.0
-		var w: float = s.x - 60.0
-		var ground_y: float = s.y * 0.72
-		var sx: float = w / 7100.0
-		var sy: float = 0.22
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0.02, 0.03, 0.05, 0.9))
-		for i in 20:
-			draw_line(Vector2(x0 + i * w / 19.0, 10), Vector2(x0 + i * w / 19.0, s.y - 10), Color(0.56, 0.7, 0.77, 0.05), 1.0)
-		draw_line(Vector2(x0, ground_y), Vector2(x0 + w, ground_y), Color(0.56, 0.7, 0.77, 0.6), 2.0)
-		var roofs := [[700, 1300, -560], [1300, 1900, -380], [2300, 2800, -480], [3000, 3700, -420], [4200, 4900, -640], [4980, 5380, -420], [5440, 6500, -400]]
-		for r in roofs:
-			var a := Vector2(x0 + float(r[0]) * sx, ground_y + float(r[2]) * sy)
-			var b := Vector2(x0 + float(r[1]) * sx, ground_y + float(r[2]) * sy)
-			draw_line(a, b, Color(0.56, 0.7, 0.77, 0.45), 2.0)
-			draw_rect(Rect2(a, Vector2(b.x - a.x, ground_y - a.y)), Color(0.56, 0.7, 0.77, 0.05))
-		for z in ZONES:
-			var zx: float = x0 + float(z[1]) * sx
-			var zw: float = (float(z[2]) - float(z[1])) * sx
-			draw_line(Vector2(zx, ground_y + 10), Vector2(zx, ground_y + 40), Color(0.79, 0.63, 0.29, 0.5), 1.0)
-			draw_string(UIKit.mono_font(), Vector2(zx + 8, ground_y + 36), String(z[0]), HORIZONTAL_ALIGNMENT_LEFT, zw - 10, 14, Color(0.79, 0.63, 0.29))
-		var lvl: Node = GameState.level
-		if lvl != null and lvl.get("player") != null:
-			var p: Node2D = lvl.get("player")
-			var pp := Vector2(x0 + p.global_position.x * sx, ground_y + p.global_position.y * sy - 8)
-			var blink: bool = int(Time.get_ticks_msec() / 400) % 2 == 0
-			draw_colored_polygon(PackedVector2Array([pp + Vector2(0, -10), pp + Vector2(8, 0), pp + Vector2(0, 10), pp + Vector2(-8, 0)]), Color("#C9A24B") if blink else Color("#8FB3C4"))
-		for e in get_tree().get_nodes_in_group("enemies"):
-			var en: Node2D = e
-			if GameState.detective_mode or en.call("is_down"):
-				var ep := Vector2(x0 + en.global_position.x * sx, ground_y - 4)
-				draw_circle(ep, 3.0, Color(0.4, 0.4, 0.4) if en.call("is_down") else Color("#DC2626"))

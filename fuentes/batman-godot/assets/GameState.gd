@@ -148,7 +148,8 @@ const CLUES := {
 const CHARACTERS := {
 	"Bruce Wayne / Batman": "Treinta años. Heredero de Empresas Wayne. A los ocho años vio morir a Thomas y Martha Wayne a manos de Joe Chill, un atracador con un revólver del .38. Henri Ducard lo entrenó en el Himalaya. En 2012 abandona la fachada de playboy: frío, calculador, brutalidad controlada. Tiene una sola regla: nadie muere.",
 	"Alfred Pennyworth": "Cincuenta y cinco años. Mayordomo de la familia Wayne, estratega logístico y médico de la Batcueva. Postura rígida, elegancia británica y un sarcasmo quirúrgico que rara vez falla el blanco.",
-	"Thomas y Martha Wayne": "Médico y filántropa, pilares de Gotham. Asesinados en el Callejón del Crimen en 1990, a las 22:47 HRS, a la salida del cine con su hijo Bruce.",
+	"Thomas Wayne": "Cirujano jefe del Gotham General y filántropo. Impulsó la Fundación Wayne para abrir hospitales y clínicas gratuitas en los barrios que la ciudad había olvidado. Asesinado en el Callejón del Crimen en 1990, a las 22:47 HRS, a la salida del cine con su mujer y su hijo Bruce.",
+	"Martha Wayne": "Filántropa y alma de la Fundación Wayne. Defendió los orfanatos y los hospitales de Gotham, y pagaba de su bolsillo los comedores del East End. Su collar de perlas fue lo último que Joe Chill intentó llevarse. Asesinada junto a Thomas en el Callejón del Crimen en 1990.",
 	"Joe Chill": "Atracador callejero común. Un revólver del calibre .38, un collar de perlas y una noche que Gotham no olvidará.",
 	"Henri Ducard / Ra's al Ghul": "Cuarenta y siete años. Demacrado, facciones angulares y mirada gélida; los Pozos de Lázaro le dejan una agresividad feral y espasmódica. Maestro y adversario de Bruce en el Himalaya.",
 	"Lucius Fox": "Cincuenta y cuatro años. CEO calculador de Empresas Wayne en la Torre Wayne y maestro de la contabilidad fantasma. Creador del traje de Kevlar y fibra de carbono y del Batmóvil de grado militar.",
@@ -158,7 +159,7 @@ const CHARACTERS := {
 }
 ## Retrato (CinePortrait) de cada ficha de CHARACTERS.
 const CHARACTER_PORTRAITS := {
-	"Bruce Wayne / Batman": "batman", "Alfred Pennyworth": "alfred", "Thomas y Martha Wayne": "thomas",
+	"Bruce Wayne / Batman": "batman", "Alfred Pennyworth": "alfred", "Thomas Wayne": "thomas", "Martha Wayne": "martha",
 	"Joe Chill": "chill", "Henri Ducard / Ra's al Ghul": "ducard", "Lucius Fox": "lucius",
 	"Jim Gordon": "gordon", "Oswald Cobblepot": "cobblepot", "Edward Nygma / Enygma": "nygma",
 }
