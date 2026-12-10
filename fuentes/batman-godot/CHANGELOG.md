@@ -8,6 +8,27 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.13.1 — Selector de capítulos nivelado, cronología de semanas, gárgolas ancladas y derribo aéreo
+- **Selector de capítulos (portada):** panel centrado en vertical, filas más compactas y un
+  bloque de sinopsis de alto fijo: «JUGAR CAPÍTULO» no se mueve al cambiar de capítulo y
+  conserva ~100 px de margen inferior incluso con la sinopsis del Capítulo 4. Fuera la
+  etiqueta «2012 · 3 ESCENAS» junto al botón y el tooltip negro de cada fila.
+- **Encuadre de cámara (4A, 4B y 7A):** el límite inferior de la cámara (220 px) dejaba a
+  Batman con los pies al 80 % de la pantalla, sobre el HUD. Ahora el suelo queda a ~740 px.
+- **Cronología:** Batman lleva apenas dos o tres semanas en activo. Corregidas las líneas
+  de Enygma en 6C, 7A, 7B y 7C que hablaban de «un año»; regla añadida a `CLAUDE.md`.
+- **Gárgolas del 7A:** las tres atalayas de los tejados descansan sobre chimeneas de
+  ladrillo con flejes de acero, ménsula de piedra y zapata atornillada al tejado.
+- **Derribo aéreo / desde gárgola:** un disparo a mitad del derribo dejaba al secuaz
+  bloqueado en el suelo sin contar como abatido (fase del 7A atascada en «1/4»). Batman ya
+  no puede ser interrumpido durante un derribo; si algo lo corta, el KO se completa igual, y
+  el enemigo tiene una red de seguridad que lo abate si el derribo queda a medias. El KO
+  libera además el turno de ataque del director de combate.
+- **Compuerta «PASARELA CENTRAL» (7B):** la compuerta de la torre (de suelo a techo) se
+  dibujaba por delante del marco, el rótulo y el marcador. Ahora llega solo hasta la
+  plataforma de salida, va por detrás y, al abrirse, se recoge dentro de su marco.
+- Pruebas nuevas: `selector`, `garg7`, `derribo7` y `puerta7b`.
+
 ## v6.13.0 — 3 perfiles de rendimiento con autodetección y capa sin estiramientos
 - **Capa de Batman:** la física de tela ya no se estira al correr y cambiar de sentido
   con FPS bajos. Paso de tiempo acotado (`sim_delta ≤ 1/30 s`) con hasta 4 subpasos e

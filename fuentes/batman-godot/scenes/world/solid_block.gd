@@ -123,17 +123,20 @@ func _draw() -> void:
 				x += 10.0
 			draw_line(Vector2(-hw, r2.end.y - 6), Vector2(hw, r2.end.y - 6), Color("#4a505a"), 6.0)
 		"door":
-			var lift2: float = open_k * size.y * 0.95
-			var r3 := Rect2(-hw, -size.y - lift2, size.x, size.y)
+			# la hoja se recoge DENTRO de su marco (hacia el dintel): nunca se
+			# dibuja por encima de su altura ni tapa lo que hay sobre ella
+			# abierta queda solo un dintel de 24 px
+			var lift2: float = open_k * maxf(0.0, size.y - 24.0)
+			var r3 := Rect2(-hw, -size.y, size.x, size.y - lift2)
 			draw_rect(r3, Color("#24262b"))
-			var yy: float = r3.position.y
-			while yy < r3.end.y:
+			var yy: float = r3.end.y - 16.0
+			while yy > r3.position.y:
 				draw_line(Vector2(-hw, yy), Vector2(hw, yy), Color("#2f3238"), 2.0)
-				yy += 16.0
+				yy -= 16.0
 			if not is_open:
 				draw_circle(Vector2(0, -size.y * 0.55), 5.0, Color("#DC2626"))
-			else:
-				draw_circle(Vector2(0, -size.y * 0.55 - lift2), 5.0, Color("#8FB3C4"))
+			elif r3.end.y - 10.0 > r3.position.y:
+				draw_circle(Vector2(0, r3.end.y - 10.0), 5.0, Color("#8FB3C4"))
 		"container":
 			# contenedor de carga ondulado (Muelle 14): color según su posición
 			var cols := [Color("#3a1f1c"), Color("#1c2a3a"), Color("#24322c"), Color("#3a3324"), Color("#2b2d33")]

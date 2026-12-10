@@ -60,6 +60,7 @@ func _ready() -> void:
 	_build_crane_zone()
 	_build_warehouse()
 	build_player("batman", _checkpoint)
+	frame_street_camera()
 	player.armor_mul = 0.6
 	_build_guards()
 	fog(Rect2(-1600, -420, LEVEL_R + 3200.0, 470), 6, 0.3, Color(0.45, 0.52, 0.6, 0.32), 4.0)

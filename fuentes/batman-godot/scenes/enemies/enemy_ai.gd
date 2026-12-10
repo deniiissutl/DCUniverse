@@ -147,6 +147,8 @@ var nav_max_x: float = INF
 var avoid_ledges: bool = false
 ## Un abatido queda inerte al tocar el suelo (los jefes con guion propio no).
 var settle_ko: bool = true
+## Segundos máximos en St.TAKEDOWN antes de forzar el KO.
+const TAKEDOWN_TIMEOUT := 1.6
 
 
 func _physics_process(delta: float) -> void:
@@ -180,6 +182,10 @@ func _physics_process(delta: float) -> void:
 				_set_st(St.COMBAT)
 		St.TAKEDOWN:
 			velocity.x = 0.0
+			# red de seguridad: si el derribo no se completó (Batman fue
+			# interrumpido o desapareció), el enemigo queda abatido igualmente
+			if st_time > TAKEDOWN_TIMEOUT:
+				knockout(true)
 		St.KO:
 			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 			if not is_on_floor():
@@ -640,6 +646,9 @@ func knockout(silent: bool) -> void:
 		return
 	_set_st(St.KO)
 	discovered = false
+	attack_phase = 0
+	_release_token()   # el turno de ataque del director queda libre
+	velocity.x = 0.0
 	velocity.y = -120.0
 	set_collision_layer_value(3, false)
 	GameState.mark_ko(enemy_id)

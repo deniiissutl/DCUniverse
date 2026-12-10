@@ -231,6 +231,74 @@ func _ready() -> void:
 						_p("ace7 %s puertas fps=%d" % [tag, Engine.get_frames_per_second()])
 						await shot("ace7_%s_puertas" % tag)
 			GameState.set_low_gfx(false)
+		"selector":
+			# selector de capítulos de la portada: nivelado y sin cortes
+			get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
+			await _secs(2.0)
+			var ts: Node = get_tree().current_scene
+			var sel: ChapterSelector = ts.get("chapter_selector")
+			var panel: Control = ts.get("chapters_panel")
+			for k in [3, 6, 0]:
+				sel.call("_select", k)
+				await _secs(0.4)
+				var play: Button = sel.get("_play")
+				var r: Rect2 = play.get_global_rect()
+				var vh: float = get_viewport().get_visible_rect().size.y
+				_p("selector cap %d: panel y=%.0f alto=%.0f · botón y=%.0f–%.0f · margen inferior=%.0f · tooltip='%s'" % [k + 1, panel.position.y, panel.size.y, r.position.y, r.end.y, vh - r.end.y, (sel.get("_rows")[k] as Button).tooltip_text])
+				await shot("selector_cap%d" % (k + 1))
+		"garg7":
+			# las tres gárgolas del 7A, ancladas a su chimenea
+			skip_cine = true
+			GameState.flags["ch7a_cp"] = 2
+			_load_level("res://scenes/chapters/Chapter7_Perimeter.tscn")
+			await _secs(2.0)
+			await _wait_free()
+			var L7: Node = level()
+			var p7: PlayerController = L7.get("player")
+			for e in get_tree().get_nodes_in_group("enemies"):
+				(e as Node2D).visible = false
+			var gs: Array = []
+			for g in get_tree().get_nodes_in_group("perches"):
+				if g is Gargoyle and (g as Gargoyle).style != "beam":
+					gs.append(g)
+			for g in gs:
+				var gg: Gargoyle = g
+				var roof: float = gg.global_position.y + gg.support
+				_p("gárgola x=%.0f y=%.0f soporte=%.0f → base en y=%.0f" % [gg.global_position.x, gg.global_position.y, gg.support, roof])
+				p7.global_position = Vector2(gg.global_position.x - 160.0, roof - 2.0)
+				p7.velocity = Vector2.ZERO
+				L7.get("camera").call("snap_to_target")
+				await _secs(0.8)
+				await shot("garg7_%d" % int(gg.global_position.x))
+		"puerta7b":
+			# compuerta «PASARELA CENTRAL» del 7B: limpia y sin nada por delante
+			skip_cine = true
+			_load_level("res://scenes/chapters/Chapter7_Tower.tscn")
+			await _secs(2.0)
+			await _wait_free()
+			var LT: Node = level()
+			var pt: PlayerController = LT.get("player")
+			var door: Node2D = LT.get("exit_door")
+			LT.get("door").call("open")
+			pt.global_position = door.global_position + Vector2(240, -6)
+			pt.velocity = Vector2.ZERO
+			LT.get("camera").call("snap_to_target")
+			await _secs(1.0)
+			# qué se dibuja por delante de la compuerta (z mayor) y la cubre
+			var dr := Rect2(door.global_position + Vector2(-130, -320), Vector2(260, 320))
+			for n in LT.find_children("*", "CanvasItem", true, false):
+				var ci: CanvasItem = n
+				if ci == door or not ci.is_visible_in_tree() or not (ci is Node2D):
+					continue
+				var gp: Vector2 = (ci as Node2D).global_position
+				if ci.z_index >= door.z_index and absf(gp.x - door.global_position.x) < 400.0 and gp.y > dr.position.y - 600.0 and gp.y < dr.end.y + 400.0:
+					_p("cerca de la compuerta: %s (%s) z=%d pos=%s" % [ci.name, (ci.get_script().resource_path.get_file() if ci.get_script() else ci.get_class()), ci.z_index, str(gp)])
+			await shot("puerta7b_cerrada")
+			door.set("open", true)
+			await _secs(0.3)
+			await shot("puerta7b_abierta")
+		"derribo7":
+			await _run_derribo7()
 		"perfiles":
 			await _run_perfiles()
 		"capa":
@@ -2575,6 +2643,52 @@ func _run_7c(chained: bool = false) -> void:
 		e2 += get_process_delta_time()
 		_auto_cine()
 	_p("Capítulo 7 completado: %s · final=%s · aviso=%s · doc=%s · en título=%s" % [str(CampaignManager.is_completed(7)), str(GameState.flags.get("ch7_final", "")), CampaignManager.title_notice, str("doc_ace_emision" in GameState.documents), str(level() != null and level().scene_file_path == "res://scenes/ui/Title.tscn")])
+
+
+## Derribo desde gárgola en el 7A: con un francotirador disparando a mitad
+## del derribo, interrumpido a la fuerza y sin Batman (red de seguridad), el
+## secuaz siempre queda abatido y cuenta en el objetivo.
+func _run_derribo7() -> void:
+	skip_cine = true
+	GameState.flags["ch7a_cp"] = 2
+	_load_level("res://scenes/chapters/Chapter7_Perimeter.tscn")
+	await _secs(2.0)
+	await _wait_free()
+	var L: Node = level()
+	var pl: PlayerController = L.get("player")
+	var sn: Array = L.get("snipers")
+	var garg: Gargoyle = null
+	for g in get_tree().get_nodes_in_group("perches"):
+		if g is Gargoyle and absf((g as Node2D).global_position.x - 4300.0) < 1.0:
+			garg = g
+	# 1) desde la gárgola sobre el francotirador 1; otro le dispara a mitad
+	var t1: Thug = sn[0]
+	pl.perch_node = garg
+	pl.global_position = garg.land_position()
+	pl.call("_set_state", PlayerController.S.PERCH)
+	await _secs(0.2)
+	pl.call("_start_takedown", t1, true)
+	await _secs(0.3)
+	var hit: bool = pl.receive_attack(18, sn[1], "bullet")
+	await _secs(0.8)
+	_p("derribo desde gárgola + disparo a mitad: disparo aceptado=%s · abatido=%s · estado jugador=%d" % [str(hit), str(t1.is_down()), pl.state])
+	# 2) derribo interrumpido a la fuerza (p. ej. una cinemática)
+	var t2: Thug = sn[1]
+	pl.global_position = t2.global_position + Vector2(-150, -300)
+	pl.call("_start_takedown", t2, true)
+	await _secs(0.2)
+	pl.call("_set_state", PlayerController.S.HURT)
+	await _secs(0.3)
+	_p("derribo interrumpido: abatido=%s" % str(t2.is_down()))
+	# 3) red de seguridad del enemigo: derribo empezado sin Batman
+	var t3: Thug = sn[2]
+	t3.begin_takedown(pl)
+	await _secs(2.0)
+	_p("derribo sin completar (red de seguridad): abatido=%s" % str(t3.is_down()))
+	var t4: Thug = sn[3]
+	t4.knockout(false)
+	await _secs(0.5)
+	_p("objetivo: '%s' · fase=%d" % [MissionManager.current_detail, int(L.get("stage"))])
 
 
 ## Tres perfiles gráficos en caliente desde el menú de pausa: resolución

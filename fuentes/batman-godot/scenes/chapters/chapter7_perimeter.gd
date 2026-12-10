@@ -81,6 +81,7 @@ func _ready() -> void:
 	_build_yard()
 	_build_roofs()
 	build_player("batman", _checkpoint)
+	frame_street_camera()
 	player.armor_mul = 0.6
 	camera.limit_top = -1950
 	_build_guards()
@@ -161,6 +162,14 @@ func _build_yard() -> void:
 	world.add_child(trace)
 
 
+## Altura del tejado de almacén bajo «x» (0 = suelo del patio).
+func _roof_y_at(x: float) -> float:
+	for r in ROOFS:
+		if x >= float(r[0]) and x <= float(r[0]) + float(r[1]):
+			return float(r[2])
+	return 0.0
+
+
 func _build_roofs() -> void:
 	for i in ROOFS.size():
 		var r: Array = ROOFS[i]
@@ -170,10 +179,11 @@ func _build_roofs() -> void:
 	WorldPieces.hook(world, 4070.0, -820.0)
 	WorldPieces.hook(world, 5920.0, -1000.0)
 	WorldPieces.hook(world, 6560.0, -1000.0)
-	# gárgolas para el sigilo depredador
-	WorldPieces.gargoyle(world, 4300.0, -1080.0, 1)
-	WorldPieces.gargoyle(world, 5420.0, -820.0, -1)
-	WorldPieces.gargoyle(world, 6250.0, -1270.0, -1)
+	# gárgolas para el sigilo depredador, cada una sobre una chimenea de
+	# ladrillo anclada al tejado del almacén que tiene debajo
+	for g in [[4300.0, -1080.0, 1], [5420.0, -820.0, -1], [6250.0, -1270.0, -1]]:
+		var gg: Gargoyle = WorldPieces.gargoyle(world, float(g[0]), float(g[1]), int(g[2]))
+		gg.support = _roof_y_at(float(g[0])) - float(g[1])
 	# canal de vertidos bajo los tejados
 	pool = P.ChemPool.new()
 	pool.position = Vector2(POOL_A, 0)
@@ -287,7 +297,7 @@ func _play_intro() -> void:
 	await C.camera_to(Vector2(2350.0, -900.0), 0.6, 2.0)
 	screen.countdown = "00:20:00"
 	C.sfx("hack", -4.0)
-	await C.line("ENYGMA_ACE", "Buenas noches, Gotham. A medianoche, en todas vuestras pantallas: la respuesta a la pregunta que esta ciudad lleva un año haciéndose. ¿Quién es el murciélago?", "sonrisa")
+	await C.line("ENYGMA_ACE", "Buenas noches, Gotham. A medianoche, en todas vuestras pantallas: la respuesta a la pregunta que esta ciudad se hace desde hace apenas unas semanas. ¿Quién es el murciélago?", "sonrisa")
 	await C.line("ENYGMA_ACE", "No cambiéis de canal. Bueno, podéis intentarlo.", "sonrisa")
 	C.sfx("radio", -6.0)
 	await C.line("GORDON_ACE_RADIO", "Tengo seis patrullas en la verja y un helicóptero sin permiso para sobrevolar. Hay catorce operarios del turno de noche ahí dentro. Si entramos a la fuerza…", "preocupado")

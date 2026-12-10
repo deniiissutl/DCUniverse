@@ -8,6 +8,7 @@
 ## 2. REGLAS ESTRICTAS DE CANON E HISTORIA
 - **Prohibido censurar nombres o inventar personajes:** Usa siempre los nombres reales del universo DC y del guion oficial (`Bruce Wayne`, `Batman`, `Alfred Pennyworth`, `Jim Gordon`, `Lucius Fox`, `Edward Nygma / Enygma / El Acertijo`, `Oswald Cobblepot / El Pingüino`, `Thomas y Martha Wayne`, `Joe Chill`, `Henri Ducard / Ra's al Ghul`, `Empresas Wayne`, `WayneTech`, `Mansión Wayne`, `Batcueva`, `GCPD`).
 - **El asesino de Thomas y Martha Wayne (1990, 22:47 HRS en el Callejón del Crimen) es JOE CHILL**, un atracador callejero común con un revólver calibre .38. **Nunca menciones a Jack Napier ni al Joker.**
+- **Cronología de Batman:** es un Batman recién surgido. Desde su primera patrulla (Cap. 2) hasta Ace Chemicals (Cap. 7) pasan **apenas dos o tres semanas**. Ningún diálogo, expediente ni subtítulo puede decir que lleva «un año» o «meses» como Batman (sí pueden durar meses las tramas de Cobblepot o Enygma).
 - **Caracterización oficial:**
   - **Bruce Wayne / Batman (30 años en 2012, 1,96m):** Imponente, contundente, brutalidad controlada y mente analítica. En 2012 abandona la fachada de playboy fiestero y actúa como un heredero corporativo frío y calculador.
   - **Alfred Pennyworth (55 años):** Delgado, postura rígida, elegancia británica, sarcasmo quirúrgico, estratega logístico y médico en la Batcueva.

@@ -228,6 +228,10 @@ func can(ability: String) -> bool:
 func _set_state(s: int) -> void:
 	if state == S.SLIDE and s != S.SLIDE:
 		_use_shape(_stand_shape)
+	# un derribo interrumpido (disparo, cinemática, muerte…) nunca deja al
+	# enemigo a medias: se completa con la misma derrota definitiva
+	if state == S.TAKEDOWN and s != S.TAKEDOWN and takedown_target != null:
+		_resolve_takedown_ko()
 	state = s
 	state_time = 0.0
 	if s != S.NORMAL:
@@ -615,6 +619,10 @@ func _st_dodge(delta: float) -> void:
 func receive_attack(damage: int, attacker: Node2D, kind: String = "melee") -> bool:
 	if state == S.DEAD or state == S.VENT:
 		return false
+	# derribo en curso (también desde gárgola o en picado): Batman está
+	# comprometido en la animación y no se le puede interrumpir
+	if state == S.TAKEDOWN:
+		return false
 	if CinematicManager.active and CinematicManager.player == self:
 		return false
 	if invuln > 0.0 or state == S.DODGE:
@@ -729,14 +737,22 @@ func _st_takedown(delta: float) -> void:
 
 
 func _finish_takedown() -> void:
-	if is_instance_valid(takedown_target):
-		takedown_target.call("knockout", true)
-		AudioManager.play("takedown", global_position)
-		GameState.stats["silent"] = int(GameState.stats["silent"]) + 1
-		GameState.add_fear(14.0 if not takedown_from_air else 18.0)
-		GameState.make_noise(global_position, 140.0, "derribo")
-	takedown_target = null
+	_resolve_takedown_ko()
 	_set_state(S.NORMAL)
+
+
+## Derrota definitiva del objetivo del derribo (en suelo, desde gárgola o en
+## picado): la misma rutina que un KO en combate, que lo cuenta como abatido.
+func _resolve_takedown_ko() -> void:
+	var t: Node2D = takedown_target
+	takedown_target = null
+	if t == null or not is_instance_valid(t):
+		return
+	t.call("knockout", true)
+	AudioManager.play("takedown", global_position)
+	GameState.stats["silent"] = int(GameState.stats["silent"]) + 1
+	GameState.add_fear(14.0 if not takedown_from_air else 18.0)
+	GameState.make_noise(global_position, 140.0, "derribo")
 
 
 # ================================================================ gancho / atalaya

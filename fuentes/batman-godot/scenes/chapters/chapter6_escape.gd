@@ -210,7 +210,7 @@ func _play_reveal() -> void:
 	C.shake(3.0, 0.3)
 	monitors.set("mode", "face")
 	await C.wait(0.5)
-	await C.line("ENYGMA_GUARIDA", "¿Te gusta mi pequeño archivo? Doce meses de trabajo. Cada partida opaca de Ciencias Aplicadas… y cada noche en que un murciélago apareció en Gotham.", "sonrisa")
+	await C.line("ENYGMA_GUARIDA", "¿Te gusta mi pequeño archivo? Doce meses siguiendo el dinero. Cada partida opaca de Ciencias Aplicadas… y cada una de las noches, apenas un par de semanas, en que un murciélago ha aparecido en Gotham.", "sonrisa")
 	await C.line("ENYGMA_GUARIDA", "Los números no mienten, detective. Nunca mienten. Solo hacía falta alguien lo bastante listo para escucharlos.", "sonrisa")
 	await C.line("ENYGMA_GUARIDA", "Así que dime: ¿qué tiene mil millones de dólares, ninguna fiesta a la que asistir… y una capa?", "sonrisa")
 	C.sfx("type", -4.0)

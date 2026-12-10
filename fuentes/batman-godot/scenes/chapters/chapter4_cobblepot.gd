@@ -84,6 +84,7 @@ func _ready() -> void:
 	build_ground(Color("#17191e"), Color("#020305"), true)
 	_build_dock()
 	build_player("batman", START)
+	frame_street_camera()
 	player.armor_mul = 0.6
 	_build_boss()
 	fog(Rect2(-1800, -420, LEVEL_R + 3600.0, 470), 6, 0.3, Color(0.45, 0.52, 0.6, 0.32), 4.0)

@@ -285,6 +285,15 @@ func _on_chapters() -> void:
 	chapter_selector.focus_first()
 
 
+func _center_chapters() -> void:
+	if chapters_panel == null or not is_inside_tree():
+		return
+	var vh: float = get_viewport().get_visible_rect().size.y
+	chapters_panel.reset_size()
+	var h: float = chapters_panel.get_combined_minimum_size().y
+	chapters_panel.position.y = maxf(48.0, round((vh - h) * 0.5))
+
+
 func _build_chapters_panel() -> void:
 	# sin caja: el selector flota sobre el cielo, a la derecha, abierto por defecto
 	chapters_panel = PanelContainer.new()
@@ -297,6 +306,10 @@ func _build_chapters_panel() -> void:
 	chapter_selector = ChapterSelector.new()
 	chapter_selector.show_missions = true
 	chapters_panel.add_child(chapter_selector)
+	# centrado vertical: lista, sinopsis y «JUGAR CAPÍTULO» nivelados en pantalla
+	chapter_selector.resized.connect(_center_chapters)
+	get_viewport().size_changed.connect(_center_chapters)
+	_center_chapters.call_deferred()
 	chapter_selector.chapter_chosen.connect(func(n: int) -> void:
 		_go(func() -> void: CampaignManager.start_chapter(n, 0)))
 	chapter_selector.mission_chosen.connect(func(id: String, resume: bool) -> void:

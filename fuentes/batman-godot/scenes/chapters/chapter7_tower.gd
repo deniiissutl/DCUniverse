@@ -134,8 +134,11 @@ func _build_base() -> void:
 	v.phase = 1.0
 	world.add_child(v)
 	vents.append(v)
-	# compuerta de la torre (se abre al despejar la sala de bombas)
-	door = WorldPieces.block(world, DOOR_X, 0, Vector2(80, -CEIL_Y), "door", false)
+	# compuerta de la torre (se abre al despejar la sala de bombas): sube solo
+	# hasta la plataforma de la salida, por detrás de la compuerta «PASARELA
+	# CENTRAL», para no taparle el marco, el rótulo ni el marcador
+	door = WorldPieces.block(world, DOOR_X, 0, Vector2(80, -float(TIERS[5][1]) - 14.0), "door", false)
+	door.z_index = -2
 	# pantalla gigante de la torre
 	screen = P.BroadcastScreen.new()
 	screen.position = Vector2(1100.0, -1300.0)
@@ -531,7 +534,7 @@ func _on_player_died() -> void:
 	_failing = true
 	busy = true
 	DialogueManager.clear()
-	DialogueManager.say("ENYGMA", "¿Eso es todo? Esperaba más del hombre que me ha costado un año de insomnio.")
+	DialogueManager.say("ENYGMA", "¿Eso es todo? Esperaba más del hombre que me ha costado dos semanas de insomnio.")
 	await get_tree().create_timer(1.4).timeout
 	await hud.fade_to_black(0.6)
 	director.clear()

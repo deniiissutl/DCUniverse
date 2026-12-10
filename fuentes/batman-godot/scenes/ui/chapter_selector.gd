@@ -20,9 +20,12 @@ const FAINT := Color("#56616B")
 const TEXT := Color("#AEB8C1")
 const BRIGHT := Color("#F1ECE0")
 
+## Alto reservado para el título y la sinopsis del capítulo seleccionado.
+const SYNOPSIS_HEIGHT := 166.0
+
 ## Se conserva por compatibilidad (el alto ya lo marca el contenido).
 var list_height: float = 640.0
-var row_height: float = 76.0
+var row_height: float = 64.0
 ## Incluye la pestaña de misiones sueltas (solo en la pantalla de título).
 var show_missions: bool = false
 
@@ -35,7 +38,6 @@ var _chapters: Array[int] = []
 var _sel: int = -1
 var _syn_title: Label
 var _desc: Label
-var _scenes: Label
 var _play: Button
 var _missions: VBoxContainer
 
@@ -59,32 +61,41 @@ func _ready() -> void:
 	cap.add_theme_constant_override("separation", 0)
 	add_child(cap)
 	_pages.append(cap)
-	cap.add_child(_gap(30))
+	cap.add_child(_gap(16))
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 6)
 	cap.add_child(_list)
-	cap.add_child(_gap(18))
+	cap.add_child(_gap(12))
 	var dev := HBoxContainer.new()
 	dev.add_theme_constant_override("separation", 12)
 	dev.name = "DevLine"
 	cap.add_child(dev)
-	cap.add_child(_gap(40))
+	cap.add_child(_gap(26))
 	var rule := ColorRect.new()
 	rule.color = Color(GOLD.r, GOLD.g, GOLD.b, 0.6)
 	rule.custom_minimum_size = Vector2(64, 1)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	cap.add_child(rule)
-	cap.add_child(_gap(20))
+	cap.add_child(_gap(16))
+	# bloque de alto fijo (título de hasta 2 líneas + sinopsis de hasta 3): el
+	# botón «JUGAR CAPÍTULO» no se mueve al cambiar de capítulo y siempre
+	# conserva margen inferior, incluso con la sinopsis larga del Capítulo 4
+	var syn := VBoxContainer.new()
+	syn.add_theme_constant_override("separation", 8)
+	syn.custom_minimum_size = Vector2(1, SYNOPSIS_HEIGHT)
+	cap.add_child(syn)
 	_syn_title = UIKit.label("", 24, Color("#E6E1D3"), UIKit.title_font())
 	_syn_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_syn_title.custom_minimum_size = Vector2(1, 0)
-	cap.add_child(_syn_title)
-	cap.add_child(_gap(10))
+	_syn_title.max_lines_visible = 2
+	syn.add_child(_syn_title)
 	_desc = UIKit.label("", 17, Color("#9AA6B0"))
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc.custom_minimum_size = Vector2(1, 84)
-	cap.add_child(_desc)
-	cap.add_child(_gap(22))
+	_desc.custom_minimum_size = Vector2(1, 0)
+	_desc.max_lines_visible = 3
+	_desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	syn.add_child(_desc)
+	cap.add_child(_gap(18))
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 28)
 	cap.add_child(actions)
@@ -95,9 +106,6 @@ func _ready() -> void:
 			AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
 			chapter_chosen.emit(_chapters[_sel]))
 	actions.add_child(_play)
-	_scenes = UIKit.label("", 13, DIM, UIKit.mono_font())
-	_scenes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	actions.add_child(_scenes)
 	# ---- página de misiones
 	if show_missions:
 		_missions = VBoxContainer.new()
@@ -164,7 +172,7 @@ func _chapter_row(c: Dictionary) -> void:
 	var idx: int = _rows.size()
 	var b := RowButton.new()
 	b.custom_minimum_size = Vector2(0, row_height)
-	b.tooltip_text = CampaignManager.chapter_label(n)
+	b.tooltip_text = ""   # el título y la sinopsis ya se muestran debajo
 	_list.add_child(b)
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -231,7 +239,6 @@ func _select(i: int) -> void:
 	var c: Dictionary = CampaignManager.chapter(_chapters[i])
 	_syn_title.text = "Capítulo %d · %s" % [_chapters[i], String(c["title"])]
 	_desc.text = String(c["desc"])
-	_scenes.text = "%s · %d ESCENAS" % [String(c["era"]).to_upper(), (c["parts"] as Array).size()]
 
 
 func _show_tab(t: int) -> void:

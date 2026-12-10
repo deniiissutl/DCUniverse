@@ -131,6 +131,15 @@ func build_player(profile: String, pos: Vector2) -> void:
 	GameState.camera = camera
 
 
+## Encuadre de exteriores a pie de calle: con el límite inferior en 220 px la
+## cámara no podía bajar y Batman quedaba con los pies al 80 % de la pantalla,
+## encima del HUD. Con este ajuste el suelo queda a ~740 px de 1080.
+func frame_street_camera() -> void:
+	camera.y_offset = -200.0
+	camera.limit_bottom = 340
+	camera.snap_to_target()
+
+
 func build_ui() -> void:
 	hud = GameHUD.new()
 	add_ui(hud)

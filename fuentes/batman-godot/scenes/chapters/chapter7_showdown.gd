@@ -63,7 +63,7 @@ const TAUNTS_1 := [
 	"¿Sabes qué es lo mejor de esta pasarela? Que solo tiene dos salidas, y las dos son mías.",
 	"Las torretas no piensan, detective. Por eso no se equivocan.",
 	"Cuatro minutos. Toda Gotham afinando el oído. ¿Qué cara pondrá Lucius Fox?",
-	"Los paneles de la cabina, murciélago. Están a la vista. Como tú, desde hace un año.",
+	"Los paneles de la cabina, murciélago. Están a la vista. Como tú, desde hace apenas unas semanas.",
 ]
 const TAUNTS_2 := [
 	"¡Deja de romper mis cosas! ¡Cada nodo es una obra de arte!",
@@ -692,7 +692,7 @@ func _play_final() -> void:
 		await C.line("NYGMA_ACE", "Cualquier… idiota…", "ira")
 	await C.wait(0.6)
 	await C.line("NYGMA_ACE", "Si se lo digo a todos… ya no es mío. Es de ellos. De los que no lo merecen. De los que jamás lo habrían descubierto.", "ira")
-	await C.line("NYGMA_ACE", "Un año entero. El mejor acertijo de mi vida. ¿Y regalarlo? ¿A Gotham?", "ira")
+	await C.line("NYGMA_ACE", "Tres semanas. Tres semanas para resolver el mejor acertijo de mi vida. ¿Y regalarlo? ¿A Gotham?", "ira")
 	await C.line("BATMAN_TRAJE", "Ahí está tu respuesta. Un secreto deja de existir si lo compartes. Y tú no soportas que deje de ser tuyo.", "serio")
 	# Batman le quita el mando y apaga la planta
 	C.sfx("block", 0.0)
