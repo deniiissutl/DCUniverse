@@ -104,6 +104,14 @@ func _build_room() -> void:
 	WorldPieces.platform(world, 1700.0, -620.0, 360.0, "metal")
 	WorldPieces.hook(world, 1740.0, -620.0)
 	WorldPieces.hook(world, 2020.0, -620.0)
+	# techo de la cabina y pasarela derecha: se puede cruzar por arriba
+	# y volver desde el lado derecho con la Batgarra
+	WorldPieces.platform(world, BOOTH_X - 180.0, BOOTH_Y - 320.0, 360.0, "metal")
+	WorldPieces.hook(world, BOOTH_X - 160.0, BOOTH_Y - 320.0)
+	WorldPieces.hook(world, BOOTH_X + 160.0, BOOTH_Y - 320.0)
+	WorldPieces.platform(world, 3160.0, -400.0, 320.0, "metal")
+	WorldPieces.hook(world, 3180.0, -400.0)
+	WorldPieces.hook(world, 3460.0, -400.0)
 	WorldPieces.gargoyle(world, 1240.0, -360.0, 1)
 	WorldPieces.block(world, 1240.0, 0, Vector2(110, 360), "pedestal")
 	for x in [900.0, 2150.0]:

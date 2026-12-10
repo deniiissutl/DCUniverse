@@ -8,6 +8,13 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.8.1 — Capítulo 5: correcciones
+- Sala Central: el lado derecho de la cabina de Enygma ya no es un callejón sin
+  salida. Pasarela derecha y techo de la cabina con enganches: la Batgarra sube
+  desde el suelo y permite cruzar por encima de vuelta a la sala.
+- Batcueva: el coche genérico se sustituye por el Batmóvil militar del Capítulo 3
+  (mismo chasis y ruedas), aparcado sobre una plataforma de carga improvisada.
+
 ## v6.8.0 — Capítulo 5: El hackeo de Enygma y el Museo de Gotham
 - **5A · Batcueva:** Enygma secuestra la Batcomputadora en verde #00FF66 y rastrea las
   cuentas de Empresas Wayne. Visión Detective para seguir la fibra hasta el servidor

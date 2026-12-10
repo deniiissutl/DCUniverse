@@ -1316,6 +1316,12 @@ func _run_5a() -> void:
 	var p: PlayerController = L.get("player")
 	_p("5A etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
 	await shot("5a_cueva")
+	var p0: Vector2 = p.global_position
+	p.global_position = Vector2(float(L.get("CAR_X")) + 480.0, 0)
+	await _secs(1.2)
+	await shot("5a_batmovil")
+	p.global_position = p0
+	await _secs(0.4)
 	GameState.set_detective(true)
 	var br: Node2D = L.get("breaker")
 	p.global_position = br.global_position + Vector2(-70, 0)
@@ -1456,6 +1462,24 @@ func _run_5c(chained: bool = false) -> void:
 	var hp1: int = GameState.health
 	await _secs(3.0)
 	_p("en el humo: salud %d -> %d" % [hp1, GameState.health])
+	# salida del lado derecho de la cabina con la Batgarra
+	sm.queue_free()
+	p.global_position = Vector2(3300.0, 0)
+	p.set("facing", -1)
+	await _secs(0.4)
+	var route: Array = []
+	for k in 3:
+		var gp: Node2D = p.call("_find_grapple_point")
+		if gp == null:
+			break
+		p.call("_try_grapple")
+		await _secs(1.2)
+		route.append(Vector2i(p.global_position))
+		p.set("facing", -1)
+	_p("ruta Batgarra desde la derecha: %s" % str(route))
+	await shot("5c_salida_derecha")
+	GameState.heal_full()
+	p.global_position = Vector2(1600.0, 0)
 	for e in w1:
 		(e as Thug).set_physics_process(true)
 		(e as Thug).knockout(false)

@@ -20,7 +20,7 @@ const CaveScript := preload("res://scenes/chapters/chapter2_batcave_wounded.gd")
 const COMPUTER_X := 1900.0
 const LEDGE_X := 2780.0
 const LEDGE_Y := -540.0
-const CAR_X := 520.0
+const CAR_X := 430.0
 const LEVEL_R := 3300.0
 
 var stage: int = 0   # 0 intro · 1 aislar · 2 triangular · 3 deducción · 4 salida
@@ -398,23 +398,31 @@ class ServerBreaker:
 
 
 ## Batmóvil aparcado en la plataforma de la cueva (silueta).
+## El Batmóvil militar del Capítulo 3 (mismos sprites de chasis y ruedas),
+## aparcado sobre su plataforma de carga con los faros apagados.
 class CaveCar:
 	extends Node2D
 
 	func _ready() -> void:
 		z_index = -1
+		var wt: Texture2D = RigBase.sprite("res://assets/sprites/props/wheel.png")
+		for w in [[Vector2(-200, -64), 0.46], [Vector2(200, -56), 0.4]]:
+			var s := Sprite2D.new()
+			s.texture = wt
+			s.position = w[0]
+			s.scale = Vector2.ONE * float(w[1])
+			add_child(s)
+		var body := Sprite2D.new()
+		body.texture = RigBase.sprite("res://assets/sprites/props/batmobile.png")
+		body.offset = Vector2(0, -200)
+		body.scale = Vector2(0.5, 0.5)
+		add_child(body)
 
 	func _draw() -> void:
-		draw_rect(Rect2(-320, -16, 640, 16), Color("#1a1e24"))
-		var body := PackedVector2Array([Vector2(-260, -20), Vector2(-250, -70), Vector2(-120, -96), Vector2(-40, -128), Vector2(90, -128),
-			Vector2(170, -96), Vector2(260, -80), Vector2(272, -36), Vector2(250, -20)])
-		draw_colored_polygon(body, Color("#0c0e12"))
-		draw_polyline(body, Color(0.56, 0.7, 0.77, 0.35), 2.0, true)
-		draw_colored_polygon(PackedVector2Array([Vector2(-30, -122), Vector2(80, -122), Vector2(140, -98), Vector2(-60, -98)]), Color(0.2, 0.3, 0.38, 0.6))
-		for wx in [-170.0, 170.0]:
-			draw_circle(Vector2(wx, -26), 34.0, Color("#07080a"))
-			draw_arc(Vector2(wx, -26), 34.0, 0.0, TAU, 24, Color(0.56, 0.7, 0.77, 0.3), 2.0)
-		draw_line(Vector2(240, -66), Vector2(266, -60), Color(0.86, 0.15, 0.15, 0.7), 3.0)
+		# plataforma de carga improvisada y cable de recarga
+		draw_rect(Rect2(-380, -10, 760, 10), Color("#1a1e24"))
+		draw_rect(Rect2(-380, -12, 760, 2), Color(0.56, 0.7, 0.77, 0.18))
+		draw_line(Vector2(-340, -40), Vector2(-420, -4), Color("#101317"), 4.0)
 
 
 ## Minijuego de la Batcomputadora.
