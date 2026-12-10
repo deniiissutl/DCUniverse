@@ -88,7 +88,7 @@ func _ready() -> void:
 		left.add_child(b)
 		buttons.append(b)
 		n += 1
-	# selector rápido del Modo Rendimiento (también en Configuración)
+	# selector rápido del perfil gráfico (también en Configuración)
 	var gsp := Control.new()
 	gsp.custom_minimum_size = Vector2(0, 10)
 	left.add_child(gsp)
@@ -265,7 +265,7 @@ func _show(key: String) -> void:
 		"settings":
 			_h("CONFIGURACIÓN")
 			content.add_child(GraphicsToggle.new())
-			_p("Bajo (Modo Rendimiento): lluvia y partículas al 30 %, sin destellos ni post-proceso pesado y el escenario al 70 % de resolución. La interfaz y los textos siguen nítidos.", Color(0.6, 0.65, 0.7), 16)
+			_p("Alto · PC con GPU     Medio · portátil     Aula · sin GPU", Color(0.6, 0.65, 0.7), 16)
 			_slider("Música", "music")
 			_slider("Efectos", "sfx")
 			_slider("Ambiente (lluvia)", "ambience")

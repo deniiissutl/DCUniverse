@@ -270,8 +270,12 @@ func _process(delta: float) -> void:
 	_last_health = GameState.health
 	_damage_k = maxf(0.0, _damage_k - delta * 1.8)
 	var low: float = 0.35 * (1.0 - float(GameState.health) / GameState.max_health) if GameState.health < 35 else 0.0
+	var dmg: float = maxf(_damage_k * 0.7, low + sin(_t * 4.0) * low * 0.3)
 	post_mat.set_shader_parameter("detective", _detective_k * 0.92)
-	post_mat.set_shader_parameter("damage", maxf(_damage_k * 0.7, low + sin(_t * 4.0) * low * 0.3))
+	post_mat.set_shader_parameter("damage", dmg)
+	# Aula / Sin GPU: la viñeta a pantalla completa solo se dibuja cuando
+	# transmite algo (Visión Detective o daño)
+	post_rect.visible = not GameState.aula_gfx() or _detective_k > 0.01 or dmg > 0.01
 	_hp_display = move_toward(_hp_display, GameState.health, delta * 60.0)
 	if GameState.combo_count != _last_combo:
 		if GameState.combo_count > _last_combo:

@@ -4,11 +4,11 @@ extends Node
 ##
 ## El mundo del nivel (escenario, personajes, luces, niebla, lluvia y sus capas
 ## de cielo) se dibuja dentro de un SubViewport cuya resolución depende del
-## Modo Rendimiento: 100 % con gráficos altos y 70 % con gráficos bajos. La
+## perfil gráfico: nativa en Alto, 1280×720 en Medio y 960×540 en Aula. La
 ## imagen se reescala a pantalla completa con filtrado lineal, mientras que el
 ## HUD, el menú de pausa, los diálogos y las cinemáticas se cuelgan fuera, en el
 ## viewport principal, y conservan la nitidez del texto a resolución nativa.
-## El cambio Alto/Bajo se aplica en caliente (también desde el menú de pausa).
+## El cambio de perfil se aplica en caliente (también desde el menú de pausa).
 
 const SCENE := "res://scenes/common/RenderHost.tscn"
 
@@ -58,6 +58,8 @@ func _ready() -> void:
 
 
 func _on_graphics(_low: bool) -> void:
+	if viewport != null:
+		viewport.msaa_2d = get_tree().root.msaa_2d
 	_layout()
 
 
@@ -67,7 +69,7 @@ func _exit_tree() -> void:
 
 
 ## Tamaño lógico (2D) idéntico al del viewport principal y resolución física
-## reducida según la escala del Modo Rendimiento.
+## reducida según el perfil gráfico (altura interna 720 o 540 px).
 func _layout() -> void:
 	if viewport == null or not is_inside_tree():
 		return
@@ -75,7 +77,7 @@ func _layout() -> void:
 	var vis: Rect2 = root.get_visible_rect()
 	var fs: Vector2 = root.get_final_transform().get_scale()
 	var px: Vector2 = vis.size * Vector2(maxf(fs.x, 0.01), maxf(fs.y, 0.01))
-	var k: float = GameState.world_render_scale()
+	var k: float = GameState.world_render_scale(px.y)
 	var sz := Vector2i(maxi(64, int(round(px.x * k))), maxi(64, int(round(px.y * k))))
 	viewport.size = sz
 	viewport.size_2d_override = Vector2i(int(round(vis.size.x)), int(round(vis.size.y)))

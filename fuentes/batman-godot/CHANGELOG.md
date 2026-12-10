@@ -8,6 +8,30 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.13.0 — 3 perfiles de rendimiento con autodetección y capa sin estiramientos
+- **Capa de Batman:** la física de tela ya no se estira al correr y cambiar de sentido
+  con FPS bajos. Paso de tiempo acotado (`sim_delta ≤ 1/30 s`) con hasta 4 subpasos e
+  interpolación del anclaje, velocidad por punto limitada, 6 iteraciones de relajación
+  y una restricción final estricta (`max_segment_length`) desde el hombro: la capa
+  nunca supera su longitud anatómica (127,5 px). Prueba `escenario=capa` a 10/15/20/60
+  FPS (antes llegaba a 500–22 000 px).
+- **Tres perfiles gráficos** en Configuración y en Pausa (cada pulsación pasa al
+  siguiente, con indicador de 3 barras), guardados en disco y aplicados en caliente:
+  - **Alto · PC con GPU:** mundo a 1920×1080, luces 2D con sombras, destellos,
+    post-proceso completo, niebla y partículas al 100 %.
+  - **Medio · portátil / integrada:** mundo a 1280×720, partículas al 50 %, sin sombras,
+    destellos aditivos ni post-proceso pesado.
+  - **Aula · Sin GPU (llvmpipe):** mundo a 960×540, sin luces 2D, sombras ni niebla,
+    viñeta solo con Visión Detective o daño, lluvia y chispas al 15 % con trazos opacos
+    simples y sin MSAA.
+  - El HUD, los menús y los diálogos se siguen dibujando a resolución nativa.
+- **Autodetección:** al arrancar se lee el adaptador (`RenderingServer` y, en web, el
+  renderizador real de WebGL y el aviso «failIfMajorPerformanceCaveat»). Con `llvmpipe`,
+  `SwiftShader`, `Software` o *Microsoft Basic Render Driver*, y sin elección manual
+  previa, arranca en **Aula · Sin GPU** (marcado «Auto»). Los ajustes antiguos «Bajo»
+  pasan a Aula.
+- Prueba `escenario=perfiles`: cambio en caliente desde Pausa, HUD y control intactos.
+
 ## v6.12.0 — Bugs del Cap. 6–7, nueva Visión Detective y arquitectura de Ace Chemicals
 - **Huida del Cap. 6:** el temporizador baja a **40 s** exactos (diálogos ajustados).
 - **Transición 6→7 sin pantalla negra:** fundidos de 0,4 s y el 7A arranca al momento;

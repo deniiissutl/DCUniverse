@@ -236,7 +236,7 @@ func _on_settings() -> void:
 		_gfx_button.call_deferred("grab_focus")
 
 
-## Configuración: Modo Rendimiento, subtítulos y volúmenes.
+## Configuración: perfil gráfico, subtítulos y volúmenes.
 func _build_settings_panel() -> void:
 	settings_panel = PanelContainer.new()
 	settings_panel.visible = false
@@ -250,7 +250,7 @@ func _build_settings_panel() -> void:
 	v.add_child(UIKit.label("CONFIGURACIÓN", 28, GOLD, UIKit.title_font()))
 	_gfx_button = GraphicsToggle.new()
 	v.add_child(_gfx_button)
-	var info: Label = UIKit.label("Bajo (Modo Rendimiento): lluvia y partículas al 30 %, sin destellos ni post-proceso pesado y el escenario al 70 % de resolución. La interfaz y los textos siguen nítidos. Recomendado en navegadores sin aceleración por GPU.", 16, Color(0.62, 0.67, 0.72))
+	var info: Label = UIKit.label("Alto · PC con GPU     Medio · portátil     Aula · sin GPU", 16, Color(0.62, 0.67, 0.72))
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.custom_minimum_size = Vector2(700, 0)
 	v.add_child(info)

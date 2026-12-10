@@ -231,6 +231,10 @@ func _ready() -> void:
 						_p("ace7 %s puertas fps=%d" % [tag, Engine.get_frames_per_second()])
 						await shot("ace7_%s_puertas" % tag)
 			GameState.set_low_gfx(false)
+		"perfiles":
+			await _run_perfiles()
+		"capa":
+			await _run_capa()
 		"qa":
 			await _run_qa()
 		"poses":
@@ -440,7 +444,10 @@ func _ready() -> void:
 			await shot("bandada_2")
 		_:
 			if args.has("bajo"):
-				GameState.settings["low_gfx"] = args["bajo"] == "1"
+				GameState.settings["gfx_profile"] = GameState.GFX_AULA if args["bajo"] == "1" else GameState.GFX_ALTO
+				GameState.apply_settings()
+			if args.has("perfil"):
+				GameState.settings["gfx_profile"] = clampi(int(args["perfil"]), 0, 2)
 				GameState.apply_settings()
 			var esc: String = String(args.get("escena", "res://scenes/ui/Title.tscn"))
 			if esc.begins_with("res://scenes/chapters/") or esc.begins_with("res://scenes/levels/"):
@@ -2568,6 +2575,96 @@ func _run_7c(chained: bool = false) -> void:
 		e2 += get_process_delta_time()
 		_auto_cine()
 	_p("Capítulo 7 completado: %s · final=%s · aviso=%s · doc=%s · en título=%s" % [str(CampaignManager.is_completed(7)), str(GameState.flags.get("ch7_final", "")), CampaignManager.title_notice, str("doc_ace_emision" in GameState.documents), str(level() != null and level().scene_file_path == "res://scenes/ui/Title.tscn")])
+
+
+## Tres perfiles gráficos en caliente desde el menú de pausa: resolución
+## interna del mundo, luces, sombras, partículas, niebla, MSAA, HUD y control.
+func _run_perfiles() -> void:
+	var p0: int = GameState.gfx_profile()
+	var manual0: bool = bool(GameState.settings.get("gfx_manual", false))
+	_p("adaptador: '%s' (ahora: '%s') · software=%s · auto=%s" % [GameState.gpu_name, RenderingServer.get_video_adapter_name(), str(GameState.software_renderer), str(GameState.gfx_auto)])
+	# autodetección simulada: rasterizadores por CPU y GPU real
+	for adapter in ["llvmpipe (LLVM 15.0.7, 256 bits)", "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)", "Microsoft Basic Render Driver", "NVIDIA GeForce RTX 2060"]:
+		GameState.settings["gfx_manual"] = false
+		GameState.call("_autodetect_gfx", adapter)
+		_p("autodetección '%s' → %s (auto=%s)" % [adapter, GameState.gfx_name(), str(GameState.gfx_auto)])
+	GameState.settings["gfx_manual"] = true
+	GameState.settings["gfx_profile"] = GameState.GFX_MEDIO
+	GameState.call("_autodetect_gfx", "llvmpipe")
+	_p("autodetección con elección manual (Medio) en llvmpipe → %s" % GameState.gfx_name())
+	GameState.set_gfx_profile(GameState.GFX_ALTO, false)
+	var sc: String = String(args.get("escena", "res://scenes/chapters/Chapter4_Docks.tscn"))
+	_load_level(sc)
+	await _secs(2.0)
+	await _wait_free()
+	var L: Node = level()
+	var host: RenderHost = get_tree().current_scene as RenderHost
+	var pm: PauseMenu = L.get("pause_menu")
+	pm.open()
+	await _secs(0.3)
+	var toggles: Array = pm.find_children("*", "GraphicsToggle", true, false)
+	_p("selectores en pausa: %d" % toggles.size())
+	for k in 4:
+		var p: int = GameState.gfx_profile()
+		var lights_on: int = 0
+		var shadows: int = 0
+		var parts: int = 0
+		var fog_vis: int = 0
+		for n in L.find_children("*", "Light2D", true, false):
+			if (n as Light2D).enabled:
+				lights_on += 1
+			if (n as Light2D).shadow_enabled:
+				shadows += 1
+		for n in L.find_children("*", "CPUParticles2D", true, false):
+			parts += (n as CPUParticles2D).amount
+		for n in get_tree().get_nodes_in_group("gfx_shaders"):
+			if String(n.get_meta("gfx_shader", "")).ends_with("fog.gdshader") and (n as CanvasItem).visible:
+				fog_vis += 1
+		var hud: Node = L.get("hud")
+		_p("perfil %s: mundo=%s luces=%d sombras=%d partículas=%d niebla=%d msaa=%d hud=%s texto='%s' fps=%d" % [GameState.gfx_name(), str(host.viewport.size), lights_on, shadows, parts, fog_vis, int(get_tree().root.msaa_2d), str(hud != null and is_instance_valid(hud) and hud.is_inside_tree()), (toggles[0] as Button).text.strip_edges() if toggles.size() > 0 else "-", Engine.get_frames_per_second()])
+		await shot("perfil_%d_pausa" % p)
+		if k < 3 and toggles.size() > 0:
+			(toggles[0] as Button).pressed.emit()
+			await _secs(0.4)
+	pm.close()
+	await _secs(0.3)
+	var pl: PlayerController = L.get("player")
+	var x0: float = pl.global_position.x
+	Input.action_press("move_right")
+	await _secs(0.6)
+	Input.action_release("move_right")
+	_p("control tras cambiar perfiles: pausa=%s avance=%.0f px" % [str(get_tree().paused), pl.global_position.x - x0])
+	await shot("perfil_juego")
+	GameState.settings["gfx_manual"] = manual0
+	GameState.set_gfx_profile(p0, manual0)
+
+
+## Física de la capa con FPS bajos: Batman cambia de sentido corriendo a
+## 10, 15 y 60 FPS y la capa nunca supera su longitud anatómica.
+func _run_capa() -> void:
+	_load_level(String(args.get("escena", "res://scenes/chapters/Chapter4_Docks.tscn")))
+	await _secs(2.0)
+	await _wait_free()
+	var pl: PlayerController = level().get("player")
+	var rig: HeroRig = pl.rig as HeroRig
+	if rig == null:
+		_p("ERROR: el jugador no lleva HeroRig")
+		return
+	var limit: float = (HeroRig.CAPE_N - 1) * rig.max_segment_length + 0.01
+	for fps in [10.0, 15.0, 20.0, 60.0]:
+		var dt: float = 1.0 / fps
+		var worst: float = 0.0
+		var x: float = pl.global_position.x
+		for f in int(fps * 4.0):
+			# carrera de 520 px/s con cambio de sentido cada 0,7 s
+			var dir: float = 1.0 if fmod(f * dt, 1.4) < 0.7 else -1.0
+			x += dir * 520.0 * dt
+			pl.global_position.x = x
+			rig.facing = int(dir)
+			rig.call("_update_extra", dt)
+			worst = maxf(worst, rig.cape_length())
+		_p("capa a %d FPS: longitud máx=%.1f px (límite %.1f) → %s" % [int(fps), worst, limit, "OK" if worst <= limit else "ESTIRADA"])
+	await shot("capa")
 
 
 ## Modo Rendimiento en las tres escenas del Capítulo 7: sin sombras ni errores.

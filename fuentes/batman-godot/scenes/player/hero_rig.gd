@@ -16,6 +16,15 @@ const SKIN := Color("#5e4a40")
 
 const CAPE_N := 11
 const CAPE_SEG := 12.5
+## Paso de tiempo máximo de la física de la capa y subpasos por fotograma.
+const CAPE_MAX_DT := 1.0 / 30.0
+const CAPE_MAX_SUBSTEPS := 4
+const CAPE_ITERATIONS := 6
+## Desplazamiento máximo por subpaso de cada punto de la tela (px).
+const CAPE_MAX_SPEED := 16.0
+
+## Distancia máxima entre dos puntos consecutivos de la capa.
+var max_segment_length: float = CAPE_SEG * 1.02
 
 var cape: PackedVector2Array = PackedVector2Array()
 var cape_prev: PackedVector2Array = PackedVector2Array()
@@ -60,21 +69,34 @@ func _update_extra(delta: float) -> void:
 			var p: Vector2 = anchor + Vector2(-facing * 2.0 * i, i * CAPE_SEG)
 			cape.append(p)
 			cape_prev.append(p)
+		_last_anchor = anchor
+	# Con FPS bajos (10–20) un fotograma mueve el anclaje 30–60 px de golpe: se
+	# reparte en subpasos con el anclaje interpolado y cada subpaso usa un paso
+	# de tiempo acotado, para que la tela no reciba un tirón ni se estire.
+	var steps: int = clampi(ceili(delta / CAPE_MAX_DT), 1, CAPE_MAX_SUBSTEPS)
+	var sim_delta: float = minf(delta / steps, CAPE_MAX_DT)
+	var from: Vector2 = _last_anchor
+	for s in steps:
+		_simulate_cape(from.lerp(anchor, float(s + 1) / steps), sim_delta)
 	_last_anchor = anchor
-	var dt: float = minf(delta, 1.0 / 30.0)
+
+
+## Un paso de Verlet de la capa con el anclaje fijo en los hombros.
+func _simulate_cape(anchor: Vector2, sim_delta: float) -> void:
 	var grav := Vector2(0.0, 1400.0)
 	var gust: float = (sin(_time * 1.3) * 70.0 + sin(_time * 3.7) * 30.0 - 60.0) * (1.0 - crouch * 0.75) + cape_wind
 	if glide > 0.01:
 		grav = grav.lerp(Vector2(-facing * 2400.0, -250.0), glide)
 	for i in range(1, CAPE_N):
 		var p: Vector2 = cape[i]
-		var v: Vector2 = (p - cape_prev[i]) * 0.96
+		# velocidad implícita acotada: un cambio brusco de dirección no la lanza
+		var v: Vector2 = ((p - cape_prev[i]) * 0.96).limit_length(CAPE_MAX_SPEED)
 		cape_prev[i] = p
 		var w: float = float(i) / CAPE_N
-		cape[i] = p + v + (grav + Vector2(gust * w, 0.0)) * dt * dt
+		cape[i] = p + v + (grav + Vector2(gust * w, 0.0)) * sim_delta * sim_delta
 	cape[0] = anchor
 	cape_prev[0] = anchor
-	for _it in 4:
+	for _it in CAPE_ITERATIONS:
 		for i in range(1, CAPE_N):
 			var a: Vector2 = cape[i - 1]
 			var b: Vector2 = cape[i]
@@ -97,6 +119,27 @@ func _update_extra(delta: float) -> void:
 				cape[i] = q
 		if crouch > 0.01:
 			_drape_constraint(anchor)
+	_enforce_cape_length(anchor)
+
+
+## Restricción estricta final (sigue-al-líder desde el hombro): ningún tramo
+## supera «max_segment_length», así que la capa nunca pasa de su longitud
+## anatómica, por mucho que caigan los FPS o Batman cambie de sentido.
+func _enforce_cape_length(anchor: Vector2) -> void:
+	cape[0] = anchor
+	for i in range(1, CAPE_N):
+		var d: Vector2 = cape[i] - cape[i - 1]
+		var ln: float = d.length()
+		if ln > max_segment_length:
+			cape[i] = cape[i - 1] + d * (max_segment_length / ln)
+
+
+## Longitud total actual de la capa (para las pruebas).
+func cape_length() -> float:
+	var total: float = 0.0
+	for i in range(1, cape.size()):
+		total += cape[i].distance_to(cape[i - 1])
+	return total
 
 
 ## Agazapado: la capa cae pegada a la espalda (por detrás del eje del torso,

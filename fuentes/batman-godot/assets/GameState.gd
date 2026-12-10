@@ -196,10 +196,12 @@ var settings: Dictionary = {
 	"subtitles": true,
 	"fullscreen": false,
 	"render_full": false,
-	## Modo Rendimiento (gráficos bajos): lluvia y partículas al 30 %, sin
-	## destellos aditivos ni post-proceso pesado y el mundo al 70 % de
-	## resolución (la interfaz y los textos siguen nítidos).
-	"low_gfx": false,
+	## Perfil gráfico: 0 = Alto (PC con GPU), 1 = Medio (portátil / gráfica
+	## integrada), 2 = Aula / Sin GPU (renderizado por CPU: llvmpipe…).
+	"gfx_profile": 0,
+	## true cuando el jugador eligió el perfil a mano: desde entonces la
+	## autodetección del arranque ya no lo cambia.
+	"gfx_manual": false,
 }
 
 var camera: Camera2D = null
@@ -212,6 +214,7 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	load_settings()
 	reset_run()
+	_detect_after_start.call_deferred()
 
 
 func reset_run() -> void:
@@ -494,12 +497,23 @@ func apply_render_scale() -> void:
 		get_tree().root.content_scale_mode = mode
 
 
-# ---------------------------------------------------------------- Modo Rendimiento
+# ---------------------------------------------------------------- Perfiles gráficos
 
+## «low» = perfil Medio o Aula (sin destellos aditivos ni post-proceso pesado).
 signal graphics_changed(low: bool)
 
-const LOW_RENDER_SCALE := 0.7
-const LOW_PARTICLES := 0.3
+const GFX_ALTO := 0
+const GFX_MEDIO := 1
+const GFX_AULA := 2
+const GFX_NAMES := ["Alto", "Medio", "Aula · Sin GPU"]
+## Altura de la resolución interna 2D del mundo: Alto = 1920×1080 (nativa
+## en pantallas de 1080p; en 4K solo con «render_full»), Medio = 1280×720,
+## Aula = 960×540 (un 75 % menos de píxeles que rellenar que en Alto).
+const GFX_WORLD_HEIGHT := [1080, 720, 540]
+## Lluvia, chispas y partículas continuas.
+const GFX_PARTICLES := [1.0, 0.5, 0.15]
+## Fragmentos del nombre del adaptador que delatan renderizado por CPU.
+const SOFTWARE_RENDERERS := ["llvmpipe", "swiftshader", "software", "softpipe", "lavapipe", "basic render"]
 ## Shaders que leen la pantalla (copia del búfer) y su versión ligera.
 const SHADERS_LITE := {
 	"res://scenes/shaders/wet_floor.gdshader": "res://scenes/shaders/wet_floor_lite.gdshader",
@@ -507,20 +521,49 @@ const SHADERS_LITE := {
 }
 ## Shaders de ruido con un uniforme «lite» (menos octavas).
 const SHADERS_LITE_FLAG := ["res://scenes/shaders/fog.gdshader", "res://scenes/shaders/sky.gdshader"]
+## Capas transparentes a pantalla completa que en Aula se ocultan (overdraw).
+const SHADERS_AULA_HIDE := ["res://scenes/shaders/fog.gdshader"]
 
 ## RenderHost activo: la interfaz del nivel se cuelga aquí, fuera del
 ## viewport reducido del mundo, para que los textos no pierdan nitidez.
 var ui_host: Node = null
+## Adaptador gráfico detectado al arrancar y si el perfil vino de la detección.
+var gpu_name: String = ""
+var software_renderer: bool = false
+var gfx_auto: bool = false
 var _gfx_applied: int = -1
+var _msaa_default: int = -1
 
 
+func gfx_profile() -> int:
+	return clampi(int(settings.get("gfx_profile", GFX_ALTO)), GFX_ALTO, GFX_AULA)
+
+
+func gfx_name(p: int = -1) -> String:
+	return String(GFX_NAMES[gfx_profile() if p < 0 else clampi(p, 0, 2)])
+
+
+## Medio o Aula: sin destellos aditivos ni post-proceso pesado.
 func low_gfx() -> bool:
-	return bool(settings.get("low_gfx", false))
+	return gfx_profile() >= GFX_MEDIO
 
 
-## Escala de resolución del mundo (el HUD y los diálogos siempre al 100 %).
-func world_render_scale() -> float:
-	return LOW_RENDER_SCALE if low_gfx() else 1.0
+## Aula / Sin GPU: sin luces 2D, niebla ni MSAA.
+func aula_gfx() -> bool:
+	return gfx_profile() == GFX_AULA
+
+
+func particle_scale() -> float:
+	return float(GFX_PARTICLES[gfx_profile()])
+
+
+## Escala de resolución del mundo para una pantalla de «px_height» píxeles
+## físicos (el HUD, los menús y los diálogos siempre a resolución nativa).
+func world_render_scale(px_height: float = 1080.0) -> float:
+	var h: int = int(GFX_WORLD_HEIGHT[gfx_profile()])
+	if gfx_profile() == GFX_ALTO and bool(settings.get("render_full", false)):
+		return 1.0
+	return minf(1.0, float(h) / maxf(px_height, 1.0))
 
 
 ## Dónde colgar la interfaz de un nivel (HUD, menú de pausa, paneles).
@@ -530,13 +573,79 @@ func ui_parent(fallback: Node) -> Node:
 	return fallback
 
 
-func set_low_gfx(on: bool) -> void:
-	settings["low_gfx"] = on
+## Elección del jugador (Configuración o Pausa): se guarda y desactiva la
+## autodetección en los siguientes arranques.
+func set_gfx_profile(p: int, manual: bool = true) -> void:
+	settings["gfx_profile"] = clampi(p, GFX_ALTO, GFX_AULA)
+	settings["gfx_manual"] = manual
+	gfx_auto = gfx_auto and not manual
 	save_settings()
 
 
-## Cada nodo nuevo con partículas continuas, luces con sombra o shaders caros
-## se registra para poder rebajarlo (o restaurarlo) en caliente.
+## Compatibilidad (pruebas): «bajo» = Aula / Sin GPU. No cuenta como elección
+## del jugador, así que no desactiva la autodetección.
+func set_low_gfx(on: bool) -> void:
+	set_gfx_profile(GFX_AULA if on else GFX_ALTO, false)
+
+
+## Ajustes de versiones anteriores (selector Alto/Bajo).
+func _migrate_gfx() -> void:
+	if settings.has("low_gfx"):
+		var low: bool = bool(settings["low_gfx"])
+		settings.erase("low_gfx")
+		if low and int(settings.get("gfx_profile", 0)) == GFX_ALTO:
+			settings["gfx_profile"] = GFX_AULA
+			settings["gfx_manual"] = true
+
+
+## Si el juego corre sobre un rasterizador por CPU (llvmpipe, SwiftShader…) y
+## el jugador no ha elegido perfil a mano, arranca en «Aula / Sin GPU».
+func _autodetect_gfx(adapter_override: String = "") -> void:
+	gpu_name = adapter_override if adapter_override != "" else _adapter_description()
+	software_renderer = is_software_adapter(gpu_name)
+	if bool(settings.get("gfx_manual", false)):
+		gfx_auto = false
+		return
+	settings["gfx_profile"] = GFX_AULA if software_renderer else GFX_ALTO
+	gfx_auto = software_renderer
+
+
+static func is_software_adapter(adapter: String) -> bool:
+	var low_name: String = adapter.to_lower()
+	for k in SOFTWARE_RENDERERS:
+		if low_name.contains(k):
+			return true
+	return false
+
+
+## El nombre del adaptador no está disponible hasta que el renderizador
+## dibuja su primer fotograma: se repite la detección y se aplica en caliente.
+func _detect_after_start() -> void:
+	await get_tree().process_frame
+	var before: int = gfx_profile()
+	_autodetect_gfx()
+	if gfx_profile() != before:
+		apply_settings()
+	else:
+		graphics_changed.emit(low_gfx())
+	print("[Gráficos] adaptador «%s» · perfil %s%s" % [gpu_name, gfx_name(), " (auto)" if gfx_auto else ""])
+
+
+func _adapter_description() -> String:
+	if DisplayServer.get_name() == "headless":
+		return ""
+	var parts: PackedStringArray = [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor()]
+	if OS.has_feature("web"):
+		# el navegador puede enmascarar el nombre: se consulta el renderizador
+		# real y si WebGL avisa de «rendimiento muy reducido» (sin GPU)
+		var js: Variant = JavaScriptBridge.eval("""(function(){try{var c=document.createElement('canvas');var g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return 'software';var e=g.getExtension('WEBGL_debug_renderer_info');var r=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));var h=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});return r+(h?'':' (software caveat)');}catch(x){return '';}})()""", true)
+		if js != null:
+			parts.append(str(js))
+	return " · ".join(parts)
+
+
+## Cada nodo nuevo con partículas continuas, luces 2D o shaders caros se
+## registra para poder rebajarlo (o restaurarlo) en caliente.
 func _on_node_added(n: Node) -> void:
 	if n is CPUParticles2D or n is GPUParticles2D or n is Light2D:
 		_gfx_register.call_deferred(n)
@@ -549,16 +658,19 @@ func _gfx_register(n: Node) -> void:
 		return
 	if n is CPUParticles2D or n is GPUParticles2D:
 		if bool(n.get("one_shot")) or n.has_meta("gfx_base"):
-			return   # ráfagas de impacto: cortas y baratas
+			return   # ráfagas de impacto: FX.burst ya las escala al crearlas
 		n.set_meta("gfx_base", int(n.get("amount")))
+		n.set_meta("gfx_tex", n.get("texture"))
 		n.add_to_group("gfx_particles")
 		_gfx_particles(n)
 	elif n is Light2D:
-		if not (n as Light2D).shadow_enabled or n.has_meta("gfx_shadow"):
+		if n.has_meta("gfx_light"):
 			return
-		n.set_meta("gfx_shadow", true)
+		var l: Light2D = n as Light2D
+		n.set_meta("gfx_light", l.enabled)
+		n.set_meta("gfx_shadow", l.shadow_enabled)
 		n.add_to_group("gfx_lights")
-		(n as Light2D).shadow_enabled = not low_gfx()
+		_gfx_light(l)
 	elif n is CanvasItem:
 		var m: ShaderMaterial = (n as CanvasItem).material as ShaderMaterial
 		if m == null or m.shader == null or n.has_meta("gfx_shader"):
@@ -573,9 +685,20 @@ func _gfx_register(n: Node) -> void:
 
 func _gfx_particles(n: Node) -> void:
 	var base: int = int(n.get_meta("gfx_base", 1))
-	var want: int = maxi(1, int(round(base * (LOW_PARTICLES if low_gfx() else 1.0))))
+	var want: int = maxi(1, int(round(base * particle_scale())))
 	if int(n.get("amount")) != want:
 		n.set("amount", want)
+	# Aula: la lluvia pasa a trazos opacos simples (sin degradado de alfa)
+	var tex: Variant = n.get_meta("gfx_tex", null)
+	if tex != null and tex == FX.streak_texture():
+		var t: Texture2D = FX.streak_solid_texture() if aula_gfx() else tex
+		if n.get("texture") != t:
+			n.set("texture", t)
+
+
+func _gfx_light(l: Light2D) -> void:
+	l.enabled = bool(l.get_meta("gfx_light", true)) and not aula_gfx()
+	l.shadow_enabled = bool(l.get_meta("gfx_shadow", false)) and gfx_profile() == GFX_ALTO
 
 
 func _gfx_shader(n: Node) -> void:
@@ -589,22 +712,35 @@ func _gfx_shader(n: Node) -> void:
 			m.shader = load(want)
 	else:
 		m.set_shader_parameter("lite", low_gfx())
+	if path in SHADERS_AULA_HIDE:
+		var ci: CanvasItem = n as CanvasItem
+		if aula_gfx():
+			if not ci.has_meta("gfx_vis"):
+				ci.set_meta("gfx_vis", ci.visible)
+			ci.visible = false
+		elif ci.has_meta("gfx_vis"):
+			ci.visible = bool(ci.get_meta("gfx_vis"))
+			ci.remove_meta("gfx_vis")
 
 
 func _apply_graphics() -> void:
-	var low: bool = low_gfx()
-	if int(low) == _gfx_applied:
+	var p: int = gfx_profile()
+	if p == _gfx_applied:
 		return
-	_gfx_applied = int(low)
+	_gfx_applied = p
 	if not is_inside_tree():
 		return
+	var root: Window = get_tree().root
+	if _msaa_default < 0:
+		_msaa_default = root.msaa_2d
+	root.msaa_2d = Viewport.MSAA_DISABLED if p == GFX_AULA else _msaa_default as Viewport.MSAA
 	for n in get_tree().get_nodes_in_group("gfx_particles"):
 		_gfx_particles(n)
 	for n in get_tree().get_nodes_in_group("gfx_lights"):
-		(n as Light2D).shadow_enabled = not low
+		_gfx_light(n as Light2D)
 	for n in get_tree().get_nodes_in_group("gfx_shaders"):
 		_gfx_shader(n)
-	graphics_changed.emit(low)
+	graphics_changed.emit(low_gfx())
 
 
 ## Pantalla completa / ventana maximizada (en web, el navegador decide).

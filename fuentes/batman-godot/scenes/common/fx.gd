@@ -4,6 +4,7 @@ extends RefCounted
 
 static var _radial: GradientTexture2D
 static var _streak: ImageTexture
+static var _streak_solid: ImageTexture
 static var _soft: GradientTexture2D
 
 
@@ -52,13 +53,24 @@ static func streak_texture() -> ImageTexture:
 	return _streak
 
 
+## Perfil «Aula / Sin GPU»: trazo de lluvia opaco y corto, sin degradado de
+## alfa (menos píxeles semitransparentes que mezclar por CPU).
+static func streak_solid_texture() -> ImageTexture:
+	if _streak_solid == null:
+		var img := Image.create(2, 16, false, Image.FORMAT_RGBA8)
+		img.fill(Color(1, 1, 1, 1))
+		_streak_solid = ImageTexture.create_from_image(img)
+	return _streak_solid
+
+
 static func burst(parent: Node, pos: Vector2, color: Color, amount: int = 14, speed: float = 380.0, life: float = 0.45, size: float = 4.0, gravity: float = 900.0) -> void:
 	if parent == null:
 		return
 	var p := CPUParticles2D.new()
 	p.one_shot = true
 	p.emitting = false
-	p.amount = amount
+	# chispas según el perfil gráfico (Medio 50 %, Aula 15 %)
+	p.amount = maxi(2, int(round(amount * GameState.particle_scale())))
 	p.lifetime = life
 	p.explosiveness = 0.95
 	p.direction = Vector2(0, -1)
@@ -69,10 +81,11 @@ static func burst(parent: Node, pos: Vector2, color: Color, amount: int = 14, sp
 	p.scale_amount_min = size * 0.5
 	p.scale_amount_max = size
 	p.color = color
-	var ramp := Gradient.new()
-	ramp.set_color(0, color)
-	ramp.set_color(1, Color(color.r, color.g, color.b, 0.0))
-	p.color_ramp = ramp
+	if not GameState.aula_gfx():
+		var ramp := Gradient.new()
+		ramp.set_color(0, color)
+		ramp.set_color(1, Color(color.r, color.g, color.b, 0.0))
+		p.color_ramp = ramp
 	p.global_position = pos
 	p.z_index = 30
 	parent.add_child(p)
