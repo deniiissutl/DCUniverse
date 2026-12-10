@@ -135,6 +135,20 @@ func _ready() -> void:
 			await _run_c6_low()
 		"cp6":
 			await _run_cp6()
+		"7a":
+			await _run_7a()
+		"7b":
+			await _run_7b()
+		"7c":
+			await _run_7c()
+		"cap7":
+			await _run_7a()
+			await _run_7b(true)
+			await _run_7c(true)
+		"c7bajo":
+			await _run_c7_low()
+		"cp7":
+			await _run_cp7()
 		"qa":
 			await _run_qa()
 		"poses":
@@ -255,6 +269,23 @@ func _ready() -> void:
 			await _secs(0.5)
 			await shot("menu_misiones")
 			sel.call("_show_tab", 0)
+		"menu7":
+			# menú tras completar el Capítulo 7 (solo en memoria): el 8 queda anunciado
+			CampaignManager.completed = [1, 2, 3, 4, 5, 6, 7]
+			CampaignManager.current_chapter = 8
+			CampaignManager.current_part = 0
+			CampaignManager.title_notice = "Capítulo 7 completado. Próximamente: " + CampaignManager.chapter_label(8) + " (en desarrollo)."
+			get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
+			await _secs(2.5)
+			var ts7: Node = get_tree().current_scene
+			await shot("menu7_inicio")
+			var sel7: Node = ts7.get("chapter_selector")
+			var rows7: Array = sel7.get("_rows")
+			_p("capítulos jugables en la lista: %d · Cap. 7 jugable=%s · Cap. 8 jugable=%s" % [rows7.size(), str(CampaignManager.is_playable(7)), str(CampaignManager.is_playable(8))])
+			(rows7[rows7.size() - 1] as Button).mouse_entered.emit()
+			await _secs(0.4)
+			_p("sinopsis última fila: %s" % (sel7.get("_desc") as Label).text.left(70))
+			await shot("menu7_capitulos")
 		"titulo":
 			# pantalla de título: logo PNG e indicador de sonido
 			get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
@@ -2012,11 +2043,13 @@ func _run_6c(chained: bool = false) -> void:
 	skip_cine = true
 	pace = 0.0
 	e2 = 0.0
-	while e2 < 30.0 and (level() == null or level().scene_file_path != "res://scenes/ui/Title.tscn"):
+	# el Capítulo 7 ya es jugable: la campaña enlaza directamente con Ace Chemicals
+	var next_scene := "res://scenes/chapters/Chapter7_Perimeter.tscn"
+	while e2 < 30.0 and (level() == null or level().scene_file_path != next_scene):
 		await get_tree().process_frame
 		e2 += get_process_delta_time()
 		_auto_cine()
-	_p("Capítulo 6 completado: %s · golpe fingido=%s · aviso=%s · etapa final ok=%s" % [str(CampaignManager.is_completed(6)), str(punched), CampaignManager.title_notice, str(level() != null and level().scene_file_path == "res://scenes/ui/Title.tscn")])
+	_p("Capítulo 6 completado: %s · golpe fingido=%s · enlaza con el Capítulo 7=%s" % [str(CampaignManager.is_completed(6)), str(punched), str(level() != null and level().scene_file_path == next_scene and CampaignManager.current_chapter == 7)])
 
 
 func _count_debris(L: Node) -> int:
@@ -2137,6 +2170,349 @@ func _bot_6c(L: Node, p: PlayerController) -> Dictionary:
 	out["t_inicio"] = t_start
 	return out
 
+
+# =================================================================== Capítulo 7
+
+func _hold_glide(p: PlayerController, dir_action: String, secs: float, stop_x: float = INF) -> void:
+	Input.action_press(dir_action)
+	Input.action_press("run")
+	await _secs(0.25)
+	Input.action_press("jump")
+	var e: float = 0.0
+	var glided: bool = false
+	while e < secs:
+		await get_tree().process_frame
+		e += get_process_delta_time()
+		if p.get("gliding"):
+			glided = true
+		if e > 0.4 and p.is_on_floor():
+			break
+		if p.global_position.x > stop_x:
+			Input.action_release("jump")
+			Input.action_release(dir_action)
+	Input.action_release("jump")
+	Input.action_release(dir_action)
+	Input.action_release("run")
+	_p("planeo: planeó=%s · aterriza en %s" % [str(glided), str(Vector2i(p.global_position))])
+
+
+func _run_7a(chained: bool = false) -> void:
+	skip_cine = args.get("ver", "") == ""
+	if not chained:
+		GameState.flags.erase("ch7a_cp")
+		CampaignManager.start_chapter(7, 0)
+		await _wait_scene("res://scenes/chapters/Chapter7_Perimeter.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("7A etapa=%d · objetivo=%s · lluvia=%d" % [int(L.get("stage")), MissionManager.current_detail, (L.get("weather") as Array).size()])
+	await shot("7a_patio")
+	# el foco del patio: plantarse en su haz da la alarma
+	var s1: Node2D = (L.get("lights") as Array)[0]
+	s1.set("_t", 0.0)
+	s1.set("angle", PI * 0.5)
+	s1.set("a_from", PI * 0.5)
+	s1.set("a_to", PI * 0.5)
+	p.global_position = Vector2(s1.global_position.x, 0)
+	await _secs(1.4)
+	_p("foco: alarma=%s · foco en alerta=%s" % [str(L.get("_alarm")), str(s1.call("is_alert"))])
+	await shot("7a_foco")
+	s1.set("a_from", deg_to_rad(55.0))
+	s1.set("a_to", deg_to_rad(128.0))
+	for e in L.get("yard"):
+		(e as Thug).knockout(true)
+	await _secs(0.5)
+	GameState.heal_full()
+	# las cuatro pistas con Visión Detective
+	GameState.set_detective(true)
+	for c in L.get("clues"):
+		var cl: InteractableTypes.Clue = c
+		p.global_position = cl.global_position + Vector2(-50, 0)
+		await _secs(0.35)
+		_p("pista %s interactuable=%s" % [cl.clue_id, str(cl.can_interact(p))])
+		cl.interact(p)
+		await _secs(0.5)
+	await shot("7a_pistas")
+	GameState.set_detective(false)
+	await _secs(2.8)
+	var hud: Node = L.get("hud")
+	await shot("7a_deduccion")
+	_p("deducción incorrecta: %s" % str(_press(hud, "Un robo")))
+	await _secs(3.2)
+	_p("deducción correcta: %s" % str(_press(hud, "La sobrecarga")))
+	await _secs(0.5)
+	await _wait_free(40.0)
+	_p("tras deducir: etapa=%d · objetivo=%s · int=%d" % [int(L.get("stage")), MissionManager.current_detail, GameState.intelligence])
+	# subida a los tejados con la Batgarra
+	p.global_position = Vector2(float(L.get("ROOF_X")) - 40.0, 0)
+	await _secs(0.4)
+	var up: Array = await _grapple_chain(p, [1])
+	p.global_position = Vector2(3790.0, -524.0)
+	await _secs(0.3)
+	up.append_array(await _grapple_chain(p, [1]))
+	_p("Batgarra a los tejados: %s" % str(up))
+	# planeo sobre el canal hasta el tercer tejado
+	p.global_position = Vector2(4420.0, -824.0)
+	p.facing = 1
+	await _secs(0.3)
+	await _hold_glide(p, "move_right", 3.5, 5350.0)
+	await shot("7a_planeo")
+	# caer al canal: quema y devuelve al último punto seguro
+	var hp0: int = GameState.health
+	p.global_position = Vector2(4800.0, -40.0)
+	await _secs(1.2)
+	_p("canal de vertidos: salud %d -> %d · vuelve a %s" % [hp0, GameState.health, str(Vector2i(p.global_position))])
+	GameState.heal_full()
+	# los francotiradores
+	for e in L.get("snipers"):
+		(e as Thug).knockout(true)
+		await _secs(0.3)
+	await _secs(1.0)
+	_p("tejados despejados: etapa=%d · escotilla=%s" % [int(L.get("stage")), str((L.get("hatch") as StoryPoint).enabled)])
+	p.global_position = Vector2(float(L.get("HATCH_X")) - 20.0, -1000.0)
+	await _secs(0.4)
+	await shot("7a_escotilla")
+	(L.get("hatch") as StoryPoint).interact(p)
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter7_Tower.tscn", 40.0)
+	_p("7A -> 7B: %s · parte=%d" % [str(ok), CampaignManager.current_part])
+
+
+func _run_7b(chained: bool = false) -> void:
+	skip_cine = args.get("ver", "") == ""
+	if not chained:
+		GameState.flags.erase("ch7b_cp")
+		CampaignManager.start_chapter(7, 1)
+		await _wait_scene("res://scenes/chapters/Chapter7_Tower.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("7B etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
+	await shot("7b_bombas")
+	for e in L.get("guards"):
+		(e as Thug).knockout(true)
+		await _secs(0.25)
+	await _secs(0.6)
+	await _wait_free(40.0)
+	_p("sobrecarga: etapa=%d · presión=%.2f · manómetro=%s" % [int(L.get("stage")), float(L.get("pressure")), str((L.get("gauge") as Control).visible)])
+	# la subida completa con la Batgarra, de plataforma en plataforma
+	p.global_position = Vector2(float(L.get("DOOR_X")) + 90.0, 0)
+	await _secs(0.4)
+	var route: Array = await _grapple_chain(p, [1])
+	# de cada plataforma se camina hasta el borde y se lanza la Batgarra a la siguiente
+	var tiers: Array = L.get("TIERS")
+	var dirs := [1, 1, -1, -1, -1]
+	for k in 5:
+		var t: Array = tiers[k]
+		var edge: float = float(t[0]) + float(t[2]) - 20.0 if dirs[k] > 0 else float(t[0]) + 20.0
+		p.global_position = Vector2(edge, float(t[1]) - 4.0)
+		p.velocity = Vector2.ZERO
+		await _secs(0.3)
+		route.append_array(await _grapple_chain(p, [dirs[k]]))
+	_p("subida por la torre: %s" % str(route))
+	GameState.heal_full()
+	# Visión Detective sobre las tuberías
+	p.global_position = Vector2(3200.0, -700.0)
+	GameState.set_detective(true)
+	await _secs(0.5)
+	await shot("7b_tuberias")
+	GameState.set_detective(false)
+	# un señuelo dispara la presión
+	var pr0: float = float(L.get("pressure"))
+	var decoy: Node2D = null
+	for v in L.get("valves"):
+		if not v.get("real"):
+			decoy = v
+			break
+	var a: Vector2 = decoy.global_position
+	decoy.call("hit_by_disc", a - Vector2(60, 0), a + Vector2(60, 0))
+	await _secs(0.3)
+	_p("señuelo: presión %.2f -> %.2f" % [pr0, float(L.get("pressure"))])
+	# una válvula real con un Batarang de verdad desde la plataforma 2
+	var v1: Node2D = (L.get("valves") as Array)[0]
+	p.global_position = Vector2(3150.0, -704.0)
+	p.facing = -1
+	GameState.gadget_index = 0
+	await _secs(0.4)
+	await _tap("gadget_use")
+	await _secs(0.8)
+	_p("Batarang a la válvula real: bloqueada=%s · presión=%.2f" % [str(v1.get("dead")), float(L.get("pressure"))])
+	# exceso de presión: la sobrecarga se reinicia
+	L.set("pressure", 0.995)
+	await _secs(3.5)
+	await _wait_free(10.0)
+	_p("tras el exceso de presión: presión=%.2f · válvula 1 restaurada=%s · pos=%s" % [float(L.get("pressure")), str(not v1.get("dead")), str(Vector2i(p.global_position))])
+	# las cuatro reales
+	for v in L.get("valves"):
+		if v.get("real"):
+			var b: Vector2 = (v as Node2D).global_position
+			v.call("hit_by_disc", b - Vector2(60, 0), b + Vector2(60, 0))
+			await _secs(0.3)
+	await _secs(0.6)
+	_p("válvulas bloqueadas: etapa=%d · salida=%s" % [int(L.get("stage")), str((L.get("exit_point") as StoryPoint).enabled)])
+	p.global_position = Vector2(float(L.get("EXIT_X")), float(L.get("EXIT_Y")))
+	await _secs(0.4)
+	await shot("7b_salida")
+	(L.get("exit_point") as StoryPoint).interact(p)
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter7_Showdown.tscn", 40.0)
+	_p("7B -> 7C: %s · parte=%d" % [str(ok), CampaignManager.current_part])
+
+
+func _strike_7c(L: Node, p: PlayerController, final: bool = false) -> void:
+	var t: float = 0.0
+	while not (L.get("strike") as StoryPoint).enabled and t < 15.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		_auto_cine()
+	p.global_position = Vector2(float(L.get("DAZE_X")) - 90.0, 0)
+	await _secs(0.3)
+	var sp: StoryPoint = L.get("strike")
+	_p("golpe disponible=%s · alcance=%s" % [str(sp.enabled), str(sp.can_interact(p))])
+	sp.interact(p)
+	await _secs(0.35)
+	await shot("7c_golpe_%d" % (int(L.get("hits"))))
+	await _secs(0.15)
+	if final:
+		_p("impactos=%d · fase=%d" % [int(L.get("hits")), int(L.get("stage"))])
+		return
+	await _wait_free(30.0)
+	_p("impactos=%d · fase=%d" % [int(L.get("hits")), int(L.get("stage"))])
+
+
+func _run_7c(chained: bool = false) -> void:
+	skip_cine = args.get("ver", "") == ""
+	if not chained:
+		GameState.flags.erase("ch7c_cp")
+		CampaignManager.start_chapter(7, 2)
+		await _wait_scene("res://scenes/chapters/Chapter7_Showdown.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("7C fase=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
+	await shot("7c_fase1")
+	for e in L.get("wave1"):
+		(e as Thug).knockout(false)
+	for n in L.get("nodes1"):
+		var t: float = 0.0
+		while not n.call("is_open") and t < 6.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		var a: Vector2 = n.call("aim_point")
+		n.call("hit_by_disc", a - Vector2(80, 0), a + Vector2(80, 0))
+		await _secs(0.3)
+	await _secs(0.4)
+	await shot("7c_expuesto")
+	await _strike_7c(L, p)
+	await _secs(1.5)
+	await shot("7c_fase2")
+	for e in L.get("wave2"):
+		(e as Thug).knockout(false)
+	for n in L.get("nodes2"):
+		p.global_position = Vector2((n as Node2D).global_position.x - 300.0, 0)
+		p.facing = 1
+		await _secs(0.4)
+		_p("nodo colgante alcanzable con la Batgarra: %s" % str(n.call("can_be_grapple_pulled", p)))
+		Input.action_press("grapple")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		Input.action_release("grapple")
+		await _secs(0.6)
+	await _secs(0.4)
+	await _strike_7c(L, p)
+	await _secs(1.0)
+	await shot("7c_acertijo")
+	# respuesta incorrecta: la emisión corre más
+	var panels: Array = L.get("panels")
+	var b0: float = float(L.get("_broadcast"))
+	var wrong: Node2D = panels[0]
+	wrong.call("hit_by_disc", wrong.global_position - Vector2(60, 0), wrong.global_position + Vector2(60, 0))
+	await _secs(0.3)
+	_p("respuesta incorrecta: emisión %.2f -> %.2f" % [b0, float(L.get("_broadcast"))])
+	# la correcta, con un Batarang de verdad
+	var right: Node2D = panels[1]
+	p.global_position = Vector2(right.global_position.x - 260.0, 0)
+	p.facing = 1
+	GameState.gadget_index = 0
+	await _secs(0.4)
+	await _tap("gadget_use")
+	await _secs(0.8)
+	_p("Batarang a «UN SECRETO»: acertado=%s" % str(right.get("dead")))
+	skip_cine = false
+	pace = 0.15
+	await _strike_7c(L, p, true)
+	var e2: float = 0.0
+	var gates_shot: bool = false
+	var pinned_shot: bool = false
+	while e2 < 120.0 and level() != null and level().scene_file_path == "res://scenes/chapters/Chapter7_Showdown.tscn":
+		await get_tree().process_frame
+		e2 += get_process_delta_time()
+		_auto_cine()
+		if not is_instance_valid(L):
+			break
+		var ny: Node2D = L.get("nygma")
+		if not pinned_shot and is_instance_valid(ny) and ny.get("pose_name") == "pinned" and not CampaignManager.is_covered():
+			pinned_shot = true
+			await _secs(1.2)
+			await shot("7c_acorralado")
+		if not gates_shot and is_instance_valid(ny) and ny.get("pose_name") == "hands_back" and not CampaignManager.is_covered():
+			gates_shot = true
+			await _secs(1.5)
+			await shot("7c_entrega")
+	skip_cine = true
+	pace = 0.0
+	e2 = 0.0
+	while e2 < 30.0 and (level() == null or level().scene_file_path != "res://scenes/ui/Title.tscn"):
+		await get_tree().process_frame
+		e2 += get_process_delta_time()
+		_auto_cine()
+	_p("Capítulo 7 completado: %s · final=%s · aviso=%s · doc=%s · en título=%s" % [str(CampaignManager.is_completed(7)), str(GameState.flags.get("ch7_final", "")), CampaignManager.title_notice, str("doc_ace_emision" in GameState.documents), str(level() != null and level().scene_file_path == "res://scenes/ui/Title.tscn")])
+
+
+## Modo Rendimiento en las tres escenas del Capítulo 7: sin sombras ni errores.
+func _run_c7_low() -> void:
+	var low0: bool = GameState.low_gfx()
+	GameState.set_low_gfx(true)
+	for sc in ["res://scenes/chapters/Chapter7_Perimeter.tscn", "res://scenes/chapters/Chapter7_Tower.tscn", "res://scenes/chapters/Chapter7_Showdown.tscn"]:
+		_load_level(sc)
+		await _secs(2.5)
+		var lights: int = 0
+		var shadows: int = 0
+		var parts: int = 0
+		for n in get_tree().current_scene.find_children("*", "Light2D", true, false):
+			lights += 1
+			if (n as Light2D).shadow_enabled:
+				shadows += 1
+		for n in get_tree().current_scene.find_children("*", "CPUParticles2D", true, false):
+			parts += (n as CPUParticles2D).amount
+		_p("bajo %s: luces=%d sombras=%d partículas=%d fps=%d" % [sc.get_file(), lights, shadows, parts, Engine.get_frames_per_second()])
+	GameState.set_low_gfx(low0)
+
+
+## Continuar desde cada punto de control del Capítulo 7.
+func _run_cp7() -> void:
+	skip_cine = true
+	var cases := [["ch7a_cp", 2, 0, "res://scenes/chapters/Chapter7_Perimeter.tscn"], ["ch7a_cp", 3, 0, "res://scenes/chapters/Chapter7_Perimeter.tscn"],
+		["ch7b_cp", 2, 1, "res://scenes/chapters/Chapter7_Tower.tscn"], ["ch7b_cp", 3, 1, "res://scenes/chapters/Chapter7_Tower.tscn"],
+		["ch7c_cp", 1, 2, "res://scenes/chapters/Chapter7_Showdown.tscn"], ["ch7c_cp", 2, 2, "res://scenes/chapters/Chapter7_Showdown.tscn"],
+		["ch7c_cp", 3, 2, "res://scenes/chapters/Chapter7_Showdown.tscn"]]
+	for c in cases:
+		CampaignManager.start_chapter(7, int(c[2]))
+		await _wait_scene(String(c[3]))
+		await _wait_free()
+		GameState.flags[String(c[0])] = int(c[1])
+		CampaignManager.save_checkpoint()
+		var old: Node = level()
+		CampaignManager.continue_campaign()
+		var e: float = 0.0
+		while e < 20.0 and (level() == null or level() == old):
+			await get_tree().process_frame
+			e += get_process_delta_time()
+		await _secs(2.0)
+		var L: Node = level()
+		var p: Node2D = L.get("player")
+		_p("%s=%d -> etapa=%d · pos=%s · objetivo=%s · cinemática=%s" % [String(c[0]), int(c[1]), int(L.get("stage")), str(Vector2i(p.global_position)), MissionManager.current_detail, str(CinematicManager.active)])
+	for k in ["ch7a_cp", "ch7b_cp", "ch7c_cp"]:
+		GameState.flags.erase(k)
+	CampaignManager.save_checkpoint()
 
 ## Continuar desde cada punto de control del Capítulo 6.
 func _run_cp6() -> void:

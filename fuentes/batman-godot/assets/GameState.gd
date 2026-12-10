@@ -84,6 +84,14 @@ const DOCUMENTS := {
 		"title": "Archivo de Enygma: «Ciencias Aplicadas, resuelto»",
 		"body": "Cruce de fechas en la terminal de Edward Nygma: cada partida opaca de Ciencias Aplicadas de Empresas Wayne (fibras de Kevlar, placas de carbono, un vehículo de grado militar «dado de baja») precede en días a un avistamiento del murciélago en Gotham. Al pie, en verde: «¿Quién paga el traje? El hombre que nunca está en sus fiestas.»",
 	},
+	"doc_ace_turnos": {
+		"title": "Parte de turnos · Ace Chemicals",
+		"body": "Turno de noche: catorce operarios fichados a las 22:00. Ninguno ha fichado la salida. Al pie, con rotulador verde: «Público cautivo. Sin público, un acertijo es solo una pregunta.»",
+	},
+	"doc_ace_emision": {
+		"title": "Guion de la emisión de medianoche (incautado)",
+		"body": "Archivo de la cabina de control de Edward Nygma: «00:00 — rostro en todas las pantallas. 00:01 — la pregunta. 00:02 — la respuesta.» El último punto está escrito, borrado y vuelto a escribir once veces. Nunca llegó a emitirse.",
+	},
 	"doc_cobblepot": {
 		"title": "Nota interna de los hombres de Cobblepot",
 		"body": "«Nadie habla con nadie hasta que el envío salga. Si alguien pregunta por el señor Cobblepot, no lo conocéis. Si alguien pregunta por el murciélago de los tejados, no existe. El señor Cobblepot no tolera los retrasos ni los chivatos.»",
@@ -114,6 +122,22 @@ const CLUES := {
 	"radio_gcpd": {
 		"title": "Radio policial del puerto",
 		"text": "Una radio del GCPD sintonizada en la frecuencia del puerto. Última transmisión de la central: «Ignoren el aviso del teniente Gordon sobre el Muelle 14. Ninguna unidad al puerto». La policía no vigila a Cobblepot: le avisa.",
+	},
+	"ace_cisterna": {
+		"title": "Albarán de la cisterna",
+		"text": "Compuestos clorados desviados de su destino a la Torre de Mezclas esta misma tarde. Firma del jefe de turno falsificada: la rúbrica termina en un signo de interrogación.",
+	},
+	"ace_valvula": {
+		"title": "Válvula de seguridad precintada",
+		"text": "La válvula de alivio del patio está forzada y precintada con un sello verde con «?». Sin alivio, toda la presión de la torre irá a parar a la chimenea principal.",
+	},
+	"ace_cable": {
+		"title": "Fibra de emisión",
+		"text": "Fibra óptica con el sello de WayneTech, la misma robada para la guarida bajo la comisaría. Sube por el mástil hasta la antena de la sala de control: desde ahí saldrá la emisión.",
+	},
+	"ace_credencial": {
+		"title": "Credencial de un operario",
+		"text": "Credencial del turno de noche junto a una brida cortada. Han maniatado a los operarios y los han llevado hacia el ala norte: rehenes para que el GCPD no entre.",
 	},
 	"telefono": {
 		"title": "Teléfono desechable",

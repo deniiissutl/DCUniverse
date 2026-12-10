@@ -29,7 +29,7 @@ const CAST := {
 	"ALFRED": {"name": "Alfred Pennyworth", "role": "◉ CANAL SEGURO · BATCUEVA", "portrait": "alfred", "color": Color("#C9A24B"), "radio": true},
 	"COBBLEPOT": {"name": "Oswald Cobblepot", "role": "◉ LLAMADA ENTRANTE · MUELLE 14", "portrait": "cobblepot", "color": Color("#DC2626"), "radio": true},
 	"MATÓN": {"name": "Matón de Cobblepot", "role": "EAST END", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
-	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.10", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
+	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.11", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
 	# Capítulo 1 — 1990 y flashback en el Himalaya
 	"BRUCE_NIÑO": {"name": "Bruce Wayne", "role": "8 AÑOS · GOTHAM, 1990", "portrait": "bruce_child", "color": Color("#8FB3C4"), "radio": false},
 	"THOMAS": {"name": "Thomas Wayne", "role": "GOTHAM, 1990", "portrait": "thomas", "color": Color("#C9A24B"), "radio": false},
@@ -72,6 +72,12 @@ const CAST := {
 	"GORDON_RADIO": {"name": "Jim Gordon", "role": "◉ LÍNEA SEGURA · COMISARÍA CENTRAL", "portrait": "gordon", "color": Color("#C9A24B"), "radio": true},
 	"GORDON_SÓTANO": {"name": "Jim Gordon", "role": "TENIENTE · SÓTANO DE LA COMISARÍA CENTRAL", "portrait": "gordon", "color": Color("#C9A24B"), "radio": false},
 	"ENYGMA_GUARIDA": {"name": "Enygma", "role": "◉ MONITORES DE LA GUARIDA", "portrait": "nygma", "color": Color("#00FF66"), "radio": true},
+	"ENYGMA_ACE": {"name": "Enygma", "role": "◉ MEGAFONÍA · ACE CHEMICALS", "portrait": "nygma", "color": Color("#00FF66"), "radio": true},
+	"NYGMA_ACE": {"name": "Edward Nygma", "role": "ENYGMA · ACE CHEMICALS", "portrait": "nygma", "color": Color("#00FF66"), "radio": false},
+	"GORDON_ACE_RADIO": {"name": "Jim Gordon", "role": "◉ LÍNEA SEGURA · PERÍMETRO DE ACE CHEMICALS", "portrait": "gordon", "color": Color("#C9A24B"), "radio": true},
+	"GORDON_ACE": {"name": "Jim Gordon", "role": "TENIENTE · PUERTA DE ACE CHEMICALS", "portrait": "gordon", "color": Color("#C9A24B"), "radio": false},
+	"AGENTE_ACE": {"name": "Agente del GCPD", "role": "DISPOSITIVO DE ACE CHEMICALS", "portrait": "gcpd", "color": Color("#5b8fd6"), "radio": false},
+	"MERCENARIO_ACE": {"name": "Mercenario de Enygma", "role": "ACE CHEMICALS", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
 	"AGENTE_COMISARÍA": {"name": "Agente del GCPD", "role": "COMISARÍA CENTRAL · TURNO DE NOCHE", "portrait": "gcpd", "color": Color("#5b8fd6"), "radio": false},
 }
 

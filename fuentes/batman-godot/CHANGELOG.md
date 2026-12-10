@@ -8,6 +8,34 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.11.0 — Capítulo 7 completo: el clímax en Ace Chemicals
+- **Auditoría previa:** verificados en código y con pruebas automáticas los arreglos
+  de v6.9.1/v6.10.0 (control tras derrotar a Enygma, transiciones de ≤0,6 s,
+  posturas de agachado y planeo, huida de 48 s con 20 s de margen). La huida del
+  Cap. 6 enlaza ahora directamente con el Capítulo 7.
+- **7A · Perímetro industrial (23:40 HRS):** llegada bajo la lluvia con Enygma en la
+  megafonía y Gordon por radio (14 operarios retenidos). Patio con focos que barren
+  el suelo (el humo los ciega), fugas de vapor tóxico y mercenarios armados; cuatro
+  pistas forenses con la Visión Detective (cisterna, válvula precintada, fibra de
+  emisión y credencial) y deducción del plan. Tejados con francotiradores, Batgarra,
+  planeo obligatorio sobre el canal de vertidos y escotilla de mantenimiento.
+- **7B · Torre de Mezclas (23:52 HRS):** sala de bombas en sigilo o combate y el
+  protocolo de sobrecarga: manómetro hacia la línea roja, subida por seis plataformas
+  con la Batgarra sobre las cubas y seis válvulas: la Visión Detective muestra en
+  ámbar las cuatro que llevan presión a la chimenea; un Batarang las bloquea y los
+  señuelos disparan la presión. Al límite crítico, nube de ensayo y reintento.
+- **7C · Enfrentamiento definitivo (23:56 HRS):** combate de tres fases en la pasarela
+  central, derrota canónica en tres impactos. Fase 1: torretas y paneles de la cabina;
+  fase 2: pasarela electrificada, nodos colgantes y oleada con un bruto; fase 3: el
+  acertijo final («Si me compartes, dejo de existir») con la emisión en marcha.
+- **Cierre:** Enygma amenaza con pulsar el botón de la emisión, pero su narcisismo lo
+  traiciona (decisión: llamarle el farol o apelar a su ego). Batman apaga la planta y
+  lo entrega esposado a Jim Gordon y al GCPD en la puerta de Ace Chemicals; tarjeta
+  de enlace con el Capítulo 8 · Epílogo en la Batcueva (anunciado en el menú).
+- Puntos de control al inicio de cada tramo, nuevas pistas y documentos, nuevos
+  interlocutores en el `CinematicManager` y pruebas `7a`, `7b`, `7c`, `cap7`,
+  `c7bajo` (Modo Rendimiento: sin sombras, 60 fps), `cp7` y `menu7`.
+
 ## v6.10.0 — Huida de la guarida (Cap. 6C) reajustada y deslizamiento
 - **Nuevo movimiento: deslizamiento.** Agacharse en plena carrera hace que Batman se
   deslice ~0,6 s con el cuerpo recostado y la cápsula de colisión reducida; si

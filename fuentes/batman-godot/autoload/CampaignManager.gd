@@ -48,7 +48,10 @@ const CHAPTERS := [
 			["Guarida de Enygma · Servidores y trampas de voltaje", "res://scenes/chapters/Chapter6_Lair.tscn"],
 			["Guarida de Enygma · La trampa explosiva", "res://scenes/chapters/Chapter6_Escape.tscn"]]},
 	{"n": 7, "title": "El clímax en Ace Chemicals", "era": "2012",
-		"desc": "Deducción forense, infiltración industrial y jaque mate al narcisista.", "parts": []},
+		"desc": "Edward Nygma toma Ace Chemicals para revelar a medianoche quién es Batman. Cuatro pistas forenses bajo la lluvia, la sobrecarga de la Torre de Mezclas y el enfrentamiento final en la pasarela central.",
+		"parts": [["Ace Chemicals · Perímetro industrial", "res://scenes/chapters/Chapter7_Perimeter.tscn"],
+			["Ace Chemicals · La Torre de Mezclas", "res://scenes/chapters/Chapter7_Tower.tscn"],
+			["Ace Chemicals · Enfrentamiento definitivo", "res://scenes/chapters/Chapter7_Showdown.tscn"]]},
 	{"n": 8, "title": "Epílogo en la Batcueva", "era": "Finales de 2012",
 		"desc": "El ego de Nygma como candado de la identidad de Bruce Wayne.", "parts": []},
 ]
