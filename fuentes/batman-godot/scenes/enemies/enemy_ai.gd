@@ -140,6 +140,15 @@ func _release_token() -> void:
 
 # ================================================================ bucle
 
+## Límites de navegación (x global): el enemigo nunca los cruza por su
+## cuenta. Con avoid_ledges tampoco camina hacia un vacío (tejados, pasarelas).
+var nav_min_x: float = -INF
+var nav_max_x: float = INF
+var avoid_ledges: bool = false
+## Un abatido queda inerte al tocar el suelo (los jefes con guion propio no).
+var settle_ko: bool = true
+
+
 func _physics_process(delta: float) -> void:
 	st_time += delta
 	bark_time = maxf(0.0, bark_time - delta)
@@ -175,6 +184,15 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 			if not is_on_floor():
 				velocity.y = minf(velocity.y + GRAVITY * delta, 1500.0)
+			elif settle_ko and st_time > 1.2:
+				# abatido y en el suelo: queda inerte en su sitio (sin física ni
+				# máquina de estados) hasta que un reinicio explícito lo reviva
+				velocity = Vector2.ZERO
+				_update_pose(delta)
+				set_physics_process(false)
+				return
+	if st != St.KO:
+		_apply_nav_limits()
 	move_and_slide()
 	if st in [St.PATROL, St.WAIT, St.SUSPICIOUS, St.INVESTIGATE, St.SEARCH]:
 		_perceive(delta)
@@ -636,6 +654,32 @@ func knockout(silent: bool) -> void:
 		GameState.add_fear(4.0)
 
 
+func _apply_nav_limits() -> void:
+	if (global_position.x <= nav_min_x and velocity.x < 0.0) or (global_position.x >= nav_max_x and velocity.x > 0.0):
+		velocity.x = 0.0
+	if avoid_ledges and is_on_floor() and absf(velocity.x) > 1.0:
+		var ahead: Vector2 = global_position + Vector2(signf(velocity.x) * 46.0, -10.0)
+		var q := PhysicsRayQueryParameters2D.create(ahead, ahead + Vector2(0, 90.0), collision_mask)
+		if get_world_2d().direct_space_state.intersect_ray(q).is_empty():
+			velocity.x = 0.0
+
+
+## Saca al enemigo de la partida al instante (cae en el ácido): queda abatido,
+## sin colisiones ni física, y se desvanece.
+func dissolve() -> void:
+	if not visible or modulate.a < 0.99:
+		return
+	if st != St.KO:
+		knockout(false)
+	set_collision_layer_value(3, false)
+	collision_mask = 0
+	velocity = Vector2.ZERO
+	set_physics_process(false)
+	var t := create_tween()
+	t.tween_property(self, "modulate:a", 0.0, 0.6)
+	t.tween_callback(hide)
+
+
 func set_ko_immediate() -> void:
 	st = St.KO
 	discovered = true
@@ -659,6 +703,7 @@ func reset_to_start() -> void:
 func revive_full() -> void:
 	if st == St.COMBAT or st == St.STUNNED:
 		_set_st(St.WAIT)
+	set_physics_process(true)
 	set_collision_layer_value(3, true)
 	st = St.WAIT
 	discovered = false
@@ -693,14 +738,11 @@ func _update_pose(_delta: float) -> void:
 	rig.jitter = 1.6 if (terrified and st == St.COMBAT) else 0.0
 	var show_outline: bool = GameState.detective_mode and st != St.KO
 	if show_outline:
-		var oc: Color = Color("#8FB3C4")
-		if st == St.COMBAT:
-			oc = Color("#DC2626")
-		elif kind == Kind.ARMED and not disarmed:
-			oc = Color("#C9A24B")
-		elif st == St.STUNNED:
+		# Visión Detective: todo enemigo consciente en rojo (aturdido, en blanco)
+		var oc: Color = DetVision.hi(DetVision.RED)
+		if st == St.STUNNED:
 			oc = Color(1, 1, 1)
-		rig.outline = Color(oc.r, oc.g, oc.b, 0.85)
+		rig.outline = Color(oc.r, oc.g, oc.b, 0.9)
 	else:
 		rig.outline = Color(0, 0, 0, 0)
 	if st == St.KO:

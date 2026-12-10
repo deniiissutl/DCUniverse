@@ -193,8 +193,10 @@ func _chapter_row(c: Dictionary) -> void:
 	var meta: String = "%s · %d ESCENAS" % [String(c["era"]).get_slice(" · ", 0), parts]
 	if CampaignManager.is_completed(n):
 		meta += " · COMPLETADO"
-	elif n == CampaignManager.current_chapter:
-		meta += " · EN CURSO"
+	else:
+		meta += " · DISPONIBLE"
+		if n == CampaignManager.current_chapter:
+			meta += " · EN CURSO"
 	var m: Label = UIKit.label(meta.to_upper(), 13, DIM, UIKit.mono_font())
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(m)

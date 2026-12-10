@@ -27,4 +27,4 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(-6, -6, 12, 8), Color("#2f343c"))
 	if GameState.detective_mode:
-		draw_arc(Vector2(0, -2), 14.0, 0, TAU, 20, Color(0.56, 0.7, 0.77, 0.7), 2.0, true)
+		draw_arc(Vector2(0, -2), 14.0, 0, TAU, 20, DetVision.hi(DetVision.AMBER, 0.6), 2.0, true)

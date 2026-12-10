@@ -24,7 +24,7 @@ const START_X := 220.0
 const DOOR_X := 1820.0
 const VAT_A := 1990.0
 const VAT_B := 4180.0
-const EXIT_X := 1860.0
+const EXIT_X := 1800.0
 const EXIT_Y := -2050.0
 const CHIMNEY_X := 4150.0
 ## Subida a la salida: plataformas [x, y, ancho] y su anclaje [x, y]
@@ -37,6 +37,11 @@ const VALVES := [
 	[2900.0, -560.0, true], [2480.0, -640.0, false], [3990.0, -1240.0, true],
 	[3820.0, -860.0, false], [3300.0, -1620.0, true], [2060.0, -1930.0, true],
 ]
+## Escalera metálica de la plataforma 5 a la salida: pie, peldaños, huella y tabica
+const STAIR_FOOT_X := 2600.0
+const STAIR_STEPS := 3
+const STAIR_RUN := 100.0
+const STAIR_RISE := 75.0
 const START_PRESSURE := 0.25
 const RISE := 1.0 / 85.0          # por segundo, con las cuatro válvulas abiertas
 const REAL_DROP := 0.08
@@ -49,6 +54,8 @@ var vents: Array = []
 var pool: P.ChemPool
 var door: SolidBlock
 var exit_point: StoryPoint
+var exit_door: ExitDoor
+var trace: P.DetTrace
 var screen: P.BroadcastScreen
 var gauge: P.PressureGauge
 var pressure: float = START_PRESSURE
@@ -172,10 +179,21 @@ func _build_tower() -> void:
 	for x in [2600.0, 3600.0]:
 		var l := WorldPieces.lamp(world, x, -1900.0, 420.0, true, 200.0)
 		l.color = Color(1.0, 0.9, 0.55)
+	# salida: compuerta estanca apoyada en la plataforma superior, a la que
+	# también se llega por una escalera metálica desde la plataforma anterior
+	exit_door = ExitDoor.new()
+	exit_door.position = Vector2(EXIT_X, EXIT_Y)
+	world.add_child(exit_door)
+	var stairs := StairArt.new()
+	stairs.position = Vector2(STAIR_FOOT_X, float(TIERS[4][1]))
+	world.add_child(stairs)
+	for k in STAIR_STEPS:
+		WorldPieces.platform(world, STAIR_FOOT_X - (k + 1) * STAIR_RUN - 10.0, float(TIERS[4][1]) - (k + 1) * STAIR_RISE, STAIR_RUN + 20.0, "none")
 	exit_point = StoryPoint.new()
 	exit_point.label = "Salir a la pasarela central"
 	exit_point.position = Vector2(EXIT_X, EXIT_Y)
-	exit_point.marker_offset = Vector2(0, -240)
+	exit_point.reach = 150.0
+	exit_point.marker_offset = Vector2(0, -300)
 	exit_point.enabled = false
 	exit_point.used.connect(_play_outro)
 	world.add_child(exit_point)
@@ -194,6 +212,11 @@ func _guard(id: String, x: float, y: float, kind_: Thug.Kind, weapon_: String, p
 	e.position = Vector2(x, y)
 	world.add_child(e)
 	e.setup_refs(player, director)
+	# no salen de la sala de bombas ni se tiran de la pasarela a las cubas
+	e.nav_max_x = DOOR_X - 70.0
+	e.avoid_ledges = true
+	if y < -10.0:
+		e.set_collision_mask_value(5, true)   # se sostiene en la pasarela
 	e.enemy_neutralized.connect(_on_guard_down.bind(e))
 	e.alerted.connect(_on_alert)
 	return e
@@ -350,7 +373,9 @@ func _valves_done() -> void:
 	_checkpoint = player.global_position if player.is_on_floor() else Vector2(DOOR_X + 90.0, 0)
 	GameState.add_intelligence(1)
 	exit_point.enabled = true
-	MissionManager.set_objective("La pasarela central", "Sube a la salida de la pasarela central")
+	exit_door.open = true
+	hud.det_counter = ""
+	MissionManager.set_objective("La pasarela central", "Sube a la compuerta de la pasarela central")
 	DialogueManager.say("ENYGMA", "No. No, no, no. ¡NO! ¡Eso era un acertijo de nivel ocho! ¡Nadie lo resuelve a golpe de Batarang!")
 	DialogueManager.say("GORDON", "Tengo a los catorce operarios fuera. Todos vivos. Lo que tengas que hacer ahí arriba, hazlo ya.")
 	_save_cp(3)
@@ -372,7 +397,7 @@ func _play_outro() -> void:
 	C.hide_dialogue()
 	player.cine_pose = "walk"
 	var t := create_tween()
-	t.tween_property(player, "global_position:x", EXIT_X - 200.0, 1.0)
+	t.tween_property(player, "global_position:x", EXIT_X, 0.8)
 	await C.fade_out(0.6)
 	player.cine_pose = ""
 	GameState.flags.erase("ch7b_cp")
@@ -419,6 +444,10 @@ func level_process(delta: float) -> void:
 		if (v as P.SteamVent).hits(player):
 			player.receive_attack(10, v, "melee")
 			FX.burst(world, pp + Vector2(0, -90), Color(0.8, 0.86, 0.7, 0.5), 10, 200.0, 0.5, 8.0, -40.0)
+	# un mercenario que acaba en las cubas queda fuera de combate al instante
+	for g in guards:
+		if is_instance_valid(g) and (g as Node2D).visible and pool.touches(g):
+			_dissolve(g)
 	# cubas: queman y devuelven al último punto seguro
 	_pool_cd = maxf(0.0, _pool_cd - delta)
 	if player.is_on_floor() and not pool.touches(player):
@@ -429,6 +458,7 @@ func level_process(delta: float) -> void:
 	if stage == 2:
 		# la presión sube más despacio con cada válvula bloqueada
 		var left: int = _real_left()
+		hud.det_counter = "VÁLVULAS: %d/4" % (4 - left)
 		pressure = minf(1.0, pressure + RISE * (float(left) / 4.0) * delta)
 		gauge.value = pressure
 		_alarm_t -= delta
@@ -446,6 +476,12 @@ func level_process(delta: float) -> void:
 			DialogueManager.say("ALFRED", "Las seis tuberías parecen iguales a simple vista, señor. La Visión Detective le dirá cuáles llevan presión.")
 		if pressure >= 1.0:
 			_overpressure()
+
+
+func _dissolve(e: Thug) -> void:
+	AudioManager.play("flame", e.global_position, -6.0)
+	FX.burst(world, e.global_position + Vector2(0, -30), Color(P.CHEM.r, P.CHEM.g, P.CHEM.b, 0.7), 18, 300.0, 0.6, 6.0)
+	e.dissolve()
 
 
 func _fall_in_pool() -> void:
@@ -538,4 +574,81 @@ class ChimneyArt:
 		draw_rect(Rect2(-40, -100, 80, 260), Color(0.79, 0.63, 0.29, 0.35), false, 2.0)
 		draw_string(UIKit.mono_font(), Vector2(-120, 190), "COLECTOR · CHIMENEA 1", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.79, 0.63, 0.29, 0.5))
 		if GameState.detective_mode:
-			draw_rect(Rect2(-46, -106, 92, 272), Color(1.0, 0.62, 0.15, 0.7 + 0.2 * sin(_t * 4.0)), false, 2.0)
+			# destino del rastreo: aquí desembocan las tuberías con presión
+			draw_rect(Rect2(-46, -106, 92, 272), DetVision.hi(DetVision.CYAN, 0.6 + 0.3 * sin(_t * 4.0)), false, 3.0)
+
+
+
+## Compuerta estanca de la salida a la pasarela central: marco de acero sobre
+## la plataforma superior, rótulo y luz de estado (roja cerrada, ámbar abierta).
+class ExitDoor:
+	extends Node2D
+	var open: bool = false
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		z_index = -1
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var f: Font = UIKit.mono_font()
+		# muro de la torre alrededor del vano, hasta el techo
+		draw_rect(Rect2(-130, -250, 260, 250), Color("#14171b"))
+		draw_rect(Rect2(-96, -226, 192, 226), Color("#0a0c0e"))
+		# hoja de la compuerta (se recoge hacia arriba al abrirse)
+		var lift: float = 150.0 if open else 0.0
+		var leaf := Rect2(-86, -216 , 172, 216 - lift)
+		draw_rect(leaf, Color("#2a2f36"))
+		for k in 3:
+			draw_line(Vector2(-86, -190 + k * 60), Vector2(86, -190 + k * 60), Color("#1e2228"), 3.0)
+		if not open:
+			draw_circle(Vector2(0, -110), 26.0, Color("#1c2026"))
+			draw_arc(Vector2(0, -110), 26.0, 0.0, TAU, 24, Color("#3a4048"), 4.0)
+		else:
+			# luz de la pasarela al otro lado
+			draw_rect(Rect2(-86, -216 + leaf.size.y, 172, lift), Color(1.0, 0.82, 0.5, 0.12))
+		# bandas de aviso del marco
+		for k in 6:
+			var y0: float = -226.0 + k * 40.0
+			draw_colored_polygon(PackedVector2Array([Vector2(-110, y0), Vector2(-96, y0), Vector2(-96, y0 + 20), Vector2(-110, y0 + 34)]), Color(0.79, 0.63, 0.29, 0.5))
+			draw_colored_polygon(PackedVector2Array([Vector2(96, y0), Vector2(110, y0), Vector2(110, y0 + 34), Vector2(96, y0 + 20)]), Color(0.79, 0.63, 0.29, 0.5))
+		# rótulo y luz de estado
+		draw_rect(Rect2(-90, -246, 180, 18), Color("#0d0f12"))
+		draw_string(f, Vector2(-82, -232), "PASARELA CENTRAL ▸", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.79, 0.63, 0.29, 0.8))
+		var lit: bool = int(_t * 2.0) % 2 == 0
+		var lc := Color(1.0, 0.72, 0.02) if open else Color(0.86, 0.15, 0.15)
+		draw_circle(Vector2(112, -240), 6.0, Color(lc.r, lc.g, lc.b, 0.95 if lit or open else 0.35))
+		if open and GameState.detective_mode:
+			DetVision.outline_rect(self, Rect2(-96, -226, 192, 226), _t)
+
+
+## Escalera metálica entre la plataforma 5 y la salida: zancas, huellas,
+## barandilla y pies derechos. Los peldaños son plataformas atravesables.
+class StairArt:
+	extends Node2D
+
+	func _ready() -> void:
+		z_index = 1
+
+	func _draw() -> void:
+		var run: float = 100.0
+		var rise: float = 75.0
+		var n: int = 3
+		var dark := Color("#2b3038")
+		var top := Vector2(-(n + 1) * run, -(n + 1) * rise)
+		# zanca diagonal y barandilla
+		draw_line(Vector2(0, 6), top + Vector2(0, 6), Color("#1d2127"), 8.0)
+		draw_line(Vector2(10, -96), top + Vector2(10, -96), dark, 3.0)
+		draw_line(Vector2(5, -50), top + Vector2(5, -50), Color("#22262d"), 2.0)
+		for k in n + 1:
+			var p := Vector2(-k * run, -k * rise)
+			draw_line(p + Vector2(10, 0), p + Vector2(10, -96), dark, 3.0)
+		# huellas
+		for k in n:
+			var y: float = -(k + 1) * rise
+			var x0: float = -(k + 1) * run - 10.0
+			draw_rect(Rect2(x0, y, run + 20.0, 8), dark)
+			draw_line(Vector2(x0, y), Vector2(x0 + run + 20.0, y), Color(0.56, 0.7, 0.77, 0.25), 1.5)

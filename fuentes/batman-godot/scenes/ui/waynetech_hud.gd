@@ -10,6 +10,8 @@ const STEEL := Color("#8FB3C4")
 const RED := Color("#DC2626")
 const NIGHT := Color("#070B12")
 
+## Contador del visor (p. ej. «PISTAS: 2/4»): se muestra bajo «VISOR ANALÍTICO».
+var det_counter: String = ""
 var player: PlayerController
 var canvas: Control
 var post_rect: ColorRect
@@ -539,7 +541,15 @@ func _draw_stealth(vs: Vector2, mono_f: Font) -> void:
 	for i in 4:
 		canvas.draw_rect(Rect2(c + Vector2(-46 + i * 24.0, 56), Vector2(20, 3)), col if i < lvl else Color(0.16, 0.19, 0.22))
 	if GameState.detective_mode:
-		canvas.draw_string(mono_f, Vector2(vs.x * 0.5 - 90, 44), "◈ VISOR ANALÍTICO", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, STEEL)
+		# «◈ VISOR ANALÍTICO · PISTAS: 2/4» en una sola línea (no tapa la barra del jefe)
+		var head := "◈ VISOR ANALÍTICO"
+		var hw: float = mono_f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var cnt: String = ("  ·  " + det_counter) if det_counter != "" else ""
+		var cw: float = mono_f.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var x0: float = vs.x * 0.5 - (hw + cw) * 0.5
+		canvas.draw_string(mono_f, Vector2(x0, 44), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, STEEL)
+		if cnt != "":
+			canvas.draw_string(mono_f, Vector2(x0 + hw, 44), cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, DetVision.AMBER)
 
 
 func _draw_combo(vs: Vector2, title_f: Font, mono_f: Font) -> void:

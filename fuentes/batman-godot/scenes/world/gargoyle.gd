@@ -57,5 +57,5 @@ func _draw() -> void:
 		draw_line(Vector2(-22 * f, -18), Vector2(30 * f, -20), Color(0.56, 0.7, 0.77, 0.12), 2.0)
 	if GameState.detective_mode:
 		var lp: Vector2 = land_position() - global_position
-		draw_arc(lp, 18.0, 0, TAU, 24, Color(0.56, 0.7, 0.77, 0.8), 2.0, true)
-		draw_line(lp + Vector2(0, -26), lp + Vector2(0, -10), Color(0.56, 0.7, 0.77, 0.8), 2.0)
+		draw_arc(lp, 18.0, 0, TAU, 24, DetVision.hi(DetVision.AMBER, 0.6), 2.0, true)
+		draw_line(lp + Vector2(0, -26), lp + Vector2(0, -10), DetVision.hi(DetVision.AMBER, 0.6), 2.0)

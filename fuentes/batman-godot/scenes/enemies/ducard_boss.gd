@@ -29,6 +29,7 @@ var _jit: float = 0.0
 
 
 func _ready() -> void:
+	settle_ko = false
 	look = "ducard"
 	kind = Kind.THUG
 	enemy_id = "ducard"

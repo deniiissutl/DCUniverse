@@ -24,6 +24,8 @@ func _ready() -> void:
 
 func _draw() -> void:
 	match style:
+		"none":
+			pass   # peldaños y apoyos que dibuja otra pieza (p. ej. una escalera)
 		"roof":
 			draw_rect(Rect2(0, 0, width, 10), Color("#262a33"))
 			draw_line(Vector2(0, 0), Vector2(width, 0), Color(0.56, 0.7, 0.77, 0.25), 2.0)

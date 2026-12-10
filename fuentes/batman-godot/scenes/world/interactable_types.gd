@@ -106,15 +106,12 @@ class Clue:
 						var ang: float = TAU * i / 5.0
 						draw_line(Vector2(cos(ang), sin(ang)) * 6.0, Vector2(cos(ang), sin(ang)) * 14.0, Color(0.05, 0.05, 0.05), 1.5)
 		if det and not scanned:
-			var pulse: float = 0.5 + 0.5 * sin(_t * 4.0)
-			var c := Color("#C9A24B")
-			c.a = 0.4 + 0.5 * pulse
-			draw_arc(Vector2(0, -6), 30.0 + pulse * 6.0, 0, TAU, 32, c, 2.0, true)
-			draw_string(UIKit.mono_font(), Vector2(-80, -48), "PRUEBA SIN ANALIZAR", HORIZONTAL_ALIGNMENT_CENTER, 160, 13, c)
+			var near: bool = DetVision.player_near(global_position + anchor, reach)
+			DetVision.marker(self, Vector2(0, -6), 30.0, _t, "ANALIZAR PRUEBA" if near else "PRUEBA SIN ANALIZAR", near)
 		elif det and scanned:
-			draw_arc(Vector2(0, -6), 24.0, 0, TAU, 24, Color(0.56, 0.7, 0.77, 0.5), 1.5, true)
+			draw_arc(Vector2(0, -6), 24.0, 0, TAU, 24, DetVision.hi(DetVision.CYAN, 0.5), 1.5, true)
 			var info: Dictionary = GameState.CLUES.get(clue_id, {})
-			draw_string(UIKit.mono_font(), Vector2(-100, -44), String(info.get("title", "")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 200, 13, Color("#8FB3C4"))
+			draw_string(UIKit.mono_font(), Vector2(-100, -44), String(info.get("title", "")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 200, 13, DetVision.hi(DetVision.CYAN, 0.7))
 
 
 class Document:

@@ -103,6 +103,7 @@ func _ready() -> void:
 	enemy_id = "cobblepot"
 	display_name = "Oswald Cobblepot"
 	barks = {}
+	settle_ko = false
 	super()
 	max_hp = 999
 	hp = max_hp
@@ -830,7 +831,7 @@ func _update_pose(delta: float) -> void:
 		rig.facing = facing
 		var t: float = Time.get_ticks_msec() / 1000.0
 		rig.jitter = 1.4 if (_rage_t > 0.0 or phase >= 3) else 0.0
-		rig.outline = Color(0.86, 0.15, 0.15, 0.85) if GameState.detective_mode else Color(0, 0, 0, 0)
+		rig.outline = DetVision.hi(DetVision.RED, 0.9) if GameState.detective_mode else Color(0, 0, 0, 0)
 		if shielding > 0.0:
 			# paraguas abierto por delante, cuerpo encogido detrás
 			rig.set_pose({"lean": 0.12, "head": 0.1, "r_sh": 1.45, "r_el": 0.25, "l_sh": 0.6, "l_el": 1.4, "l_hip": 0.35, "l_knee": 0.45, "r_hip": -0.25, "r_knee": 0.3}, 14.0)

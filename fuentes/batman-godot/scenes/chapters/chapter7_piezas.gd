@@ -8,31 +8,32 @@ const GOLD := Color("#C9A24B")
 const STEEL := Color("#8FB3C4")
 const GREEN := Color("#00FF66")
 const RED := Color("#DC2626")
-## Luminiscencia de los compuestos de la planta (ámbar ácido: el verde es
-## exclusivo de los hackeos de Enygma).
-const CHEM := Color(0.86, 0.78, 0.22)
+## Luminiscencia del ácido de la planta: verde ácido #38B000 (distinto del
+## verde neón #00FF66, exclusivo de los hackeos de Enygma).
+const CHEM := Color("#38B000")
+const A := preload("res://scenes/chapters/chapter7_ace_art.gd")
 
 
-## Fondo de Ace Chemicals. mode: "exterior" (patio y tejados bajo la lluvia),
-## "tower" (interior de la Torre de Mezclas) o "walkway" (pasarela central).
+## Decorado de Ace Chemicals en el plano del juego. mode: "exterior" (valla
+## del perímetro; la planta va en capas de parallax), "tower" (interior de la
+## Torre de Mezclas) o "walkway" (sala de la pasarela central sobre la gran
+## cuba). Lo fijo se dibuja una vez; lo animado, en AceArtFX.
 class AceArt:
 	extends Node2D
 	var mode: String = "exterior"
 	var from_x: float = 0.0
 	var to_x: float = 4000.0
 	var top_y: float = -1600.0
-	var _t: float = 0.0
-	var _low: bool = false
+	var vats: Array = []     # [Rect2 del líquido] para las burbujas y el brillo
 
 	func _ready() -> void:
 		z_index = -6
-		_low = GameState.low_gfx()
-
-	func _process(delta: float) -> void:
-		_t += delta
-		# solo lo que parpadea: el rótulo y los tanques (sin redibujar a 60 Hz en Modo Rendimiento)
-		if not _low or int(_t * 10.0) % 3 == 0:
-			queue_redraw()
+		var fx := AceArtFX.new()
+		fx.art = self
+		fx.z_index = 1
+		fx.light_mask = 0
+		add_child(fx)
+		queue_redraw()
 
 	func _draw() -> void:
 		match mode:
@@ -45,43 +46,8 @@ class AceArt:
 
 	# --------------------------------------------------------------- exterior
 	func _exterior() -> void:
-		var rr := RandomNumberGenerator.new()
-		rr.seed = 7100
-		var tf: Font = UIKit.title_font()
-		# silueta lejana de la planta: chimeneas, depósitos esféricos, torres
-		var base := Color("#0b0e12")
-		var x: float = from_x
-		while x < to_x:
-			var w: float = rr.randf_range(160.0, 320.0)
-			var h: float = rr.randf_range(380.0, 820.0)
-			draw_rect(Rect2(x, -h, w, h), base)
-			if rr.randf() < 0.45:
-				var cx: float = x + w * 0.5
-				draw_rect(Rect2(cx - 22, -h - rr.randf_range(260, 520), 44, 600), Color("#0d1015"))
-			if rr.randf() < 0.35:
-				draw_circle(Vector2(x + w * 0.5, -h - 60.0), 90.0, Color("#0d1116"))
-			# ventanucos industriales
-			for k in 3:
-				if rr.randf() < 0.5:
-					draw_rect(Rect2(x + 20 + k * 50, -h + 40 + rr.randf_range(0, 200), 18, 10), Color(0.85, 0.62, 0.32, 0.25))
-			x += w + rr.randf_range(30.0, 140.0)
-		# humo de las chimeneas
-		if not _low:
-			for k in 6:
-				var sx: float = from_x + 600.0 + k * 1300.0
-				for j in 5:
-					var drift: float = fmod(_t * 18.0 + j * 60.0, 300.0)
-					draw_circle(Vector2(sx + drift * 0.6, -1150.0 - j * 70.0 - drift * 0.4), 60.0 + j * 18.0, Color(0.25, 0.27, 0.24, 0.06))
-		# rótulo de neón de la planta, hackeado por Enygma (parpadeo y una «?» verde)
-		var sign_x: float = from_x + 1500.0
-		var flick: bool = int(_t * 7.0) % 13 != 0
-		draw_rect(Rect2(sign_x - 20, -1260, 900, 150), Color("#101317"))
-		for k in 4:
-			draw_rect(Rect2(sign_x + 80 + k * 220, -1110, 14, 400), Color("#0f1216"))
-		var neon := Color(0.95, 0.55, 0.2, 0.9 if flick else 0.25)
-		draw_string(tf, Vector2(sign_x + 20, -1150), "ACE CHEMICALS", HORIZONTAL_ALIGNMENT_LEFT, -1, 96, neon)
-		draw_string(tf, Vector2(sign_x + 790, -1140), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 120, Color(GREEN.r, GREEN.g, GREEN.b, 0.55 + 0.3 * sin(_t * 3.0)))
-		# valla perimetral
+		var dark := Color("#141a21")
+		# valla perimetral con concertina
 		var fx: float = from_x
 		while fx < from_x + 700.0:
 			draw_line(Vector2(fx, -220), Vector2(fx, 0), Color("#1b1f25"), 3.0)
@@ -90,55 +56,114 @@ class AceArt:
 		for k in 12:
 			draw_line(Vector2(from_x + k * 60.0, -220), Vector2(from_x + k * 60.0 + 60.0, 0), Color(0.3, 0.33, 0.36, 0.18), 1.0)
 			draw_line(Vector2(from_x + k * 60.0 + 60.0, -220), Vector2(from_x + k * 60.0, 0), Color(0.3, 0.33, 0.36, 0.18), 1.0)
+			draw_arc(Vector2(from_x + k * 60.0 + 30.0, -232), 14.0, 0.0, TAU, 10, Color(0.4, 0.43, 0.46, 0.3), 1.5)
+		# rack de tuberías a ras de patio, de lado a lado
+		A.D.pipe_rack(self, from_x + 700.0, to_x, -380.0, 0.0, dark, 3)
 
 	# --------------------------------------------------------------- torre
 	func _tower() -> void:
 		var tf: Font = UIKit.title_font()
-		draw_rect(Rect2(from_x, top_y, to_x - from_x, -top_y + 40.0), Color("#07090b"))
-		# costillas de acero de la torre
-		var x: float = from_x
-		while x < to_x:
-			draw_rect(Rect2(x, top_y, 26, -top_y), Color("#0f1216"))
-			x += 340.0
-		var y: float = top_y + 120.0
-		while y < 0.0:
-			draw_line(Vector2(from_x, y), Vector2(to_x, y), Color(0.56, 0.7, 0.77, 0.04), 2.0)
-			y += 260.0
-		# tanques de mezcla luminiscentes al fondo
+		var steel := Color("#11161c")
+		draw_rect(Rect2(from_x, top_y, to_x - from_x, -top_y + 40.0), Color("#06080a"))
+		# grandes cubas de mezcla al fondo, con el ácido a la vista
 		for k in 4:
 			var cx: float = from_x + 450.0 + k * 820.0
-			var r := Rect2(cx - 150, -900, 300, 860)
-			draw_rect(r, Color("#0d1013"))
-			var lvl: float = 0.55 + 0.08 * sin(_t * 0.7 + k)
-			var liq := Rect2(r.position.x + 14, r.end.y - r.size.y * lvl, r.size.x - 28, r.size.y * lvl - 10)
-			draw_rect(liq, Color(CHEM.r, CHEM.g, CHEM.b, 0.16))
-			draw_rect(Rect2(liq.position.x, liq.position.y, liq.size.x, 6), Color(CHEM.r, CHEM.g, CHEM.b, 0.45))
-			if not _low:
-				for b in 5:
-					var by: float = liq.end.y - fmod(_t * 60.0 + b * 140.0 + k * 50.0, liq.size.y)
-					draw_circle(Vector2(liq.position.x + 30 + b * 50, by), 5.0, Color(CHEM.r, CHEM.g, CHEM.b, 0.35))
-			draw_rect(r, Color(0.56, 0.7, 0.77, 0.12), false, 3.0)
-			draw_string(UIKit.mono_font(), Vector2(cx - 60, -930), "MEZCLA %02d" % (k + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.79, 0.63, 0.29, 0.35))
+			var r := Rect2(cx - 170, -1150, 340, 1110)
+			A.D.cylinder(self, r, Color("#0d1116"), A.ACID, 0.12)
+			# mirilla de nivel: tubo de vidrio con el ácido a media altura
+			var glass := Rect2(cx - 28, r.position.y + 200, 56, r.size.y - 300)
+			draw_rect(glass.grow(8), Color("#1a2028"))
+			draw_rect(glass, Color("#05070a"))
+			var lvl: float = 0.35 + 0.12 * k
+			var liq := Rect2(glass.position.x, glass.position.y + glass.size.y * lvl, glass.size.x, glass.size.y * (1.0 - lvl))
+			draw_rect(liq, Color(A.ACID.r * 0.3, A.ACID.g * 0.3, A.ACID.b * 0.3))
+			for m in 6:
+				draw_line(Vector2(glass.end.x, glass.position.y + m * glass.size.y / 6.0), Vector2(glass.end.x + 14, glass.position.y + m * glass.size.y / 6.0), Color(0.6, 0.65, 0.7, 0.35), 2.0)
+			vats.append(liq)
+			A.D.spiral(self, r, Color("#1a2028"))
+			draw_string(UIKit.mono_font(), Vector2(cx - 60, -1190), "MEZCLA %02d" % (k + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.79, 0.63, 0.29, 0.35))
+		# estructura: pilares de celosía y vigas
+		var x: float = from_x + 40.0
+		while x < to_x:
+			A.D.truss(self, Vector2(x, 0), Vector2(x, top_y), 44.0, steel, 80.0)
+			x += 680.0
+		var y: float = top_y + 260.0
+		while y < -200.0:
+			A.D.truss(self, Vector2(from_x, y), Vector2(to_x, y), 28.0, steel, 90.0)
+			y += 640.0
+		# tuberías de presión y pasarelas colgantes de servicio
+		A.D.pipe_rack(self, from_x, to_x, top_y + 420.0, top_y + 420.0, Color("#141a21"), 3)
+		A.D.hanging_walk(self, from_x + 300.0, from_x + 1100.0, -1500.0, top_y + 260.0, Color("#161b22"))
+		A.D.hanging_walk(self, from_x + 2500.0, from_x + 3300.0, -1250.0, top_y + 260.0, Color("#161b22"))
 		draw_string(tf, Vector2(from_x + 120, top_y + 180), "TORRE DE MEZCLAS · ACE CHEMICALS", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.79, 0.63, 0.29, 0.28))
 
 	# --------------------------------------------------------------- pasarela
 	func _walkway() -> void:
 		var tf: Font = UIKit.title_font()
-		draw_rect(Rect2(from_x, top_y, to_x - from_x, -top_y + 40.0), Color("#06080a"))
-		# la gran cuba bajo la pasarela central
-		var glow: float = 0.14 + 0.04 * sin(_t * 1.3)
-		draw_rect(Rect2(from_x, 40, to_x - from_x, 600), Color(CHEM.r * 0.3, CHEM.g * 0.3, CHEM.b * 0.1))
-		draw_rect(Rect2(from_x, 20, to_x - from_x, 30), Color(CHEM.r, CHEM.g, CHEM.b, glow * 2.0))
-		# reflejo químico en las paredes
-		draw_colored_polygon(PackedVector2Array([Vector2(from_x, 0), Vector2(to_x, 0), Vector2(to_x, -700), Vector2(from_x, -700)]), Color(CHEM.r, CHEM.g, CHEM.b, glow * 0.25))
-		# vigas y cables
+		var steel := Color("#11161c")
+		draw_rect(Rect2(from_x, top_y, to_x - from_x, -top_y + 40.0), Color("#05070a"))
+		# ventanales de la sala: la planta de noche al otro lado
+		for k in 3:
+			var wx: float = from_x + 500.0 + k * 1400.0
+			var wr := Rect2(wx, top_y + 260.0, 900.0, 520.0)
+			draw_rect(wr, Color("#0a0f16"))
+			A.D.chimney(self, wx + 200.0, wr.end.y, 480.0, 70.0, 44.0, Color("#0d1218"))
+			A.D.cylinder(self, Rect2(wx + 420.0, wr.end.y - 300.0, 200.0, 300.0), Color("#0d1218"), A.ACID, 0.15)
+			A.D.truss(self, Vector2(wx + 760.0, wr.end.y), Vector2(wx + 760.0, wr.position.y + 40.0), 34.0, Color("#10161d"), 60.0)
+			for m in 4:
+				draw_line(Vector2(wx + m * 300.0, wr.position.y), Vector2(wx + m * 300.0, wr.end.y), steel, 10.0)
+			draw_rect(wr, steel, false, 10.0)
+		# estructura y cadenas
 		var x: float = from_x
 		while x < to_x:
-			draw_rect(Rect2(x, top_y, 30, -top_y), Color("#0d1014"))
-			draw_line(Vector2(x + 15, top_y + 200), Vector2(x + 200, top_y + 420), Color("#0d1014"), 6.0)
-			x += 420.0
-		# pantalla gigante de la emisión
+			A.D.truss(self, Vector2(x, 0), Vector2(x, top_y), 40.0, steel, 80.0)
+			x += 840.0
+		for cx in [from_x + 900.0, from_x + 2100.0, from_x + 3300.0]:
+			var y: float = top_y
+			while y < -560.0:
+				draw_arc(Vector2(cx, y), 6.0, 0.0, TAU, 8, Color("#1a2028"), 2.0)
+				y += 14.0
+			draw_rect(Rect2(cx - 30, -560, 60, 40), Color("#1a2028"))
+		A.D.hanging_walk(self, from_x + 200.0, from_x + 1300.0, -820.0, top_y, Color("#141a21"))
+		# la gran cuba de ácido bajo la pasarela central
+		draw_rect(Rect2(from_x, 40, to_x - from_x, 600), Color(A.ACID.r * 0.16, A.ACID.g * 0.16, A.ACID.b * 0.16))
+		vats.append(Rect2(from_x, 20, to_x - from_x, 30))
 		draw_string(tf, Vector2(from_x + 160, top_y + 200), "SALA DE CONTROL · PASARELA CENTRAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.79, 0.63, 0.29, 0.26))
+
+
+## Lo animado del decorado: burbujas y brillo del ácido en las cubas.
+class AceArtFX:
+	extends Node2D
+	var art: AceArt
+	var _t: float = 0.0
+	var _acc: float = 0.0
+	var _low: bool = false
+
+	func _ready() -> void:
+		_low = GameState.low_gfx()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_acc += delta
+		if not _low or _acc >= 0.1:
+			_acc = 0.0
+			queue_redraw()
+
+	func _draw() -> void:
+		if art == null:
+			return
+		for i in art.vats.size():
+			var liq: Rect2 = art.vats[i]
+			var glow: float = 0.16 + 0.05 * sin(_t * 1.3 + i)
+			draw_rect(Rect2(liq.position.x, liq.position.y, liq.size.x, 8), Color(A.ACID.r, A.ACID.g, A.ACID.b, glow * 3.0))
+			draw_rect(liq, Color(A.ACID.r, A.ACID.g, A.ACID.b, glow * (0.6 if art.mode == "walkway" else 0.35)))
+			if art.mode == "walkway":
+				# reflejo del ácido en las paredes de la sala
+				draw_rect(Rect2(liq.position.x, -700.0, liq.size.x, 700.0), Color(A.ACID.r, A.ACID.g, A.ACID.b, glow * 0.18))
+			elif not _low:
+				for b in 3:
+					var by: float = liq.end.y - fposmod(_t * 60.0 + b * 140.0 + i * 50.0, liq.size.y)
+					draw_rect(Rect2(liq.position.x + 10 + b * 14.0, by, 6, 6), Color(A.ACID.r, A.ACID.g, A.ACID.b, 0.6))
 
 
 ## Foco de vigilancia sobre un mástil o una torreta. Barre entre dos ángulos;
@@ -326,8 +351,11 @@ class ChemPool:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_rect(Rect2(0, -6, width, depth + 6), Color(CHEM.r * 0.35, CHEM.g * 0.35, CHEM.b * 0.1))
+		var det: bool = GameState.detective_mode
+		draw_rect(Rect2(0, -6, width, depth + 6), DetVision.hi(DetVision.ACID, 0.55) if det else Color(CHEM.r * 0.3, CHEM.g * 0.3, CHEM.b * 0.3))
 		var a: float = 0.35 + 0.1 * sin(_t * 2.0)
+		if det:
+			draw_rect(Rect2(0, -30, width, 24), DetVision.hi(DetVision.ACID, 0.18))
 		var pts := PackedVector2Array()
 		var x: float = 0.0
 		while x <= width:
@@ -369,7 +397,7 @@ class EvidenceClue:
 				draw_line(Vector2(-30, -2), Vector2(0, -2), Color(0.1, 0.12, 0.14, 1.0), 5.0)
 				draw_line(Vector2(0, -2), Vector2(0, -420), Color(0.1, 0.12, 0.14, 1.0), 5.0)
 				if det:
-					draw_dashed_line(Vector2(0, -2), Vector2(0, -420), Color(1.0, 0.62, 0.15, 0.85), 3.0, 14.0)
+					draw_dashed_line(Vector2(0, -2), Vector2(0, -420), DetVision.hi(DetVision.CYAN, 0.85), 3.0, 14.0)
 				draw_rect(Rect2(-18, -24, 36, 20), Color("#1b1e23"))
 				draw_rect(Rect2(-18, -24, 36, 20), Color(STEEL.r, STEEL.g, STEEL.b, a * 0.6), false, 1.5)
 			"credencial":
@@ -381,8 +409,10 @@ class EvidenceClue:
 			_:
 				super._draw()
 		if det and not scanned:
-			var k: float = 0.5 + 0.5 * sin(_t * 3.0)
-			draw_arc(anchor + Vector2(0, -40), 34.0 + k * 6.0, 0.0, TAU, 32, Color(1.0, 0.62, 0.15, 0.7), 2.0, true)
+			var near: bool = DetVision.player_near(global_position + anchor, reach)
+			DetVision.marker(self, anchor + Vector2(0, -40), 34.0, _t, "ANALIZAR PRUEBA" if near else "PRUEBA", near)
+		elif det and scanned:
+			draw_arc(anchor + Vector2(0, -40), 26.0, 0.0, TAU, 24, DetVision.hi(DetVision.CYAN, 0.5), 1.5, true)
 
 
 ## Válvula de escape de la Torre de Mezclas. Su tubería sube hasta el colector
@@ -441,18 +471,21 @@ class Valve:
 			var b: Vector2 = to_local(pipe[i])
 			draw_line(a, b, Color("#15181c"), 16.0)
 			draw_line(a, b, Color("#262b31"), 10.0)
-			if det and enabled and not dead:
-				if real:
-					# sobreexpuesto: el tinte del nivel lo oscurece y el visor conserva los colores saturados
-					draw_line(a, b, Color(2.0, 1.15, 0.2, 0.9), 6.0)
-					for j in 2:
-						draw_circle(a.lerp(b, fposmod(_t * 0.8 + i * 0.31 + j * 0.5, 1.0)), 7.0, Color(2.0, 1.7, 0.7, 1.0))
-				else:
-					draw_dashed_line(a, b, Color(STEEL.r * 1.6, STEEL.g * 1.6, STEEL.b * 1.6, 0.5), 3.0, 12.0)
+			if det and enabled and not dead and not real:
+				# señuelo: no lleva a ninguna parte (trazo de acero, sin color en el visor)
+				draw_dashed_line(a, b, Color(STEEL.r, STEEL.g, STEEL.b, 0.5), 3.0, 12.0)
+		if det and enabled and real and pipe.size() > 1:
+			# rastreo: la presión viaja por la tubería hasta el colector de la chimenea
+			var loc := PackedVector2Array()
+			for q in pipe:
+				loc.append(to_local(q))
+			DetVision.trace(self, loc, _t, not dead)
 		# cuerpo y volante
 		draw_rect(Rect2(-26, -22, 52, 44), Color("#20242a"))
 		var spin: float = 0.0 if dead else _t * (2.0 if real else 1.2)
 		var col := Color(0.45, 0.48, 0.5) if dead else (Color(0.86, 0.15, 0.15) if int(_t * 3.0) % 2 == 0 else Color(0.6, 0.12, 0.12))
+		if det and not dead:
+			col = Color(0.42, 0.47, 0.52)   # en el visor el rojo es solo para enemigos
 		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 24, col, 5.0, true)
 		for k in 3:
 			var d: Vector2 = Vector2.from_angle(spin + k * TAU / 3.0) * 22.0
@@ -461,8 +494,11 @@ class Valve:
 			# bloqueada: el Batarang clavado en el volante
 			draw_colored_polygon(Batarang.shape(1.3), Color(0.1, 0.1, 0.12))
 		if det and enabled and not dead:
-			var ring := Color(2.0, 1.2, 0.25, 0.95) if real else Color(STEEL.r * 1.6, STEEL.g * 1.6, STEEL.b * 1.6, 0.5)
-			draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 32, ring, 2.0, true)
+			if real:
+				var near: bool = DetVision.player_near(global_position, 900.0)
+				DetVision.marker(self, Vector2.ZERO, 32.0, _t, "VÁLVULA · BATARANG" if near else "", near)
+			else:
+				draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 32, Color(STEEL.r, STEEL.g, STEEL.b, 0.4), 2.0, true)
 		if _flash > 0.0:
 			draw_circle(Vector2.ZERO, 40.0 * (1.0 + _flash), Color(1.0, 0.9, 0.6, 0.25 * _flash))
 
@@ -625,6 +661,8 @@ class AnswerPanel:
 		draw_rect(r, Color(col.r, col.g, col.b, 0.5), false, 2.0)
 		if lit and int(_t * 2.5) % 2 == 0:
 			draw_string(UIKit.title_font(), Vector2(-12, -70), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(GREEN.r, GREEN.g, GREEN.b, 0.6))
+		if lit and GameState.detective_mode:
+			DetVision.outline_rect(self, r, _t)
 		if _flash > 0.0:
 			var fc := Color(1.0, 0.9, 0.5) if correct else Color(1.0, 0.25, 0.2)
 			draw_rect(r.grow(10), Color(fc.r, fc.g, fc.b, 0.5 * _flash), false, 6.0)
@@ -655,3 +693,45 @@ class BroadcastScreen:
 			var f: Font = UIKit.mono_font()
 			var tw: float = f.get_string_size(countdown, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 			draw_string(f, Vector2(-tw * 0.5, r.end.y - 20), countdown, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(GREEN.r, GREEN.g, GREEN.b, 0.85))
+
+
+
+## Rastreo de la Visión Detective: une cada objetivo (pista, nodo, panel…) con
+## lo que desbloquea mediante un cable cian animado y, si `mark`, le pone el
+## marcador ámbar. links: [[objetivo: Node2D, puntos globales: PackedVector2Array]].
+## Un objetivo está resuelto si tiene `scanned` o `dead` a true (o ya no existe).
+class DetTrace:
+	extends Node2D
+	var links: Array = []
+	var mark: bool = false
+	var active: bool = true
+	var _t: float = 0.0
+	var _was: bool = false
+
+	func _ready() -> void:
+		z_index = 4
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if GameState.detective_mode or _was:
+			queue_redraw()
+		_was = GameState.detective_mode
+
+	static func solved(n: Node) -> bool:
+		if n == null or not is_instance_valid(n):
+			return true
+		return bool(n.get("scanned")) if "scanned" in n else bool(n.get("dead")) if "dead" in n else false
+
+	func _draw() -> void:
+		if not GameState.detective_mode or not active:
+			return
+		for l in links:
+			var tgt: Node = l[0]
+			var pts: PackedVector2Array = l[1]
+			var loc := PackedVector2Array()
+			for q in pts:
+				loc.append(to_local(q))
+			var done: bool = solved(tgt)
+			DetVision.trace(self, loc, _t, not done)
+			if mark and not done:
+				DetVision.marker(self, to_local((tgt as Node2D).global_position), 30.0, _t)

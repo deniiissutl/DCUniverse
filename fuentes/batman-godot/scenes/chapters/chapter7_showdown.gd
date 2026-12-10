@@ -18,6 +18,7 @@ extends ChapterLevel
 
 const P := preload("res://scenes/chapters/chapter7_piezas.gd")
 const R := preload("res://scenes/chapters/chapter5_rotunda.gd")
+const A := preload("res://scenes/chapters/chapter7_ace_art.gd")
 const GOLD := Color("#C9A24B")
 const GREEN := Color("#00FF66")
 
@@ -46,6 +47,8 @@ var panels: Array = []
 var wave1: Array = []
 var wave2: Array = []
 var strike: StoryPoint
+var gate_layers: Array = []   # planta y Batseñal de la escena final
+var traces: Array = []   # rastreo de la Visión Detective por fase: nodos de pared, colgantes, paneles
 var _checkpoint := Vector2(ENTRY_X + 200.0, 0)
 var _failing: bool = false
 var _exposed: bool = false
@@ -175,6 +178,18 @@ func _build_room() -> void:
 		pn.chosen.connect(_on_answer)
 		world.add_child(pn)
 		panels.append(pn)
+	# Visión Detective: cada nodo y cada panel cablea la cabina de Enygma
+	for group in [nodes1, nodes2, panels]:
+		var tr := P.DetTrace.new()
+		tr.mark = group != panels
+		tr.active = false
+		for k in group.size():
+			var n: Node2D = group[k]
+			var lane: float = CABIN_Y - 340.0 - traces.size() * 12.0 - k * 6.0
+			var cx: float = CABIN_X + (k - 0.5) * 60.0
+			tr.links.append([n, PackedVector2Array([n.global_position, Vector2(n.global_position.x, lane), Vector2(cx, lane), Vector2(cx, CABIN_Y - 300.0)])])
+		world.add_child(tr)
+		traces.append(tr)
 	strike = StoryPoint.new()
 	strike.label = "Golpear a Enygma"
 	strike.position = Vector2(DAZE_X, 0)
@@ -187,11 +202,28 @@ func _build_room() -> void:
 	world.add_child(strike)
 
 
-## Las puertas de Ace Chemicals (escena final, fuera de la zona jugable).
+## Las puertas de Ace Chemicals (escena final, fuera de la zona jugable): la
+## planta por capas detrás y la Batseñal en las nubes, ocultas hasta el final.
 func _build_gates() -> void:
 	var g := GatesArt.new()
 	g.position = Vector2(GATE_X, 0)
 	world.add_child(g)
+	for d in [[0.3, Color("#0b0f15"), 0.5, 7701], [0.55, Color("#0f141b"), 1.0, 7702]]:
+		var layer := A.AcePlantLayer.new()
+		layer.scroll = float(d[0])
+		layer.col = d[1]
+		layer.detail = float(d[2])
+		layer.seed_ = int(d[3])
+		layer.fit(GATE_X - 1200.0, GATE_X + 1800.0)
+		layer.visible = false
+		world.add_child(layer)
+		parallax.append(layer)
+		gate_layers.append(layer)
+	var sig := A.BatSignalSky.new()
+	sig.visible = false
+	world.add_child(sig)
+	parallax.append(sig)
+	gate_layers.append(sig)
 
 
 func _thug(id: String, x: float, kind_: Thug.Kind, weapon_: String) -> Thug:
@@ -203,6 +235,8 @@ func _thug(id: String, x: float, kind_: Thug.Kind, weapon_: String) -> Thug:
 	e.post = true
 	e.post_facing = -1 if x > player.global_position.x else 1
 	e.position = Vector2(x, 0)
+	e.nav_min_x = 160.0
+	e.nav_max_x = CABIN_X - 230.0
 	world.add_child(e)
 	e.setup_refs(player, director)
 	e.enemy_neutralized.connect(func(silent: bool) -> void: GameState.add_fear(5.0 if silent else 3.0))
@@ -243,8 +277,14 @@ func _play_intro() -> void:
 	_start_phase1()
 
 
+func _set_trace(i: int) -> void:
+	for k in traces.size():
+		(traces[k] as P.DetTrace).active = k == i
+
+
 func _start_phase1() -> void:
 	stage = 1
+	_set_trace(0)
 	_exposed = false
 	_checkpoint = Vector2(ENTRY_X + 200.0, 0)
 	_taunt_t = 12.0
@@ -272,6 +312,7 @@ func _start_phase1() -> void:
 
 func _start_phase2() -> void:
 	stage = 2
+	_set_trace(1)
 	_exposed = false
 	_checkpoint = Vector2(1500.0, 0)
 	_taunt_t = 6.0
@@ -302,6 +343,7 @@ func _start_phase2() -> void:
 
 func _start_phase3() -> void:
 	stage = 3
+	_set_trace(2)
 	_exposed = false
 	_checkpoint = Vector2(1500.0, 0)
 	_taunt_t = 8.0
@@ -391,6 +433,14 @@ func _on_node_down() -> void:
 	_check_progress()
 
 
+func _count_dead(arr: Array) -> int:
+	var n: int = 0
+	for x in arr:
+		if x.get("dead"):
+			n += 1
+	return n
+
+
 func _all_down(arr: Array) -> bool:
 	for n in arr:
 		if not n.get("dead"):
@@ -438,6 +488,8 @@ func _on_answer(correct: bool) -> void:
 ## Fin de cada fase: la cabina se abre y Enygma cae aturdido a la pasarela.
 func _expose() -> void:
 	_exposed = true
+	_set_trace(-1)
+	hud.det_counter = ""
 	var C = CinematicManager
 	busy = true
 	director.clear()
@@ -530,6 +582,12 @@ func level_process(delta: float) -> void:
 		return
 	if _exposed:
 		return
+	if stage == 1:
+		hud.det_counter = "PANELES: %d/%d" % [_count_dead(nodes1), nodes1.size()]
+	elif stage == 2:
+		hud.det_counter = "NODOS: %d/%d" % [_count_dead(nodes2), nodes2.size()]
+	else:
+		hud.det_counter = "ACERTIJO: 0/1"
 	_taunt_t -= delta
 	if _taunt_t <= 0.0:
 		var arr: Array = TAUNTS_1 if stage == 1 else (TAUNTS_2 if stage == 2 else TAUNTS_3)
@@ -653,6 +711,8 @@ func _play_final() -> void:
 	player.cine_pose = ""
 	# ---- las puertas de Ace Chemicals: la entrega al GCPD
 	camera.limit_right = int(GATE_X + 1400.0)
+	for l in gate_layers:
+		(l as Node2D).visible = true
 	add_rain(700 if not GameState.low_gfx() else 300, Color(0.68, 0.76, 0.86, 0.3), 16, 1.0)
 	AudioManager.set_rain(true, -6.0)
 	var gordon := actor("gordon", Vector2(GATE_X + 420.0, 0), -1)
@@ -666,7 +726,7 @@ func _play_final() -> void:
 	nygma.face(1)
 	nygma.set_pose("hands_back")
 	nygma.z_index = 0
-	await C.camera_cut(Vector2(GATE_X + 300.0, -260.0), 0.9)
+	await C.camera_cut(Vector2(GATE_X + 160.0, -260.0), 0.9)
 	C.caption("ACE CHEMICALS · PUERTA PRINCIPAL", "00:03 HRS")
 	await C.fade_in(0.6)
 	C.sfx("siren", -10.0)
@@ -737,11 +797,12 @@ func _on_player_died() -> void:
 		(f as R.FloorTrap).reset()
 	for t in turrets:
 		(t as R.Turret).reset()
+	# los abatidos siguen abatidos: solo vuelven a su sitio los que quedan en pie
 	var arr: Array = wave1 if stage == 1 else wave2
 	if stage <= 2:
 		for e in arr:
-			if is_instance_valid(e):
-				(e as Thug).revive_full()
+			if is_instance_valid(e) and not (e as Thug).is_down():
+				(e as Thug).reset_to_start()
 				(e as Thug).go_combat(false)
 	if stage == 1:
 		for n in nodes1:
@@ -764,33 +825,80 @@ func _on_player_died() -> void:
 
 # =================================================================== piezas
 
-## Puerta principal de Ace Chemicals: verja, garita y coches patrulla del GCPD.
+## Puerta principal de Ace Chemicals: edificio de administración con el gran
+## cartel de neón, depósitos y chimenea al fondo, verja corredera abierta,
+## garita, valla con concertina y las patrullas del GCPD con sus luces.
 class GatesArt:
 	extends Node2D
-	var _t: float = 0.0
+	var fx: GatesFX
 
 	func _ready() -> void:
 		z_index = -2
-
-	func _process(delta: float) -> void:
-		_t += delta
+		var sign_ := A.AceSign.new()
+		sign_.position = Vector2(-400.0, -470.0)
+		sign_.scale_k = 0.82
+		sign_.z_index = 1
+		add_child(sign_)
+		fx = GatesFX.new()
+		fx.z_index = 2
+		fx.stacks = [Vector2(1180.0, -1208.0), Vector2(1420.0, -1008.0)]
+		fx.light_mask = 0   # emisivo: luces de las patrullas y vapor
+		add_child(fx)
 		queue_redraw()
 
 	func _draw() -> void:
-		var tf: Font = UIKit.title_font()
-		# muro y verja
-		draw_rect(Rect2(-700, -520, 700, 520), Color("#15181c"))
-		draw_rect(Rect2(-700, -540, 700, 24), Color("#20242a"))
-		draw_string(tf, Vector2(-640, -420), "ACE CHEMICALS", HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color(0.95, 0.55, 0.2, 0.55))
-		var x: float = 20.0
-		while x < 340.0:
-			draw_line(Vector2(x, -360), Vector2(x, 0), Color("#262b31"), 4.0)
-			x += 28.0
-		draw_line(Vector2(0, -360), Vector2(360, -360), Color("#262b31"), 6.0)
+		var dark := Color("#10151b")
+		var dark2 := Color("#151b22")
+		# calzada mojada de la entrada (el suelo del nivel termina antes)
+		draw_rect(Rect2(-1400.0, 0.0, 3800.0, 900.0), Color("#0b0d10"))
+		draw_rect(Rect2(-1400.0, 0.0, 3800.0, 6.0), Color("#1c1f24"))
+		var lx: float = -1300.0
+		while lx < 2400.0:
+			draw_rect(Rect2(lx, 60.0, 120.0, 6.0), Color(0.75, 0.68, 0.4, 0.18))   # línea de la calzada
+			lx += 260.0
+		# planta al fondo: chimeneas, depósitos y celosía
+		A.D.chimney(self, 1180.0, 0.0, 1200.0, 110.0, 66.0, dark)
+		A.D.chimney(self, 1420.0, 0.0, 1000.0, 90.0, 56.0, dark)
+		A.D.cylinder(self, Rect2(320.0, -660.0, 230.0, 660.0), dark, A.ACID, 0.16)
+		A.D.spiral(self, Rect2(320.0, -660.0, 230.0, 660.0), dark2)
+		A.D.cylinder(self, Rect2(580.0, -540.0, 210.0, 540.0), dark, A.ACID, 0.16)
+		A.D.truss(self, Vector2(880.0, 0.0), Vector2(880.0, -820.0), 50.0, dark2, 70.0)
+		A.D.pipe_rack(self, 300.0, 1500.0, -430.0, 0.0, dark2, 3)
+		A.D.hanging_walk(self, 540.0, 880.0, -600.0, -820.0, dark2)
+		A.D.acid_glow(self, Vector2(620.0, -90.0), 520.0, 80.0, 0.07)
+		# edificio de administración (soporta el cartel)
+		var b := Rect2(-980.0, -470.0, 920.0, 470.0)
+		draw_rect(b, Color("#12171d"))
+		draw_line(b.position, Vector2(b.end.x, b.position.y), Color("#222a33"), 4.0)
+		for row in 3:
+			for col in 8:
+				var lit: bool = (row * 8 + col) % 5 == 1 or (row * 8 + col) % 7 == 3
+				draw_rect(Rect2(b.position.x + 50 + col * 108, b.position.y + 60 + row * 110, 60, 40), Color(A.SODIUM.r, A.SODIUM.g, A.SODIUM.b, 0.3) if lit else Color("#0b0e12"))
+		draw_rect(Rect2(-620.0, -150.0, 200.0, 150.0), Color("#0a0d11"))
+		draw_rect(Rect2(-660.0, -170.0, 280.0, 20.0), Color("#222a33"))
+		# muro, pilares y verja corredera (abierta)
+		draw_rect(Rect2(-60.0, -300.0, 60.0, 300.0), Color("#1a2027"))
+		draw_rect(Rect2(360.0, -300.0, 60.0, 300.0), Color("#1a2027"))
+		for px in [-30.0, 390.0]:
+			draw_rect(Rect2(px - 14.0, -322.0, 28.0, 22.0), Color("#262d36"))
+		var gx: float = -340.0
+		while gx < -60.0:
+			draw_line(Vector2(gx, -260.0), Vector2(gx, 0.0), Color("#232a32"), 4.0)
+			gx += 26.0
+		draw_line(Vector2(-340.0, -260.0), Vector2(-60.0, -260.0), Color("#232a32"), 6.0)
+		draw_line(Vector2(-340.0, -130.0), Vector2(-60.0, -130.0), Color("#1d232a"), 4.0)
 		# garita
-		draw_rect(Rect2(380, -260, 160, 260), Color("#1a1d22"))
-		draw_rect(Rect2(400, -230, 120, 70), Color(0.85, 0.7, 0.4, 0.25))
-		# coches patrulla con las luces
+		draw_rect(Rect2(440.0, -250.0, 160.0, 250.0), Color("#181d24"))
+		draw_rect(Rect2(460.0, -220.0, 120.0, 70.0), Color(A.SODIUM.r, A.SODIUM.g, A.SODIUM.b, 0.28))
+		draw_rect(Rect2(430.0, -270.0, 180.0, 20.0), Color("#232a32"))
+		# valla con concertina
+		var fx_: float = 620.0
+		while fx_ < 2000.0:
+			draw_line(Vector2(fx_, -230.0), Vector2(fx_, 0.0), Color("#1d232a"), 3.0)
+			draw_arc(Vector2(fx_ + 25.0, -244.0), 14.0, 0.0, TAU, 10, Color(0.38, 0.42, 0.46, 0.35), 1.5)
+			fx_ += 50.0
+		draw_line(Vector2(620.0, -230.0), Vector2(2000.0, -230.0), Color("#1d232a"), 3.0)
+		# patrullas del GCPD
 		for k in 2:
 			var cx: float = 820.0 + k * 360.0
 			draw_rect(Rect2(cx - 150, -110, 300, 80), Color("#1b2333"))
@@ -801,8 +909,39 @@ class GatesArt:
 			draw_string(UIKit.mono_font(), Vector2(cx - 40, -40), "GCPD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#1b2333"))
 			for w in [-90.0, 90.0]:
 				draw_circle(Vector2(cx + w, -28), 26.0, Color("#0b0c0e"))
+
+
+## Luces de las patrullas (y su reflejo en el asfalto mojado) y el vapor de
+## las chimeneas del fondo.
+class GatesFX:
+	extends Node2D
+	var stacks: Array = []
+	var _t: float = 0.0
+	var _acc: float = 0.0
+	var _low: bool = false
+
+	func _ready() -> void:
+		_low = GameState.low_gfx()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_acc += delta
+		if not _low or _acc >= 0.1:
+			_acc = 0.0
+			queue_redraw()
+
+	func _draw() -> void:
+		for k in 2:
+			var cx: float = 820.0 + k * 360.0
 			var on: bool = int(_t * 4.0 + k) % 2 == 0
 			draw_rect(Rect2(cx - 40, -176, 36, 14), Color(0.86, 0.15, 0.15, 0.95 if on else 0.3))
 			draw_rect(Rect2(cx + 4, -176, 36, 14), Color(0.2, 0.4, 0.95, 0.3 if on else 0.95))
 			var glow := Color(0.86, 0.15, 0.15, 0.08) if on else Color(0.2, 0.4, 0.95, 0.08)
-			draw_circle(Vector2(cx, -170), 260.0, glow)
+			A.D.puff(self, Vector2(cx, -170), 300.0, Color(glow.r, glow.g, glow.b, 0.3))
+			# reflejo en el suelo mojado
+			draw_rect(Rect2(cx - 220, 2, 440, 18), Color(glow.r, glow.g, glow.b, 0.22))
+		# reflejo del neón del cartel en el charco de la entrada
+		draw_rect(Rect2(-900.0, 2.0, 760.0, 14.0), Color(A.NEON.r, A.NEON.g, A.NEON.b, 0.1 + 0.03 * sin(_t * 9.0)))
+		var puffs: int = 3 if _low else 6
+		for i in stacks.size():
+			A.D.steam(self, stacks[i], _t, puffs, i * 0.41, 300.0, 460.0)

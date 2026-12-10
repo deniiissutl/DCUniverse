@@ -4,7 +4,7 @@ extends ChapterLevel
 ## acertijo de Gotham y sabe que Bruce Wayne es Batman. Anuncia su plan en Ace
 ## Chemicals y detona las cargas ocultas para sepultar a Batman bajo la
 ## comisaría.
-##   1. Huida por la guarida (contrarreloj de 48 s, ~30-35 s de acción): la
+##   1. Huida por la guarida (contrarreloj de 40 s, ~30-35 s de acción): la
 ##      onda de las explosiones avanza detrás de Batman y caen cascotes (aviso
 ##      rojo). Compuertas blindadas que bajan (deslizarse por debajo: correr +
 ##      agacharse), el foso electrificado (Batgarra) y un derrumbe que corta el
@@ -34,8 +34,8 @@ const LIVE_B := 3900.0
 const SHAFT_L := 520.0
 const SHAFT_R := 1280.0
 const SURFACE_Y := -2380.0
-const TOTAL_TIME := 48.0
-const SHAFT_TIME := 26.0
+const TOTAL_TIME := 40.0
+const SHAFT_TIME := 22.0
 ## Tiempo mínimo al entrar en el pozo (no se regala tiempo, solo se evita un
 ## pozo imposible si se llega al límite).
 const SHAFT_MIN := 16.0
@@ -231,7 +231,7 @@ func _play_reveal() -> void:
 	monitors.set("mode", "face")
 	await C.line("ENYGMA_GUARIDA", "He resuelto el mayor acertijo de Gotham. Y un acertijo resuelto merece un público.", "sonrisa")
 	await C.line("ENYGMA_GUARIDA", "Mañana por la noche, en Ace Chemicals, la ciudad entera sabrá quién se esconde bajo la máscara. A menos que llegues antes. Esa es la última pregunta.", "sonrisa")
-	await C.line("ENYGMA_GUARIDA", "Pero primero… un pequeño simulacro de evacuación. Cuarenta y ocho segundos. Bueno, ahora cuarenta y siete.", "sonrisa")
+	await C.line("ENYGMA_GUARIDA", "Pero primero… un pequeño simulacro de evacuación. Cuarenta segundos. Bueno, ahora treinta y nueve.", "sonrisa")
 	C.hide_dialogue()
 	# las cargas: la guarida empieza a venirse abajo
 	C.sfx("explosion", 0.0)
@@ -244,7 +244,7 @@ func _play_reveal() -> void:
 	await C.wait(0.6)
 	C.sfx("alarm", -2.0)
 	await C.line("ALFRED", "¡Señor! Detecto cargas en toda la estructura y las compuertas de seguridad están cayendo. ¡Salga de ahí! El pozo de ventilación del oeste sube hasta las calderas de la comisaría.", "preocupado")
-	await C.line("BATMAN_TRAJE", "Al oeste. Cuarenta y ocho segundos.", "serio")
+	await C.line("BATMAN_TRAJE", "Al oeste. Cuarenta segundos.", "serio")
 	C.hide_dialogue()
 	await C.camera_to(player.global_position + Vector2(-260, -190), 1.0, 0.8)
 	await C.end()
@@ -568,7 +568,7 @@ func _play_escape_end() -> void:
 	await C.line("ALFRED", "¿Y qué piensa hacer?", "neutral")
 	await C.line("BATMAN_TRAJE", "Llegar antes. Un acertijo solo vale algo si alguien lo escucha.", "analiza")
 	C.hide_dialogue()
-	await C.chapter_card("CAPÍTULO 6 COMPLETADO · EL GRAN GIRO BAJO LA COMISARÍA", "PRÓXIMAMENTE · CAPÍTULO 7", "El clímax en Ace Chemicals", 4.0)
+	await C.chapter_card("CAPÍTULO 6 COMPLETADO · EL GRAN GIRO BAJO LA COMISARÍA", "A CONTINUACIÓN · CAPÍTULO 7", "El clímax en Ace Chemicals", 4.0)
 	GameState.flags.erase("ch6c_cp")
 	CampaignManager.cover()
 	await C.end()
@@ -691,8 +691,8 @@ class FireRise:
 ## Cuenta atrás de las cargas: una barra roja fina y los segundos, sin más.
 class EscapeTimer:
 	extends Control
-	var total: float = 48.0
-	var time_left: float = 48.0
+	var total: float = 40.0
+	var time_left: float = 40.0
 	var hot_from: float = 10.0
 	var _t: float = 0.0
 

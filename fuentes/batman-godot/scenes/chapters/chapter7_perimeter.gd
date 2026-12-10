@@ -15,6 +15,7 @@ extends ChapterLevel
 ## Punto de control al empezar cada tramo.
 
 const P := preload("res://scenes/chapters/chapter7_piezas.gd")
+const A := preload("res://scenes/chapters/chapter7_ace_art.gd")
 const GOLD := Color("#C9A24B")
 const GREEN := Color("#00FF66")
 
@@ -36,6 +37,7 @@ var clues: Array = []
 var pool: P.ChemPool
 var hatch: StoryPoint
 var screen: P.BroadcastScreen
+var trace: P.DetTrace
 var _checkpoint := Vector2(START_X, 0)
 var _safe_pos := Vector2(START_X, 0)
 var _failing: bool = false
@@ -55,6 +57,21 @@ func _ready() -> void:
 		[0.08, Color("#090c13"), 560.0, 1150.0, 0.05, 701, true],
 		[0.2, Color("#0b0f17"), 420.0, 900.0, 0.07, 703, false],
 	])
+	# la planta por capas (lejana y cercana, con el gran cartel sobre el patio)
+	# y la Batseñal en las nubes
+	for d in [[0.3, Color("#0b0f15"), 0.5, 7301, INF], [0.55, Color("#0f141b"), 1.0, 7302, 1900.0 * 0.55]]:
+		var layer := A.AcePlantLayer.new()
+		layer.scroll = float(d[0])
+		layer.col = d[1]
+		layer.detail = float(d[2])
+		layer.seed_ = int(d[3])
+		layer.sign_at = float(d[4])
+		layer.fit(-400.0, LEVEL_R)
+		world.add_child(layer)
+		parallax.append(layer)
+	var sig := A.BatSignalSky.new()
+	world.add_child(sig)
+	parallax.append(sig)
 	var art := P.AceArt.new()
 	art.mode = "exterior"
 	art.from_x = -400.0
@@ -133,6 +150,15 @@ func _build_yard() -> void:
 	screen.position = Vector2(2350.0, -980.0)
 	screen.size_px = Vector2(560, 300)
 	world.add_child(screen)
+	# Visión Detective: la fibra de la emisión une cada prueba con la pantalla
+	trace = P.DetTrace.new()
+	for k in clues.size():
+		var c: Node2D = clues[k]
+		var lane: float = -6.0 - k * 7.0
+		var mx: float = 2350.0 + (k - 1.5) * 12.0
+		var cp: Vector2 = c.global_position
+		trace.links.append([c, PackedVector2Array([cp + Vector2(0, -20), Vector2(cp.x, lane), Vector2(mx, lane), Vector2(mx, -830.0)])])
+	world.add_child(trace)
 
 
 func _build_roofs() -> void:
@@ -213,6 +239,18 @@ func _guard(id: String, x: float, y: float, kind_: Thug.Kind, weapon_: String, p
 	e.position = Vector2(x, y)
 	world.add_child(e)
 	e.setup_refs(player, director)
+	# límites de navegación: los del patio no pasan del canal de vertidos y los
+	# de los tejados no se tiran de su azotea
+	e.avoid_ledges = true
+	if y < -10.0:
+		e.set_collision_mask_value(5, true)   # se sostienen en las azoteas (plataformas)
+	if y > -10.0:
+		e.nav_max_x = POOL_A - 90.0
+	else:
+		for r in ROOFS:
+			if x >= float(r[0]) and x <= float(r[0]) + float(r[1]):
+				e.nav_min_x = float(r[0]) + 40.0
+				e.nav_max_x = float(r[0]) + float(r[1]) - 40.0
 	e.enemy_neutralized.connect(_on_guard_down.bind(e))
 	e.alerted.connect(_on_alert)
 	return e
@@ -230,8 +268,6 @@ func _build_guards() -> void:
 		_guard("ch7a_s3", 6150.0, -1000.0, Thug.Kind.ARMED, "", 6150.0, 6150.0, true, -1),
 		_guard("ch7a_s4", 6400.0, -1000.0, Thug.Kind.BRUTE, "", 6000.0, 6560.0, false, -1),
 	]
-	for e in snipers:
-		(e as Thug).set_physics_process(false)
 
 
 # =================================================================== guion
@@ -245,7 +281,7 @@ func _play_intro() -> void:
 	await C.begin(camera, player, {"black": true})
 	await C.camera_cut(Vector2(1900.0, -820.0), 0.5)
 	C.caption("ACE CHEMICALS · PERÍMETRO INDUSTRIAL", "23:40 HRS · Veinte minutos para la medianoche")
-	await C.fade_in(0.6)
+	await C.fade_in(0.4)
 	C.sfx("thunder", -4.0)
 	flash_sky(0.8)
 	await C.camera_to(Vector2(2350.0, -900.0), 0.6, 2.0)
@@ -279,6 +315,7 @@ func _start_yard() -> void:
 		if not (c as InteractableTypes.Clue).scanned:
 			(c as Node).set("enabled", true)
 	MissionManager.set_objective("El patio de Ace Chemicals", "Analiza las pistas del patio con la Visión Detective (0/4)", "Opcional: que el foco no te descubra")
+	hud.det_counter = "PISTAS: %d/4" % _clues_done()
 	hud.hint("%s Visión Detective · %s humo ciega el foco" % [InputSetup.label_for("detective"), InputSetup.label_for("gadget_next")])
 	_save_cp(1)
 
@@ -288,6 +325,7 @@ func _on_clue_scanned(id: String) -> void:
 	hud.show_analysis(String(info.get("title", "")), String(info.get("text", "")))
 	var n: int = _clues_done()
 	MissionManager.update_detail("Analiza las pistas del patio con la Visión Detective (%d/4)" % n)
+	hud.det_counter = "PISTAS: %d/4" % n
 	if n == 2:
 		DialogueManager.say("ENYGMA", "¿Rebuscando en mi basura? Qué poco elegante. Aunque reconozco que es tu especialidad.")
 	if n >= 4 and stage == 1:
@@ -353,9 +391,8 @@ func _start_roofs() -> void:
 	stage = 2
 	_checkpoint = Vector2(ROOF_X - 40.0, 0)
 	_alarm = false
-	for e in snipers:
-		(e as Thug).set_physics_process(true)
 	AudioManager.set_music_state("explore")
+	hud.det_counter = ""
 	MissionManager.set_objective("Los tejados de la planta", "Neutraliza a los francotiradores de los tejados", "Opcional: que nadie dé la alarma")
 	MissionManager.track_enemies(snipers, "Francotiradores neutralizados", _on_snipers_done)
 	hud.hint("%s Batgarra · mantén %s en el aire: planear" % [InputSetup.label_for("grapple"), InputSetup.label_for("jump")])
@@ -487,6 +524,10 @@ func level_process(delta: float) -> void:
 		if (v as P.SteamVent).hits(player):
 			player.receive_attack(10, v, "melee")
 			FX.burst(world, pp + Vector2(0, -90), Color(0.8, 0.86, 0.7, 0.5), 10, 200.0, 0.5, 8.0, -40.0)
+	# un mercenario que acaba en el canal queda fuera de combate al instante
+	for g in yard + snipers:
+		if is_instance_valid(g) and (g as Node2D).visible and pool.touches(g):
+			_dissolve(g)
 	# canal de vertidos: quema y devuelve al último punto seguro
 	_pool_cd = maxf(0.0, _pool_cd - delta)
 	if player.is_on_floor() and not pool.touches(player):
@@ -497,6 +538,12 @@ func level_process(delta: float) -> void:
 	if stage == 2 and not _hinted.has("planeo") and pp.x > 4300.0 and pp.y < -700.0:
 		_hinted["planeo"] = true
 		DialogueManager.say("ALFRED", "El siguiente tejado está demasiado lejos para saltar, señor. La capa, por favor: el canal de abajo no perdona.")
+
+
+func _dissolve(e: Thug) -> void:
+	AudioManager.play("flame", e.global_position, -6.0)
+	FX.burst(world, e.global_position + Vector2(0, -30), Color(P.CHEM.r, P.CHEM.g, P.CHEM.b, 0.7), 18, 300.0, 0.6, 6.0)
+	e.dissolve()
 
 
 func _fall_in_pool() -> void:

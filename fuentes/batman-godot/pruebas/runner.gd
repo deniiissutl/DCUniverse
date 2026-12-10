@@ -1,4 +1,5 @@
 extends Node
+const A7 := preload("res://scenes/chapters/chapter7_ace_art.gd")
 ## Lanzador de pruebas automáticas (no se exporta).
 ## Uso: Godot --path . res://pruebas/Runner.tscn -- escenario=3a|3b|3c|load shots=DIR escena=res://...
 ## Salta cinemáticas, recorre el guion llamando a la lógica real del nivel y
@@ -149,6 +150,87 @@ func _ready() -> void:
 			await _run_c7_low()
 		"cp7":
 			await _run_cp7()
+		"det7":
+			await _run_det7()
+		"ace7":
+			# arquitectura de Ace Chemicals en gráficos Alto y Bajo
+			for low in [false, true]:
+				GameState.set_low_gfx(low)
+				skip_cine = true
+				GameState.flags.erase("ch7a_cp")
+				CampaignManager.start_chapter(7, 0)
+				await _wait_scene("res://scenes/chapters/Chapter7_Perimeter.tscn")
+				await _wait_free()
+				var La: Node = level()
+				var pa: PlayerController = La.get("player")
+				var tag: String = "bajo" if low else "alto"
+				for spot in [Vector2(900.0, 0), Vector2(2000.0, 0), Vector2(4300.0, -824.0)]:
+					pa.global_position = spot
+					pa.velocity = Vector2.ZERO
+					(La.get("camera") as Node).call("snap_to_target")
+					await _secs(1.2)
+					_p("ace7 %s x=%d fps=%d" % [tag, int(spot.x), Engine.get_frames_per_second()])
+					await shot("ace7_%s_%d" % [tag, int(spot.x)])
+					if spot.x > 4000.0 and not low:
+						var hidden: Array = []
+						for c in La.get("world").get_children():
+							if c is A7.AcePlantLayer or c is A7.BatSignalSky:
+								c.visible = false
+								hidden.append(c)
+						await _secs(1.5)
+						_p("ace7 sin capas fps=%d draws=%d prims=%d proc=%.1fms" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+						for c in hidden:
+							for ch in (c as Node).get_children():
+								if ch is A7.PlantFX:
+									_p("  PlantFX stacks=%d lamps=%d" % [ch.stacks.size(), ch.lamps.size()])
+						for c in hidden:
+							c.visible = true
+						# solo lo animado oculto / solo lo estático oculto
+						for mode in ["sin_fx", "sin_modulos"]:
+							var toggled: Array = []
+							for c in hidden:
+								for ch in (c as Node).get_children():
+									var is_fx: bool = ch is A7.PlantFX
+									var hide_it: bool = is_fx if mode == "sin_fx" else (not is_fx)
+									if hide_it and ch is CanvasItem:
+										ch.visible = false
+										toggled.append(ch)
+							await _secs(1.5)
+							_p("ace7 %s fps=%d draws=%d prims=%d proc=%.1fms" % [mode, Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+							for ch in toggled:
+								ch.visible = true
+				# 7B torre y 7C pasarela + puertas finales
+				for part in [1, 2]:
+					CampaignManager.start_chapter(7, part)
+					var scn: String = "res://scenes/chapters/Chapter7_Tower.tscn" if part == 1 else "res://scenes/chapters/Chapter7_Showdown.tscn"
+					await _wait_scene(scn)
+					await _wait_free()
+					var Lb: Node = level()
+					var pb: PlayerController = Lb.get("player")
+					var p0: Vector2 = pb.global_position
+					var spots: Array = [p0, p0 + Vector2(1600.0, 0)] if part == 1 else [p0 + Vector2(900.0, 0)]
+					for k in spots.size():
+						pb.global_position = spots[k]
+						pb.velocity = Vector2.ZERO
+						(Lb.get("camera") as Node).call("snap_to_target")
+						await _secs(1.0)
+						_p("ace7 %s parte=%d fps=%d" % [tag, part, Engine.get_frames_per_second()])
+						await shot("ace7_%s_p%d_%d" % [tag, part, k])
+					if part == 2:
+						var gx: float = 5000.0
+						var cam: Camera2D = Lb.get("camera")
+						cam.limit_right = int(gx + 1400.0)
+						for l in Lb.get("gate_layers"):
+							(l as Node2D).visible = true
+						for e in get_tree().get_nodes_in_group("enemies"):
+							(e as Node2D).visible = false
+						pb.global_position = Vector2(gx + 300.0, 0)
+						pb.velocity = Vector2.ZERO
+						cam.call("snap_to_target")
+						await _secs(1.2)
+						_p("ace7 %s puertas fps=%d" % [tag, Engine.get_frames_per_second()])
+						await shot("ace7_%s_puertas" % tag)
+			GameState.set_low_gfx(false)
 		"qa":
 			await _run_qa()
 		"poses":
@@ -269,6 +351,27 @@ func _ready() -> void:
 			await _secs(0.5)
 			await shot("menu_misiones")
 			sel.call("_show_tab", 0)
+		"t67":
+			# del final del Capítulo 6 a la primera imagen del 7A: tiempo con la pantalla en negro
+			CampaignManager.completed = [1, 2, 3, 4, 5]
+			GameState.flags.erase("ch7a_cp")
+			CampaignManager.cover()
+			var t0: int = Time.get_ticks_msec()
+			CampaignManager.complete_chapter(6)
+			var t_scene: float = -1.0
+			var t_vis: float = -1.0
+			var e: float = 0.0
+			while e < 15.0:
+				await get_tree().process_frame
+				e += get_process_delta_time()
+				var lv: Node = level()
+				if t_scene < 0.0 and lv != null and lv.scene_file_path == "res://scenes/chapters/Chapter7_Perimeter.tscn":
+					t_scene = (Time.get_ticks_msec() - t0) / 1000.0
+				if t_scene >= 0.0 and float((CinematicManager.get("layer") as Node).get("fade").color.a) < 0.05 and float(CampaignManager.get("_fade").color.a) < 0.05:
+					t_vis = (Time.get_ticks_msec() - t0) / 1000.0
+					break
+			_p("6->7: escena 7A cargada a %.2fs · imagen visible a %.2fs" % [t_scene, t_vis])
+			await shot("t67_primera_imagen")
 		"menu7":
 			# menú tras completar el Capítulo 7 (solo en memoria): el 8 queda anunciado
 			CampaignManager.completed = [1, 2, 3, 4, 5, 6, 7]
@@ -2513,6 +2616,100 @@ func _run_cp7() -> void:
 	for k in ["ch7a_cp", "ch7b_cp", "ch7c_cp"]:
 		GameState.flags.erase(k)
 	CampaignManager.save_checkpoint()
+
+## Arreglos del Cap. 7: visor semántico, abatidos inertes, ácido y escalera de la salida.
+func _run_det7() -> void:
+	skip_cine = true
+	GameState.flags.erase("ch7a_cp")
+	CampaignManager.start_chapter(7, 0)
+	await _wait_scene("res://scenes/chapters/Chapter7_Perimeter.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	var hud: Node = L.get("hud")
+	# visor: capturas del patio con las pistas y el rastreo
+	p.global_position = Vector2(1500.0, 0)
+	GameState.set_detective(true)
+	await _secs(0.8)
+	_p("contador del visor: '%s'" % String(hud.get("det_counter")))
+	await shot("det7_patio")
+	p.global_position = Vector2(2400.0, 0)
+	await _secs(0.6)
+	await shot("det7_patio_cable")
+	GameState.set_detective(false)
+	# abatido: queda inerte y no se mueve aunque cambie la etapa
+	var y1: Thug = (L.get("yard") as Array)[0]
+	y1.knockout(false)
+	await _secs(2.0)
+	var pos0: Vector2 = y1.global_position
+	_p("abatido: física activa=%s · KO=%s" % [str(y1.is_physics_processing()), str(y1.is_down())])
+	# un enemigo en el canal de ácido queda eliminado al instante
+	var s1: Thug = (L.get("snipers") as Array)[0]
+	_p("francotiradores en sus azoteas: %s · activos=%s · límites x=[%d, %d]" % [str((L.get("snipers") as Array).map(func(t): return int(t.global_position.y))), str(s1.is_physics_processing()), int(s1.nav_min_x), int(s1.nav_max_x)])
+	s1.global_position = Vector2(4700.0, -6.0)
+	await _secs(1.0)
+	_p("francotirador en el canal: abatido=%s · visible=%s" % [str(s1.is_down()), str(s1.visible)])
+	# las pistas disparan la deducción y el cambio de etapa: el abatido sigue en su sitio
+	for c in L.get("clues"):
+		(c as InteractableTypes.Clue).interact(p)
+	await _secs(3.0)
+	_press(hud, "La sobrecarga")
+	await _secs(0.5)
+	await _wait_free(40.0)
+	_p("tras las pistas: etapa=%d · abatido desplazado=%.1f px · física=%s" % [int(L.get("stage")), y1.global_position.distance_to(pos0), str(y1.is_physics_processing())])
+	# 7B: la escalera metálica hasta la compuerta
+	GameState.flags.erase("ch7b_cp")
+	CampaignManager.start_chapter(7, 1)
+	await _wait_scene("res://scenes/chapters/Chapter7_Tower.tscn")
+	await _wait_free()
+	L = level()
+	p = L.get("player")
+	for e in L.get("guards"):
+		(e as Thug).knockout(true)
+	await _secs(0.6)
+	await _wait_free(40.0)
+	p.global_position = Vector2(float(L.get("DOOR_X")) + 400.0, 0)
+	GameState.set_detective(true)
+	await _secs(0.6)
+	await shot("det7_torre_visor")
+	p.global_position = Vector2(3150.0, -704.0)
+	await _secs(0.6)
+	await shot("det7_valvulas")
+	GameState.set_detective(false)
+	p.global_position = Vector2(2700.0, -1754.0)
+	p.velocity = Vector2.ZERO
+	await _secs(0.4)
+	Input.action_press("move_left")
+	var e: float = 0.0
+	while e < 8.0 and not (p.is_on_floor() and p.global_position.y <= -2040.0):
+		if p.is_on_floor():
+			await _tap("jump")
+		await get_tree().process_frame
+		e += get_process_delta_time()
+	Input.action_release("move_left")
+	await _secs(0.3)
+	_p("escalera a la compuerta: llega=%s en %.1fs · pos=%s" % [str(p.global_position.y <= -2040.0), e, str(Vector2i(p.global_position))])
+	for v in L.get("valves"):
+		if v.get("real"):
+			v.call("hit_by_disc", (v as Node2D).global_position - Vector2(60, 0), (v as Node2D).global_position + Vector2(60, 0))
+	await _secs(0.6)
+	p.global_position = Vector2(float(L.get("EXIT_X")) + 120.0, float(L.get("EXIT_Y")))
+	await _secs(0.6)
+	var ep: StoryPoint = L.get("exit_point")
+	_p("compuerta: abierta=%s · alcanzable=%s" % [str((L.get("exit_door") as Node).get("open")), str(ep.can_interact(p))])
+	await shot("det7_compuerta")
+	# 7C: rastreo de los nodos hacia la cabina
+	GameState.flags.erase("ch7c_cp")
+	CampaignManager.start_chapter(7, 2)
+	await _wait_scene("res://scenes/chapters/Chapter7_Showdown.tscn")
+	await _wait_free()
+	L = level()
+	p = L.get("player")
+	p.global_position = Vector2(1700.0, 0)
+	GameState.set_detective(true)
+	await _secs(0.8)
+	await shot("det7_pasarela_visor")
+	GameState.set_detective(false)
 
 ## Continuar desde cada punto de control del Capítulo 6.
 func _run_cp6() -> void:

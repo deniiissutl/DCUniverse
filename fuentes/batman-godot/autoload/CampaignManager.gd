@@ -283,7 +283,7 @@ func try_deep_link() -> bool:
 
 ## Duración de los fundidos del cambio de escena (ágiles: 0,4-0,6 s).
 const FADE_OUT := 0.4
-const FADE_IN := 0.5
+const FADE_IN := 0.4
 
 
 var _covered: bool = false

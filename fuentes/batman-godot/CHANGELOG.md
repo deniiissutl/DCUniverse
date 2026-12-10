@@ -8,6 +8,35 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.12.0 — Bugs del Cap. 6–7, nueva Visión Detective y arquitectura de Ace Chemicals
+- **Huida del Cap. 6:** el temporizador baja a **40 s** exactos (diálogos ajustados).
+- **Transición 6→7 sin pantalla negra:** fundidos de 0,4 s y el 7A arranca al momento;
+  el cierre del Cap. 6 ya no dice «Próximamente» y el selector marca el Capítulo 7
+  como **DISPONIBLE**.
+- **Visión Detective rediseñada (contraste semántico):** fondo azul nocturno apagado
+  (`#0B1622`); pistas, paneles y válvulas en ámbar (`#FFB703`) con contorno, rombo
+  pulsante y texto de interacción al acercarse; cables y tuberías cian (`#00F5D4`)
+  animados desde cada pista/válvula hasta la puerta o el sistema que desbloquean;
+  enemigos en rojo (`#E63946`); ácido y cubas en verde ácido (`#38B000`). Contador
+  «PISTAS / VÁLVULAS / PANELES / NODOS: X/Y» junto a «VISOR ANALÍTICO».
+- **Enemigos congelados y ácido:** los enemigos derrotados apagan física, colisiones y
+  máquina de estados y no vuelven a moverse; los guardias tienen límites de patrulla y
+  no se asoman a los bordes; los de azotea ya colisionan con plataformas elevadas (antes
+  caían al canal). Cualquier enemigo que toca el ácido se disuelve al instante. Al
+  morir en el 7C, los noqueados siguen en el suelo.
+- **Compuerta de la pasarela (7B):** bajada a la plataforma del nivel 5, con escalera
+  metálica de acceso, luz de estado y rótulo «PASARELA CENTRAL ▸».
+- **Arquitectura de Ace Chemicals:** adiós al «cubo». Planta por capas con parallax:
+  chimeneas con vapor iluminado y balizas, depósitos cilíndricos con escaleras
+  helicoidales, esferas, celosías de acero, racks de tuberías y pasarelas colgantes
+  sobre el resplandor del ácido; el gran cartel de neón **ACE CHEMICALS** (con la «?»
+  de Enygma) y la **Batseñal** en las nubes. Interiores de la torre y la sala de la
+  pasarela con estructura, cubas y mirillas de nivel. Escena final de entrega al GCPD
+  rediseñada: edificio de administración bajo el cartel, verja, garita, concertina,
+  depósitos, chimeneas y patrullas con luces reflejadas en la calzada mojada.
+- **Rendimiento:** lo estático se dibuja una vez; el vapor usa sprites suaves con
+  descarte fuera de cámara y en Modo Rendimiento todo lo animado va a 10 Hz.
+
 ## v6.11.0 — Capítulo 7 completo: el clímax en Ace Chemicals
 - **Auditoría previa:** verificados en código y con pruebas automáticas los arreglos
   de v6.9.1/v6.10.0 (control tras derrotar a Enygma, transiciones de ≤0,6 s,
