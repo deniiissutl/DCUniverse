@@ -14,6 +14,11 @@ const LEGACY_SAVE_PATH := "user://campana.json"
 const WEB_STORAGE_KEY := "batman_gotham2012_campaign"
 const TITLE_SCENE := "res://scenes/ui/Title.tscn"
 const EAST_END_SCENE := "res://scenes/levels/EastEnd_Demo.tscn"
+## Modo Libre (se desbloquea al completar el Capítulo 8): Batcueva y Mansión Wayne.
+const FREE_ROAM_SCENE := "res://scenes/levels/FreeRoam.tscn"
+## true cuando lo último que se jugó fue el Modo Libre (o se acaba de terminar
+## la historia): «Continuar» vuelve a la Mansión y la Batcueva.
+var in_free_roam: bool = false
 
 ## Los 8 capítulos de la biblia. "parts": escenas jugables en orden
 ## ([título de la parte, ruta]); vacío = capítulo aún en desarrollo.
@@ -52,8 +57,10 @@ const CHAPTERS := [
 		"parts": [["Ace Chemicals · Perímetro industrial", "res://scenes/chapters/Chapter7_Perimeter.tscn"],
 			["Ace Chemicals · La Torre de Mezclas", "res://scenes/chapters/Chapter7_Tower.tscn"],
 			["Ace Chemicals · Enfrentamiento definitivo", "res://scenes/chapters/Chapter7_Showdown.tscn"]]},
-	{"n": 8, "title": "Epílogo en la Batcueva", "era": "Finales de 2012",
-		"desc": "El ego de Nygma como candado de la identidad de Bruce Wayne.", "parts": []},
+	{"n": 8, "title": "Epílogo en la Batcueva", "era": "2012",
+		"desc": "Batman vuelve a la Batcueva tras entregar a Edward Nygma al GCPD. El ego de Enygma como candado del secreto de Bruce Wayne, el expediente cerrado y un amanecer con Alfred en la Mansión Wayne.",
+		"parts": [["Batcueva · Regreso y reflexión", "res://scenes/chapters/Chapter8_Epilogue.tscn"],
+			["Mansión Wayne · Amanecer en Gotham", "res://scenes/chapters/Chapter8_Dawn.tscn"]]},
 ]
 
 ## Misiones jugables fuera del orden de capítulos.
@@ -122,6 +129,21 @@ func chapter_status(n: int) -> String:
 	return "disponible"
 
 
+## El Modo Libre se abre al terminar la historia (Capítulo 8) o con el atajo QA.
+func is_free_roam_unlocked() -> bool:
+	return is_completed(8) or dev_unlock_all
+
+
+func start_free_roam() -> void:
+	if not is_free_roam_unlocked():
+		return
+	in_free_roam = true
+	_save()
+	GameState.new_game()
+	_restore_stats()
+	goto(FREE_ROAM_SCENE)
+
+
 func toggle_dev_unlock() -> void:
 	dev_unlock_all = not dev_unlock_all
 	_save()
@@ -152,6 +174,7 @@ func start_chapter(n: int, part: int = 0, carry: bool = false) -> void:
 	var parts: Array = chapter(n)["parts"]
 	current_chapter = n
 	current_part = clampi(part, 0, parts.size() - 1)
+	in_free_roam = false
 	if carry:
 		var fear: float = GameState.fear_level
 		var intel: int = GameState.intelligence
@@ -196,6 +219,9 @@ func continue_target() -> Vector2i:
 
 
 func continue_campaign() -> void:
+	if in_free_roam and is_free_roam_unlocked():
+		start_free_roam()
+		return
 	var tg: Vector2i = continue_target()
 	if tg.x > 0:
 		if tg.x != current_chapter:
@@ -241,6 +267,10 @@ func complete_chapter(n: int) -> void:
 	_save()
 	if next <= CHAPTERS.size():
 		title_notice = "Capítulo %d completado. Próximamente: %s (en desarrollo)." % [n, chapter_label(next)]
+	elif n == CHAPTERS.size():
+		in_free_roam = true   # «Continuar» lleva ya a la Mansión y la Batcueva
+		_save()
+		title_notice = "Historia completada. Modo Libre desbloqueado: Mansión Wayne y Batcueva."
 	goto(TITLE_SCENE)
 
 
@@ -338,6 +368,7 @@ func _save() -> void:
 		"intelligence": GameState.intelligence,
 		"flags": GameState.flags,
 		"dev_unlock_all": dev_unlock_all,
+		"free_roam": in_free_roam,
 	}
 	_saved = data.duplicate(true)
 	var cfg := ConfigFile.new()
@@ -374,6 +405,7 @@ func _load() -> void:
 		return
 	current_chapter = int(d.get("chapter", 0))
 	current_part = int(d.get("part", 0))
+	in_free_roam = bool(d.get("free_roam", false))
 	completed = []
 	for c in d.get("completed", []):
 		completed.append(int(c))

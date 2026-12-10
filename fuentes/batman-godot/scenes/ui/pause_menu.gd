@@ -199,6 +199,12 @@ func _show(key: String) -> void:
 	match key:
 		"map":
 			var lvl: Node = GameState.level
+			if lvl != null and lvl.get("free_roam") == true:
+				_h(String(lvl.get("area_name")))
+				_p("MODO LIBRE · MANSIÓN Y BATCUEVA", Color("#C9A24B"), 18)
+				_p("Terraza · Biblioteca · Vestíbulo · Estudio  —  el reloj de pie baja a la Batcueva.", Color(0.6, 0.65, 0.7), 17)
+				_p("El Bat-Ordenador de la cueva permite rejugar capítulos y consultar las fichas de personajes.", Color(0.6, 0.65, 0.7), 17)
+				return
 			if lvl != null and lvl.get("is_chapter") == true:
 				_h(String(lvl.get("area_name")))
 				_p(CampaignManager.chapter_label(CampaignManager.current_chapter), Color("#C9A24B"), 18)

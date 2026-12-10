@@ -269,7 +269,7 @@ func _draw_ui() -> void:
 	if rounds.is_empty():
 		return
 	var r: Dictionary = rounds[mini(round_i, rounds.size() - 1)]
-	root.draw_string(mono, o + Vector2(36, 50) * k, "WAYNETECH DARK-OS v6.13 · TERMINAL PRIVADO · LUCIUS FOX · PLANTA 52", HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * k), Color(STEEL, 0.8))
+	root.draw_string(mono, o + Vector2(36, 50) * k, "WAYNETECH DARK-OS v6.14 · TERMINAL PRIVADO · LUCIUS FOX · PLANTA 52", HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * k), Color(STEEL, 0.8))
 	root.draw_string(title_f, o + Vector2(36, 108) * k, "CONTABILIDAD FANTASMA · PARTIDA %d/%d" % [round_i + 1, rounds.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, int(40 * k), GOLD)
 	# temporizador de la auditoría
 	var tcol: Color = RED if time_left < 20.0 and int(_t * 4.0) % 2 == 0 else STEEL

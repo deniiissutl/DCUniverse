@@ -8,6 +8,45 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.14.0 — Capítulo 8 (epílogo y créditos) y Modo Libre en la Mansión Wayne y la Batcueva
+- **Capítulo 8 jugable (2 partes):**
+  - **8A · Batcueva · Regreso y reflexión:** el Batmóvil vuelve a la cueva tras entregar a
+    Nygma al GCPD y Bruce se quita la capucha (cabeza descubierta nueva en el rig de Batman).
+    Recorrido por la cueva mejorada: vitrina de trofeos (paraguas trucado de Cobblepot, módulo
+    verde de Enygma y la bala del .38), armería con el traje y los gadgets, y simulador de
+    combate con hologramas en 2 rondas. En la Batcomputadora, Alfred advierte que Nygma
+    conoce su identidad y Bruce explica que su ego narcisista es el candado que guarda el
+    secreto. Se cierran los expedientes de Cobblepot, el GCPD y Nygma, y se activa el
+    «Protocolo final».
+  - **8B · Mansión Wayne · Amanecer en Gotham:** Bruce con traje civil recorre la mansión al
+    amanecer hasta la terraza. Alfred le plantea un último acertijo cuya respuesta es «la
+    esperanza». Siguen los créditos.
+  - Sin referencias a Superman ni a Metrópolis.
+- **Créditos:** historia, idea, guion y dirección de deniiissutl; programación, arte y
+  desarrollo con Claude (Anthropic); ayuda con los guiones y el trasfondo de DC de Gemini
+  (Google). Indican la inspiración en *Batman Begins* (Nolan, 2005) y *The Batman* (Reeves,
+  2022) y aclaran que los personajes pertenecen a DC Comics / Warner Bros. Discovery: es el
+  proyecto sin ánimo de lucro de un fan. Se saltan manteniendo pulsado E.
+- **Modo Libre (`FreeRoam.tscn`):** se desbloquea al completar el Capítulo 8 y aparece en
+  la portada como «Modo Libre · Mansión y Batcueva». Hasta entonces se muestra el aviso
+  «Completa el Capítulo 8». Tras terminar la historia, «Continuar» lleva al Modo Libre.
+  - **Mansión Wayne:** terraza bajo la lluvia con el skyline de Gotham, biblioteca y galería
+    (vitrinas de la familia y del viaje 1998-2011), gran salón con escalinata, candelabros,
+    ventanales con lluvia y el retrato de Thomas y Martha Wayne (con reflexión), y el
+    estudio con chimenea, escritorio, vestidor y el reloj de pie que baja a la Batcueva.
+  - **Batcueva mejorada:** pasarelas, cascada, Batmóvil en su plataforma, trofeos, armería,
+    simulador de 3 rondas y ascensor a la mansión.
+  - **Cambio de identidad** entre Bruce Wayne y Batman en el vestidor o en la armería.
+  - **Alfred** con frases rotativas, distintas si Bruce lleva el traje.
+  - **Bat-Ordenador estilo LEGO**, con tres pestañas: CAPÍTULOS (rejugar cualquier
+    capítulo), PERSONAJES (ficha con retrato, primera aparición y biografía de cada
+    personaje) y CASOS (todos los expedientes).
+- **Rendimiento:** probado en los 3 perfiles. Las tres escenas van a 60 FPS, salvo la
+  entrada del Batmóvil en el 8A, que baja a 51–55 FPS. En Aula no hay luces activas.
+- Correcciones: el HUD ya no falla cuando Bruce no lleva gadgets
+  (`GameState.current_gadget()` con la lista vacía).
+- Pruebas nuevas: `8a`, `8b`, `cap8`, `libre` y `c8perf`.
+
 ## v6.13.1 — Selector de capítulos nivelado, cronología de semanas, gárgolas ancladas y derribo aéreo
 - **Selector de capítulos (portada):** panel centrado en vertical, filas más compactas y un
   bloque de sinopsis de alto fijo: «JUGAR CAPÍTULO» no se mueve al cambiar de capítulo y

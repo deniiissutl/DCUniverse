@@ -311,10 +311,14 @@ func set_detective(on: bool) -> void:
 
 
 func current_gadget() -> String:
-	return usable_gadgets[gadget_index]
+	if usable_gadgets.is_empty():
+		return ""
+	return usable_gadgets[clampi(gadget_index, 0, usable_gadgets.size() - 1)]
 
 
 func cycle_gadget() -> void:
+	if usable_gadgets.is_empty():
+		return
 	gadget_index = (gadget_index + 1) % usable_gadgets.size()
 	gadget_changed.emit(current_gadget())
 	AudioManager.play("ui_move", Vector2.INF, -8.0, 0.0)

@@ -148,6 +148,17 @@ func _ready() -> void:
 			await _run_7c(true)
 		"c7bajo":
 			await _run_c7_low()
+		"8a":
+			await _run_8a()
+		"8b":
+			await _run_8b()
+		"cap8":
+			await _run_8a()
+			await _run_8b(true)
+		"libre":
+			await _run_libre()
+		"c8perf":
+			await _run_c8_perf()
 		"cp7":
 			await _run_cp7()
 		"det7":
@@ -2947,3 +2958,301 @@ func _run_cp6() -> void:
 		var p: PlayerController = L.get("player")
 		_p("%s=%d -> etapa=%d · pos=%s · objetivo=%s · cinemática=%s" % [String(c[0]), int(c[1]), int(L.get("stage")), str(Vector2i(p.global_position)), MissionManager.current_detail, str(CinematicManager.active)])
 		GameState.flags.erase(String(c[0]))
+
+
+# =================================================================== Capítulo 8
+
+func _run_8a() -> void:
+	skip_cine = args.get("ver", "") == ""
+	GameState.flags.erase("ch8a_cp")
+	CampaignManager.start_chapter(8, 0)
+	await _wait_scene("res://scenes/chapters/Chapter8_Epilogue.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("8A etapa=%d · objetivo=%s · sin capucha=%s" % [int(L.get("stage")), MissionManager.current_detail, str((p.rig as HeroRig).unmasked)])
+	await shot("8a_llegada")
+	var pts: Dictionary = L.get("points")
+	var cave: Dictionary = L.get("cave")
+	# vitrina de trofeos
+	p.global_position = Vector2((pts["vitrina"] as Node2D).global_position.x - 120.0, 0)
+	await _secs(0.5)
+	(pts["vitrina"] as StoryPoint).interact(p)
+	await _secs(0.3)
+	await _wait_free()
+	_p("vitrina: módulo de Enygma colocado=%s · %s" % [str(cave["trophy"].get("module_in")), MissionManager.current_detail])
+	await shot("8a_vitrina")
+	# armería
+	p.global_position = Vector2((pts["armeria"] as Node2D).global_position.x - 120.0, 0)
+	await _secs(0.4)
+	(pts["armeria"] as StoryPoint).interact(p)
+	await _secs(0.3)
+	await _wait_free()
+	await shot("8a_armeria")
+	# simulador: primero se aborta (integridad baja) y luego se completa
+	var sim: CombatSimulator = L.get("sim")
+	(pts["simulador"] as StoryPoint).interact(p)
+	await _secs(0.3)
+	await _wait_free()
+	await _secs(1.2)
+	_p("simulador activo=%s · ronda=%d · hologramas=%d" % [str(sim.active), sim.round_n, sim.foes.size()])
+	await shot("8a_simulador")
+	GameState.health = 10
+	await _secs(0.4)
+	_p("integridad baja -> abortada=%s · salud=%d · punto reactivado=%s" % [str(not sim.active), GameState.health, str((pts["simulador"] as StoryPoint).enabled)])
+	(pts["simulador"] as StoryPoint).interact(p)
+	await _secs(0.3)
+	await _wait_free()
+	for r in 2:
+		var t: float = 0.0
+		while sim.foes.is_empty() and t < 4.0:
+			await _secs(0.1)
+			t += 0.1
+		for e in sim.foes:
+			(e as Thug).knockout(false)
+		await _secs(0.6)
+		_p("ronda %d superada · activo=%s" % [r + 1, str(sim.active)])
+	await _secs(0.5)
+	_p("recorrido: vistos=%d · etapa=%d · objetivo=%s" % [(L.get("seen") as Dictionary).size(), int(L.get("stage")), MissionManager.current_detail])
+	# Batcomputadora: el ego de Nygma y el cierre del expediente
+	(pts["ordenador"] as StoryPoint).interact(p)
+	await _secs(0.3)
+	await _wait_free()
+	var ui: Control = L.get("case_ui")
+	_p("expediente abierto: %s" % str(ui != null))
+	await shot("8a_expediente")
+	if ui != null:
+		ui.call("_seal", 0)
+		await _secs(0.3)
+		await shot("8a_sello")
+		ui.call("solve")
+	await _secs(1.6)
+	var chained: bool = await _wait_scene("res://scenes/chapters/Chapter8_Dawn.tscn", 40.0)
+	_p("8A -> 8B automático: %s · capítulo=%d · parte=%d" % [str(chained), CampaignManager.current_chapter, CampaignManager.current_part])
+
+
+func _run_8b(chained: bool = false) -> void:
+	skip_cine = args.get("ver", "") == ""
+	if not chained:
+		CampaignManager.start_chapter(8, 1)
+		await _wait_scene("res://scenes/chapters/Chapter8_Dawn.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("8B etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
+	await shot("8b_estudio")
+	var pp: StoryPoint = L.get("portrait_point")
+	p.global_position = Vector2(pp.global_position.x - 80.0, 0)
+	await _secs(0.4)
+	pp.interact(p)
+	await _secs(0.4)
+	await _wait_free()
+	await shot("8b_retrato")
+	p.global_position = Vector2(float(ManorKit.LIBRARY_END) - 500.0, 0)
+	await _secs(0.6)
+	await shot("8b_biblioteca")
+	p.global_position = Vector2(float(ManorKit.VISTA_X) + 600.0, 0)
+	await _secs(0.5)
+	Input.action_press("move_left")
+	await _secs(0.8)
+	Input.action_release("move_left")
+	var e: float = 0.0
+	var credits_shot: bool = false
+	var final_shot: bool = false
+	while e < 90.0 and level() != null and level().scene_file_path == "res://scenes/chapters/Chapter8_Dawn.tscn":
+		await get_tree().process_frame
+		e += get_process_delta_time()
+		_auto_cine()
+		if not is_instance_valid(L):
+			break
+		if not final_shot and CinematicManager.get("_choosing"):
+			final_shot = true
+			await shot("8b_acertijo")
+		var cr: Node = L.get("credits")
+		if cr != null and is_instance_valid(cr):
+			if not credits_shot:
+				credits_shot = true
+				await _secs(4.0)
+				await shot("8b_creditos")
+			cr.call("skip")
+	await _secs(1.0)
+	_p("Capítulo 8 completado: %s · acertijo=%s · Modo Libre=%s · aviso=%s · en título=%s" % [str(CampaignManager.is_completed(8)), str(GameState.flags.get("ch8_acertijo", "-")), str(CampaignManager.is_free_roam_unlocked()), CampaignManager.title_notice, str(get_tree().current_scene != null and get_tree().current_scene.scene_file_path == "res://scenes/ui/Title.tscn")])
+	var cont_txt := ""
+	var ts: Node = get_tree().current_scene
+	if ts != null:
+		for bt in ts.find_children("*", "Button", true, false):
+			if String((bt as Button).text).begins_with("Continuar"):
+				cont_txt = (bt as Button).text
+	_p("menú tras la historia: '%s' · en modo libre=%s" % [cont_txt, str(CampaignManager.in_free_roam)])
+	await _secs(1.5)
+	await shot("8_titulo")
+
+
+func _run_libre() -> void:
+	skip_cine = true
+	if not CampaignManager.is_completed(8):
+		CampaignManager.completed.append(8)
+	CampaignManager.start_free_roam()
+	await _wait_scene("res://scenes/levels/FreeRoam.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var pts: Dictionary = L.get("points")
+	var p: PlayerController = L.get("player")
+	_p("Modo Libre: zona=%s · identidad=%s · expedientes=%d/%d" % [L.get("zone"), L.get("identity"), GameState.documents.size(), GameState.DOCUMENTS.size()])
+	await shot("libre_estudio")
+	# recorrido por la mansión
+	for k in ["escritorio", "vestidor", "retrato", "alfred", "galeria", "viaje", "familia", "vista"]:
+		if k == "vestidor":
+			continue
+		p = L.get("player")
+		p.global_position = Vector2((pts[k] as Node2D).global_position.x - 90.0, 0)
+		p.facing = 1
+		await _secs(0.5)
+		if k in ["retrato", "alfred", "vista", "familia"]:
+			(pts[k] as StoryPoint).interact(p)
+			await _secs(0.2)
+			if k == "alfred" or k == "retrato":
+				var t0: float = 0.0
+				while CinematicManager.active and t0 < 2.0:
+					await get_tree().process_frame
+					t0 += get_process_delta_time()
+				await shot("libre_" + k)
+				await _wait_free()
+			else:
+				await _secs(0.4)
+		await shot("libre_" + k + "_zona")
+	_p("lluvia en la terraza visible=%s" % str((L.get("rain") as CPUParticles2D).visible))
+	# Alfred: las líneas rotan
+	var a0: int = int(L.get("_alfred_i"))
+	(pts["alfred"] as StoryPoint).interact(L.get("player"))
+	await _wait_free()
+	_p("Alfred: conversación %d -> %d" % [a0, int(L.get("_alfred_i"))])
+	# bajar a la Batcueva por el reloj
+	p = L.get("player")
+	p.global_position = Vector2((pts["reloj"] as Node2D).global_position.x - 60.0, 0)
+	await _secs(0.3)
+	(pts["reloj"] as StoryPoint).interact(p)
+	await _secs(1.6)
+	_p("reloj -> zona=%s · x=%.0f · límites cámara %d..%d" % [L.get("zone"), (L.get("player") as Node2D).global_position.x, int((L.get("camera") as Camera2D).limit_left), int((L.get("camera") as Camera2D).limit_right)])
+	await shot("libre_cueva")
+	# Bat-Ordenador
+	p = L.get("player")
+	p.global_position = Vector2((pts["ordenador"] as Node2D).global_position.x - 60.0, 0)
+	await _secs(0.4)
+	(pts["ordenador"] as StoryPoint).interact(p)
+	await _secs(0.6)
+	var term: Node = L.get("terminal")
+	_p("Bat-Ordenador abierto=%s" % str(term != null))
+	await shot("libre_batordenador_capitulos")
+	term.call("show_tab", 1)
+	await _secs(0.5)
+	await shot("libre_batordenador_personajes")
+	term.call("_show_character", 8)
+	await _secs(0.3)
+	await shot("libre_batordenador_nygma")
+	term.call("show_tab", 2)
+	await _secs(0.4)
+	await shot("libre_batordenador_casos")
+	term.call("close")
+	await _secs(0.3)
+	_p("Bat-Ordenador cerrado=%s · control=%s" % [str(L.get("terminal") == null), str(not bool(L.get("busy")))])
+	# armería: ponerse el traje
+	p = L.get("player")
+	p.global_position = Vector2((pts["armeria"] as Node2D).global_position.x - 60.0, 0)
+	await _secs(0.3)
+	(pts["armeria"] as StoryPoint).interact(p)
+	await _secs(1.0)
+	p = L.get("player")
+	_p("armería -> identidad=%s · perfil=%s · gadgets=%s" % [L.get("identity"), p.profile, str(GameState.usable_gadgets)])
+	await shot("libre_traje")
+	# simulador
+	(pts["simulador"] as StoryPoint).interact(p)
+	await _secs(1.4)
+	var sim: CombatSimulator = L.get("sim")
+	await shot("libre_simulador")
+	for r in 3:
+		var t: float = 0.0
+		while sim.foes.is_empty() and t < 4.0:
+			await _secs(0.1)
+			t += 0.1
+		for e in sim.foes:
+			(e as Thug).knockout(false)
+		await _secs(0.6)
+	_p("simulador libre completado: activo=%s · punto=%s" % [str(sim.active), str((pts["simulador"] as StoryPoint).enabled)])
+	# subir a la mansión como Batman y volver a cambiar de identidad
+	p = L.get("player")
+	p.global_position = Vector2((pts["ascensor"] as Node2D).global_position.x - 40.0, 0)
+	await _secs(0.3)
+	(pts["ascensor"] as StoryPoint).interact(p)
+	await _secs(2.0)
+	_p("ascensor -> zona=%s" % L.get("zone"))
+	p = L.get("player")
+	p.global_position = Vector2((pts["vestidor"] as Node2D).global_position.x - 40.0, 0)
+	await _secs(0.3)
+	(pts["vestidor"] as StoryPoint).interact(p)
+	await _secs(1.0)
+	_p("vestidor -> identidad=%s" % L.get("identity"))
+	await shot("libre_bruce_vuelta")
+	# rejugar un capítulo desde el Bat-Ordenador
+	p = L.get("player")
+	p.global_position = Vector2((pts["reloj"] as Node2D).global_position.x - 60.0, 0)
+	(pts["reloj"] as StoryPoint).interact(p)
+	await _secs(1.6)
+	p = L.get("player")
+	p.global_position = Vector2((pts["ordenador"] as Node2D).global_position.x - 60.0, 0)
+	await _secs(0.3)
+	(pts["ordenador"] as StoryPoint).interact(p)
+	await _secs(0.4)
+	(L.get("terminal") as Node).emit_signal("chapter_chosen", 3)
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter3_WayneTower.tscn", 20.0)
+	_p("rejugar Capítulo 3 desde el Bat-Ordenador: %s" % str(ok))
+
+
+## Rendimiento: Capítulo 8 y Modo Libre en los tres perfiles (con ventana).
+func _run_c8_perf() -> void:
+	var p0: int = GameState.gfx_profile()
+	var manual0: bool = bool(GameState.settings.get("gfx_manual", false))
+	if not CampaignManager.is_completed(8):
+		CampaignManager.completed.append(8)
+	skip_cine = true
+	for prof in [GameState.GFX_ALTO, GameState.GFX_MEDIO, GameState.GFX_AULA]:
+		GameState.set_gfx_profile(prof, false)
+		for sc in ["res://scenes/chapters/Chapter8_Epilogue.tscn", "res://scenes/chapters/Chapter8_Dawn.tscn", "res://scenes/levels/FreeRoam.tscn"]:
+			_load_level(sc)
+			await _secs(1.5)
+			await _wait_free()
+			var L: Node = level()
+			var pl: PlayerController = L.get("player")
+			var xs: Array = [pl.global_position.x]
+			if sc.ends_with("FreeRoam.tscn"):
+				xs = [600.0, 2400.0, 4200.0, 6300.0]
+			var worst: float = 999.0
+			var sum: float = 0.0
+			var n: int = 0
+			for x in xs:
+				pl = L.get("player")
+				pl.global_position = Vector2(float(x), 0)
+				await _secs(1.2)
+				var f: float = Engine.get_frames_per_second()
+				worst = minf(worst, f)
+				sum += f
+				n += 1
+			if sc.ends_with("FreeRoam.tscn"):
+				L.call("_travel", "cave")
+				await _secs(1.6)
+				for x in [12300.0, 13600.0, 14600.0, 15400.0]:
+					pl = L.get("player")
+					pl.global_position = Vector2(x, 0)
+					await _secs(1.2)
+					var f2: float = Engine.get_frames_per_second()
+					worst = minf(worst, f2)
+					sum += f2
+					n += 1
+			var lights: int = 0
+			for l in L.find_children("*", "Light2D", true, false):
+				if (l as Light2D).enabled:
+					lights += 1
+			_p("perfil %s · %s · fps medio %.0f · peor %.0f · luces activas %d" % [GameState.gfx_name(), sc.get_file().get_basename(), sum / maxf(1.0, float(n)), worst, lights])
+			await shot("perf_%d_%s" % [prof, sc.get_file().get_basename()])
+	GameState.settings["gfx_manual"] = manual0
+	GameState.set_gfx_profile(p0, manual0)

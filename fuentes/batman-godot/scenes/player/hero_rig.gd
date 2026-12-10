@@ -37,6 +37,9 @@ var visor_glow: float = 1.0
 ## 1 = + capucha con orejas, 2 = + capa, 3 = traje terminado (pintado). En la
 ## vista lateral 2D no se dibuja emblema: el símbolo vive en retratos e interfaz.
 var build: int = 3
+## Capucha retirada (Capítulo 8 y Modo Libre): se ve la cara de Bruce Wayne y la
+## capucha cuelga plegada sobre el manto, a la espalda.
+var unmasked: bool = false
 var _last_anchor: Vector2 = Vector2.ZERO
 var _time: float = 0.0
 
@@ -381,6 +384,12 @@ func _draw_body() -> void:
 	# cabeza: capucha blindada con orejas puntiagudas
 	var cowl := Color("#0e131c")
 	var r: float = head_r + 1.0
+	if unmasked:
+		_draw_bare_head(H, hu, hf, cowl)
+		cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)
+		_draw_drape(P, C, u, f, S)
+		_arm(S, J["r_elbow"], J["r_hand"], false)
+		return
 	var F := func(x: float, y: float) -> Vector2: return H + hf * x * r + hu * y * r
 	# mandíbula descubierta (cabeza de perfil completa debajo de la capucha)
 	poly(head_shape(H, hu, hf, r, 1.16), SKIN)
@@ -417,6 +426,24 @@ func _draw_body() -> void:
 
 	# brazo delantero
 	_arm(S, J["r_elbow"], J["r_hand"], false)
+
+
+## Cabeza de Bruce Wayne sin capucha: rostro de perfil, pelo oscuro peinado
+## hacia atrás y la capucha plegada que cuelga tras la nuca.
+func _draw_bare_head(H: Vector2, hu: Vector2, hf: Vector2, cowl: Color) -> void:
+	var r: float = head_r + 0.5
+	# capucha retirada: bulto plegado con las orejas caídas detrás del cuello
+	poly(PackedVector2Array([H - hf * 6.0 - hu * 10.0, H - hf * 22.0 - hu * 6.0, H - hf * 26.0 - hu * 22.0,
+		H - hf * 14.0 - hu * 30.0, H - hf * 2.0 - hu * 22.0]), cowl)
+	poly(PackedVector2Array([H - hf * 22.0 - hu * 8.0, H - hf * 33.0 - hu * 4.0, H - hf * 26.0 - hu * 14.0]), cowl)
+	var skin := Color("#c09478")
+	soft_face = false
+	draw_profile_head(H, hu, hf, r, skin, Color("#1e1612").darkened(0.2), 1.12, false)
+	if outline_pass:
+		return
+	draw_hair(H, hu, hf, r, "slick", Color("#1e1612"))
+	# luz fría de la cueva sobre el pómulo
+	draw_line(H + hf * 0.5 * r + hu * 0.1 * r, H + hf * 0.86 * r - hu * 0.5 * r, Color(RIM.r, RIM.g, RIM.b, 0.25), 1.5, true)
 
 
 func _draw_body_tex() -> void:
@@ -456,11 +483,14 @@ func _draw_body_tex() -> void:
 	# capucha con orejas y lentes (PNG de radio 16 centrado en la cabeza);
 	# sin capucha todavía, cabeza lisa de maniquí
 	var k: float = (head_r + 1.0) / 16.0
-	tex_part("batman" if build >= 1 else "droid", "head", H, -hu, Rect2(-24 * k, -42 * k, 52 * k, 70 * k), 0.0 if build >= 1 else 0.6)
+	if unmasked:
+		_draw_bare_head(H, hu, hf, CAPE_TOP)
+	else:
+		tex_part("batman" if build >= 1 else "droid", "head", H, -hu, Rect2(-24 * k, -42 * k, 52 * k, 70 * k), 0.0 if build >= 1 else 0.6)
 	# lentes: brillo vivo encima del PNG (visión detective)
 	var r: float = head_r + 1.0
 	var g: float = visor_glow * (0.88 + 0.12 * sin(_time * 3.0))
-	if g > 1.05 and build >= 1:
+	if g > 1.05 and build >= 1 and not unmasked:
 		draw_line(H + hf * 0.42 * r + hu * 0.22 * r, H + hf * 0.9 * r + hu * 0.18 * r, Color(0.6, 0.85, 1.0, 0.45 * (g - 1.0) * 2.0), 7.0, true)
 	# hombrera delantera
 	cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)

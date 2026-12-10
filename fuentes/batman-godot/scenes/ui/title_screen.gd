@@ -86,8 +86,17 @@ func _ready() -> void:
 	if not cont.disabled:
 		var parts: Array = CampaignManager.chapter(target.x).get("parts", [])
 		cont.text = "Continuar · Cap. %d · %s" % [target.x, String(parts[target.y][0]).get_slice(" · ", 0)]
+	if CampaignManager.in_free_roam and CampaignManager.is_free_roam_unlocked():
+		cont.disabled = false
+		cont.text = "Continuar · Modo Libre"
 	_button("Nueva partida", _on_new)
 	_button("Capítulos", _on_chapters)
+	# Modo Libre: visible siempre; se abre al completar el Capítulo 8
+	var free := _button("Modo Libre · Mansión y Batcueva", func() -> void:
+		_go(func() -> void: CampaignManager.start_free_roam()))
+	if not CampaignManager.is_free_roam_unlocked():
+		free.disabled = true
+		free.text = "Modo Libre · Completa el Capítulo 8"
 	_button("Configuración", _on_settings)
 	_button("Controles", _on_controls)
 	var hub := _button("Volver al Hub DC Universe", func() -> void: CampaignManager.return_to_hub())

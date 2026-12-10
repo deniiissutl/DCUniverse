@@ -480,6 +480,8 @@ func _draw_vitals(vs: Vector2, mono_f: Font, bold_f: Font) -> void:
 
 func _draw_gadget(vs: Vector2, mono_f: Font, bold_f: Font) -> void:
 	var g: String = GameState.current_gadget()
+	if not GameState.GADGETS.has(g):
+		return   # sin gadgets (Bruce Wayne en la mansión)
 	var info: Dictionary = GameState.GADGETS[g]
 	var c := Vector2(vs.x - 130, vs.y - 110)
 	canvas.draw_circle(c, 56.0, Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.78))

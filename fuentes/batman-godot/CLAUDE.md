@@ -27,7 +27,7 @@ A partir del Capítulo 2, **los capítulos deben ser largos, entretenidos y divi
 5. **Capítulo 5 — La Amenaza de Enygma:** Secuestro verde neón de las pantallas de Gotham y desactivación de bombas/acertijos en el Museo de Gotham.
 6. **Capítulo 6 — El Gran Giro Bajo la Comisaría:** Triangulación satelital al subsuelo del GCPD, revelación de que Enygma sabe que Batman es Bruce Wayne, explosión y escape fingiendo golpear a Jim Gordon.
 7. **Capítulo 7 — El Clímax en Ace Chemicals:** Investigación forense de 4 pistas, infiltración industrial y derrota rápida en 3 impactos contra Edward Nygma.
-8. **Capítulo 8 — Epílogo:** Enygma entregado en la puerta del GCPD; Bruce concluye en la Batcueva que el ego narcisista de Nygma jamás le permitirá compartir la respuesta a su mayor enigma.
+8. **Capítulo 8 — Epílogo:** Enygma entregado en la puerta del GCPD; Bruce concluye en la Batcueva que el ego narcisista de Nygma jamás le permitirá compartir la respuesta a su mayor enigma. Al amanecer, Alfred y Bruce hablan del acertijo y de la esperanza en la terraza de la Mansión Wayne; siguen los créditos (deniiissutl, Claude, Gemini; inspirado en *Batman Begins* y *The Batman*). **Sin referencias a Superman ni a Metrópolis.** Completarlo desbloquea el **Modo Libre** (`FreeRoam.tscn`: Mansión Wayne + Batcueva, Bat-Ordenador para rejugar capítulos y ver fichas de personajes).
 
 ## 4. ESTÉTICA Y PALETA CROMÁTICA (WAYNETECH DARK-OS v6.0)
 - Estética neo-noir gótica adulta con lluvia dinámica, profundidad 2.5D e iluminación cinematográfica.
