@@ -5,13 +5,18 @@ extends CharacterBody2D
 
 signal died
 
-enum S { NORMAL, ATTACK, COUNTER, DODGE, HURT, TAKEDOWN, PERCH, GRAPPLE, VENT, THROW, SCAN, DEAD, LOCKED, STAGGER, CLIMB }
+enum S { NORMAL, ATTACK, COUNTER, DODGE, HURT, TAKEDOWN, PERCH, GRAPPLE, VENT, THROW, SCAN, DEAD, LOCKED, STAGGER, CLIMB, SLIDE }
 
 const GRAVITY := 2050.0
 const WALK := 300.0
 const RUN := 470.0
 const SNEAK := 165.0
 const JUMP_V := -860.0
+## Deslizamiento (correr + agacharse): pasa bajo compuertas de ~125 px.
+const SLIDE_H := 90.0
+const SLIDE_TIME := 0.62
+const SLIDE_V0 := 780.0
+const SLIDE_V1 := 330.0
 const GLIDE_FALL := 150.0
 const GRAPPLE_RANGE := 720.0
 
@@ -90,6 +95,10 @@ var dodge_dir: int = 1
 var glide_kicked: Dictionary = {}
 
 var _shape: CollisionShape2D
+var _stand_shape: CapsuleShape2D
+var _slide_shape: CapsuleShape2D
+var slide_dir: int = 1
+var _slide_dust: float = 0.0
 var _cine_last_x: float = 0.0
 # trepar / agarrarse a cornisas
 var climb_path: PackedVector2Array = PackedVector2Array()
@@ -116,6 +125,10 @@ func _ready() -> void:
 	_shape.shape = cs
 	_shape.position = Vector2(0, -cs.height * 0.5)
 	add_child(_shape)
+	_stand_shape = cs
+	_slide_shape = CapsuleShape2D.new()
+	_slide_shape.radius = cs.radius
+	_slide_shape.height = SLIDE_H
 	if profile == "batman":
 		rig = HeroRig.new()
 	else:
@@ -178,6 +191,8 @@ func _physics_process(delta: float) -> void:
 			_st_scan(delta)
 		S.CLIMB:
 			_st_climb(delta)
+		S.SLIDE:
+			_st_slide(delta)
 		S.DEAD, S.LOCKED:
 			if cine_hold and state == S.LOCKED:
 				velocity = Vector2.ZERO
@@ -196,6 +211,8 @@ func _physics_process(delta: float) -> void:
 func can(ability: String) -> bool:
 	if ability in locked:
 		return false
+	if ability == "slide" and profile != "batman":
+		return false
 	match profile:
 		"child":
 			return ability in ["interact"]
@@ -209,6 +226,8 @@ func can(ability: String) -> bool:
 
 
 func _set_state(s: int) -> void:
+	if state == S.SLIDE and s != S.SLIDE:
+		_use_shape(_stand_shape)
 	state = s
 	state_time = 0.0
 	if s != S.NORMAL:
@@ -225,6 +244,10 @@ func _apply_gravity(delta: float) -> void:
 func _st_normal(delta: float) -> void:
 	var dir: float = Input.get_axis("move_left", "move_right")
 	var on_floor: bool = is_on_floor()
+	# deslizamiento: agacharse en plena carrera
+	if on_floor and Input.is_action_just_pressed("crouch_stealth") and absf(velocity.x) > 380.0 and can("slide"):
+		_start_slide()
+		return
 	crouching = Input.is_action_pressed("crouch_stealth") and on_floor and can("crouch")
 	running = Input.is_action_pressed("run") and not crouching and can("run")
 	var spd: float = SNEAK if crouching else (RUN if running else WALK)
@@ -881,6 +904,55 @@ func _st_perch(_delta: float) -> void:
 		GameState.toggle_detective()
 
 
+# ================================================================ deslizamiento
+
+func _start_slide() -> void:
+	slide_dir = 1 if velocity.x > 0.0 else -1
+	facing = slide_dir
+	_use_shape(_slide_shape)
+	_set_state(S.SLIDE)
+	_slide_dust = 0.0
+	AudioManager.play("whoosh", global_position, -6.0)
+	FX.dust(get_parent(), global_position)
+
+
+func _st_slide(delta: float) -> void:
+	_apply_gravity(delta)
+	var k: float = clampf(state_time / SLIDE_TIME, 0.0, 1.0)
+	var v: float = lerpf(SLIDE_V0, SLIDE_V1, k * k)
+	velocity.x = slide_dir * v
+	move_and_slide()
+	_slide_dust -= delta
+	if _slide_dust <= 0.0 and is_on_floor():
+		_slide_dust = 0.09
+		FX.dust(get_parent(), global_position + Vector2(-slide_dir * 30.0, 0))
+	# bajo una compuerta no se puede levantar: sigue deslizándose hasta salir
+	if state_time >= SLIDE_TIME or not is_on_floor() and state_time > 0.2:
+		if _can_stand():
+			velocity.x = slide_dir * SLIDE_V1
+			_set_state(S.NORMAL)
+		elif is_on_wall():
+			slide_dir = -slide_dir
+			facing = slide_dir
+
+
+func _use_shape(cs: CapsuleShape2D) -> void:
+	if _shape.shape == cs:
+		return
+	_shape.shape = cs
+	_shape.position = Vector2(0, -cs.height * 0.5)
+
+
+## ¿Cabe Batman de pie aquí? (solo sólidos: las pasarelas atravesables no cuentan)
+func _can_stand() -> bool:
+	var params := PhysicsShapeQueryParameters2D.new()
+	params.shape = _stand_shape
+	params.collision_mask = 1
+	params.exclude = [get_rid()]
+	params.transform = Transform2D(0.0, global_position + Vector2(0, -_stand_shape.height * 0.5 - 2.0))
+	return get_world_2d().direct_space_state.intersect_shape(params, 1).is_empty()
+
+
 # ================================================================ conductos
 
 func enter_vent(path: PackedVector2Array) -> void:
@@ -1260,6 +1332,11 @@ func _update_pose(delta: float) -> void:
 				rig.set_pose({"lean": 0.25, "head": -0.4, "l_sh": 2.7, "l_el": 0.3, "r_sh": 2.5, "r_el": 0.4, "l_hip": 0.4, "l_knee": 0.9, "r_hip": 0.1, "r_knee": 0.5, "drop": 0.0}, 20.0)
 			else:
 				rig.set_pose({"lean": 0.6, "head": -0.1, "l_sh": 0.9, "l_el": 1.4, "r_sh": 0.7, "r_el": 1.5, "l_hip": 1.3, "l_knee": 1.9, "r_hip": 0.5, "r_knee": 0.9, "drop": 0.0}, 20.0)
+		S.SLIDE:
+			# deslizamiento: recostado hacia atrás, pierna delantera estirada y
+			# la mano trasera rozando el suelo
+			rig.set_pose({"lean": -1.0, "head": 0.55, "l_sh": 0.3, "l_el": -0.2, "r_sh": 2.2, "r_el": 0.3,
+				"l_hip": 1.3, "l_knee": 2.4, "r_hip": 1.45, "r_knee": 0.1, "drop": 0.0}, 26.0)
 		S.SCAN:
 			rig.set_pose({"lean": 0.25, "head": 0.4, "r_sh": 1.2, "r_el": 1.6, "l_sh": 0.2, "l_el": 0.6, "l_hip": 0.6, "l_knee": 1.0, "r_hip": 0.1, "r_knee": 0.4}, 10.0)
 		S.DEAD:

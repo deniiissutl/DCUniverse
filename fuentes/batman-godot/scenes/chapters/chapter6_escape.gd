@@ -4,11 +4,15 @@ extends ChapterLevel
 ## acertijo de Gotham y sabe que Bruce Wayne es Batman. Anuncia su plan en Ace
 ## Chemicals y detona las cargas ocultas para sepultar a Batman bajo la
 ## comisaría.
-##   1. Huida por la guarida (contrarreloj): la onda de las explosiones avanza
-##      detrás de Batman, caen cascotes (aviso rojo) y el foso sigue
-##      electrificado: Batgarra para cruzarlo.
+##   1. Huida por la guarida (contrarreloj de 48 s, ~30-35 s de acción): la
+##      onda de las explosiones avanza detrás de Batman y caen cascotes (aviso
+##      rojo). Compuertas blindadas que bajan (deslizarse por debajo: correr +
+##      agacharse), el foso electrificado (Batgarra) y un derrumbe que corta el
+##      pasillo: subir encadenando la Batgarra hasta la pasarela alta.
 ##   2. El pozo de ventilación: subida con la Batgarra de cornisa en cornisa
-##      mientras el fuego sube desde abajo y el techo se desprende.
+##      mientras el fuego sube desde abajo, y la rejilla de las calderas, que
+##      solo se abre reventando su cierre con un Batarang.
+##   En los últimos 10 s: temblores, polvo y cascotes, y alarma acelerada.
 ##   3. Las calderas: Gordon y dos agentes del GCPD llegan al sótano. Para que
 ##      nadie le relacione con Batman, Batman finge golpear a Jim Gordon y
 ##      desaparece en el humo. Enlaza con el Capítulo 7 · Ace Chemicals.
@@ -30,9 +34,18 @@ const LIVE_B := 3900.0
 const SHAFT_L := 520.0
 const SHAFT_R := 1280.0
 const SURFACE_Y := -2380.0
-const TOTAL_TIME := 80.0
-const SHAFT_TIME := 50.0
-const BLAST_SPEED := 230.0
+const TOTAL_TIME := 48.0
+const SHAFT_TIME := 26.0
+## Tiempo mínimo al entrar en el pozo (no se regala tiempo, solo se evita un
+## pozo imposible si se llega al límite).
+const SHAFT_MIN := 16.0
+const BLAST_SPEED := 190.0
+const GATE_A := 4700.0
+const GATE_B := 1450.0
+const RUBBLE_X := 2400.0
+const RUBBLE_H := 700.0
+const UPPER_Y := -860.0
+const FINAL_TENSION := 10.0
 const BLAST_DELAY := 3.5
 const FIRE_SPEED := 52.0
 
@@ -53,6 +66,12 @@ var _fire_y: float = 260.0
 var _debris_t: float = 1.5
 var _boom_t: float = 0.0
 var _alarm_t: float = 0.0
+var _tremor_t: float = 0.0
+var _dust_t: float = 0.0
+var _beep_last: int = -1
+var gates: Array = []
+var grate: ExitGrate
+var _hinted: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -110,9 +129,23 @@ func _build_route() -> void:
 	world.add_child(monitors)
 	WorldPieces.block(world, LEVEL_R - 40.0, 0, Vector2(80, -CEIL_Y), "wall", false)
 	# bastidores caídos que cortan el paso (saltar)
-	WorldPieces.block(world, 5100.0, 0, Vector2(150, 150), "crate")
-	WorldPieces.block(world, 4400.0, 0, Vector2(120, 170), "crate")
-	WorldPieces.block(world, 2300.0, 0, Vector2(140, 140), "crate")
+	WorldPieces.block(world, 5250.0, 0, Vector2(150, 150), "crate")
+	WorldPieces.block(world, 4150.0, 0, Vector2(120, 170), "crate")
+	# compuertas blindadas que bajan: solo se pasa deslizándose
+	for gx in [GATE_A, GATE_B]:
+		var g := SlideGate.new()
+		g.position = Vector2(gx, 0)
+		g.ceil_y = CEIL_Y
+		world.add_child(g)
+		gates.append(g)
+	# derrumbe que corta el pasillo: subir con la Batgarra a la pasarela alta
+	WorldPieces.block(world, RUBBLE_X, 0, Vector2(170, RUBBLE_H), "wall", false).visible = false
+	var rub := RubbleHeap.new()
+	rub.position = Vector2(RUBBLE_X, 0)
+	rub.height = RUBBLE_H
+	world.add_child(rub)
+	WorldPieces.platform(world, 2200.0, UPPER_Y, 720.0, "catwalk")
+	WorldPieces.hook(world, 2890.0, UPPER_Y)
 	# el foso sigue electrificado: dos anclajes para cruzarlo hacia el oeste
 	live_floor = P.LiveFloor.new()
 	live_floor.position = Vector2(LIVE_A, 0)
@@ -142,6 +175,10 @@ func _build_shaft() -> void:
 		WorldPieces.hook(world, float(d[2]), float(d[1]))
 	# salida: el suelo de la sala de calderas
 	WorldPieces.platform(world, SHAFT_L - 20.0, SURFACE_Y, SHAFT_R - SHAFT_L + 40.0, "catwalk")
+	# rejilla de seguridad hacia las calderas: su cierre cae con un Batarang
+	grate = ExitGrate.new()
+	grate.position = Vector2(SHAFT_L - 40.0, SURFACE_Y)
+	world.add_child(grate)
 	WorldPieces.hook(world, 900.0, SURFACE_Y)
 	WorldPieces.block(world, 200.0, SURFACE_Y + 100.0, Vector2(600, 100), "wall", false)
 	WorldPieces.block(world, -60.0, SURFACE_Y, Vector2(80, 900), "wall", false)
@@ -194,7 +231,7 @@ func _play_reveal() -> void:
 	monitors.set("mode", "face")
 	await C.line("ENYGMA_GUARIDA", "He resuelto el mayor acertijo de Gotham. Y un acertijo resuelto merece un público.", "sonrisa")
 	await C.line("ENYGMA_GUARIDA", "Mañana por la noche, en Ace Chemicals, la ciudad entera sabrá quién se esconde bajo la máscara. A menos que llegues antes. Esa es la última pregunta.", "sonrisa")
-	await C.line("ENYGMA_GUARIDA", "Pero primero… un pequeño simulacro de evacuación. Ochenta segundos. Bueno, ahora setenta y nueve.", "sonrisa")
+	await C.line("ENYGMA_GUARIDA", "Pero primero… un pequeño simulacro de evacuación. Cuarenta y ocho segundos. Bueno, ahora cuarenta y siete.", "sonrisa")
 	C.hide_dialogue()
 	# las cargas: la guarida empieza a venirse abajo
 	C.sfx("explosion", 0.0)
@@ -206,8 +243,8 @@ func _play_reveal() -> void:
 	_set_alarm_light()
 	await C.wait(0.6)
 	C.sfx("alarm", -2.0)
-	await C.line("ALFRED", "¡Señor! Detecto cargas en toda la estructura. ¡Salga de ahí! El pozo de ventilación del oeste sube hasta las calderas de la comisaría.", "preocupado")
-	await C.line("BATMAN_TRAJE", "Al oeste. Ochenta segundos.", "serio")
+	await C.line("ALFRED", "¡Señor! Detecto cargas en toda la estructura y las compuertas de seguridad están cayendo. ¡Salga de ahí! El pozo de ventilación del oeste sube hasta las calderas de la comisaría.", "preocupado")
+	await C.line("BATMAN_TRAJE", "Al oeste. Cuarenta y ocho segundos.", "serio")
 	C.hide_dialogue()
 	await C.camera_to(player.global_position + Vector2(-260, -190), 1.0, 0.8)
 	await C.end()
@@ -229,12 +266,13 @@ func _start_run(fresh: bool) -> void:
 	_blast_wait = BLAST_DELAY
 	_fire_y = 260.0
 	_debris_t = 1.5
+	_beep_last = -1
 	timer_ui.visible = true
 	timer_ui.total = TOTAL_TIME
 	AudioManager.set_music_state("combat")
 	MissionManager.set_objective("¡La guarida se derrumba!", "Huye hacia el pozo de ventilación del oeste")
 	if fresh:
-		hud.hint("%s correr · %s Batgarra" % [InputSetup.label_for("run"), InputSetup.label_for("grapple")])
+		hud.hint("%s correr · %s en carrera: deslizarse · %s Batgarra" % [InputSetup.label_for("run"), InputSetup.label_for("crouch_stealth"), InputSetup.label_for("grapple")])
 	_save_cp(1)
 
 
@@ -242,7 +280,8 @@ func _start_run(fresh: bool) -> void:
 func _start_shaft() -> void:
 	stage = 2
 	_checkpoint = Vector2(SHAFT_R - 120.0, 0)
-	time_left = maxf(time_left, 38.0)
+	time_left = maxf(time_left, SHAFT_MIN)
+	grate.reset()
 	_fire_y = 260.0
 	_debris_t = 1.6
 	MissionManager.complete_current()
@@ -279,6 +318,7 @@ func _save_cp(n: int) -> void:
 
 func level_process(delta: float) -> void:
 	timer_ui.time_left = time_left
+	timer_ui.hot_from = FINAL_TENSION
 	blast.position.x = _blast_x
 	fire.top_y = _fire_y
 	if CinematicManager.active or busy or _failing or stage < 1 or stage > 2:
@@ -288,11 +328,14 @@ func level_process(delta: float) -> void:
 		time_left = 0.0
 		_fail(true)
 		return
+	var pp: Vector2 = player.global_position
 	_alarm_t -= delta
 	if _alarm_t <= 0.0:
-		_alarm_t = 4.0
-		AudioManager.play("alarm", Vector2.INF, -16.0)
-	var pp: Vector2 = player.global_position
+		_alarm_t = 4.0 if time_left > FINAL_TENSION else 1.6
+		AudioManager.play("alarm", Vector2.INF, -16.0 if time_left > FINAL_TENSION else -7.0)
+	if time_left <= FINAL_TENSION:
+		_final_tension(delta, pp)
+	_route_hints(pp)
 	# la onda de las explosiones avanza detrás de Batman (hasta la boca del pozo)
 	if _blast_wait > 0.0:
 		_blast_wait -= delta
@@ -329,8 +372,54 @@ func level_process(delta: float) -> void:
 		if pp.y > _fire_y - 10.0:
 			if player.receive_attack(20, fire, "melee"):
 				FX.burst(world, pp + Vector2(0, -60), Color(1.0, 0.5, 0.2, 0.8), 12, 300.0, 0.5, 5.0)
-		if pp.y <= SURFACE_Y + 4.0 and player.is_on_floor():
+		# fuera del pozo y tras la rejilla: las calderas
+		if pp.y <= SURFACE_Y + 4.0 and player.is_on_floor() and pp.x < SHAFT_L - 70.0:
 			_play_escape_end()
+
+
+## Últimos segundos: micro-temblores, polvo y cascotes que caen por todas
+## partes (los de solo decorado no hacen daño) y un pitido por segundo.
+func _final_tension(delta: float, pp: Vector2) -> void:
+	_tremor_t -= delta
+	if _tremor_t <= 0.0:
+		_tremor_t = _rng.randf_range(0.35, 0.7)
+		GameState.shake(_rng.randf_range(2.5, 4.5), 0.22)
+	_dust_t -= delta
+	if _dust_t <= 0.0:
+		_dust_t = _rng.randf_range(0.18, 0.32)
+		var top: float = CEIL_Y + 20.0 if stage == 1 else pp.y - 700.0
+		var dx: float = _rng.randf_range(-900.0, 900.0)
+		FX.burst(world, Vector2(pp.x + dx, top), Color(0.55, 0.5, 0.45, 0.6), 8, 90.0, 1.4, 5.0, 700.0)
+		if _rng.randf() < 0.35 and absf(dx) > 260.0:
+			var d := P.Debris.new()   # decorado: fuera del grupo de daño
+			d.size = _rng.randf_range(18.0, 34.0)
+			d.warn = 0.05
+			d.top_y = top
+			d.land_y = 0.0 if stage == 1 else pp.y + 300.0
+			d.position = Vector2(pp.x + dx, d.land_y)
+			world.add_child(d)
+			AudioManager.play("debris", Vector2(pp.x + dx, pp.y - 200.0), -12.0)
+	var sec: int = int(ceil(time_left))
+	if sec != _beep_last:
+		_beep_last = sec
+		AudioManager.play("alert", Vector2.INF, -10.0 + (FINAL_TENSION - sec) * 0.6, 0.0)
+		if sec <= 5:
+			AudioManager.play("heartbeat", Vector2.INF, -8.0, 0.0)
+
+
+## Avisos de Alfred la primera vez que Batman se acerca a cada obstáculo.
+func _route_hints(pp: Vector2) -> void:
+	if stage == 1 and not _hinted.has("gate") and pp.x < GATE_A + 520.0:
+		_hinted["gate"] = true
+		DialogueManager.say("ALFRED", "¡La compuerta está bajando! Coja carrerilla y deslícese por debajo.")
+		hud.hint("%s + %s en carrera: deslizarse" % [InputSetup.label_for("run"), InputSetup.label_for("crouch_stealth")])
+	elif stage == 1 and not _hinted.has("rubble") and pp.x < LIVE_A:
+		_hinted["rubble"] = true
+		DialogueManager.say("ALFRED", "El pasillo se ha venido abajo. ¡Arriba, por la pasarela de mantenimiento!")
+	elif stage == 2 and not _hinted.has("grate") and pp.y < SURFACE_Y + 300.0:
+		_hinted["grate"] = true
+		DialogueManager.say("ALFRED", "¡Una rejilla de seguridad cierra las calderas! Reviente el cierre con un Batarang.")
+		hud.hint("%s Batarang al cierre de la rejilla" % InputSetup.label_for("gadget_use"))
 
 
 func _spawn_debris() -> void:
@@ -347,6 +436,8 @@ func _spawn_debris() -> void:
 	else:
 		x = clampf(pp.x + _rng.randf_range(-160.0, 160.0), SHAFT_L + 50.0, SHAFT_R - 50.0)
 		d.top_y = pp.y - 760.0
+	if stage == 1 and pp.y < -300.0 and absf(x - pp.x) > 120.0 and x > 2200.0 and x < 2920.0:
+		land = UPPER_Y   # sobre la pasarela alta
 	if land < d.top_y + 100.0:
 		land = d.top_y + 400.0
 	d.land_y = land
@@ -376,10 +467,12 @@ func _fail(by_timer: bool) -> void:
 	for d in get_tree().get_nodes_in_group("ch6_debris"):
 		(d as Node).queue_free()
 	player.revive_at(_checkpoint)
+	_beep_last = -1
 	if stage == 2:
 		time_left = SHAFT_TIME
 		_fire_y = 260.0
 		_debris_t = 1.6
+		grate.reset()
 	else:
 		time_left = TOTAL_TIME
 		_blast_x = LEVEL_R + 200.0
@@ -598,8 +691,9 @@ class FireRise:
 ## Cuenta atrás de las cargas: una barra roja fina y los segundos, sin más.
 class EscapeTimer:
 	extends Control
-	var total: float = 80.0
-	var time_left: float = 80.0
+	var total: float = 48.0
+	var time_left: float = 48.0
+	var hot_from: float = 10.0
 	var _t: float = 0.0
 
 	func _process(delta: float) -> void:
@@ -612,7 +706,7 @@ class EscapeTimer:
 		var y0: float = 96.0
 		var k: float = clampf(time_left / maxf(1.0, total), 0.0, 1.0)
 		var red := Color("#DC2626")
-		var hot: bool = time_left < 15.0
+		var hot: bool = time_left <= hot_from
 		draw_rect(Rect2(x0 - 3, y0 - 3, w + 6, 12), Color(0.008, 0.012, 0.02, 0.75))
 		draw_rect(Rect2(x0, y0, w, 6), Color(0.15, 0.05, 0.05, 0.9))
 		var a: float = 1.0 if not hot or int(_t * 6.0) % 2 == 0 else 0.55
@@ -621,3 +715,178 @@ class EscapeTimer:
 		var f: Font = UIKit.mono_font()
 		var sw: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 		draw_string(f, Vector2(size.x * 0.5 - sw * 0.5, y0 - 14), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, red.lerp(Color.WHITE, 0.25 if hot else 0.0))
+
+
+## Compuerta blindada que baja del techo y se queda a ~125 px del suelo: de
+## pie no se pasa (ni saltando: llega al techo); deslizándose, sí. Vibra,
+## suelta chispas y tiene franjas de peligro en el borde inferior.
+class SlideGate:
+	extends StaticBody2D
+	const GAP := 125.0
+	const W := 70.0
+	var ceil_y: float = -1100.0
+	var _t: float = 0.0
+	var _spark_t: float = 0.0
+
+	func _ready() -> void:
+		collision_layer = 0
+		set_collision_layer_value(1, true)
+		collision_mask = 0
+		var cs := CollisionShape2D.new()
+		var r := RectangleShape2D.new()
+		r.size = Vector2(W, -ceil_y - GAP)
+		cs.shape = r
+		cs.position = Vector2(0, (ceil_y - GAP) * 0.5)
+		add_child(cs)
+		z_index = 4
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_spark_t -= delta
+		if _spark_t <= 0.0:
+			_spark_t = randf_range(0.6, 1.4)
+			FX.sparks(get_parent(), global_position + Vector2(randf_range(-W * 0.5, W * 0.5), -GAP))
+		queue_redraw()
+
+	func _draw() -> void:
+		var bot: float = -GAP + sin(_t * 31.0) * 1.2
+		var hw: float = W * 0.5
+		# raíles laterales
+		for sx in [-hw - 12.0, hw + 4.0]:
+			draw_rect(Rect2(sx, ceil_y, 8, -ceil_y), Color("#14171b"))
+		# hoja de la compuerta
+		draw_rect(Rect2(-hw, ceil_y, W, bot - ceil_y), Color("#2b3038"))
+		var y: float = ceil_y + 20.0
+		while y < bot - 40.0:
+			draw_line(Vector2(-hw, y), Vector2(hw, y), Color("#2d323a"), 3.0)
+			y += 46.0
+		draw_rect(Rect2(-hw, ceil_y, W, bot - ceil_y), Color(0.56, 0.7, 0.77, 0.35), false, 2.0)
+		# franjas de peligro en el borde inferior
+		draw_rect(Rect2(-hw, bot - 34.0, W, 34.0), Color("#1a1a1a"))
+		var k: int = 0
+		var x: float = -hw - 34.0
+		while x < hw:
+			if k % 2 == 0:
+				var pts := PackedVector2Array()
+				for q in [Vector2(x, bot), Vector2(x + 14.0, bot), Vector2(x + 48.0, bot - 34.0), Vector2(x + 34.0, bot - 34.0)]:
+					pts.append(Vector2(clampf((q as Vector2).x, -hw, hw), (q as Vector2).y))
+				draw_colored_polygon(pts, Color(0.79, 0.63, 0.29, 0.85))
+			x += 28.0
+			k += 1
+		# luz roja de aviso
+		var blink: bool = int(_t * 4.0) % 2 == 0
+		draw_circle(Vector2(0, bot - 60.0), 6.0, Color(0.86, 0.15, 0.15, 0.95 if blink else 0.3))
+		if blink:
+			draw_circle(Vector2(0, bot - 60.0), 16.0, Color(0.86, 0.15, 0.15, 0.15))
+
+
+## Montaña de hormigón y vigas del derrumbe (el sólido es un bloque invisible).
+class RubbleHeap:
+	extends Node2D
+	var height: float = 700.0
+
+	func _ready() -> void:
+		z_index = 2
+
+	func _draw() -> void:
+		var rr := RandomNumberGenerator.new()
+		rr.seed = 2400
+		var hw: float = 85.0
+		var pts := PackedVector2Array([Vector2(-hw - 70.0, 0)])
+		var n: int = 9
+		for i in n + 1:
+			var t: float = float(i) / n
+			var x: float = lerpf(-hw - 40.0, hw + 40.0, t)
+			var top: float = -height * (1.0 - pow(absf(t - 0.5) * 2.0, 2.2) * 0.35) + rr.randf_range(-30.0, 30.0)
+			pts.append(Vector2(x, top))
+		pts.append(Vector2(hw + 70.0, 0))
+		draw_colored_polygon(pts, Color("#1b1c1e"))
+		# losas y vigas
+		for k in 10:
+			var c := Vector2(rr.randf_range(-hw, hw), -rr.randf_range(40.0, height - 40.0))
+			var sz := Vector2(rr.randf_range(40.0, 90.0), rr.randf_range(18.0, 34.0))
+			draw_set_transform(c, rr.randf_range(-0.6, 0.6))
+			draw_rect(Rect2(-sz * 0.5, sz), Color("#26282c"))
+			draw_rect(Rect2(-sz * 0.5, sz), Color(0.56, 0.7, 0.77, 0.08), false, 1.5)
+			draw_set_transform(Vector2.ZERO)
+		for k in 3:
+			var a := Vector2(rr.randf_range(-hw, hw), -rr.randf_range(100.0, height - 60.0))
+			var b: Vector2 = a + Vector2(rr.randf_range(-160.0, 160.0), rr.randf_range(-60.0, 60.0))
+			draw_line(a, b, Color("#3a2a20"), 7.0)
+			draw_line(a, b, Color(0.79, 0.63, 0.29, 0.12), 2.0)
+		draw_polyline(pts, Color(0.56, 0.7, 0.77, 0.14), 2.0, true)
+
+
+## Rejilla de seguridad entre el pozo y la sala de calderas. El cierre
+## (luz roja) es un blanco de Batarang: al reventarlo, la rejilla cae.
+class ExitGrate:
+	extends StaticBody2D
+	const H := 520.0
+	const W := 40.0
+	var open: bool = false
+	var _k: float = 0.0
+	var _t: float = 0.0
+	var _cs: CollisionShape2D
+
+	func _ready() -> void:
+		add_to_group("disc_targets")
+		collision_layer = 0
+		set_collision_layer_value(1, true)
+		collision_mask = 0
+		_cs = CollisionShape2D.new()
+		var r := RectangleShape2D.new()
+		r.size = Vector2(W, H)
+		_cs.shape = r
+		_cs.position = Vector2(0, -H * 0.5)
+		add_child(_cs)
+		z_index = 4
+
+	func is_hittable() -> bool:
+		return not open
+
+	func aim_point() -> Vector2:
+		return global_position + Vector2(0, -130.0)
+
+	func hit_by_disc(a: Vector2, b: Vector2) -> bool:
+		if open:
+			return false
+		var c: Vector2 = aim_point()
+		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) > 60.0:
+			return false
+		open = true
+		_cs.set_deferred("disabled", true)
+		FX.sparks(get_parent(), c)
+		FX.flash(get_parent(), c, 0.8, Color(1.0, 0.7, 0.4))
+		AudioManager.play("crash", c, -2.0)
+		var t := create_tween()
+		t.tween_property(self, "_k", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		GameState.toast.emit("REJILLA ABIERTA")
+		return true
+
+	func reset() -> void:
+		open = false
+		_k = 0.0
+		_cs.set_deferred("disabled", false)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		# la rejilla cae hacia las calderas (gira sobre su base)
+		draw_set_transform(Vector2(-W * 0.5, 0), -_k * PI * 0.5)
+		var r := Rect2(0, -H, W, H)
+		draw_rect(r, Color("#15171b"))
+		var y: float = -H + 12.0
+		while y < 0.0:
+			draw_line(Vector2(0, y), Vector2(W, y), Color("#3a3f47"), 3.0)
+			y += 18.0
+		draw_rect(r, Color("#4a505a"), false, 3.0)
+		draw_set_transform(Vector2.ZERO)
+		if not open:
+			var c := Vector2(0, -130.0)
+			draw_rect(Rect2(c - Vector2(16, 20), Vector2(32, 40)), Color("#2a2d33"))
+			var blink: bool = int(_t * 3.0) % 2 == 0
+			draw_circle(c, 7.0, Color(0.86, 0.15, 0.15, 0.95 if blink else 0.45))
+			if GameState.detective_mode:
+				draw_arc(c, 26.0, 0.0, TAU, 32, Color(1.0, 0.62, 0.15, 0.8), 2.0, true)

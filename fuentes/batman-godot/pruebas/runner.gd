@@ -1974,28 +1974,31 @@ func _run_6c(chained: bool = false) -> void:
 	# la onda de explosiones avanza
 	await _secs(5.0)
 	_p("onda en x=%.0f · tiempo=%.1f" % [float(L.get("_blast_x")), float(L.get("time_left"))])
-	# cruzar el foso con la Batgarra hacia el oeste
-	GameState.heal_full()
-	p.global_position = Vector2(float(L.get("LIVE_B")) + 60.0, 0)
-	await _secs(0.4)
-	var route: Array = await _grapple_chain(p, [-1, -1])
-	_p("ruta Batgarra sobre el foso (oeste): %s" % str(route))
-	await shot("6c_foso")
-	GameState.heal_full()
 	# morir reinicia el tramo
+	GameState.heal_full()
 	GameState.apply_damage(9999)
 	p.receive_attack(5, L.get("blast"), "melee")
 	await _secs(4.5)
 	_p("tras caer: tiempo=%.1f · x=%.0f · salud=%d" % [float(L.get("time_left")), p.global_position.x, GameState.health])
-	# el pozo
-	p.global_position = Vector2(1160.0, 0)
-	await _secs(0.5)
-	_p("pozo: etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
-	# el último anclaje dispara el final: no saltarlo, para ver el golpe fingido
+	# últimos 10 s: temblores, polvo, cascotes de decorado y pitidos
+	L.set("time_left", 9.6)
+	await _secs(1.6)
+	_p("tensión final: barra caliente=%s · cascotes en escena=%d" % [str((L.get("timer_ui") as Node).get("hot_from")), _count_debris(L)])
+	await shot("6c_tension")
+	for d in get_tree().get_nodes_in_group("ch6_debris"):
+		(d as Node).queue_free()
+	L.set("time_left", float(L.get("TOTAL_TIME")))
+	L.set("_blast_x", float(L.get("LEVEL_R")) + 200.0)
+	L.set("_blast_wait", float(L.get("BLAST_DELAY")))
+	p.global_position = Vector2(float(L.get("START_X")), 0)
+	GameState.heal_full()
+	await _secs(0.3)
+	# recorrido completo con controles reales, cronometrado
+	var run: Dictionary = await _bot_6c(L, p)
+	_p("recorrido 6C: %s" % str(run))
+	# el final: no saltarlo, para ver el golpe fingido
 	skip_cine = false
 	pace = 0.5
-	var up: Array = await _grapple_chain(p, [-1, 1, -1, 1, -1, 1])
-	_p("ruta Batgarra por el pozo: %s · fuego y=%.0f · etapa=%d" % [str(up), float(L.get("_fire_y")), int(L.get("stage"))])
 	await shot("6c_pozo")
 	var e2: float = 0.0
 	var punched: bool = false
@@ -2014,6 +2017,125 @@ func _run_6c(chained: bool = false) -> void:
 		e2 += get_process_delta_time()
 		_auto_cine()
 	_p("Capítulo 6 completado: %s · golpe fingido=%s · aviso=%s · etapa final ok=%s" % [str(CampaignManager.is_completed(6)), str(punched), CampaignManager.title_notice, str(level() != null and level().scene_file_path == "res://scenes/ui/Title.tscn")])
+
+
+func _count_debris(L: Node) -> int:
+	var n: int = 0
+	for c in (L.get("world") as Node).get_children():
+		if c.get_script() != null and c.has_method("falling"):
+			n += 1
+	return n
+
+
+
+## Juega la huida del 6C con controles reales (carrera, saltos, deslizarse
+## bajo las compuertas, Batgarra y Batarang a la rejilla) y devuelve parciales.
+func _bot_6c(L: Node, p: PlayerController) -> Dictionary:
+	var out: Dictionary = {}
+	var el: float = 0.0
+	var hits: int = 0
+	var slides: int = 0
+	var crates: Array = [5250.0, 4150.0]
+	var gates: Array = []
+	for g in L.get("gates"):
+		gates.append((g as Node2D).global_position.x)
+	var t_start: float = float(L.get("time_left"))
+	var shot_slide: bool = false
+	Input.action_press("move_left")
+	Input.action_press("run")
+	while el < 70.0 and int(L.get("stage")) == 1:
+		await get_tree().process_frame
+		el += get_process_delta_time()
+		if GameState.health < GameState.max_health:
+			hits += 1
+			GameState.heal_full()
+		var x: float = p.global_position.x
+		if p.state == PlayerController.S.SLIDE:
+			if not shot_slide:
+				shot_slide = true
+				await shot("6c_deslizamiento")
+			continue
+		var y: float = p.global_position.y
+		# foso y derrumbe: Batgarra hacia el oeste hasta la pasarela alta
+		var climbing: bool = x < float(L.get("LIVE_B")) + 90.0 and x > float(L.get("RUBBLE_X")) + 60.0 and y > float(L.get("UPPER_Y")) + 40.0
+		if climbing and (p.state == PlayerController.S.PERCH or p.state == PlayerController.S.NORMAL and p.is_on_floor()):
+			Input.action_release("move_left")
+			Input.action_release("run")
+			if not out.has("foso"):
+				out["foso"] = "%.1fs" % (t_start - float(L.get("time_left")))
+				out["batgarra"] = []
+			(out["batgarra"] as Array).append_array(await _grapple_chain(p, [-1]))
+			el += 1.45
+			if p.global_position.y <= float(L.get("UPPER_Y")) + 40.0:
+				out["pasarela"] = "%.1fs" % (t_start - float(L.get("time_left")))
+				await shot("6c_pasarela")
+				Input.action_press("move_left")
+				Input.action_press("run")
+			continue
+		if not p.is_on_floor() or p.state != PlayerController.S.NORMAL:
+			continue
+		for gx in gates:
+			if x - float(gx) > 110.0 and x - float(gx) < 230.0:
+				slides += 1
+				await _tap("crouch_stealth")
+		for cx in crates:
+			if x - float(cx) > 75.0 and x - float(cx) < 190.0:
+				await _tap("jump")
+	Input.action_release("move_left")
+	Input.action_release("run")
+	out["tramo1"] = "%.1fs" % (t_start - float(L.get("time_left")))
+	out["llega_pozo_con"] = "%.1fs" % float(L.get("time_left"))
+	out["deslizamientos"] = slides
+	out["etapa"] = int(L.get("stage"))
+	if int(L.get("stage")) != 2:
+		out["atasco"] = Vector2i(p.global_position)
+		return out
+	var t_shaft: float = float(L.get("time_left"))
+	# pozo: Batgarra de cornisa en cornisa (hacia donde haya anclaje) hasta arriba
+	var up: Array = []
+	var tries: int = 0
+	var surf: float = float(L.get("SURFACE_Y"))
+	while tries < 14 and int(L.get("stage")) == 2 and not (p.global_position.y <= surf + 6.0 and p.is_on_floor()):
+		tries += 1
+		if GameState.health < GameState.max_health:
+			hits += 1
+			GameState.heal_full()
+		var dir: int = -1
+		var best: float = 1e9
+		for g in get_tree().get_nodes_in_group("grapple_points"):
+			var gp: Vector2 = (g as Node2D).global_position
+			var dd: float = gp.distance_to(p.global_position)
+			if gp.y < p.global_position.y - 100.0 and dd < best:
+				best = dd
+				dir = 1 if gp.x > p.global_position.x else -1
+		var r: Array = await _grapple_chain(p, [dir])
+		up.append_array(r)
+	out["pozo"] = up
+	# Batarang al cierre de la rejilla
+	p.set("facing", -1)
+	GameState.gadget_index = 0
+	await _secs(0.2)
+	await _tap("gadget_use")
+	await _secs(0.6)
+	out["rejilla"] = bool((L.get("grate") as Node).get("open"))
+	await shot("6c_rejilla")
+	var t_end: float = float(L.get("time_left"))
+	skip_cine = false
+	pace = 0.5
+	Input.action_press("move_left")
+	var e3: float = 0.0
+	while e3 < 8.0 and int(L.get("stage")) == 2:
+		await get_tree().process_frame
+		e3 += get_process_delta_time()
+		t_end = float(L.get("time_left"))
+	Input.action_release("move_left")
+	out["tramo_pozo"] = "%.1fs" % (t_shaft - t_end)
+	out["total"] = "%.1fs" % (t_start - t_end)
+	out["golpes"] = hits
+	out["margen"] = "%.1fs" % t_end
+	out["etapa_final"] = int(L.get("stage"))
+	out["t_inicio"] = t_start
+	return out
 
 
 ## Continuar desde cada punto de control del Capítulo 6.

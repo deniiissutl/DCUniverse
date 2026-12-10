@@ -8,6 +8,23 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.10.0 — Huida de la guarida (Cap. 6C) reajustada y deslizamiento
+- **Nuevo movimiento: deslizamiento.** Agacharse en plena carrera hace que Batman se
+  deslice ~0,6 s con el cuerpo recostado y la cápsula de colisión reducida; si
+  sigue bajo un obstáculo, continúa deslizándose hasta poder levantarse.
+- **Recorrido de escape ampliado (~30-35 s de acción continua):** carrera con
+  bastidores caídos, dos compuertas blindadas que bajan del techo (solo se pasan
+  deslizándose), el foso electrificado y un derrumbe que corta el pasillo: subida
+  encadenando tres anclajes de Batgarra hasta la pasarela de mantenimiento. En el
+  pozo, la rejilla de seguridad de las calderas solo cae reventando su cierre con
+  un Batarang. Alfred avisa la primera vez que aparece cada obstáculo.
+- **Contrarreloj de 80 s a 48 s** (pozo desde punto de control: 26 s). Un recorrido
+  perfecto en la prueba automática tarda 26,9 s y deja 20,8 s de margen; los
+  diálogos de Enygma, Alfred y Batman citan los nuevos tiempos.
+- **Últimos 10 s:** micro-temblores de cámara, polvo y cascotes cayendo alrededor
+  (de decorado, sin daño), pitido por segundo, latido en los últimos 5 s y alarma
+  acelerada; la barra del temporizador parpadea en rojo desde los 10 s.
+
 ## v6.9.1 — Correcciones tras las pruebas del Capítulo 5/6
 - **Control bloqueado tras derrotar a Enygma (y en toda cinemática):** mientras hay
   una cinemática, Batman queda fijado aunque algo intente soltarlo (reaparecer tras
