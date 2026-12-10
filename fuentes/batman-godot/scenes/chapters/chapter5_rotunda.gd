@@ -9,9 +9,11 @@ extends ChapterLevel
 ##           ámbar, luego descarga), manda otra oleada y baja dos nodos colgantes
 ##           del techo: la Batgarra los arranca.
 ##   Final:  sin nodos, la cabina se abre. Batman reduce a Enygma y lo
-##           interroga: bajo la comisaría central hay algo que no figura en
-##           ningún plano (gancho del Capítulo 6). Llegan unos agentes del GCPD
-##           que no son del turno de Gordon y se lo llevan.
+##           interroga mientras Alfred termina de triangular la señal maestra
+##           del hackeo de WayneTech: el nodo central está bajo la comisaría
+##           central del GCPD, en los niveles sellados del viejo metro. Enygma
+##           se burla y escapa tras una cortina de humo; Batman avisa a Jim
+##           Gordon (gancho del Capítulo 6).
 ## Punto de control al empezar cada fase.
 
 const GOLD := Color("#C9A24B")
@@ -422,38 +424,49 @@ func _play_final() -> void:
 		GameState.add_intelligence(1)
 		await C.line("BATMAN_TRAJE", "Seguro que lo que has encontrado no es para tanto.", "serio")
 		await C.line("ENYGMA", "¿Que no es para tanto? ¡Es lo mejor que ha encontrado nadie en esta ciudad! Escucha, escucha…", "sonrisa")
-	await C.line("ENYGMA", "Las cuentas de Wayne me aburrieron pronto. Pero seguir el dinero de Cobblepot… eso sí que es un acertijo precioso.", "sonrisa")
-	await C.line("ENYGMA", "El Pingüino paga un alquiler. Cada mes. A una sociedad fantasma con una única dirección: el subsuelo de la comisaría central del GCPD.", "sonrisa")
-	await C.line("BATMAN_TRAJE", "Debajo de la comisaría no hay nada.", "analiza")
-	await C.line("ENYGMA", "Exacto. No figura en ningún plano. Y sin embargo consume más electricidad que este museo entero. ¿Qué es lo que existe, pero no está en ningún sitio?", "sonrisa")
-	await C.line("ENYGMA", "Pregúntaselo a tus amigos de uniforme. Ellos guardan la llave.", "sonrisa")
-	C.sfx("siren", -6.0)
-	await C.camera_to(Vector2(1200, -360), 0.7, 1.4)
-	await C.line("GCPD", "Unidades 12 y 14 en el Museo de Gotham. Tenemos aviso de intrusión. Entramos.", "neutral")
-	await C.line("ALFRED", "Coches patrulla en la puerta, señor. No son de los que llama el teniente Gordon.", "preocupado")
-	await C.camera_to(Vector2(BOOTH_X - 640.0, -200.0), 1.25, 1.0)
-	await C.line("ENYGMA", "Uy. Mis amigos. Llegan justo a tiempo, como siempre. ¿Ves lo que te decía? Ellos guardan la llave.", "sonrisa")
-	await C.line("BATMAN_TRAJE", "Esto no ha terminado, Nygma.", "serio")
-	await C.line("ENYGMA", "Claro que no. Los buenos acertijos nunca terminan a la primera. Y tú, murciélago… tú eres el mejor que me he encontrado.", "sonrisa")
+	await C.line("ENYGMA", "Las cuentas de Empresas Wayne son un acertijo precioso. Ciencias Aplicadas compra Kevlar como quien compra clips, y nadie en la junta sabe para qué. Me falta una pieza. Solo una.", "sonrisa")
+	await C.line("BATMAN_TRAJE", "Esta cabina no tiene enlace con Torre Wayne. ¿Desde dónde lees esas cuentas?", "analiza")
+	await C.line("ENYGMA", "¿Esta cabina? Esto es un escenario, murciélago. Atrezo. ¿De verdad creías que un genio trabaja donde se le puede ver?", "sonrisa")
+	# Alfred termina la triangulación iniciada en la Batcueva
+	C.sfx("radio", -6.0)
+	await C.line("ALFRED", "Señor, la triangulación ha terminado. He seguido la señal maestra del hackeo de WayneTech, la que nunca pasó por el museo.", "preocupado")
+	C.sfx("scan_done", -8.0)
+	await C.line("ALFRED", "Rebota por media Gotham, pero el nodo central es uno solo: justo debajo de la comisaría central del GCPD. En los niveles sellados del viejo metro, bajo el edificio.", "preocupado")
+	await C.line("BATMAN_TRAJE", "Bajo la comisaría. Donde nadie mira.", "analiza")
+	await C.line("ENYGMA", "¡Ding, ding, ding! ¿Qué tiene cien ojos, una placa en cada puerta y nunca mira hacia abajo? El GCPD.", "sonrisa")
+	await C.line("ENYGMA", "Meses trabajando bajo los pies de Jim Gordon mientras él archiva informes encima de mi cabeza. Tiene algo de poético, ¿no crees?", "sonrisa")
+	await C.line("ENYGMA", "El museo era la pregunta, murciélago. El verdadero juego nunca estuvo aquí… sino bajo los pies de Gordon. Y ya ha empezado.", "sonrisa")
+	# cortina de humo verde: Enygma se escurre de entre las manos de Batman
 	C.hide_dialogue()
-	C.sfx("smoke", -2.0)
-	FX.burst(world, player.global_position + Vector2(0, -80), Color(0.5, 0.55, 0.6, 0.6), 30, 300.0, 1.0, 10.0, 0.0)
-	player.visible = false
+	C.sfx("smoke", 0.0)
+	C.shake(5.0, 0.4)
+	FX.burst(world, nygma.global_position + Vector2(0, -90), Color(0.2, 0.9, 0.45, 0.55), 46, 340.0, 1.4, 14.0, 0.0)
+	FX.burst(world, player.global_position + Vector2(0, -80), Color(0.5, 0.55, 0.6, 0.6), 30, 300.0, 1.2, 10.0, 0.0)
+	await C.wait(0.5)
+	nygma.visible = false
+	player.cine_pose = "grab"
+	await C.wait(0.9)
 	player.cine_pose = ""
-	nygma.set_pose("sit")
-	await C.wait(1.0)
-	await C.line("AGENTE", "¡GCPD! ¡Las manos donde las vea! …Vaya. Señor Nygma. Venga con nosotros. Por la puerta de atrás.", "neutral")
+	await C.camera_to(Vector2(BOOTH_X - 400.0, -420.0), 0.85, 1.2)
+	booth.screens = 1.0
+	C.sfx("hack", -6.0)
+	await C.line("ENYGMA_TV", "¡Nos vemos abajo, detective! Trae linterna: allí no llega la luz de la Bat-señal.", "sonrisa")
+	await C.line("BATMAN_TRAJE", "Alfred.", "ira")
+	await C.line("ALFRED", "Ha salido por el conducto de servicio de la cúpula. Y la señal maestra sigue activa, señor: sea lo que sea lo que hay ahí abajo, sigue trabajando.", "preocupado")
 	C.hide_dialogue()
 	await C.fade_out(1.2)
 	await C.wait(0.4)
-	# epílogo por radio desde los tejados
-	await C.line("GORDON", "Me acaban de llamar del museo. Dicen que una patrulla ha detenido a un tal Edward Nygma. Esa patrulla no es de mi turno. Ni siquiera figura en el cuadrante.", "serio")
+	# aviso a Gordon por la línea segura
+	C.sfx("radio", -6.0)
 	await C.line("BATMAN_TRAJE", "Gordon. ¿Qué hay debajo de tu comisaría?", "serio")
-	await C.line("GORDON", "…Calderas. Archivo muerto. Túneles del viejo metro tapiados desde los años setenta. ¿Por qué?", "preocupado")
-	await C.line("BATMAN_TRAJE", "Porque alguien paga por algo que no existe. Y Nygma va a llegar allí antes que nosotros.", "analiza")
+	await C.line("GORDON_RADIO", "…Calderas. Archivo muerto. Y los túneles del viejo metro, tapiados desde los años setenta. ¿Por qué?", "preocupado")
+	await C.line("BATMAN_TRAJE", "Porque Edward Nygma lleva meses operando desde ahí. Bajo tus pies.", "serio")
+	await C.line("GORDON_RADIO", "Esos niveles están sellados con hormigón… Aunque la factura de la luz del sótano lleva un año disparada y nadie ha sabido explicármela.", "serio")
+	await C.line("BATMAN_TRAJE", "Baja a las calderas. No avises a nadie más. Voy para allá.", "serio")
+	await C.line("GORDON_RADIO", "Te espero junto al archivo muerto. Date prisa: ahí abajo nadie me cubre las espaldas.", "neutral")
 	C.hide_dialogue()
 	GameState.add_document("doc_enygma")
-	await C.chapter_card("CAPÍTULO 5 COMPLETADO · LA AMENAZA DE ENYGMA", "PRÓXIMAMENTE · CAPÍTULO 6", "El gran giro bajo la comisaría", 4.0)
+	await C.chapter_card("CAPÍTULO 5 COMPLETADO · LA AMENAZA DE ENYGMA", "A CONTINUACIÓN · CAPÍTULO 6", "El gran giro bajo la comisaría", 4.0)
 	GameState.flags.erase("ch5c_cp")
 	CampaignManager.cover()
 	await C.end()

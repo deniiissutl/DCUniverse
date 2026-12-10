@@ -8,6 +8,34 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.9.0 — Capítulo 6: El gran giro bajo la comisaría
+- **Cierre del Capítulo 5 reescrito:** fuera el alquiler de Cobblepot y la patrulla
+  corrupta que se llevaba a Nygma. Ahora Alfred completa la triangulación de la señal
+  maestra del hackeo de WayneTech (nodo central bajo la comisaría central del GCPD, en
+  los niveles sellados del viejo metro), Enygma se burla de que el verdadero juego
+  estaba bajo los pies de Gordon y huye tras una cortina de humo verde; Batman ordena
+  a Gordon por radio bajar al subsuelo. Documento «doc_enygma» actualizado.
+- **6A · Comisaría central:** encuentro con Gordon en las calderas y el archivo muerto;
+  Visión Detective para seguir la fibra robada de WayneTech hasta un archivador falso;
+  cerradura electrónica tras un panel; sensores de proximidad (agacharse reduce su
+  alcance, el Batarang los neutraliza una vez revelados); estación clausurada de la
+  línea 3 con 4 mercenarios, miedo y opcional sin alarma; dos relés ocultos tras
+  rejillas y compuerta blindada de la guarida.
+- **6B · Guarida de Enygma:** servidores y monitores en esmeralda y oro mate. Relés
+  reales y señuelos que descargan (seguir el circuito correcto), foso electrificado con
+  columnas de voltaje en ciclo cruzado con la Batgarra, bastidor arrancado con la
+  Batgarra para cortocircuitar la rejilla, oleada en la sala de vigilancia, acertijo de
+  la puerta y terminal principal: cruzar cada partida opaca de Ciencias Aplicadas con
+  la noche en que apareció Batman (documento «doc_contabilidad»).
+- **6C · La trampa explosiva:** Enygma aparece en todos los monitores y escribe BRUCE
+  WAYNE (decisión: negarlo o callar); anuncia Ace Chemicals y detona las cargas. Huida
+  contrarreloj de 80 s con onda de explosiones, cascotes con aviso, foso aún vivo y
+  pozo de ventilación en zigzag con fuego ascendente hasta las calderas, donde Batman
+  finge golpear a Jim Gordon delante de sus agentes para cubrirle. Enlace con el
+  Capítulo 7 · El clímax en Ace Chemicals.
+- Puntos de control al inicio de cada sección; Capítulo 6 jugable en el selector y
+  capítulos 7–8 en la hoja de ruta. Modo Rendimiento verificado en las tres escenas.
+
 ## v6.8.1 — Capítulo 5: correcciones
 - Sala Central: el lado derecho de la cabina de Enygma ya no es un callejón sin
   salida. Pasarela derecha y techo de la cabina con enganches: la Batgarra sube

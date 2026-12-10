@@ -74,7 +74,15 @@ const DOCUMENTS := {
 	},
 	"doc_enygma": {
 		"title": "Acertijo de Enygma (descifrado en la Batcueva)",
-		"body": "«Tengo alas que no vuelan y huesos sin carne. Guardo el pasado tras el cristal y de noche nadie me visita… salvo tú.» — Respuesta: el Museo de Gotham. Nota de Batman: Nygma confesó que Oswald Cobblepot paga cada mes un alquiler a una sociedad fantasma con domicilio en el subsuelo de la comisaría central del GCPD. No figura en ningún plano.",
+		"body": "«Tengo alas que no vuelan y huesos sin carne. Guardo el pasado tras el cristal y de noche nadie me visita… salvo tú.» — Respuesta: el Museo de Gotham. Nota de Batman: la Sala Central era atrezo. Alfred trianguló la señal maestra del hackeo de WayneTech hasta un nodo escondido justo debajo de la comisaría central del GCPD, en los niveles sellados del viejo metro. No figura en ningún plano.",
+	},
+	"doc_guarida": {
+		"title": "Registro de consumo · Subsuelo de la comisaría central",
+		"body": "Factura eléctrica del sótano del GCPD: +412 % en doce meses. Partida sin asignar. Nota manuscrita de Jim Gordon: «Mantenimiento dice que son las calderas. Las calderas llevan apagadas desde marzo.» Bajo la nota, una línea de fibra óptica con el sello de WayneTech, robada de un almacén de Torre Wayne.",
+	},
+	"doc_contabilidad": {
+		"title": "Archivo de Enygma: «Ciencias Aplicadas, resuelto»",
+		"body": "Cruce de fechas en la terminal de Edward Nygma: cada partida opaca de Ciencias Aplicadas de Empresas Wayne (fibras de Kevlar, placas de carbono, un vehículo de grado militar «dado de baja») precede en días a un avistamiento del murciélago en Gotham. Al pie, en verde: «¿Quién paga el traje? El hombre que nunca está en sus fiestas.»",
 	},
 	"doc_cobblepot": {
 		"title": "Nota interna de los hombres de Cobblepot",

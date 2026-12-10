@@ -114,6 +114,27 @@ func _ready() -> void:
 			await _run_5c(true)
 		"c5bajo":
 			await _run_c5_low()
+		"6a":
+			await _run_6a()
+		"6b":
+			await _run_6b()
+		"6c":
+			await _run_6c()
+		"cap6":
+			await _run_6a()
+			await _run_6b(true)
+			await _run_6c(true)
+		"5c6":
+			# cierre del Capítulo 5 encadenado con el arranque del 6
+			await _run_5c()
+			var ok6: bool = await _wait_scene("res://scenes/chapters/Chapter6_Precinct.tscn", 30.0)
+			_p("5C -> 6A automático: %s · capítulo=%d · parte=%d" % [str(ok6), CampaignManager.current_chapter, CampaignManager.current_part])
+			if ok6:
+				await _run_6a(true)
+		"c6bajo":
+			await _run_c6_low()
+		"cp6":
+			await _run_cp6()
 		"qa":
 			await _run_qa()
 		"traje":
@@ -1518,8 +1539,349 @@ func _run_5c(chained: bool = false) -> void:
 	await shot("5c_interrogatorio")
 	skip_cine = true
 	var e2: float = 0.0
-	while e2 < 60.0 and level() != null and level().scene_file_path != "res://scenes/ui/Title.tscn":
+	while e2 < 60.0 and level() != null and not level().scene_file_path in ["res://scenes/ui/Title.tscn", "res://scenes/chapters/Chapter6_Precinct.tscn"]:
 		await get_tree().process_frame
 		e2 += get_process_delta_time()
 		_auto_cine()
 	_p("Capítulo 5 completado: %s · interrogatorio=%s · aviso=%s · doc=%s" % [str(CampaignManager.is_completed(5)), str(GameState.flags.get("ch5_interrogatorio", "")), CampaignManager.title_notice, str("doc_enygma" in GameState.documents)])
+
+
+# ------------------------------------------------------------------ Capítulo 6
+
+## Modo Rendimiento en las tres escenas del Capítulo 6: sin sombras ni errores.
+func _run_c6_low() -> void:
+	var low0: bool = GameState.low_gfx()
+	GameState.set_low_gfx(true)
+	for sc in ["res://scenes/chapters/Chapter6_Precinct.tscn", "res://scenes/chapters/Chapter6_Lair.tscn", "res://scenes/chapters/Chapter6_Escape.tscn"]:
+		_load_level(sc)
+		await _secs(2.5)
+		var lights: int = 0
+		var shadows: int = 0
+		var parts: int = 0
+		for n in level().find_children("*", "Light2D", true, false):
+			lights += 1
+			if (n as Light2D).shadow_enabled:
+				shadows += 1
+		for n in level().find_children("*", "CPUParticles2D", true, false):
+			parts += (n as CPUParticles2D).amount
+		_p("bajo %s: luces=%d sombras=%d partículas=%d fps=%d" % [sc.get_file(), lights, shadows, parts, Engine.get_frames_per_second()])
+		await shot("c6bajo_" + sc.get_file().get_basename())
+	GameState.set_low_gfx(low0)
+
+
+## Encadena la Batgarra hacia los anclajes que el jugador ve delante.
+func _grapple_chain(p: PlayerController, facings: Array) -> Array:
+	var route: Array = []
+	for f in facings:
+		p.set("facing", int(f))
+		await _secs(0.15)
+		var gp: Node2D = p.call("_find_grapple_point")
+		if gp == null:
+			route.append("sin anclaje desde %s" % str(Vector2i(p.global_position)))
+			break
+		var hp: int = GameState.health
+		p.call("_try_grapple")
+		await _secs(1.3)
+		route.append(Vector2i(p.global_position))
+		if GameState.health < hp:
+			route.append("golpe %d" % (hp - GameState.health))
+	return route
+
+
+func _run_6a(chained: bool = false) -> void:
+	skip_cine = args.get("ver", "") == ""
+	if not chained:
+		GameState.flags.erase("ch6a_cp")
+		CampaignManager.start_chapter(6, 0)
+		await _wait_scene("res://scenes/chapters/Chapter6_Precinct.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("6A etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
+	await shot("6a_calderas")
+	# la fibra robada en Visión Detective
+	GameState.set_detective(true)
+	p.global_position = Vector2(1900.0, 0)
+	await _secs(0.8)
+	await shot("6a_fibra")
+	_p("fibra comentada: %s" % str(L.get("_fiber_seen")))
+	GameState.set_detective(false)
+	# sensor de proximidad: de pie lo dispara, agachado no
+	var s0: Node2D = (L.get("sensors") as Array)[0]
+	var hp0: int = GameState.health
+	p.global_position = Vector2(s0.global_position.x, 0)
+	await _secs(0.6)
+	_p("sensor de pie: salud %d -> %d · x=%.0f" % [hp0, GameState.health, p.global_position.x])
+	GameState.heal_full()
+	s0.set("_cool", 0.0)
+	p.global_position = Vector2(s0.global_position.x - 500.0, 0)
+	Input.action_press("crouch_stealth")
+	await _secs(0.4)
+	p.global_position = Vector2(s0.global_position.x, 0)
+	await _secs(0.6)
+	_p("sensor agachado: salud=%d · agachado=%s" % [GameState.health, str(p.crouching)])
+	Input.action_release("crouch_stealth")
+	await _secs(0.3)
+	# revelar el sensor y neutralizarlo con el Batarang
+	p.global_position = Vector2(s0.global_position.x - 600.0, 0)
+	GameState.set_detective(true)
+	await _secs(0.4)
+	await shot("6a_sensor_detective")
+	_p("sensor revelado: %s" % str(s0.call("is_hittable")))
+	var a0: Vector2 = s0.call("aim_point")
+	s0.call("hit_by_disc", a0 - Vector2(80, 0), a0 + Vector2(80, 0))
+	_p("sensor neutralizado: %s" % str(not bool(s0.get("active"))))
+	# cerradura electrónica tras el panel
+	var lock1: StoryPoint = L.get("lock1")
+	_p("cerradura sin Visión Detective: %s" % str(lock1.can_interact(p)))
+	p.global_position = lock1.global_position + Vector2(-40, 0)
+	await _secs(0.3)
+	_p("cerradura con Visión Detective: %s" % str(lock1.can_interact(p)))
+	lock1.interact(p)
+	GameState.set_detective(false)
+	await _secs(0.8)
+	_p("archivador abierto: etapa=%d · bloque abierto=%s" % [int(L.get("stage")), str((L.get("cabinet_block") as SolidBlock).is_open)])
+	p.global_position = Vector2(4300.0, 0)
+	await _secs(2.0)
+	await shot("6a_estacion")
+	for e in L.get("station"):
+		(e as Thug).knockout(true)
+		await _secs(0.3)
+	await _secs(1.0)
+	_p("estación despejada: etapa=%d · int=%d" % [int(L.get("stage")), GameState.intelligence])
+	# relés ocultos: sin Visión Detective no se pueden apuntar
+	var rs: Array = L.get("relays")
+	_p("relé oculto apuntable sin Visión: %s" % str(rs[0].call("is_hittable")))
+	p.global_position = Vector2(6400.0, 0)
+	GameState.set_detective(true)
+	await _secs(0.6)
+	await shot("6a_reles")
+	for r in rs:
+		var c: Vector2 = r.call("aim_point")
+		_p("relé revelado: %s" % str(r.call("is_hittable")))
+		r.call("hit_by_disc", c - Vector2(80, 0), c + Vector2(80, 0))
+		await _secs(0.3)
+	GameState.set_detective(false)
+	var lock2: StoryPoint = L.get("lock2")
+	_p("compuerta habilitada: %s" % str(lock2.enabled))
+	p.global_position = lock2.global_position + Vector2(-40, 0)
+	await _secs(0.3)
+	lock2.interact(p)
+	await _secs(0.5)
+	await _wait_free()
+	_p("compuerta abierta: %s · etapa=%d" % [str((L.get("door") as SolidBlock).is_open), int(L.get("stage"))])
+	await shot("6a_compuerta")
+	var lp: StoryPoint = L.get("lair_point")
+	p.global_position = lp.global_position + Vector2(-40, 0)
+	await _secs(0.3)
+	lp.interact(p)
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter6_Lair.tscn", 40.0)
+	_p("6A -> 6B: %s · parte=%d" % [str(ok), CampaignManager.current_part])
+
+
+func _run_6b(chained: bool = false) -> void:
+	skip_cine = args.get("ver", "") == ""
+	if not chained:
+		GameState.flags.erase("ch6b_cp")
+		CampaignManager.start_chapter(6, 1)
+		await _wait_scene("res://scenes/chapters/Chapter6_Lair.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("6B etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
+	for g in L.get("guards"):
+		(g as Thug).knockout(true)
+	await _secs(0.5)
+	await shot("6b_servidores")
+	# la barrera descarga y devuelve atrás
+	var hp0: int = GameState.health
+	p.global_position = Vector2(float(L.get("BARRIER_X")) - 10.0, 0)
+	await _secs(1.6)
+	_p("barrera: salud %d -> %d · x=%.0f" % [hp0, GameState.health, p.global_position.x])
+	GameState.heal_full()
+	# Visión Detective: los circuitos
+	p.global_position = Vector2(1500.0, 0)
+	GameState.set_detective(true)
+	await _secs(0.5)
+	await shot("6b_circuitos")
+	GameState.set_detective(false)
+	var rs: Array = L.get("relays")
+	# primero un señuelo (descarga), luego los dos buenos
+	var decoy: Node2D = rs[0]
+	var hp1: int = GameState.health
+	var cd: Vector2 = decoy.call("aim_point")
+	decoy.call("hit_by_disc", cd - Vector2(80, 0), cd + Vector2(80, 0))
+	await _secs(0.8)
+	_p("señuelo: salud %d -> %d" % [hp1, GameState.health])
+	GameState.heal_full()
+	for r in rs:
+		if bool(r.get("feeds")):
+			var c: Vector2 = r.call("aim_point")
+			r.call("hit_by_disc", c - Vector2(80, 0), c + Vector2(80, 0))
+			await _secs(0.3)
+	await _secs(0.5)
+	_p("barrera apagada: %s · etapa=%d · int=%d" % [str(not bool((L.get("barrier") as Node).get("active"))), int(L.get("stage")), GameState.intelligence])
+	# el foso: tocar el suelo devuelve al borde
+	p.global_position = Vector2(3200.0, 0)
+	await _secs(1.4)
+	_p("suelo electrificado: x=%.0f · salud=%d" % [p.global_position.x, GameState.health])
+	GameState.heal_full()
+	# ruta con la Batgarra
+	p.global_position = Vector2(float(L.get("PIT_A_X")) - 120.0, 0)
+	await _secs(0.5)
+	var cols: Array = L.get("columns")
+	var route: Array = []
+	for i in 2:
+		# como un jugador: esperar a que la columna siguiente se apague
+		var col: Node2D = cols[i]
+		var w: float = 0.0
+		while int(col.call("phase")) != 2 and w < 5.0:
+			await _secs(0.05)
+			w += 0.05
+		while int(col.call("phase")) == 2 and w < 8.0:
+			await _secs(0.05)
+			w += 0.05
+		route += await _grapple_chain(p, [1])
+	route.append("salud=%d" % GameState.health)
+	_p("ruta Batgarra sobre el foso: %s" % str(route))
+	await shot("6b_foso")
+	GameState.heal_full()
+	# del anclaje alto a la plataforma baja y tirón del bastidor
+	p.global_position = Vector2(3820.0, -470.0)
+	p.velocity = Vector2.ZERO
+	await _secs(0.6)
+	var rack: Node2D = L.get("rack")
+	p.facing = 1
+	_p("bastidor alcanzable con la Batgarra: %s · en suelo=%s · pos=%s" % [str(rack.call("can_be_grapple_pulled", p)), str(p.is_on_floor()), str(Vector2i(p.global_position))])
+	await _tap("grapple")
+	await _secs(2.0)
+	_p("bastidor caído: %s · cortina activa=%s" % [str(rack.get("down")), str((L.get("curtain") as Node).get("active"))])
+	await shot("6b_bastidor")
+	GameState.heal_full()
+	p.global_position = Vector2(4300.0, 0)
+	await _secs(0.4)
+	var hp2: int = GameState.health
+	p.global_position = Vector2(5000.0, 0)
+	await _secs(1.5)
+	_p("suelo cortocircuitado: salud %d -> %d · etapa=%d" % [hp2, GameState.health, int(L.get("stage"))])
+	await shot("6b_vigilancia")
+	for e in L.get("watch_wave"):
+		(e as Thug).knockout(false)
+		await _secs(0.3)
+	await _secs(1.0)
+	_p("oleada reducida: etapa=%d" % int(L.get("stage")))
+	# acertijo: primero mal, luego bien
+	var rp: StoryPoint = L.get("riddle_point")
+	var hud: Node = L.get("hud")
+	p.global_position = rp.global_position + Vector2(-40, 0)
+	await _secs(0.3)
+	rp.interact(p)
+	await _secs(0.8)
+	await shot("6b_acertijo")
+	_p("acertijo incorrecto: %s" % str(_press(hud, "Las calderas")))
+	await _secs(3.0)
+	_p("panel rehabilitado: %s" % str(rp.enabled))
+	rp.interact(p)
+	await _secs(0.8)
+	_p("acertijo correcto: %s" % str(_press(hud, "El suelo de la comisaría")))
+	await _secs(1.0)
+	_p("bóveda abierta: %s · etapa=%d" % [str((L.get("vault") as SolidBlock).is_open), int(L.get("stage"))])
+	var term: StoryPoint = L.get("terminal")
+	p.global_position = term.global_position + Vector2(-40, 0)
+	await _secs(0.3)
+	term.interact(p)
+	await _secs(0.6)
+	var ui: Control = L.get("files_ui")
+	_p("archivos abiertos: %s" % str(ui != null))
+	await shot("6b_archivos")
+	_p("cruce erróneo aceptado: %s" % str(ui.call("try_link", 0, 0)))
+	var match_: Array = ui.get("MATCH")
+	for i in 4:
+		ui.call("try_link", i, int(match_[i]))
+		await _secs(0.4)
+	await shot("6b_archivos_resuelto")
+	var ok: bool = await _wait_scene("res://scenes/chapters/Chapter6_Escape.tscn", 40.0)
+	_p("6B -> 6C: %s · parte=%d · doc=%s" % [str(ok), CampaignManager.current_part, str("doc_contabilidad" in GameState.documents)])
+
+
+func _run_6c(chained: bool = false) -> void:
+	skip_cine = args.get("ver", "") == ""
+	if not chained:
+		GameState.flags.erase("ch6c_cp")
+		CampaignManager.start_chapter(6, 2)
+		await _wait_scene("res://scenes/chapters/Chapter6_Escape.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var p: PlayerController = L.get("player")
+	_p("6C etapa=%d · respuesta=%s · tiempo=%.1f · objetivo=%s" % [int(L.get("stage")), str(GameState.flags.get("ch6_respuesta", "")), float(L.get("time_left")), MissionManager.current_detail])
+	await shot("6c_huida")
+	# la onda de explosiones avanza
+	await _secs(5.0)
+	_p("onda en x=%.0f · tiempo=%.1f" % [float(L.get("_blast_x")), float(L.get("time_left"))])
+	# cruzar el foso con la Batgarra hacia el oeste
+	GameState.heal_full()
+	p.global_position = Vector2(float(L.get("LIVE_B")) + 60.0, 0)
+	await _secs(0.4)
+	var route: Array = await _grapple_chain(p, [-1, -1])
+	_p("ruta Batgarra sobre el foso (oeste): %s" % str(route))
+	await shot("6c_foso")
+	GameState.heal_full()
+	# morir reinicia el tramo
+	GameState.apply_damage(9999)
+	p.receive_attack(5, L.get("blast"), "melee")
+	await _secs(4.5)
+	_p("tras caer: tiempo=%.1f · x=%.0f · salud=%d" % [float(L.get("time_left")), p.global_position.x, GameState.health])
+	# el pozo
+	p.global_position = Vector2(1160.0, 0)
+	await _secs(0.5)
+	_p("pozo: etapa=%d · objetivo=%s" % [int(L.get("stage")), MissionManager.current_detail])
+	# el último anclaje dispara el final: no saltarlo, para ver el golpe fingido
+	skip_cine = false
+	pace = 0.5
+	var up: Array = await _grapple_chain(p, [-1, 1, -1, 1, -1, 1])
+	_p("ruta Batgarra por el pozo: %s · fuego y=%.0f · etapa=%d" % [str(up), float(L.get("_fire_y")), int(L.get("stage"))])
+	await shot("6c_pozo")
+	var e2: float = 0.0
+	var punched: bool = false
+	while e2 < 90.0 and level() != null and level().scene_file_path == "res://scenes/chapters/Chapter6_Escape.tscn":
+		await get_tree().process_frame
+		e2 += get_process_delta_time()
+		_auto_cine()
+		if not punched and p.cine_pose == "punch":
+			punched = true
+			await shot("6c_golpe_fingido")
+	skip_cine = true
+	pace = 0.0
+	e2 = 0.0
+	while e2 < 30.0 and (level() == null or level().scene_file_path != "res://scenes/ui/Title.tscn"):
+		await get_tree().process_frame
+		e2 += get_process_delta_time()
+		_auto_cine()
+	_p("Capítulo 6 completado: %s · golpe fingido=%s · aviso=%s · etapa final ok=%s" % [str(CampaignManager.is_completed(6)), str(punched), CampaignManager.title_notice, str(level() != null and level().scene_file_path == "res://scenes/ui/Title.tscn")])
+
+
+## Continuar desde cada punto de control del Capítulo 6.
+func _run_cp6() -> void:
+	skip_cine = true
+	var cases := [["ch6a_cp", 2, 0, "res://scenes/chapters/Chapter6_Precinct.tscn"], ["ch6a_cp", 3, 0, "res://scenes/chapters/Chapter6_Precinct.tscn"],
+		["ch6b_cp", 2, 1, "res://scenes/chapters/Chapter6_Lair.tscn"], ["ch6b_cp", 3, 1, "res://scenes/chapters/Chapter6_Lair.tscn"],
+		["ch6b_cp", 4, 1, "res://scenes/chapters/Chapter6_Lair.tscn"], ["ch6c_cp", 1, 2, "res://scenes/chapters/Chapter6_Escape.tscn"],
+		["ch6c_cp", 2, 2, "res://scenes/chapters/Chapter6_Escape.tscn"]]
+	for c in cases:
+		CampaignManager.start_chapter(6, int(c[2]))
+		await _wait_scene(String(c[3]))
+		await _wait_free()
+		GameState.flags[String(c[0])] = int(c[1])
+		CampaignManager.save_checkpoint()
+		var old: Node = level()
+		CampaignManager.continue_campaign()
+		var e: float = 0.0
+		while e < 20.0 and (level() == null or level() == old):
+			await get_tree().process_frame
+			e += get_process_delta_time()
+		await _secs(2.0)
+		await _wait_free(3.0)
+		var L: Node = level()
+		var p: PlayerController = L.get("player")
+		_p("%s=%d -> etapa=%d · pos=%s · objetivo=%s · cinemática=%s" % [String(c[0]), int(c[1]), int(L.get("stage")), str(Vector2i(p.global_position)), MissionManager.current_detail, str(CinematicManager.active)])
+		GameState.flags.erase(String(c[0]))

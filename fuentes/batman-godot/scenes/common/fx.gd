@@ -161,7 +161,7 @@ class HitRing:
 
 	func _draw() -> void:
 		var r: float = lerpf(8.0, max_r, sqrt(t))
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(col.r, col.g, col.b, 1.0 - t), 4.0 * (1.0 - t) + 1.0, true)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(col.r, col.g, col.b, 1.0 - t), maxf(1.0, 4.0 * (1.0 - t) + 1.0), true)
 		for i in 6:
 			var a: float = TAU * i / 6.0 + 0.4
 			var d := Vector2(cos(a), sin(a))

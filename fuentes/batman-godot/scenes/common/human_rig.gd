@@ -529,6 +529,9 @@ static func named_pose(pose_name: String, t: float = 0.0) -> Dictionary:
 			return {"lean": 0.22 + b, "head": 0.15, "l_sh": 0.1, "l_el": 0.15, "r_sh": 0.85, "r_el": 2.45, "l_hip": 0.1, "l_knee": 0.2, "r_hip": -0.08, "r_knee": 0.12, "drop": 0.0}
 		"shot":
 			return {"lean": -0.45, "head": -0.4, "l_sh": -0.7, "l_el": 0.3, "r_sh": 0.9, "r_el": 1.8, "l_hip": -0.2, "l_knee": 0.35, "r_hip": 0.25, "r_knee": 0.3, "drop": 0.0}
+		"punch":
+			# directo con la derecha, brazo extendido y peso sobre la pierna adelantada
+			return {"lean": 0.32, "head": -0.1, "r_sh": 1.62, "r_el": 0.05, "l_sh": 0.75, "l_el": 1.75, "l_hip": 0.55, "l_knee": 0.45, "r_hip": -0.4, "r_knee": 0.2, "drop": 0.0}
 		"grab":
 			return {"lean": 0.2, "head": -0.05, "l_sh": 1.5, "l_el": 0.25, "r_sh": 1.65, "r_el": 0.15, "l_hip": 0.4, "l_knee": 0.4, "r_hip": -0.3, "r_knee": 0.25, "drop": 0.0}
 		"pinned":

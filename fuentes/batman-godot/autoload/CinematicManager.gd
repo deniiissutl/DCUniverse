@@ -24,7 +24,7 @@ const CAST := {
 	"ALFRED": {"name": "Alfred Pennyworth", "role": "◉ CANAL SEGURO · BATCUEVA", "portrait": "alfred", "color": Color("#C9A24B"), "radio": true},
 	"COBBLEPOT": {"name": "Oswald Cobblepot", "role": "◉ LLAMADA ENTRANTE · MUELLE 14", "portrait": "cobblepot", "color": Color("#DC2626"), "radio": true},
 	"MATÓN": {"name": "Matón de Cobblepot", "role": "EAST END", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
-	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.8", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
+	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.9", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
 	# Capítulo 1 — 1990 y flashback en el Himalaya
 	"BRUCE_NIÑO": {"name": "Bruce Wayne", "role": "8 AÑOS · GOTHAM, 1990", "portrait": "bruce_child", "color": Color("#8FB3C4"), "radio": false},
 	"THOMAS": {"name": "Thomas Wayne", "role": "GOTHAM, 1990", "portrait": "thomas", "color": Color("#C9A24B"), "radio": false},
@@ -63,6 +63,11 @@ const CAST := {
 	"ENYGMA": {"name": "Edward Nygma", "role": "ENYGMA · MUSEO DE GOTHAM", "portrait": "nygma", "color": Color("#00FF66"), "radio": false},
 	"ENYGMA_TV": {"name": "Enygma", "role": "◉ SEÑAL PIRATA · PANTALLAS DE GOTHAM", "portrait": "nygma", "color": Color("#00FF66"), "radio": true},
 	"MERCENARIO": {"name": "Mercenario de Enygma", "role": "MUSEO DE GOTHAM", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
+	# Capítulo 6 — El gran giro bajo la comisaría
+	"GORDON_RADIO": {"name": "Jim Gordon", "role": "◉ LÍNEA SEGURA · COMISARÍA CENTRAL", "portrait": "gordon", "color": Color("#C9A24B"), "radio": true},
+	"GORDON_SÓTANO": {"name": "Jim Gordon", "role": "TENIENTE · SÓTANO DE LA COMISARÍA CENTRAL", "portrait": "gordon", "color": Color("#C9A24B"), "radio": false},
+	"ENYGMA_GUARIDA": {"name": "Enygma", "role": "◉ MONITORES DE LA GUARIDA", "portrait": "nygma", "color": Color("#00FF66"), "radio": true},
+	"AGENTE_COMISARÍA": {"name": "Agente del GCPD", "role": "COMISARÍA CENTRAL · TURNO DE NOCHE", "portrait": "gcpd", "color": Color("#5b8fd6"), "radio": false},
 }
 
 var active: bool = false
