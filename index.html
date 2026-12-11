@@ -374,11 +374,11 @@ width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:10
           <div class="hp" aria-hidden="true"><label for="r-web">No rellenar</label><input type="text" id="r-web" name="_gotcha" tabindex="-1" autocomplete="off"></div>
           <div class="form-foot">
             <button type="submit" class="btn btn-gold" id="r-send">Enviar recomendación</button>
-            <small>No pedimos correo ni datos personales. Solo se envía lo que escribes aquí.</small>
+            <small>No hace falta cuenta ni correo. Solo se envía lo que escribes aquí.</small>
           </div>
         </form>
         <div class="done" id="rec-done" hidden tabindex="-1">
-          <span class="tick" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6.2 11.6 2.6 8l-1.2 1.2 4.8 4.8L14.6 5.6l-1.2-1.2z"/></svg></span>
+          <span class="tick" id="done-tick" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6.2 11.6 2.6 8l-1.2 1.2 4.8 4.8L14.6 5.6l-1.2-1.2z"/></svg></span>
           <h3 id="done-t">Gracias</h3>
           <p id="done-p"></p>
           <div class="row" id="done-row"></div>
@@ -603,13 +603,14 @@ const ENCUADRE = {
 
 /* ==========================================================================
    FORMULARIO DE RECOMENDACIONES
-   Pon aquí el endpoint final. Con Formspree: crea un formulario gratis en https://formspree.io,
-   copia su dirección («https://formspree.io/f/xxxxxxx») y pégala entre las comillas.
-   Mientras esté vacío, la recomendación se guarda en el navegador del visitante y se le ofrece
-   publicarla como propuesta (issue) en el repositorio de GitHub.
+   Las recomendaciones llegan a tu correo a través de Web3Forms (gratis, 250 envíos al mes):
+   en https://web3forms.com escribe tu correo, recibirás una «Access Key» y la pegas en FORM_KEY.
+   La clave está pensada para ir en la página: solo sirve para enviarte mensajes a ti.
+   (Con Formspree: pon su dirección «https://formspree.io/f/xxxxxxx» en FORM_ENDPOINT y deja FORM_KEY vacío.)
+   Si el envío falla, la recomendación queda guardada en el navegador del visitante y puede reintentarlo.
    ========================================================================== */
-const FORM_ENDPOINT = '';
-const REPO_ISSUES = 'https://github.com/deniiissutl/DCUniverse/issues/new';
+const FORM_ENDPOINT = 'https://api.web3forms.com/submit';
+const FORM_KEY = '2f201dfd-b6b9-4c23-9220-25b9c6c33bfe';
 
 {
 const ACCENTS = {amber:'#C9A24B', emerald:'#2fbf71', rose:'#e0475a', sky:'#4a9be8'};
@@ -744,23 +745,39 @@ msg.addEventListener('input', () => {
   if (msg.getAttribute('aria-invalid') === 'true' && msg.value.trim().length >= MIN) { msg.removeAttribute('aria-invalid'); $('e-mensaje').textContent = ''; }
 });
 form.addEventListener('change', e => { if (e.target.name === 'tipo') { $('e-tipo').textContent = ''; form.querySelector('.types').classList.remove('bad'); } });
-function issueUrl(d) {
-  const body = `**Tipo:** ${d.tipo}\n**De:** ${d.nombre || 'Anónimo'}\n\n${d.mensaje}\n\n_Enviado desde el formulario del Hub DC Universe._`;
-  return `${REPO_ISSUES}?title=${encodeURIComponent('[Recomendación] ' + d.tipo)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent('recomendación')}`;
+const FORM_READY = !!FORM_ENDPOINT && (!!FORM_KEY || !/web3forms/.test(FORM_ENDPOINT));
+let pending = null;   // recomendación que no se pudo enviar, para reintentar
+async function sendRec(d) {
+  if (!FORM_READY) throw new Error('sin configurar');
+  const r = await fetch(FORM_ENDPOINT, {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+    body: JSON.stringify({...(FORM_KEY ? {access_key: FORM_KEY} : {}), subject: 'Recomendación DC Universe · ' + d.tipo, from_name: 'Hub DC Universe',
+      nombre: d.nombre || 'Anónimo', tipo: d.tipo, mensaje: d.mensaje})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.success === false) throw new Error(j.message || r.status);
 }
 function showDone(d, sent) {
   form.hidden = true;
+  pending = sent ? null : d;
   const box = $('rec-done'); box.hidden = false;
-  $('done-t').textContent = d.nombre ? `Gracias, ${d.nombre}` : 'Gracias';
+  $('done-tick').hidden = !sent;
+  $('done-t').textContent = sent ? (d.nombre ? `Gracias, ${d.nombre}` : 'Gracias') : 'No se ha podido enviar';
   $('done-p').textContent = sent
     ? `Tu recomendación de ${d.tipo.toLowerCase()} ha llegado. Se tendrá en cuenta en la próxima actualización.`
-    : `Tu recomendación de ${d.tipo.toLowerCase()} se ha guardado en este navegador. Para que llegue al equipo, publícala en GitHub (necesitas una cuenta): el texto ya va escrito.`;
-  $('done-row').innerHTML = (sent ? '' : `<a class="btn btn-gold" href="${esc(issueUrl(d))}" target="_blank" rel="noopener">Publicar en GitHub</a>`)
-    + '<button type="button" class="btn btn-line" id="r-again">Enviar otra</button>';
+    : 'Puede ser un fallo de conexión. No has perdido nada: tu recomendación se ha guardado en este navegador. Prueba a enviarla otra vez en un momento.';
+  $('done-row').innerHTML = (sent ? '' : '<button type="button" class="btn btn-gold" id="r-retry">Reintentar el envío</button>')
+    + `<button type="button" class="btn btn-line" id="r-again">${sent ? 'Enviar otra' : 'Volver al formulario'}</button>`;
   box.focus();
 }
-$('rec-done').addEventListener('click', e => {
+$('rec-done').addEventListener('click', async e => {
+  const retry = e.target.closest('#r-retry');
+  if (retry && pending) {
+    retry.disabled = true; retry.textContent = 'Enviando…';
+    try { await sendRec(pending); showDone(pending, true); }
+    catch (_) { retry.disabled = false; retry.textContent = 'Reintentar el envío'; toast('Sigue sin poder enviarse. Inténtalo de nuevo más tarde.'); }
+    return;
+  }
   if (!e.target.closest('#r-again')) return;
+  if (pending) { $('rec-done').hidden = true; form.hidden = false; msg.focus(); return; }   // conserva lo escrito
   form.reset(); count.textContent = `0 / ${MAX}`; $('rec-done').hidden = true; form.hidden = false; $('r-nombre').focus();
 });
 form.addEventListener('submit', async e => {
@@ -776,17 +793,10 @@ form.addEventListener('submit', async e => {
   } else if (d.mensaje.length > MAX) { msg.setAttribute('aria-invalid', 'true'); $('e-mensaje').textContent = `Máximo ${MAX} caracteres.`; first = first || msg; }
   if (first) { first.focus(); return; }
   try { const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); saved.push({...d, fecha: new Date().toLocaleString('es-ES')}); localStorage.setItem(LOCAL_KEY, JSON.stringify(saved.slice(-20))); } catch (_) {}
-  if (!FORM_ENDPOINT) return showDone(d, false);
   const btn = $('r-send'); btn.disabled = true; btn.textContent = 'Enviando…';
-  try {
-    const r = await fetch(FORM_ENDPOINT, {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-      body: JSON.stringify({nombre: d.nombre || 'Anónimo', tipo: d.tipo, mensaje: d.mensaje, _subject: 'Recomendación · ' + d.tipo})});
-    if (!r.ok) throw new Error(r.status);
-    showDone(d, true);
-  } catch (_) {
-    toast('No se ha podido enviar ahora mismo. Puedes publicarla en GitHub.');
-    showDone(d, false);
-  } finally { btn.disabled = false; btn.textContent = 'Enviar recomendación'; }
+  try { await sendRec(d); showDone(d, true); }
+  catch (_) { showDone(d, false); }
+  finally { btn.disabled = false; btn.textContent = 'Enviar recomendación'; }
 });
 
 /* ---------- navegación: sección activa y enlaces antiguos (#batman) */
