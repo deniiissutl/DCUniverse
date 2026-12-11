@@ -338,6 +338,8 @@ func complete_chapter(n: int) -> void:
 
 ## Ruta del Hub DC Universe relativa a la exportación web (juegos/batman/index.html).
 const HUB_URL := "../../index.html"
+## Hub publicado (cuando el juego va incrustado en otra web, p. ej. itch.io).
+const HUB_URL_PUBLIC := "https://dcuniverse.esteveabietardenis.workers.dev/"
 
 
 ## El botón «Volver al Hub DC Universe» solo funciona dentro del navegador.
@@ -350,7 +352,9 @@ func return_to_hub() -> void:
 		return
 	GameState.in_level = false
 	get_tree().paused = false
-	JavaScriptBridge.eval("window.location.href = '%s'" % HUB_URL)
+	# Dentro de un iframe (itch.io u otra web que lo incruste) la ruta relativa no
+	# existe: se abre el Hub publicado en otra pestaña.
+	JavaScriptBridge.eval("(function(){var inFrame=false;try{inFrame=window.top!==window.self;}catch(e){inFrame=true;}if(inFrame){window.open('%s','_blank','noopener');}else{window.location.href='%s';}})()" % [HUB_URL_PUBLIC, HUB_URL])
 
 
 ## Enlace directo en la versión web: index.html?capitulo=2&parte=2 abre esa

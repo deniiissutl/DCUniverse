@@ -336,6 +336,8 @@ func _ready() -> void:
 			await _run_tactil()
 		"tutorial_tactil":
 			await _run_tutorial_tactil()
+		"clip":
+			await _run_clip(String(args.get("clip", "tejados")))
 		"capa":
 			await _run_capa()
 		"qa":
@@ -952,6 +954,158 @@ func _run_tutorial_tactil() -> void:
 		GameState.settings[key] = keep[key]
 	TouchControls.set_mode(int(keep["touch_mode"]))
 	GameState.flush_settings()
+
+
+## Clips de vídeo para redes (YouTube Shorts / TikTok). Se graban con el
+## Movie Maker de Godot:
+##   Godot --path . --write-movie clip.avi --fixed-fps 30 --resolution 1920x1080 \
+##     pruebas/Runner.tscn -- escenario=clip clip=tejados|detective|enygma|batcueva|movil
+## Cada clip «juega» solo con acciones del InputMap y termina con quit.
+func _run_clip(which: String) -> void:
+	skip_cine = true
+	GameState.heal_full()
+	match which:
+		"tejados":
+			GameState.flags.erase("ch7a_cp")
+			CampaignManager.start_chapter(7, 0)
+			await _wait_scene("res://scenes/chapters/Chapter7_Perimeter.tscn")
+			await _wait_free()
+			var L: Node = level()
+			var p: PlayerController = L.get("player")
+			for e in L.get("yard") + L.get("snipers"):
+				(e as Thug).knockout(true)
+			_clip_cam(L)
+			# Batgarra a los tejados, como en la partida
+			p.global_position = Vector2(float(L.get("ROOF_X")) - 40.0, 0)
+			p.facing = 1
+			await _secs(1.0)
+			await _grapple_chain(p, [1])
+			p.global_position = Vector2(3790.0, -524.0)
+			await _secs(0.3)
+			await _grapple_chain(p, [1])
+			await _secs(0.4)
+			# planeo sobre el canal hasta el tercer tejado
+			p.global_position = Vector2(4420.0, -824.0)
+			p.facing = 1
+			await _secs(0.4)
+			await _hold_glide(p, "move_right", 3.5, 5350.0)
+			await _secs(0.4)
+			Input.action_press("crouch_stealth")
+			await _hold(["move_right"], 2.2)
+			Input.action_release("crouch_stealth")
+			await _secs(0.8)
+		"detective":
+			GameState.flags.erase("ch7a_cp")
+			CampaignManager.start_chapter(7, 0)
+			await _wait_scene("res://scenes/chapters/Chapter7_Perimeter.tscn")
+			await _wait_free()
+			var L: Node = level()
+			var p: PlayerController = L.get("player")
+			for e in L.get("yard"):
+				(e as Thug).knockout(true)
+			_clip_cam(L)
+			p.global_position = Vector2(1100.0, 0)
+			p.facing = 1
+			await _secs(1.5)
+			GameState.set_detective(true)
+			await _hold(["move_right"], 3.0)
+			var cl: InteractableTypes.Clue = (L.get("clues") as Array)[0]
+			p.global_position = cl.global_position + Vector2(-60, 0)
+			await _secs(0.6)
+			cl.interact(p)
+			await _secs(3.0)
+			await _hold(["move_right"], 2.0)
+			GameState.set_detective(false)
+			await _secs(1.0)
+		"enygma":
+			_load_level("res://scenes/chapters/Chapter5_Rotunda.tscn")
+			await _secs(1.0)
+			await _wait_free()
+			var cam: Camera2D = level().get("camera")
+			cam.set("manual", true)
+			cam.zoom = Vector2.ONE * 0.9
+			cam.global_position = Vector2(1100, -560)
+			cam.reset_smoothing()
+			for i in 120:   # travelling lento por las pantallas en verde
+				cam.global_position.x += 6.0
+				await get_tree().process_frame
+			_load_level("res://scenes/chapters/Chapter6_Escape.tscn")
+			await _secs(1.0)
+			await _wait_free()
+			var mon: Node2D = level().get("monitors")
+			mon.set("mode", "face")
+			mon.set("broken", 0.0)
+			cam = level().get("camera")
+			cam.set("manual", true)
+			cam.global_position = mon.global_position + Vector2(0, -230)
+			for i in 150:  # acercamiento al rostro de Enygma
+				cam.zoom = Vector2.ONE * lerpf(1.0, 1.5, float(i) / 150.0)
+				await get_tree().process_frame
+		"batcueva":
+			if not CampaignManager.is_completed(8):
+				CampaignManager.completed.append(8)
+			CampaignManager.start_free_roam()
+			await _wait_scene("res://scenes/levels/FreeRoam.tscn")
+			await _wait_free()
+			var L: Node = level()
+			_clip_cam(L)
+			var pts: Dictionary = L.get("points")
+			for k in ["escritorio", "retrato", "galeria", "vista"]:
+				var p: PlayerController = L.get("player")
+				p.global_position = Vector2((pts[k] as Node2D).global_position.x - 260.0, 0)
+				p.facing = 1
+				await _secs(0.3)
+				await _hold(["move_right"], 1.6)
+			# a la Batcueva por el reloj, como en el juego
+			L.call("_travel", "cave")
+			await _secs(2.5)
+			await _wait_free()
+			await _hold(["move_right"], 2.5)
+			await _hold(["move_left"], 2.5)
+		"movil":
+			GameState.settings["touch_tutorial_done"] = true
+			TouchControls.set_mode(TouchControls.MODE_ON)
+			_load_level("res://scenes/chapters/Chapter4_Docks.tscn")
+			await _secs(2.0)
+			await _wait_free()
+			var vs: Vector2 = get_viewport().get_visible_rect().size
+			var st := Vector2(vs.x * 0.14, vs.y * 0.78)
+			_touch(0, st, true)
+			for i in 30:
+				_drag(0, st + Vector2(6.0 * i, 0))
+				await get_tree().process_frame
+			await _secs(1.5)
+			_touch(1, _touch_btn("jump"), true)
+			await _secs(0.9)
+			_touch(1, _touch_btn("jump"), false)
+			await _secs(1.0)
+			_touch(0, st, false)
+			for id in ["attack", "attack", "heavy", "dodge", "detective"]:
+				_touch(2, _touch_btn(id), true)
+				await _secs(0.15)
+				_touch(2, _touch_btn(id), false)
+				await _secs(0.45)
+			await _secs(1.5)
+			_touch(2, _touch_btn("detective"), true)
+			_touch(2, _touch_btn("detective"), false)
+			await _secs(1.0)
+			TouchControls.set_mode(TouchControls.MODE_AUTO)
+	_p("clip %s terminado" % which)
+
+
+## Cámara más cerrada para vídeo vertical (Batman se ve grande al recortar).
+func _clip_cam(L: Node) -> void:
+	var cam: Camera2D = L.get("camera")
+	if cam != null:
+		cam.zoom = Vector2.ONE * float(args.get("zoom", "1.55"))
+
+
+func _hold(actions: Array, t: float) -> void:
+	for a in actions:
+		Input.action_press(String(a))
+	await _secs(t)
+	for a in actions:
+		Input.action_release(String(a))
 
 
 func _secs(t: float) -> void:

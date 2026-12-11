@@ -25,7 +25,7 @@ fi
 
 rm -rf "$SALIDA"
 mkdir -p "$SALIDA"
-cp index.html personajes.html 404.html _headers staticwebapp.config.json "$SALIDA"/
+cp index.html personajes.html 404.html _headers staticwebapp.config.json robots.txt sitemap.xml "$SALIDA"/
 cp -R Imagenes juegos "$SALIDA"/
 
 # Archivos que superan el límite de 25 MiB de Cloudflare Pages

@@ -15,3 +15,7 @@ fuentes/batman-godot/addons/.godot_ai_update/
 
 # Carpeta generada por scripts/preparar_web.sh (lo que se publica en el hosting)
 publico/
+
+# Material de difusión pesado (vídeos para redes y zip para itch.io): se regenera con scripts/
+difusion/videos/
+difusion/itch/

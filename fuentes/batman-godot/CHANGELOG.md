@@ -8,6 +8,13 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.19.1 — Preparado para itch.io
+- **«Volver al Hub» dentro de otra web:** cuando el juego va incrustado en un iframe (itch.io
+  u otra página), el botón del menú y el enlace de la pantalla de error abren el Hub publicado
+  en otra pestaña en lugar de una ruta relativa que allí no existe.
+- Prueba nueva: escenario `clip` (tejados, detective, enygma, batcueva, movil) para grabar
+  vídeos con el Movie Maker de Godot (`--write-movie`), usado en los vídeos para redes.
+
 ## v6.19.0 — «Batman: Begins» y mini tutorial del mando táctil
 - **Nuevo título: BATMAN: BEGINS** (antes *Batman: Gotham 2012*) en la portada, los
   créditos, la pantalla de completado, la pantalla de carga web y el Hub.

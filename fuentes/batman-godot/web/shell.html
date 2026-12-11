@@ -89,7 +89,7 @@ body { color: #8FB3C4; background: #020305; overflow: hidden; touch-action: none
 			<div class="wt-frame">
 				<i></i><i></i><i></i><i></i>
 				<div class="wt-emblem" aria-hidden="true"></div>
-				<div class="wt-kicker">WAYNETECH DARK-OS v6.19.0</div>
+				<div class="wt-kicker">WAYNETECH DARK-OS v6.19.1</div>
 				<div class="wt-title">BATMAN: BEGINS</div>
 				<div class="wt-sub" id="wt-msg">Estableciendo enlace seguro con la Batcueva…</div>
 				<div class="wt-bar indet" id="wt-bar"><b></b></div>
@@ -172,7 +172,10 @@ const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
 		errBox.textContent = '';
 		text.split('\n').forEach((l) => { errBox.appendChild(document.createTextNode(l)); errBox.appendChild(document.createElement('br')); });
 		const back = document.createElement('a');
-		back.href = '../../index.html';
+		let framed = true;
+		try { framed = window.top !== window.self; } catch (e) { /* iframe de otro dominio */ }
+		back.href = framed ? 'https://dcuniverse.esteveabietardenis.workers.dev/' : '../../index.html';
+		if (framed) { back.target = '_blank'; back.rel = 'noopener'; }
 		back.textContent = 'Volver al Hub DC Universe';
 		errBox.appendChild(back);
 		errBox.style.display = 'block';
