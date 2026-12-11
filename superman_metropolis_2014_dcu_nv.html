@@ -233,5 +233,6 @@ $('#ok2').onclick=()=>{dlg.close();S={done:[],cur:1,e:100,c:40,sv:0};save();load
 $('#cast').innerHTML=CAST.map((c,j)=>`<div class="card"><div class="ph"><img src="Imagenes/${c.f}_icon.${c.e}" alt="${c.n}" onerror="this.onerror=null;this.src=sil()"></div><small>CREDENCIAL Nº 14-0${j+1}</small><h3>${c.n}</h3><dl><dt>Intérprete</dt><dd>${c.a}</dd><dt>Cargo</dt><dd>${c.r}</dd></dl><p>${c.d}</p></div>`).join('');
 S.cur=Math.min(Math.max(1,S.cur|0),unl());load(S.cur);
 </script>
+	<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bf86d78367c24f96914836a7c3cc02af"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

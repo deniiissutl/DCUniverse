@@ -198,5 +198,6 @@ const sil=()=>'data:image/svg+xml;utf8,'+encodeURIComponent("<svg xmlns='http://
 $('#cast').innerHTML=CAST.map((c,j)=>`<div class="fx"><div class="ph"><img src="Imagenes/${c.f}_icon.png" alt="${c.n}" onerror="this.onerror=null;this.src=sil()"><span class="st">ARCHIVADO</span></div><small>FICHA Nº 044-0${j+1}</small><h3>${c.n}</h3><dl><dt>INTÉRPRETE</dt><dd>${c.a}</dd><dt>ROL</dt><dd>${c.r}</dd><dt>ESTADO</dt><dd>${j==2?'AISLADA · THEMYSCIRA':j==1?'BAJA EN ACCIÓN':j==3?'DERROTADO EN EL FRENTE':'EN EXILIO VOLUNTARIO'}</dd></dl><p>${c.d}</p></div>`).join('');
 S.cur=Math.min(Math.max(1,S.cur|0),unl());load(S.cur);
 </script>
+	<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bf86d78367c24f96914836a7c3cc02af"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
