@@ -178,13 +178,9 @@ Los vídeos `1_` a `5_` también están publicados en la web (`/videos/1_planeo_
 
 Admite juegos fan y juegos HTML que se juegan en la web. Crea la ficha con el mismo zip de itch.io (`difusion/itch/`), tipo **HTML/Browser**, y copia la descripción completa de [DIFUSION.md, apartado 1](../DIFUSION.md#1-ficha-para-itchio). Etiquetas: `#batman` `#fangame` `#action` `#stealth` `#godot` `#2d`. Marca la clasificación de contenido (violencia leve, sin sangre). Después publica una entrada (*post*) con `1_planeo_sigilo.mp4` y el enlace.
 
-### Newgrounds (newgrounds.com → Portal → Submit Game)
+### Newgrounds: descartado (12 dic 2026)
 
-Admite juegos fan HTML5 y su público valora los proyectos hechos por una sola persona. Sube el mismo zip y escribe la descripción en inglés:
-```text
-Batman: Begins is a free, non-profit 2D Batman fan game made in Godot 4. 8 chapters of combat, stealth, gliding and Detective Vision against the Riddler in 2012 Gotham, plus a free roam mode in Wayne Manor and the Batcave. Keyboard, gamepad or touch. The game is in Spanish.
-Not affiliated with DC Comics, Warner Bros. Discovery or the 2005 film.
-```
+**No publicar aquí.** Al publicar, Newgrounds pide aceptar un acuerdo que prohíbe los juegos generados con IA y las miniaturas hechas con IA, y exige ser dueño de los personajes. Este juego tiene el código y el arte hechos con Claude y usa personajes de DC, así que lo retirarían y podría perjudicar la cuenta. El proyecto quedó como borrador privado sin publicar (cuenta deniiissutl, proyecto 8356431).
 
 ### Bluesky y Mastodon (comunidades de Godot y gamedev, muy activas)
 
