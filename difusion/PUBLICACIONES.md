@@ -163,3 +163,70 @@ Acecha desde las gárgolas y derriba sin que te vean 🦇 Modo depredador en mi 
 Próximamente en DC Universe Fase 1: Green Lantern 💚 El Guardián del Sector 2814. Mientras tanto, juega gratis a Batman: Begins en el navegador: dcuniverse.esteveabietardenis.workers.dev · Proyecto fan sin ánimo de lucro.
 #greenlantern #dccomics #gamedev #indiegame #juegosgratis #proximamente
 ```
+
+---
+
+## Tanda 3 · Sitios nuevos
+
+Los vídeos `1_` a `5_` también están publicados en la web (`/videos/1_planeo_sigilo.mp4`, etc.), porque Instagram y otras herramientas necesitan una dirección pública para subirlos. Las visitas que llegan de cada sitio se ven en Cloudflare → *Analytics → Web analytics* (apartado *Referers*).
+
+### Instagram Reels (cuenta deniiiss.utl, uno cada 2–3 días)
+
+En Instagram los enlaces del texto no se pueden pulsar: pon la web en la biografía (*Editar perfil → Enlaces*) y di «enlace en la bio».
+
+**1 · `1_planeo_sigilo.mp4`**
+```text
+He hecho un juego de Batman que se juega gratis en el navegador 🦇 Batgarra, planeo sobre Ace Chemicals y sigilo. 8 capítulos + Modo Libre en la Batcueva. Sin descargas, también en el móvil.
+🔗 Enlace en la bio · dcuniverse.esteveabietardenis.workers.dev
+Juego fan sin ánimo de lucro. Batman © DC Comics / Warner Bros. Discovery.
+#batman #gamedev #godotengine #indiegame #juegosgratis #dccomics #videojuegos #indiedev
+```
+
+**2 · `2_vision_detective.mp4`**
+```text
+¿Ves la pista? Con la Visión Detective sí 🔍 Resuelve los acertijos de Enygma en mi juego fan de Batman, gratis en el navegador.
+🔗 Enlace en la bio · dcuniverse.esteveabietardenis.workers.dev
+Juego fan sin ánimo de lucro.
+#batman #riddler #enigma #gamedev #godotengine #indiegame #juegosgratis
+```
+
+**3 · `3_enygma.mp4`**
+```text
+Enygma ha hackeado Gotham… y sabe quién es Batman 💚 Del Museo de Gotham a Ace Chemicals. Juego fan gratis, sin descargas.
+🔗 Enlace en la bio · dcuniverse.esteveabietardenis.workers.dev
+#batman #riddler #dc #gamedev #indiegame #videojuegos #juegosgratis
+```
+
+**4 · `4_mansion_batcueva.mp4`** y **5 · `5_movil_pc_modesto.mp4`**: usa los textos de TikTok de arriba y cambia la dirección por «🔗 Enlace en la bio».
+
+### Game Jolt (gamejolt.com)
+
+Admite juegos fan y juegos HTML que se juegan en la web. Crea la ficha con el mismo zip de itch.io (`difusion/itch/`), tipo **HTML/Browser**, y copia la descripción completa de [DIFUSION.md, apartado 1](../DIFUSION.md#1-ficha-para-itchio). Etiquetas: `#batman` `#fangame` `#action` `#stealth` `#godot` `#2d`. Marca la clasificación de contenido (violencia leve, sin sangre). Después publica una entrada (*post*) con `1_planeo_sigilo.mp4` y el enlace.
+
+### Newgrounds (newgrounds.com → Portal → Submit Game)
+
+Admite juegos fan HTML5 y su público valora los proyectos hechos por una sola persona. Sube el mismo zip y escribe la descripción en inglés:
+```text
+Batman: Begins is a free, non-profit 2D Batman fan game made in Godot 4. 8 chapters of combat, stealth, gliding and Detective Vision against the Riddler in 2012 Gotham, plus a free roam mode in Wayne Manor and the Batcave. Keyboard, gamepad or touch. The game is in Spanish.
+Not affiliated with DC Comics, Warner Bros. Discovery or the 2005 film.
+```
+
+### Bluesky y Mastodon (comunidades de Godot y gamedev, muy activas)
+
+Publica con un vídeo o GIF. Los sábados, añade `#ScreenshotSaturday` (también en X).
+```text
+Made a 2D Batman fan game in #GodotEngine that you play in the browser 🦇 Gliding, stealth takedowns and Detective Vision; 8 chapters + free roam in the Batcave. Runs on low-end PCs and phones.
+https://dcuniverse.esteveabietardenis.workers.dev/
+#gamedev #indiedev #Godot #ScreenshotSaturday
+```
+
+### Foros en español
+
+- **Mediavida** (subforo *Desarrollo de videojuegos*) y **3DJuegos** (comunidad / blogs de usuarios): usa el texto de «Comunidades en español» de arriba y añade dos capturas de `Imagenes/Capturas/`.
+- **Discord de Godot en español** y servidores de fans de DC: canal de proyectos o autopromoción, con el texto corto de Discord.
+
+### Buscadores
+
+- **Bing, Yandex y otros**: se les avisa automáticamente con IndexNow (clave en `79df7e4ef71f8b29afe2e7de418a09bd.txt`). Para volver a avisar tras cambiar páginas:
+  `curl "https://api.indexnow.org/indexnow?url=https://dcuniverse.esteveabietardenis.workers.dev/&key=79df7e4ef71f8b29afe2e7de418a09bd"`
+- **Google**: entra en Google Search Console con tu cuenta, añade la propiedad *Prefijo de URL* `https://dcuniverse.esteveabietardenis.workers.dev/`, verifícala con la etiqueta HTML (pégala en el `<head>` de `index.html`) y envía `sitemap.xml` en *Sitemaps*.

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Prepara la carpeta publico/ con SOLO lo que se publica en la web:
-# el Hub (index.html, personajes.html, 404.html), Imagenes/ y juegos/
+# el Hub (index.html, personajes.html, 404.html), Imagenes/, juegos/, videos/
 # más los archivos de configuración del hosting. Las fuentes de Godot
 # (fuentes/), Instrucciones/ y los prototipos *_dcu_nv.html no se suben.
 #
@@ -26,7 +26,9 @@ fi
 rm -rf "$SALIDA"
 mkdir -p "$SALIDA"
 cp index.html personajes.html 404.html _headers staticwebapp.config.json robots.txt sitemap.xml "$SALIDA"/
-cp -R Imagenes juegos "$SALIDA"/
+cp -R Imagenes juegos videos "$SALIDA"/
+# Clave de IndexNow (avisa a Bing y otros buscadores de las páginas nuevas)
+cp 79df7e4ef71f8b29afe2e7de418a09bd.txt "$SALIDA"/
 
 # Archivos que superan el límite de 25 MiB de Cloudflare Pages
 find "$SALIDA" -type f -size +${LIMITE}c | while read -r grande; do
