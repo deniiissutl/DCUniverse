@@ -8,6 +8,32 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.17.0 — Bloqueo progresivo de capítulos y guardado local por equipo
+- **Progresión bloqueada:** en un ordenador o navegador sin partida solo está abierto el
+  **Capítulo 1**. Los capítulos 2 a 8 aparecen con candado y la etiqueta «BLOQUEADO»
+  («Completa el Capítulo N para desbloquearlo»), sin poder lanzarse. Completar un capítulo
+  desbloquea el siguiente y lo carga, y el Capítulo 8 abre el **Modo Libre**. El selector de
+  la portada, el de la pausa y el del Bat-Ordenador muestran el mismo estado. Los enlaces
+  directos del Hub (`?capitulo=N`) tampoco saltan el bloqueo.
+- **Guardado local por equipo** (`CampaignManager`): capítulos completados, último capítulo
+  desbloqueado (`unlocked`), capítulo en curso y Modo Libre en `user://campaign_save.cfg`
+  (IndexedDB en la web, con copia en `localStorage`). Las partidas antiguas se migran sin
+  perder nada de lo que ya se había jugado.
+- **Configuración → «Borrar progreso local»**, con confirmación: borra el guardado de ese
+  equipo o navegador y vuelve a dejar solo el Capítulo 1.
+- El atajo de pruebas (todo desbloqueado) ya no se guarda nunca en disco. Las pruebas
+  automáticas copian y restauran la partida real del equipo.
+- **Revisión integral:**
+  - Enlace 1 → 8 sin pantallas negras largas (imagen visible en menos de 0,75 s).
+  - Del Capítulo 8 a los créditos y luego al Modo Libre o al menú principal.
+  - Canon: cronología de dos o tres semanas, sin Superman, Metrópolis, Joker ni Napier;
+    créditos y aviso legal.
+  - Mapa con el punto de ubicación, fichas separadas de Thomas y Martha Wayne y vitrina 1:1.
+  - Autodetección de `llvmpipe`, SwiftShader y Microsoft Basic Render en el modo Aula, y
+    cambio entre los tres perfiles sin perder el control.
+- Pruebas nuevas: `bloqueo` (equipo nuevo, desbloqueo, recarga del disco y borrado) y
+  `cadena` (capítulos 1 → 8 con el bloqueo real).
+
 ## v6.16.0 — Traje definitivo en el Batman jugable y en la cámara de Lucius Fox
 - **Batman jugable (HeroRig):** piezas PNG redibujadas con el diseño de la vitrina por el
   nuevo `herramientas/traje_rig.py` (`python herramientas/generar_sprites.py batman`):

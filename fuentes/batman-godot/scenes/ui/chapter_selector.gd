@@ -5,6 +5,8 @@ extends VBoxContainer
 ## - Pestañas CAPÍTULOS | MISIONES (las misiones solo en la pantalla de título).
 ## - Solo los capítulos jugables, con aire y sin etiquetas repetidas: el
 ##   seleccionado se marca con su número en dorado y un velo sutil.
+## - Progresión bloqueada: los capítulos aún no desbloqueados en este equipo
+##   salen con candado y no se pueden lanzar hasta superar el anterior.
 ## - Los capítulos en desarrollo se resumen en una única línea discreta.
 ## - Sinopsis integrada sin recuadro y botón principal «JUGAR CAPÍTULO».
 ## - Ratón encima o foco de teclado/mando = seleccionado: resalte y sinopsis
@@ -35,6 +37,7 @@ var _list: VBoxContainer
 var _rows: Array[Button] = []
 var _row_parts: Array = []   # por fila: [número, título]
 var _chapters: Array[int] = []
+var _locked: Array[bool] = []
 var _sel: int = -1
 var _syn_title: Label
 var _desc: Label
@@ -102,7 +105,7 @@ func _ready() -> void:
 	_play = PrimaryButton.new()
 	_play.text = "JUGAR CAPÍTULO"
 	_play.pressed.connect(func() -> void:
-		if _sel >= 0:
+		if _sel >= 0 and not _locked[_sel]:
 			AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
 			chapter_chosen.emit(_chapters[_sel]))
 	actions.add_child(_play)
@@ -125,7 +128,7 @@ func focus_first() -> void:
 		return
 	var i: int = _chapters.find(CampaignManager.current_chapter)
 	if i < 0:
-		i = _rows.size() - 1
+		i = _locked.rfind(false) if _locked.has(false) else 0
 	_rows[i].call_deferred("grab_focus")
 
 
@@ -138,11 +141,12 @@ func rebuild() -> void:
 	_rows.clear()
 	_row_parts.clear()
 	_chapters.clear()
+	_locked.clear()
 	var dev_from: int = 0
 	var dev_to: int = 0
 	for c in CampaignManager.CHAPTERS:
 		var n: int = int(c["n"])
-		if CampaignManager.chapter_status(n) == "bloqueado":
+		if CampaignManager.chapter_status(n) == "desarrollo":
 			if dev_from == 0:
 				dev_from = n
 			dev_to = n
@@ -164,7 +168,9 @@ func rebuild() -> void:
 		dev.add_child(l)
 	_build_missions()
 	var i: int = _chapters.find(CampaignManager.current_chapter)
-	_select(i if i >= 0 else _rows.size() - 1)
+	if i < 0:
+		i = _locked.rfind(false) if _locked.has(false) else 0
+	_select(i)
 
 
 func _chapter_row(c: Dictionary) -> void:
@@ -198,8 +204,11 @@ func _chapter_row(c: Dictionary) -> void:
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(title)
 	var parts: int = (c["parts"] as Array).size()
+	var locked: bool = CampaignManager.chapter_status(n) == "bloqueado"
 	var meta: String = "%s · %d ESCENAS" % [String(c["era"]).get_slice(" · ", 0), parts]
-	if CampaignManager.is_completed(n):
+	if locked:
+		meta = "BLOQUEADO"
+	elif CampaignManager.is_completed(n):
 		meta += " · COMPLETADO"
 	else:
 		meta += " · DISPONIBLE"
@@ -208,9 +217,15 @@ func _chapter_row(c: Dictionary) -> void:
 	var m: Label = UIKit.label(meta.to_upper(), 13, DIM, UIKit.mono_font())
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(m)
+	if locked:
+		var lock := LockIcon.new()
+		lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(lock)
+		title.add_theme_color_override("font_color", FAINT)
 	_rows.append(b)
 	_row_parts.append([num, title])
 	_chapters.append(n)
+	_locked.append(locked)
 	b.focus_entered.connect(func() -> void:
 		AudioManager.play("ui_move", Vector2.INF, -12.0, 0.0)
 		_select(idx))
@@ -218,6 +233,9 @@ func _chapter_row(c: Dictionary) -> void:
 		if not b.has_focus():
 			b.grab_focus())
 	b.pressed.connect(func() -> void:
+		if locked:
+			AudioManager.play("ui_move", Vector2.INF, -8.0, 0.0)
+			return
 		AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
 		chapter_chosen.emit(n))
 
@@ -233,12 +251,20 @@ func _select(i: int) -> void:
 		_rows[k].queue_redraw()
 		var num: Label = _row_parts[k][0]
 		var title: Label = _row_parts[k][1]
-		num.add_theme_color_override("font_color", GOLD if on else FAINT)
-		title.add_theme_color_override("font_color", BRIGHT if on else TEXT)
+		var lk: bool = _locked[k]
+		num.add_theme_color_override("font_color", (GOLD if not lk else DIM) if on else FAINT)
+		title.add_theme_color_override("font_color", (BRIGHT if not lk else DIM) if on else (TEXT if not lk else FAINT))
 		title.add_theme_font_override("font", UIKit.bold_font() if on else UIKit.body_font())
 	var c: Dictionary = CampaignManager.chapter(_chapters[i])
 	_syn_title.text = "Capítulo %d · %s" % [_chapters[i], String(c["title"])]
-	_desc.text = String(c["desc"])
+	if _locked[i]:
+		_desc.text = "Completa el Capítulo %d para desbloquearlo." % (_chapters[i] - 1)
+		_play.text = "BLOQUEADO"
+		_play.disabled = true
+	else:
+		_desc.text = String(c["desc"])
+		_play.text = "JUGAR CAPÍTULO"
+		_play.disabled = false
 
 
 func _show_tab(t: int) -> void:
@@ -369,6 +395,16 @@ class PrimaryButton:
 			add_theme_stylebox_override(String(pair[0]), s)
 		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			add_theme_color_override(st, Color("#07080B"))
+		# bloqueado: filete acero apagado, sin dorado
+		var off := StyleBoxFlat.new()
+		off.bg_color = Color(0.56, 0.7, 0.77, 0.06)
+		off.border_color = Color(0.56, 0.7, 0.77, 0.25)
+		off.set_border_width_all(1)
+		off.set_corner_radius_all(2)
+		off.content_margin_left = 34
+		off.content_margin_right = 34
+		add_theme_stylebox_override("disabled", off)
+		add_theme_color_override("font_disabled_color", ChapterSelector.FAINT)
 
 
 ## Botón secundario: solo un filete acero.

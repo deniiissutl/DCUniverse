@@ -289,6 +289,59 @@ func _build_settings_panel() -> void:
 			GameState.save_settings())
 		row.add_child(sl)
 		v.add_child(row)
+	_build_reset_progress(v)
+
+
+## «Borrar progreso local»: con confirmación. Solo afecta a este equipo o
+## navegador; deja únicamente el Capítulo 1 desbloqueado.
+func _build_reset_progress(v: VBoxContainer) -> void:
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 18)
+	v.add_child(gap)
+	var reset := ChapterSelector.GhostButton.new()
+	reset.text = "Borrar progreso local"
+	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(reset)
+	var confirm := VBoxContainer.new()
+	confirm.add_theme_constant_override("separation", 12)
+	confirm.visible = false
+	v.add_child(confirm)
+	confirm.add_child(UIKit.label("¿Borrar el progreso de este equipo? Volverás al Capítulo 1.", 17, Color("#E6E1D3")))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	confirm.add_child(row)
+	var yes := Button.new()
+	yes.text = "Sí, borrar"
+	yes.custom_minimum_size = Vector2(180, 50)
+	var red := StyleBoxFlat.new()
+	red.bg_color = Color("#DC2626")
+	red.set_corner_radius_all(2)
+	yes.add_theme_stylebox_override("normal", red)
+	var red_hi: StyleBoxFlat = red.duplicate()
+	red_hi.bg_color = Color("#EF4444")
+	for st in ["hover", "focus", "pressed"]:
+		yes.add_theme_stylebox_override(st, red_hi)
+	yes.add_theme_color_override("font_color", Color.WHITE)
+	yes.add_theme_color_override("font_hover_color", Color.WHITE)
+	yes.add_theme_color_override("font_focus_color", Color.WHITE)
+	row.add_child(yes)
+	var no := ChapterSelector.GhostButton.new()
+	no.text = "Cancelar"
+	row.add_child(no)
+	reset.pressed.connect(func() -> void:
+		AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
+		reset.visible = false
+		confirm.visible = true
+		no.call_deferred("grab_focus"))
+	no.pressed.connect(func() -> void:
+		confirm.visible = false
+		reset.visible = true
+		reset.call_deferred("grab_focus"))
+	yes.pressed.connect(func() -> void:
+		AudioManager.play("ui_select", Vector2.INF, -4.0, 0.0)
+		CampaignManager.reset_progress()
+		# la portada se rehace: «Continuar» y el Modo Libre vuelven a su estado inicial
+		get_tree().reload_current_scene())
 
 
 func _on_chapters() -> void:

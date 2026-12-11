@@ -25,7 +25,15 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().process_frame
 	var sc: String = String(args.get("escenario", "load"))
+	# las pruebas no tocan la partida real de este equipo: se copia y se
+	# restaura al final; todo abierto en memoria (nunca se guarda)
+	var save_backup: PackedByteArray = FileAccess.get_file_as_bytes(CampaignManager.SAVE_PATH) if FileAccess.file_exists(CampaignManager.SAVE_PATH) else PackedByteArray()
+	CampaignManager.dev_unlock_all = not sc in ["bloqueo", "cadena", "r3"]
 	match sc:
+		"bloqueo":
+			await _run_bloqueo()
+		"cadena":
+			await _run_cadena()
 		"3a":
 			await _run_3a()
 		"3b":
@@ -548,7 +556,103 @@ func _ready() -> void:
 			await _secs(float(args.get("t", "5")))
 			await shot("load")
 	_p("FIN DEL ESCENARIO " + sc)
+	if save_backup.is_empty():
+		if FileAccess.file_exists(CampaignManager.SAVE_PATH):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(CampaignManager.SAVE_PATH))
+	else:
+		var sf := FileAccess.open(CampaignManager.SAVE_PATH, FileAccess.WRITE)
+		sf.store_buffer(save_backup)
+		sf.close()
 	AudioManager.quit_game()
+
+
+## cadena: con el bloqueo real, completar cada capítulo (1-7) desbloquea y
+## carga la primera escena del siguiente sin pantalla negra larga.
+func _run_cadena() -> void:
+	var CM = CampaignManager
+	CM.reset_progress()
+	CM.start_chapter(1)
+	await _secs(1.0)
+	for n in range(1, 8):
+		var first: String = String((CM.chapter(n + 1)["parts"] as Array)[0][1])
+		CM.cover()
+		var t0: int = Time.get_ticks_msec()
+		CM.complete_chapter(n)
+		var ok: bool = await _wait_scene(first, 20.0)
+		var t_vis: float = -1.0
+		var e: float = 0.0
+		while e < 12.0:
+			await get_tree().process_frame
+			e += get_process_delta_time()
+			if float(CM.get("_fade").color.a) < 0.05:
+				t_vis = (Time.get_ticks_msec() - t0) / 1000.0
+				break
+		_p("%d -> %d: escena=%s · desbloqueado=%s · imagen a %.2fs · siguiente bloqueado=%s" % [n, n + 1, str(ok), str(CM.is_unlocked(n + 1)), t_vis, str(n + 2 > 8 or not CM.is_unlocked(n + 2))])
+		await _secs(1.5)
+	_p("estado final: " + ", ".join(range(1, 9).map(func(k: int) -> String: return "%d=%s" % [k, CM.chapter_status(k)])))
+
+
+## bloqueo: equipo nuevo -> solo el Capítulo 1; completar n abre n + 1; el 8
+## abre el Modo Libre; el guardado en disco sobrevive a una recarga y «Borrar
+## progreso local» lo deja todo como en un equipo nuevo.
+func _run_bloqueo() -> void:
+	var CM = CampaignManager
+	CM.reset_progress()
+	var sts: Array = []
+	for n in range(1, 9):
+		sts.append("%d=%s" % [n, CM.chapter_status(n)])
+	_p("equipo nuevo: " + ", ".join(sts) + " · Modo Libre=" + str(CM.is_free_roam_unlocked()))
+	CM.start_chapter(3)
+	_p("lanzar Cap. 3 bloqueado -> capítulo actual=%d (esperado 0)" % CM.current_chapter)
+	get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
+	await _secs(2.5)
+	var ts: Node = get_tree().current_scene
+	var sel: Node = ts.get("chapter_selector")
+	var rows: Array = sel.get("_rows")
+	(rows[3] as Button).grab_focus()
+	await _secs(0.3)
+	var play: Button = sel.get("_play")
+	_p("selector: %d filas · Cap. 4 -> botón '%s' deshabilitado=%s · %s" % [rows.size(), play.text, str(play.disabled), (sel.get("_desc") as Label).text])
+	await shot("bloqueo_nuevo")
+	# completar 1..7 a mano (sin cargar escenas): cada uno abre el siguiente
+	for n in range(1, 8):
+		CM.completed.append(n)
+		CM.call("_unlock_after", n)
+	CM.call("_save")
+	CM.completed = []
+	CM.unlocked_upto = 1
+	CM.call("_load")
+	sts = []
+	for n in range(1, 9):
+		sts.append("%d=%s" % [n, CM.chapter_status(n)])
+	_p("tras completar 1-7 y recargar del disco: " + ", ".join(sts) + " · Modo Libre=" + str(CM.is_free_roam_unlocked()))
+	CM.mark_story_complete()
+	CM.completed = []
+	CM.call("_load")
+	_p("tras el Capítulo 8 y recargar: completados=%s · Modo Libre=%s" % [str(CM.completed), str(CM.is_free_roam_unlocked())])
+	get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
+	await _secs(2.5)
+	await shot("bloqueo_completo")
+	ts = get_tree().current_scene
+	ts.call("_on_settings")
+	await _secs(0.4)
+	var reset: Button = null
+	for b in (ts.get("settings_panel") as Node).find_children("*", "Button", true, false):
+		if (b as Button).text == "Borrar progreso local":
+			reset = b
+	reset.pressed.emit()
+	await _secs(0.4)
+	await shot("bloqueo_confirmar")
+	for b in (ts.get("settings_panel") as Node).find_children("*", "Button", true, false):
+		if (b as Button).text == "Sí, borrar":
+			(b as Button).pressed.emit()
+	await _secs(2.5)
+	CM.call("_load")
+	sts = []
+	for n in range(1, 9):
+		sts.append("%d=%s" % [n, CM.chapter_status(n)])
+	_p("tras borrar progreso: " + ", ".join(sts) + " · Modo Libre=%s · guardado=%s" % [str(CM.is_free_roam_unlocked()), str(FileAccess.file_exists(CM.SAVE_PATH))])
+	await shot("bloqueo_borrado")
 
 
 ## finalcap3: cadena jab · cruzado · patada sin blindaje, KO del remate y
@@ -606,6 +710,7 @@ func _run_r3() -> void:
 		sts.append("%d=%s" % [n, CM.chapter_status(n)])
 	_p("partida nueva: " + ", ".join(sts))
 	CM.completed = [1, 2]
+	CM.unlocked_upto = 3
 	CM.current_chapter = 3
 	CM.current_part = 1
 	get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")

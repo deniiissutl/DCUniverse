@@ -79,7 +79,11 @@ const MISSIONS := {
 var current_chapter: int = 0
 var current_part: int = 0
 var completed: Array = []
-## Atajo QA (Ctrl + Mayús + D en el selector de capítulos): todo desbloqueado.
+## Último capítulo desbloqueado en ESTE equipo (1 en un ordenador o navegador
+## nuevo). Completar el capítulo n abre el n + 1; el 8 abre el Modo Libre.
+var unlocked_upto: int = 1
+## Solo para pruebas automáticas (pruebas/runner.gd): todo abierto. No se
+## guarda nunca en disco, así que no altera el progreso del jugador.
 var dev_unlock_all: bool = false
 ## Aviso para la pantalla de título (p. ej. capítulo siguiente en desarrollo).
 var title_notice: String = ""
@@ -119,20 +123,27 @@ func is_completed(n: int) -> bool:
 	return n in completed
 
 
-## Libertad de selección: todo capítulo con escena jugable está abierto desde
-## el principio, sin necesidad de completar los anteriores. Solo los capítulos
-## futuros, todavía sin escena, siguen bloqueados.
+## Progresión bloqueada: en un equipo nuevo solo el Capítulo 1 está abierto;
+## cada capítulo completado desbloquea el siguiente.
 func is_unlocked(n: int) -> bool:
-	return is_playable(n)
+	return is_playable(n) and (dev_unlock_all or n <= unlocked_upto or is_completed(n))
 
 
-## "completado" (rejugable), "disponible" o "bloqueado" (en desarrollo).
+## "completado" (rejugable), "disponible", "bloqueado" (falta superar el
+## anterior) o "desarrollo" (sin escena jugable todavía).
 func chapter_status(n: int) -> String:
 	if not is_playable(n):
-		return "bloqueado"
+		return "desarrollo"
 	if is_completed(n):
 		return "completado"
+	if not is_unlocked(n):
+		return "bloqueado"
 	return "disponible"
+
+
+## Abre el capítulo siguiente al completado «n».
+func _unlock_after(n: int) -> void:
+	unlocked_upto = clampi(maxi(unlocked_upto, n + 1), 1, CHAPTERS.size())
 
 
 ## El Modo Libre se abre al terminar la historia (Capítulo 8) o con el atajo QA.
@@ -158,7 +169,7 @@ func toggle_dev_unlock() -> void:
 
 
 func has_save() -> bool:
-	return current_chapter > 0 or FileAccess.file_exists(SAVE_PATH)
+	return current_chapter > 0 or not completed.is_empty()
 
 
 func chapter_label(n: int) -> String:
@@ -167,11 +178,32 @@ func chapter_label(n: int) -> String:
 
 # ------------------------------------------------------------------ flujo
 
-## «Nueva partida»: empieza la campaña desde el Capítulo 1.
+## «Nueva partida»: empieza la campaña desde el Capítulo 1 con estadísticas
+## limpias. Los capítulos ya desbloqueados en este equipo se conservan: para
+## volver a bloquearlos está «Borrar progreso local» (con confirmación).
 func new_campaign() -> void:
-	completed.clear()
 	GameState.new_game()
 	start_chapter(1)
+
+
+## Borra el progreso guardado en ESTE equipo (disco local / IndexedDB y la
+## copia de localStorage en la web) y vuelve a dejar solo el Capítulo 1.
+func reset_progress() -> void:
+	completed = []
+	unlocked_upto = 1
+	current_chapter = 0
+	current_part = 0
+	in_free_roam = false
+	title_notice = ""
+	_saved = {}
+	GameState.new_game()
+	for path in [SAVE_PATH, LEGACY_SAVE_PATH]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	GameState.delete_save()
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.removeItem('%s');}catch(e){}" % WEB_STORAGE_KEY, true)
+	progress_changed.emit()
 
 
 ## carry = true conserva inteligencia, miedo y decisiones (paso natural de capítulo).
@@ -266,6 +298,7 @@ func mark_story_complete() -> void:
 	var n: int = CHAPTERS.size()
 	if not n in completed:
 		completed.append(n)
+	_unlock_after(n)
 	current_chapter = n
 	current_part = 0
 	in_free_roam = true
@@ -283,6 +316,7 @@ func show_credits(after_story: bool) -> void:
 func complete_chapter(n: int) -> void:
 	if not n in completed:
 		completed.append(n)
+	_unlock_after(n)
 	_save()
 	chapter_completed.emit(n)
 	progress_changed.emit()
@@ -388,14 +422,14 @@ func goto(path: String) -> void:
 
 func _save() -> void:
 	var data := {
-		"version": 2,
+		"version": 3,
 		"chapter": current_chapter,
 		"part": current_part,
 		"completed": completed,
+		"unlocked": unlocked_upto,
 		"fear": GameState.fear_level,
 		"intelligence": GameState.intelligence,
 		"flags": GameState.flags,
-		"dev_unlock_all": dev_unlock_all,
 		"free_roam": in_free_roam,
 	}
 	_saved = data.duplicate(true)
@@ -443,7 +477,14 @@ func _load() -> void:
 		for k in range(1, current_chapter):
 			if not k in completed:
 				completed.append(k)
-	dev_unlock_all = bool(d.get("dev_unlock_all", false))
+	# capítulo desbloqueado: el guardado, el siguiente al último completado y,
+	# en partidas de la etapa de selección libre (v < 3), el que estaba en curso
+	unlocked_upto = maxi(1, int(d.get("unlocked", 1)))
+	for c in completed:
+		unlocked_upto = maxi(unlocked_upto, int(c) + 1)
+	if int(d.get("version", 1)) < 3:
+		unlocked_upto = maxi(unlocked_upto, current_chapter)
+	unlocked_upto = clampi(unlocked_upto, 1, CHAPTERS.size())
 	_saved = d
 
 
