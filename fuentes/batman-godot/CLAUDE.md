@@ -1,4 +1,4 @@
-# PROYECTO: BATMAN: GOTHAM 2012 (DCU NV — FASE 1)
+# PROYECTO: BATMAN: BEGINS (DCU NV — FASE 1)
 
 ## 1. IDENTIDAD Y MOTOR
 - Videojuego 2D de acción, aventura, sigilo e investigación detectivesca desarrollado en **Godot 4.x (GDScript)**, resolución **1920x1080**, idioma **español**.

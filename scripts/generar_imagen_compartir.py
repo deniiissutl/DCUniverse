@@ -1,14 +1,14 @@
 """Genera la imagen para compartir (Open Graph, 1200x630) del Hub DC Universe.
 
 Uso (desde la carpeta Universe):  python scripts/generar_imagen_compartir.py
-Necesita Pillow (pip install pillow). Escribe Imagenes/Compartir/og_batman_gotham_2012.jpg
+Necesita Pillow (pip install pillow). Escribe Imagenes/Compartir/og_batman_begins.jpg
 """
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 import os
 root = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-out = sys.argv[2] if len(sys.argv) > 2 else root + "/Imagenes/Compartir/og_batman_gotham_2012.jpg"
+out = sys.argv[2] if len(sys.argv) > 2 else root + "/Imagenes/Compartir/og_batman_begins.jpg"
 W, H = 1200, 630
 F = root + "/fuentes/batman-godot/fonts/"
 GOLD = (201, 162, 75)
@@ -57,7 +57,7 @@ f_foot = ImageFont.truetype(F + "Inter-Regular.otf", 18)
 L = 64
 d.text((L, 66), "DC UNIVERSE · FASE 1", font=f_kicker, fill=STEEL)
 d.text((L, 112), "BATMAN:", font=f_title, fill=GOLD)
-d.text((L, 192), "GOTHAM 2012", font=f_title, fill=GOLD)
+d.text((L, 192), "BEGINS", font=f_title, fill=GOLD)
 d.text((L, 296), "Acción, sigilo e investigación en Gotham.", font=f_sub, fill=INK)
 d.text((L, 332), "Gratis y directo en el navegador, sin descargas.", font=f_sub, fill=INK)
 
@@ -72,5 +72,6 @@ for label in ["8 capítulos", "+ Modo Libre", "PC y móvil"]:
 d.text((L, 530), "Proyecto fan sin ánimo de lucro · Hecho con Godot 4", font=f_foot, fill=MUTE)
 d.text((L, 558), "Batman y DC son propiedad de DC Comics y Warner Bros. Discovery.", font=f_foot, fill=(120, 128, 138))
 
+os.makedirs(os.path.dirname(out), exist_ok=True)
 img.save(out, "JPEG", quality=86, optimize=True, progressive=True)
 print("ok", out)

@@ -127,7 +127,7 @@ func _ready() -> void:
 	cv.add_child(UIKit.label("Compatible con mando (XInput).", 16, STEEL))
 	_build_chapters_panel()
 	_build_settings_panel()
-	var ver: Label = UIKit.label("Fase 1 · Godot 4 · v" + GameState.version(), 15, Color(STEEL.r, STEEL.g, STEEL.b, 0.55), UIKit.mono_font())
+	var ver: Label = UIKit.label("Juego fan sin ánimo de lucro · Fase 1 · Godot 4 · v" + GameState.version(), 15, Color(STEEL.r, STEEL.g, STEEL.b, 0.55), UIKit.mono_font())
 	add_child(ver)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 28)
 	# aviso breve bajo el menú (lo de «próximamente» ya lo dice el panel de capítulos)

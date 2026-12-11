@@ -334,6 +334,8 @@ func _ready() -> void:
 			await _run_perfiles()
 		"tactil":
 			await _run_tactil()
+		"tutorial_tactil":
+			await _run_tutorial_tactil()
 		"capa":
 			await _run_capa()
 		"qa":
@@ -787,12 +789,14 @@ func _touch_btn(id: String) -> Vector2:
 ## clic emulado dispare otro, pausa, cinemática y modos Auto/Activado/Desactivado.
 ## Acepta movil=1 (ventana 19,5:9 como un móvil apaisado).
 func _run_tactil() -> void:
-	var keep: Dictionary = {"touch_mode": GameState.settings.get("touch_mode", 0), "touch_opacity": GameState.settings.get("touch_opacity", 0.6), "touch_size": GameState.settings.get("touch_size", 1.0)}
+	var keep: Dictionary = {"touch_mode": GameState.settings.get("touch_mode", 0), "touch_opacity": GameState.settings.get("touch_opacity", 0.6), "touch_size": GameState.settings.get("touch_size", 1.0), "touch_tutorial_done": GameState.settings.get("touch_tutorial_done", false)}
 	if args.get("movil", "") == "1" and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_size(Vector2i(1560, 720))
 		await _secs(0.5)
 	TouchControls.set_mode(TouchControls.MODE_AUTO)
+	# este escenario prueba el mando, no el tutorial (tiene el suyo: tutorial_tactil)
+	GameState.settings["touch_tutorial_done"] = true
 	# Configuración de la portada: el mando táctil cabe con el resto de ajustes
 	get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
 	await _secs(1.5)
@@ -888,6 +892,65 @@ func _run_tactil() -> void:
 	for key in keep.keys():
 		GameState.settings[key] = keep[key]
 	GameState.save_settings()
+	GameState.flush_settings()
+
+
+## Mini tutorial táctil: aparece solo la primera vez, pausa el juego, señala
+## cada control sin que la etiqueta lo tape, avanza con «Siguiente» o tocando
+## el control, se guarda como visto y se puede repetir y saltar.
+## Acepta movil=1 (ventana 19,5:9) y tablet=1 (4:3).
+func _run_tutorial_tactil() -> void:
+	var keep: Dictionary = {"touch_mode": GameState.settings.get("touch_mode", 0), "touch_tutorial_done": GameState.settings.get("touch_tutorial_done", false)}
+	if DisplayServer.get_name() != "headless" and (args.get("movil", "") == "1" or args.get("tablet", "") == "1"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_size(Vector2i(1560, 720) if args.get("movil", "") == "1" else Vector2i(1024, 768))
+		await _secs(0.5)
+	GameState.settings["touch_tutorial_done"] = false
+	TouchControls.set_mode(TouchControls.MODE_ON)
+	_load_level(String(args.get("escena", "res://scenes/chapters/Chapter4_Docks.tscn")))
+	await _secs(2.0)
+	await _wait_free()
+	await _secs(2.0)
+	var tt: TouchTutorial = TouchControls.tutorial
+	_p("tutorial activo=%s · pausa=%s · paso=%d" % [str(tt.active), str(get_tree().paused), tt.step])
+	var total: int = TouchTutorial.STEPS.size()
+	for i in total:
+		await _secs(0.4)
+		var box: Rect2 = Rect2(tt.get("_box").position, tt.get("_box").size)
+		var vs: Vector2 = get_viewport().get_visible_rect().size
+		var covers: bool = tt.call("_box_covers_targets", box, TouchControls.unit())
+		var inside: bool = Rect2(Vector2.ZERO, vs).encloses(box)
+		_p("paso %d/%d «%s» · etiqueta=%s · tapa el control=%s · dentro de pantalla=%s" % [i + 1, total, String(TouchTutorial.STEPS[i]["t"]), str(box), str(covers), str(inside)])
+		await shot("tutorial_%02d" % (i + 1))
+		if i % 3 == 0:
+			# tocar el control señalado también avanza
+			var c: Array = TouchControls.target_rect(String(TouchTutorial.STEPS[i]["ids"][0]))
+			_touch(6, c[0], true)
+			_touch(6, c[0], false)
+		else:
+			var nb: Button = tt.get("_next")
+			var p: Vector2 = nb.get_global_rect().get_center()
+			_touch(6, p, true)
+			await _secs(0.05)
+			_touch(6, p, false)
+		await _secs(0.15)
+		_p("   → paso=%d activo=%s" % [tt.step, str(tt.active)])
+	_p("fin: activo=%s · pausa=%s · guardado=%s · mando=%s" % [str(tt.active), str(get_tree().paused), str(GameState.settings.get("touch_tutorial_done")), str(TouchControls.shown)])
+	await _secs(2.0)
+	_p("no se repite: activo=%s" % str(tt.active))
+	# repetir desde Configuración y saltarlo
+	TouchControls.restart_tutorial()
+	await _secs(2.0)
+	_p("repetir → activo=%s" % str(tt.active))
+	var sp: Vector2 = (tt.get("_skip") as Button).get_global_rect().get_center()
+	_touch(6, sp, true)
+	await _secs(0.05)
+	_touch(6, sp, false)
+	await _secs(0.3)
+	_p("saltar → activo=%s · pausa=%s · guardado=%s" % [str(tt.active), str(get_tree().paused), str(GameState.settings.get("touch_tutorial_done"))])
+	for key in keep.keys():
+		GameState.settings[key] = keep[key]
+	TouchControls.set_mode(int(keep["touch_mode"]))
 	GameState.flush_settings()
 
 

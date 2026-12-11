@@ -1,4 +1,4 @@
-"""Control de versiones de BATMAN: GOTHAM 2012 (SemVer: MAYOR.MENOR.PARCHE).
+"""Control de versiones de BATMAN: BEGINS (SemVer: MAYOR.MENOR.PARCHE).
 
 Fuente única: `application/config/version` en project.godot. Este script la
 sube y sincroniza el resto de sitios donde aparece:

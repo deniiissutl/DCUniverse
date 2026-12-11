@@ -1,5 +1,5 @@
 extends Node
-## CampaignManager — estructura oficial de la campaña de BATMAN: GOTHAM 2012
+## CampaignManager — estructura oficial de la campaña de BATMAN: BEGINS
 ## (8 capítulos de la biblia DCU NV), progreso guardado, selector de capítulos
 ## y transiciones a negro entre escenas jugables.
 

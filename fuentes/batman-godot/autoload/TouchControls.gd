@@ -17,6 +17,10 @@ extends CanvasLayer
 ## de móvil/tablet y se oculta al usar teclado o mando), «Activado» o
 ## «Desactivado». Opacidad y tamaño se ajustan en Configuración y Pausa.
 ## Coste: solo se redibuja cuando cambia algo (toques, estado), nunca por frame.
+##
+## Primera partida con el mando en pantalla: mini tutorial (TouchTutorial) que
+## pausa el juego y señala cada control con flechas. Se guarda como visto en
+## settings.touch_tutorial_done y se repite desde Configuración.
 
 signal visibility_changed_touch(on: bool)
 
@@ -81,6 +85,12 @@ var _last_touch_ms: int = -100000
 var _poll_t: float = 0.0
 var _last_view: Vector2 = Vector2.ZERO
 
+var tutorial: TouchTutorial
+var _play_since_ms: int = -1
+## Segundos de juego con el mando visible antes de lanzar el tutorial (deja
+## acabar transiciones y el primer fundido del nivel).
+const TUTORIAL_DELAY_MS := 1200
+
 
 func _ready() -> void:
 	layer = 48   # sobre el HUD y las cinemáticas, bajo el menú de pausa (50)
@@ -90,6 +100,9 @@ func _ready() -> void:
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.draw.connect(_draw_view)
 	add_child(_view)
+	tutorial = TouchTutorial.new()
+	tutorial.closed.connect(func() -> void: _update_context(true))
+	add_child(tutorial)
 	visible = false
 	_mobile_hint = _detect_mobile()
 	_touch_seen = _mobile_hint
@@ -123,6 +136,40 @@ func set_mode(m: int) -> void:
 	if mode() == MODE_ON:
 		_strip_mouse_attacks(_touch_seen)
 	_update_context(true)
+
+
+## Tutorial táctil: ya visto / volver a mostrarlo en la próxima partida.
+func tutorial_done() -> bool:
+	return bool(GameState.settings.get("touch_tutorial_done", false))
+
+
+func restart_tutorial() -> void:
+	GameState.settings["touch_tutorial_done"] = false
+	GameState.save_settings()
+	_play_since_ms = -1
+
+
+## Píxeles lógicos por píxel CSS (para escalar textos y flechas del tutorial).
+func unit() -> float:
+	return _u
+
+
+## [centro, radio] de un control en coordenadas lógicas («stick» = palanca en
+## reposo); vacío si no existe.
+func target_rect(id: String) -> Array:
+	if id == "stick":
+		return [_stick_rest(), _stick_r()]
+	return _rects.get(id, [])
+
+
+## El jugador ya tiene la habilidad de ese control (los demás salen atenuados).
+func is_available(id: String) -> bool:
+	return id == "stick" or bool(_enabled.get(id, true))
+
+
+func redraw() -> void:
+	if _view != null:
+		_view.queue_redraw()
 
 
 ## Llamado por GameState.apply_settings (opacidad, tamaño).
@@ -191,11 +238,30 @@ func _update_context(force: bool) -> void:
 			visibility_changed_touch.emit(on)
 	if _ctx == "play":
 		_refresh_abilities()
+		_maybe_start_tutorial()
+	else:
+		_play_since_ms = -1
 	if shown:
 		_view.queue_redraw()
 
 
+## Primera vez que el mando gobierna el juego: tras un instante, el tutorial.
+func _maybe_start_tutorial() -> void:
+	if tutorial == null or tutorial.active or tutorial_done():
+		_play_since_ms = -1
+		return
+	var now: int = Time.get_ticks_msec()
+	if _play_since_ms < 0:
+		_play_since_ms = now
+	elif now - _play_since_ms >= TUTORIAL_DELAY_MS:
+		_play_since_ms = -1
+		tutorial.start()
+		_update_context.call_deferred(true)
+
+
 func _wanted_context() -> String:
+	if tutorial != null and tutorial.active:
+		return "tuto"
 	var m: int = mode()
 	if m == MODE_OFF or (m == MODE_AUTO and not _touch_seen):
 		return "off"
@@ -287,6 +353,13 @@ func _other_input() -> void:
 
 
 func _touch_down(index: int, pos: Vector2) -> bool:
+	if _ctx == "tuto":
+		# tocar el control señalado avanza; el resto de toques va a los botones
+		# del tutorial (Siguiente / Saltar) a través del ratón emulado
+		if tutorial.hits_target(pos):
+			tutorial.next()
+			return true
+		return false
 	for b in BUTTONS:
 		var id: String = String(b["id"])
 		if not _visible_in_ctx(id) or not _rects.has(id):
@@ -339,6 +412,8 @@ func _visible_in_ctx(id: String) -> bool:
 			return true
 		"cine":
 			return id == "pause"
+		"tuto":
+			return true
 	return false
 
 
@@ -493,8 +568,15 @@ func _draw_view() -> void:
 	if not shown:
 		return
 	var op: float = opacity()
-	if _ctx == "play":
-		_draw_stick(op)
+	var focus: Array = tutorial.targets() if _ctx == "tuto" else []
+	if _ctx == "tuto":
+		# escena en penumbra: solo destaca lo que señala el tutorial
+		_view.draw_rect(Rect2(Vector2.ZERO, _view_size()), Color(INK.r, INK.g, INK.b, 0.62))
+	if _ctx == "play" or _ctx == "tuto":
+		var sop: float = op if focus.is_empty() else (maxf(op, 0.95) if focus.has("stick") else op * 0.3)
+		_draw_stick(sop)
+		if focus.has("stick"):
+			_draw_focus_ring(_stick_rest(), _stick_r())
 	for b in BUTTONS:
 		var id: String = String(b["id"])
 		if not _visible_in_ctx(id) or not _rects.has(id):
@@ -503,8 +585,10 @@ func _draw_view() -> void:
 		var c: Vector2 = cr[0]
 		var r: float = cr[1]
 		var on: bool = _down.has(id) or (id == "sneak" and _sneak_on)
-		var avail: bool = _ctx != "play" or bool(_enabled.get(id, true))
+		var avail: bool = _ctx == "cine" or bool(_enabled.get(id, true))
 		var a: float = op * (1.0 if avail else 0.35)
+		if not focus.is_empty():
+			a = maxf(op, 0.95) * (1.0 if avail else 0.55) if focus.has(id) else op * 0.25
 		var tint: Color = GOLD if bool(b.get("main", false)) or on else STEEL
 		if id == "counter":
 			tint = Color("#7FB8D6") if not on else GOLD
@@ -523,6 +607,15 @@ func _draw_view() -> void:
 		if id == "gadget" and GameState.current_gadget() != "disco" and GameState.GADGETS.has(GameState.current_gadget()):
 			icon_name = "smoke"
 		_draw_icon(icon_name, c, r * 0.5, Color(tint.r, tint.g, tint.b, a) if avail else Color(0.5, 0.55, 0.6, a))
+		if focus.has(id):
+			_draw_focus_ring(c, r)
+
+
+## Anillo dorado que late alrededor del control que señala el tutorial.
+func _draw_focus_ring(c: Vector2, r: float) -> void:
+	var k: float = fmod(float(Time.get_ticks_msec()) / 900.0, 1.0)
+	_view.draw_arc(c, r * 1.12, 0.0, TAU, 48, GOLD, maxf(2.5, 3.0 * _u), true)
+	_view.draw_arc(c, r * (1.12 + 0.3 * k), 0.0, TAU, 48, Color(GOLD.r, GOLD.g, GOLD.b, 0.8 * (1.0 - k)), maxf(2.0, 2.5 * _u), true)
 
 
 func _draw_stick(op: float) -> void:

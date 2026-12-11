@@ -1,5 +1,5 @@
 extends Node2D
-## BATMAN: GOTHAM 2012 — EAST END (Fase 1, primera misión con el traje).
+## BATMAN: BEGINS — EAST END (Fase 1, primera misión con el traje).
 ## Batman sigue la pista de los cargamentos de armas de Oswald Cobblepot por la
 ## calle Grant, en contacto por radio con Alfred Pennyworth. Construye el
 ## escenario por código y gestiona etapas, checkpoints, clima, iluminación y
@@ -882,7 +882,7 @@ func _play_finale() -> void:
 	await C.line("BATMAN", "Primero, Cobblepot. Los muelles. Esta noche.", "serio")
 	C.hide_dialogue()
 	await C.fade_out(1.6)
-	await C.chapter_card("BATMAN: GOTHAM 2012", "CAPÍTULO 4 · CORRUPCIÓN Y ALIADOS", "Continuará en los muelles de Gotham", 4.0)
+	await C.chapter_card("BATMAN: BEGINS", "CAPÍTULO 4 · CORRUPCIÓN Y ALIADOS", "Continuará en los muelles de Gotham", 4.0)
 	await C.fade_in(1.0)
 	await C.end()
 	cinematic = false

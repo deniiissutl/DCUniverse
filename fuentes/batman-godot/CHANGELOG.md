@@ -8,6 +8,28 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.19.0 — «Batman: Begins» y mini tutorial del mando táctil
+- **Nuevo título: BATMAN: BEGINS** (antes *Batman: Gotham 2012*) en la portada, los
+  créditos, la pantalla de completado, la pantalla de carga web y el Hub.
+- **Aviso de proyecto fan** visible en la portada y en la pantalla de completado. Los créditos
+  aclaran que no está afiliado a DC, a Warner Bros. ni a la película de Christopher Nolan.
+- **Mini tutorial táctil (`TouchTutorial`)** la primera vez que el mando táctil aparece en
+  partida (móvil, tablet o mando «Activado»):
+  - Pausa el juego, oscurece la escena y, en 10 pasos, señala con **flechas doradas
+    animadas** la palanca, el sigilo, el salto/planeo, los golpes, el contraataque y la
+    esquiva, el batarang y su cambio, la Batgarra, la Visión Detective, la acción/derribo
+    y la pausa. Cada paso lleva una etiqueta breve.
+  - El control señalado late con un anillo. La etiqueta se coloca buscando en una rejilla
+    de posiciones: nunca tapa el control señalado, deja sitio para la flecha y evita
+    tapar los demás. Textos y flechas escalan con el píxel CSS del dispositivo
+    (probado en ventanas de móvil 19,5:9 y de tablet 4:3).
+  - Avanza con «Siguiente» o tocando el control señalado; «Saltar tutorial» o Esc lo cierran.
+    Los controles que aún no se tienen avisan de que se desbloquean más adelante.
+  - Se guarda como visto en `user://ajustes.json` (`touch_tutorial_done`). Se repite con
+    **Configuración / Pausa → «Repetir tutorial táctil»**.
+- Prueba nueva: `tutorial_tactil` (acepta `movil=1` y `tablet=1`), con captura de cada paso,
+  comprobación de que la etiqueta no tapa el control, guardado, repetición y salto.
+
 ## v6.18.0 — Bajos requisitos y mando táctil para móviles y tablets
 - **Mando táctil (`TouchControls`)**, con el mismo mapa de acciones que el teclado y el mando:
   - **Izquierda:** stick flotante (aparece donde se apoya el pulgar). En horizontal mueve a

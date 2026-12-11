@@ -10,7 +10,7 @@ signal gadget_changed(gadget_name: String)
 signal dossier_changed
 signal toast(text: String)
 
-const GAME_TITLE := "BATMAN: GOTHAM 2012"
+const GAME_TITLE := "BATMAN: BEGINS"
 
 
 ## Versión del juego (fuente única: application/config/version de project.godot;
@@ -208,6 +208,8 @@ var settings: Dictionary = {
 	"touch_mode": 0,
 	"touch_opacity": 0.6,
 	"touch_size": 1.0,
+	## true cuando se ha visto (o saltado) el mini tutorial del mando táctil.
+	"touch_tutorial_done": false,
 }
 
 var camera: Camera2D = null

@@ -1,10 +1,11 @@
-# Difusión de DC Universe · Batman: Gotham 2012
+# Difusión de DC Universe · Batman: Begins
 
 Textos listos para copiar y pegar, y un plan corto para dar a conocer el juego sin hacer spam.
 
 - **Enlace para compartir:** https://dcuniverse.esteveabietardenis.workers.dev/
-- **Imagen de previsualización (1200×630):** `Imagenes/Compartir/og_batman_gotham_2012.jpg`. Es la que muestran Discord, WhatsApp, X, Telegram o los foros al pegar el enlace. Se genera con `python scripts/generar_imagen_compartir.py` a partir de la captura `batman_tejados.jpg` y del póster; si cambias el diseño, mantén el nombre del archivo y el tamaño, porque `index.html` apunta a él.
+- **Imagen de previsualización (1200×630):** `Imagenes/Compartir/og_batman_begins.jpg`. Es la que muestran Discord, WhatsApp, X, Telegram o los foros al pegar el enlace. Se genera con `python scripts/generar_imagen_compartir.py` a partir de la captura `batman_tejados.jpg` y del póster; si cambias el diseño, mantén el nombre del archivo y el tamaño, porque `index.html` apunta a él.
 - **Aviso que debe acompañar siempre al juego:** *Proyecto fan sin ánimo de lucro. Batman, DC y todos los personajes y lugares relacionados son propiedad de DC Comics y Warner Bros. Discovery. No hay pagos, donaciones ni anuncios.*
+- **Sobre el nombre:** *Batman: Begins* coincide con el título de la película de Christopher Nolan (2005). Para no confundir a nadie, y para que te encuentren al buscar, acompáñalo siempre de «juego fan» o «fan game» y deja claro que no está afiliado a DC, a Warner Bros. ni a la película.
 
 > Regla de oro: nunca cobres ni pidas donaciones por el juego. Un proyecto fan gratuito y con el aviso bien visible es lo que menos problemas da con los titulares de derechos. Aun así, cualquier plataforma puede retirarlo si DC/Warner lo pide: guarda siempre una copia del repositorio.
 
@@ -16,8 +17,8 @@ Textos listos para copiar y pegar, y un plan corto para dar a conocer el juego s
 
 | Campo | Valor |
 |---|---|
-| **Título** | Batman: Gotham 2012 (fan game) |
-| **URL sugerida** | `deniiissutl.itch.io/batman-gotham-2012` |
+| **Título** | Batman: Begins (fan game) |
+| **URL sugerida** | `deniiissutl.itch.io/batman-begins-fan-game` |
 | **Descripción breve** (*Short description or tagline*) | Juego fan gratuito de acción y sigilo: 8 capítulos contra Enygma + Modo Libre en la Batcueva. Se juega en el navegador, también en móvil. |
 | **Tipo de proyecto** | HTML (se juega en el navegador) |
 | **Estado** | Released (o *In development* si prefieres seguir añadiendo capítulos) |
@@ -30,13 +31,13 @@ Textos listos para copiar y pegar, y un plan corto para dar a conocer el juego s
 ### Descripción completa
 
 ```text
-BATMAN: GOTHAM 2012 · DC UNIVERSE FASE 1
+BATMAN: BEGINS · DC UNIVERSE FASE 1
 Juego fan gratuito · Se juega en el navegador, sin descargas
 
 Lluvia, 1990. Un niño de 8 años ve morir a sus padres en el Callejón del Crimen.
 Gotham, 2012. Bruce Wayne vuelve para ser algo más que un hombre.
 
-Batman: Gotham 2012 es un juego de acción, sigilo e investigación en 2D sobre las
+Batman: Begins es un juego de acción, sigilo e investigación en 2D sobre las
 primeras semanas de Batman en Gotham. Entrena con Ra's al Ghul en el Himalaya,
 consigue el traje y el Batmóvil con Lucius Fox, desmantela el contrabando del
 Pingüino en los muelles, sella tu alianza con Jim Gordon y persigue a Edward Nygma
@@ -56,7 +57,8 @@ QUÉ TE ESPERA
 FUNCIONA EN CASI CUALQUIER EQUIPO
 • Tres perfiles gráficos (Alto, Medio y Aula). El perfil Aula está pensado para
   portátiles modestos y ordenadores sin tarjeta gráfica.
-• Móvil y tablet: mando táctil multitáctil, juega en horizontal.
+• Móvil y tablet: mando táctil multitáctil, juega en horizontal. La primera
+  vez, un mini tutorial con flechas te enseña qué hace cada botón.
 • Sin instalación, sin cuenta y sin anuncios.
 
 HECHO CON
@@ -67,7 +69,8 @@ The Batman (2022).
 AVISO
 Proyecto fan sin ánimo de lucro. Batman, DC Comics y todos los personajes,
 nombres y lugares relacionados son propiedad de DC Comics y Warner Bros.
-Discovery. Este juego no está afiliado ni respaldado por ellos.
+Discovery. Este juego no está afiliado ni respaldado por ellos, ni guarda
+relación oficial con la película Batman Begins (2005), en la que se inspira.
 
 Web oficial del proyecto (con el resto de la Fase 1):
 https://dcuniverse.esteveabietardenis.workers.dev/
@@ -101,7 +104,8 @@ También se puede jugar con mando de Xbox o PlayStation.
 - **Izquierda:** stick flotante (aparece donde apoyas el pulgar). A fondo corres; hacia abajo te agachas (y en carrera te deslizas). Botón de sigilo.
 - **Derecha:** Salto/Planeo (mantener), Golpe, Golpe fuerte, Contraataque, Esquiva, Batgarra, Gadget y su cambio, Visión Detective e Interacción/Derribo (se ilumina cuando hay algo cerca).
 - **Pausa** arriba a la derecha; en las cinemáticas, mantenla para saltar la escena.
-- En *Configuración → Mando táctil* eliges Auto, Activado o Desactivado, y ajustas opacidad y tamaño.
+- La primera vez que juegas con el mando táctil, un **mini tutorial con flechas** señala cada botón y explica qué hace (se puede saltar).
+- En *Configuración → Mando táctil* eliges Auto, Activado o Desactivado, ajustas opacidad y tamaño, y puedes **repetir el tutorial táctil**.
 
 ### Etiquetas recomendadas (itch.io admite 10)
 
@@ -130,7 +134,7 @@ Antes de publicar, **lee las normas de cada sitio**: muchos subreddits solo perm
 **Texto:**
 ```text
 ¡Hola! Llevo un tiempo trabajando en un proyecto fan sin ánimo de lucro y por fin
-la primera parte se puede jugar entera: Batman: Gotham 2012.
+la primera parte se puede jugar entera: Batman: Begins.
 
 Es un juego 2D de acción, sigilo e investigación sobre los primeros pasos de Batman.
 Arranca la noche de 1990 en el Callejón del Crimen y sigue en 2012, con un Bruce
@@ -166,7 +170,7 @@ Proyecto fan sin ánimo de lucro. ¡Cualquier opinión es bienvenida!
 
 | Comunidad | Qué destacar | Dónde |
 |---|---|---|
-| **Godot** (r/godot, Discord oficial de Godot, foro de Godot) | Lo técnico: exportación web sin hilos, perfiles gráficos y paso de física acotado para equipos modestos, mando táctil multitáctil. Adjunta un GIF o vídeo corto. | Canal o etiqueta de *showcase* / *selfpromo* |
+| **Godot** (r/godot, Discord oficial de Godot, foro de Godot) | Lo técnico: exportación web sin hilos, perfiles gráficos y paso de física acotado para equipos modestos, mando táctil multitáctil con tutorial de flechas que nunca tapa el botón señalado. Adjunta un GIF o vídeo corto. | Canal o etiqueta de *showcase* / *selfpromo* |
 | **Batman y DC** (r/batman, r/DCcomics, servidores de fans) | La historia: Enygma, Gordon, el Pingüino, la Batcueva. Deja claro que es fan y gratuito. | Solo donde las normas acepten contenido fan; si hay hilo semanal de creaciones, úsalo |
 | **Juegos web e indie** (r/WebGames, r/playmygame, r/IndieGaming) | "Se juega en el navegador, sin descargas". El enlace directo al juego. | Hilo principal o *feedback* |
 | **Comunidades en español** (r/videojuegos, foros de desarrollo, servidores de Discord hispanos) | Que está hecho en español, por una sola persona, y que buscas opiniones. | Secciones de proyectos propios |
@@ -179,7 +183,7 @@ Formato vertical 9:16 (graba el juego en horizontal y encuádralo, o pon la capt
 
 **Descripción común:**
 ```text
-Batman: Gotham 2012 · juego fan gratis hecho en Godot 4. Se juega en el navegador, sin
+Batman: Begins · juego fan gratis hecho en Godot 4. Se juega en el navegador, sin
 descargas: https://dcuniverse.esteveabietardenis.workers.dev/
 Proyecto fan sin ánimo de lucro. Batman © DC Comics / Warner Bros. Discovery.
 #batman #godot #gamedev #indiegame #juegosgratis
@@ -207,7 +211,7 @@ Proyecto fan sin ánimo de lucro. Batman © DC Comics / Warner Bros. Discovery.
 - **0–3 s:** Amanecer en la terraza de la Mansión Wayne. *Texto:* «Cuando acabas la historia…»
 - **3–10 s:** Bajar a la Batcueva: vitrina del traje y armería. *Texto:* «…se abre el Modo Libre».
 - **10–16 s:** Cambiar de Bruce Wayne a Batman y entrar en el simulador. *Texto:* «Bruce o Batman, tú eliges».
-- **16–20 s:** Título y enlace. *Texto:* «Batman: Gotham 2012 · gratis».
+- **16–20 s:** Título y enlace. *Texto:* «Batman: Begins · gratis».
 
 ### 5. Rendimiento en PC modesto y móvil (16 s)
 - **0–2 s:** Un portátil viejo o un móvil abriendo el enlace. *Texto:* «¿Un juego de Batman en ESTO?»
@@ -223,8 +227,8 @@ Proyecto fan sin ánimo de lucro. Batman © DC Comics / Warner Bros. Discovery.
 
 ### Antes de compartir nada
 1. **Comprobar el despliegue.** Tras el `git push`, espera a que GitHub marque como correctos los checks *Workers Builds: dcuniverse* y *build* (unos minutos) y abre https://dcuniverse.esteveabietardenis.workers.dev/ en una ventana privada.
-2. **Probar el juego de cara al público:** en un PC (Chrome o Edge y Firefox) y en un móvil en horizontal. Juega al menos el Capítulo 1 completo y recarga para confirmar que la partida se guarda.
-3. **Probar la previsualización del enlace.** Pégalo en un chat privado de Discord o de WhatsApp contigo mismo: debe salir la imagen de Batman con el título. Si sale la versión antigua, la plataforma la tiene en caché; con el depurador de Facebook (*Sharing Debugger*) puedes forzar que la vuelva a leer. Comprueba también que la imagen abre en https://dcuniverse.esteveabietardenis.workers.dev/Imagenes/Compartir/og_batman_gotham_2012.jpg
+2. **Probar el juego de cara al público:** en un PC (Chrome o Edge y Firefox) y en un móvil en horizontal. Juega al menos el Capítulo 1 completo y recarga para confirmar que la partida se guarda. En el móvil, comprueba que al empezar aparece el **tutorial táctil con flechas** y que no vuelve a salir al recargar (se repite desde *Configuración → Repetir tutorial táctil*).
+3. **Probar la previsualización del enlace.** Pégalo en un chat privado de Discord o de WhatsApp contigo mismo: debe salir la imagen de Batman con el título. Si sale la versión antigua, la plataforma la tiene en caché; con el depurador de Facebook (*Sharing Debugger*) puedes forzar que la vuelva a leer. Comprueba también que la imagen abre en https://dcuniverse.esteveabietardenis.workers.dev/Imagenes/Compartir/og_batman_begins.jpg
 4. **Probar el formulario de recomendaciones:** envía una recomendación de prueba desde el móvil y otra desde el PC, y comprueba que llegan a tu correo (revisa también la carpeta de spam). Web3Forms gratuito admite unos 250 envíos al mes.
 5. **Probar el botón «Copiar enlace»** en PC y en móvil y pegar el resultado.
 

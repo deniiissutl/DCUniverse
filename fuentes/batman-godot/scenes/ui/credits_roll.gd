@@ -1,6 +1,6 @@
 class_name CreditsRoll
 extends Control
-## Créditos finales de BATMAN: GOTHAM 2012 (Capítulo 8B). Texto que sube sobre
+## Créditos finales de BATMAN: BEGINS (Capítulo 8B). Texto que sube sobre
 ## negro con el emblema dorado; se saltan manteniendo Interactuar, Esc o clic.
 
 signal finished
@@ -13,7 +13,7 @@ const SKIP_HOLD := 0.7
 ## [tipo, texto]: "logo", "title", "role", "name", "text", "gap"
 const LINES := [
 	["logo", ""],
-	["title", "BATMAN: GOTHAM 2012"],
+	["title", "BATMAN: BEGINS"],
 	["role", "DCU NV · FASE 1"],
 	["gap", ""],
 	["role", "UNA HISTORIA DE"],
@@ -49,6 +49,8 @@ const LINES := [
 	["text", "son propiedad de DC Comics y Warner Bros. Discovery."],
 	["text", "No nos pertenecen. Este es un proyecto sin ánimo de lucro:"],
 	["text", "la historia de un fan de DC que quería contar la suya."],
+	["text", "Juego fan no oficial: no está afiliado a DC, a Warner Bros."],
+	["text", "ni a la película «Batman Begins» de Christopher Nolan."],
 	["gap", ""],
 	["gap", ""],
 	["title", "Gracias por jugar."],

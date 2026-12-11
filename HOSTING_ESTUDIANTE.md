@@ -1,6 +1,6 @@
 # Ventajas de estudiante (2026) y cómo publicar DC Universe en un dominio propio
 
-Resumen práctico para sacar el Hub (`index.html`) y *Batman: Gotham 2012* (build web de Godot 4, **Thread Support desactivado**) de GitHub Pages a un hosting real con dominio propio.
+Resumen práctico para sacar el Hub (`index.html`) y *Batman: Begins* (build web de Godot 4, **Thread Support desactivado**) de GitHub Pages a un hosting real con dominio propio.
 
 > Investigado en diciembre de 2026. Las ofertas de estudiante cambian por país y por fecha: **antes de reclamar nada, comprueba la condición en la página oficial** ([education.github.com/pack](https://education.github.com/pack)). Las cifras marcadas con *≈* son orientativas.
 

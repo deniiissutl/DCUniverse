@@ -68,7 +68,7 @@ func _show_choice() -> void:
 	var logo: TextureRect = UIKit.logo(Vector2(150, 76), GOLD)
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(logo)
-	var title_text: String = "HISTORIA COMPLETADA · MODO LIBRE DESBLOQUEADO" if after_story else "BATMAN: GOTHAM 2012"
+	var title_text: String = "HISTORIA COMPLETADA · MODO LIBRE DESBLOQUEADO" if after_story else "BATMAN: BEGINS"
 	var t: Label = UIKit.label(title_text, 34, GOLD, UIKit.title_font())
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
@@ -96,6 +96,11 @@ func _show_choice() -> void:
 		menu_button = _make_button("VOLVER AL MENÚ", true)
 	menu_button.pressed.connect(choose_menu)
 	row.add_child(menu_button)
+	var legal: Label = UIKit.label("Juego fan sin ánimo de lucro, inspirado en Batman Begins y The Batman. Batman © DC Comics / Warner Bros. Discovery.", 14, Color(STEEL.r, STEEL.g, STEEL.b, 0.6))
+	legal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	legal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	legal.custom_minimum_size = Vector2(840, 0)
+	v.add_child(legal)
 	create_tween().tween_property(panel, "modulate:a", 1.0, 0.5)
 	(free_button if free_button != null else menu_button).call_deferred("grab_focus")
 
