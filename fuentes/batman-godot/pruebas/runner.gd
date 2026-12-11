@@ -332,6 +332,8 @@ func _ready() -> void:
 			await _run_derribo7()
 		"perfiles":
 			await _run_perfiles()
+		"tactil":
+			await _run_tactil()
 		"capa":
 			await _run_capa()
 		"qa":
@@ -758,6 +760,135 @@ func _run_r3() -> void:
 
 func _p(s: String) -> void:
 	print("[PRUEBA] ", s)
+
+
+## Toque simulado en coordenadas lógicas (las del lienzo 1920×1080 ampliado).
+func _touch(index: int, logical: Vector2, pressed: bool) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = index
+	ev.pressed = pressed
+	ev.position = get_tree().root.get_final_transform() * logical
+	Input.parse_input_event(ev)
+
+
+func _drag(index: int, logical: Vector2) -> void:
+	var ev := InputEventScreenDrag.new()
+	ev.index = index
+	ev.position = get_tree().root.get_final_transform() * logical
+	Input.parse_input_event(ev)
+
+
+func _touch_btn(id: String) -> Vector2:
+	var r: Dictionary = TouchControls.get("_rects")
+	return (r[id] as Array)[0] if r.has(id) else Vector2(-1, -1)
+
+
+## Controlador táctil: stick + salto a la vez (multitáctil), golpe sin que el
+## clic emulado dispare otro, pausa, cinemática y modos Auto/Activado/Desactivado.
+## Acepta movil=1 (ventana 19,5:9 como un móvil apaisado).
+func _run_tactil() -> void:
+	var keep: Dictionary = {"touch_mode": GameState.settings.get("touch_mode", 0), "touch_opacity": GameState.settings.get("touch_opacity", 0.6), "touch_size": GameState.settings.get("touch_size", 1.0)}
+	if args.get("movil", "") == "1" and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_size(Vector2i(1560, 720))
+		await _secs(0.5)
+	TouchControls.set_mode(TouchControls.MODE_AUTO)
+	# Configuración de la portada: el mando táctil cabe con el resto de ajustes
+	get_tree().change_scene_to_file("res://scenes/ui/Title.tscn")
+	await _secs(1.5)
+	get_tree().current_scene.call("_on_settings")
+	await _secs(0.6)
+	_p("ajustes táctiles en la portada: %d" % get_tree().current_scene.find_children("*", "TouchSettings", true, false).size())
+	await shot("tactil_portada_ajustes")
+	_load_level(String(args.get("escena", "res://scenes/chapters/Chapter4_Docks.tscn")))
+	await _secs(2.0)
+	await _wait_free()
+	var L: Node = level()
+	var pl: Node2D = L.get("player")
+	_p("Auto sin toques → visible=%s" % str(TouchControls.shown))
+	# primer toque en una zona neutra: en Auto aparece el mando
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	_touch(5, Vector2(vs.x * 0.6, vs.y * 0.2), true)
+	_touch(5, Vector2(vs.x * 0.6, vs.y * 0.2), false)
+	await _secs(0.3)
+	_p("tras un toque → visible=%s · clic en golpe=%s" % [str(TouchControls.shown), str(InputMap.action_get_events("attack_light").any(func(e: InputEvent) -> bool: return e is InputEventMouseButton))])
+	await shot("tactil_mando")
+	# stick a la derecha + salto con otro dedo a la vez
+	var x0: float = pl.global_position.x
+	var st := Vector2(vs.x * 0.15, vs.y * 0.8)
+	_touch(0, st, true)
+	await _secs(0.05)
+	_drag(0, st + Vector2(200, 0))
+	await _secs(0.4)
+	_p("stick → move_right=%.2f run=%s vel.x=%.0f" % [Input.get_action_strength("move_right"), str(Input.is_action_pressed("run")), pl.get("velocity").x])
+	_touch(1, _touch_btn("jump"), true)
+	await _secs(0.12)
+	_p("salto con el stick pulsado → vel.y=%.0f jump=%s" % [pl.get("velocity").y, str(Input.is_action_pressed("jump"))])
+	await shot("tactil_multitouch")
+	_touch(1, _touch_btn("jump"), false)
+	await _secs(0.6)
+	_touch(0, st, false)
+	await _secs(0.3)
+	_p("avance con el stick: %.0f px · move_right tras soltar=%.2f" % [pl.global_position.x - x0, Input.get_action_strength("move_right")])
+	# stick abajo = agacharse
+	_touch(0, st, true)
+	_drag(0, st + Vector2(0, 200))
+	await _secs(0.3)
+	_p("stick abajo → agachado=%s" % str(pl.get("crouching")))
+	_touch(0, st, false)
+	await _secs(0.3)
+	# golpe
+	_touch(0, _touch_btn("attack"), true)
+	await _secs(0.05)
+	_p("golpe → estado=%d (0=normal) attack_light=%s" % [int(pl.get("state")), str(Input.is_action_pressed("attack_light"))])
+	_touch(0, _touch_btn("attack"), false)
+	await _secs(0.6)
+	# sigilo fijo
+	_touch(2, _touch_btn("sneak"), true)
+	_touch(2, _touch_btn("sneak"), false)
+	await _secs(0.3)
+	_p("botón sigilo → agachado=%s" % str(pl.get("crouching")))
+	_touch(2, _touch_btn("sneak"), true)
+	_touch(2, _touch_btn("sneak"), false)
+	await _secs(0.3)
+	# pausa: el mando se oculta y suelta todo
+	_touch(3, _touch_btn("pause"), true)
+	await _secs(0.3)
+	var pm: PauseMenu = L.get("pause_menu")
+	_p("pausa → menú abierto=%s · mando visible=%s" % [str(pm.is_open), str(TouchControls.shown)])
+	_touch(3, _touch_btn("pause"), false)
+	pm.call("_show", "settings")
+	await _secs(0.3)
+	_p("ajustes táctiles en pausa: %d" % pm.find_children("*", "TouchSettings", true, false).size())
+	await shot("tactil_pausa_ajustes")
+	pm.close()
+	await _secs(0.3)
+	# teclado en Auto: el mando se retira
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_D
+	k.pressed = true
+	Input.parse_input_event(k)
+	await _secs(0.2)
+	k = k.duplicate()
+	k.pressed = false
+	Input.parse_input_event(k)
+	await _secs(0.3)
+	_p("teclado en Auto → visible=%s · clic en golpe=%s" % [str(TouchControls.shown), str(InputMap.action_get_events("attack_light").any(func(e: InputEvent) -> bool: return e is InputEventMouseButton))])
+	TouchControls.set_mode(TouchControls.MODE_ON)
+	await _secs(0.3)
+	_p("Activado → visible=%s" % str(TouchControls.shown))
+	GameState.settings["touch_opacity"] = 0.3
+	GameState.settings["touch_size"] = 1.3
+	GameState.save_settings()
+	await _secs(0.3)
+	await shot("tactil_grande_tenue")
+	TouchControls.set_mode(TouchControls.MODE_OFF)
+	await _secs(0.3)
+	_p("Desactivado → visible=%s" % str(TouchControls.shown))
+	for key in keep.keys():
+		GameState.settings[key] = keep[key]
+	GameState.save_settings()
+	GameState.flush_settings()
 
 
 func _secs(t: float) -> void:

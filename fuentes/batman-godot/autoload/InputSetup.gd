@@ -32,6 +32,14 @@ const PAD_NAMES := {
 	9: "LB", 10: "RB", 11: "Cruceta ↑", 12: "Cruceta ↓", 13: "Cruceta ←", 14: "Cruceta →",
 }
 const AXIS_NAMES := {4: "LT", 5: "RT"}
+## Nombres de los botones del controlador táctil (móvil / tablet).
+const TOUCH_NAMES := {
+	"move_left": "←", "move_right": "→", "move_up": "Stick ↑", "move_down": "Stick ↓",
+	"jump": "Salto", "run": "Stick a fondo", "crouch_stealth": "Stick ↓", "attack_light": "Golpe",
+	"attack_heavy": "Golpe fuerte", "counter": "Contra", "dodge": "Esquiva", "interact": "Acción",
+	"takedown": "Acción", "grapple": "Garra", "gadget_use": "Gadget", "gadget_next": "Cambio",
+	"detective": "Visión", "pause": "Pausa",
+}
 
 var using_gamepad: bool = false
 
@@ -113,6 +121,9 @@ func _input(event: InputEvent) -> void:
 func label_for(action: String) -> String:
 	if not InputMap.has_action(action):
 		return "?"
+	var tc: Node = get_node_or_null("/root/TouchControls")
+	if not using_gamepad and tc != null and bool(tc.call("is_touch_active")) and TOUCH_NAMES.has(action):
+		return String(TOUCH_NAMES[action])
 	for ev in InputMap.action_get_events(action):
 		if using_gamepad:
 			if ev is InputEventJoypadButton:

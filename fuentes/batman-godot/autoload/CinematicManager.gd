@@ -29,7 +29,7 @@ const CAST := {
 	"ALFRED": {"name": "Alfred Pennyworth", "role": "◉ CANAL SEGURO · BATCUEVA", "portrait": "alfred", "color": Color("#C9A24B"), "radio": true},
 	"COBBLEPOT": {"name": "Oswald Cobblepot", "role": "◉ LLAMADA ENTRANTE · MUELLE 14", "portrait": "cobblepot", "color": Color("#DC2626"), "radio": true},
 	"MATÓN": {"name": "Matón de Cobblepot", "role": "EAST END", "portrait": "thug", "color": Color("#a9a9a9"), "radio": false},
-	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.17", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
+	"VISOR": {"name": "Visor WayneTech", "role": "ANÁLISIS TÁCTICO · DARK-OS v6.18", "portrait": "system", "color": Color("#8FB3C4"), "radio": false},
 	# Capítulo 1 — 1990 y flashback en el Himalaya
 	"BRUCE_NIÑO": {"name": "Bruce Wayne", "role": "8 AÑOS · GOTHAM, 1990", "portrait": "bruce_child", "color": Color("#8FB3C4"), "radio": false},
 	"THOMAS": {"name": "Thomas Wayne", "role": "GOTHAM, 1990", "portrait": "thomas", "color": Color("#C9A24B"), "radio": false},
@@ -366,7 +366,9 @@ func _input(event: InputEvent) -> void:
 		return
 	var adv: bool = false
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		adv = true
+		# un toque sobre «saltar escena» del controlador táctil no avanza la línea
+		var tc: Node = get_node_or_null("/root/TouchControls")
+		adv = tc == null or not bool(tc.call("owns_point", (event as InputEventMouseButton).position))
 	elif event.is_action_pressed("jump") or event.is_action_pressed("ui_accept"):
 		adv = true
 	if adv:

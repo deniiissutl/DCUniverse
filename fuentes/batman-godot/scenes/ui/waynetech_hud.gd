@@ -62,6 +62,10 @@ var _boss_label: String = ""
 var _boss_alert: float = 0.0
 var _boss_hit: float = 0.0
 var hud_logo: HBoxContainer
+## Altura de los vitales cuando el mando táctil ocupa las esquinas inferiores.
+const TOUCH_VITALS_Y := 300.0
+var _hunted: bool = false
+var _hunted_next: float = 0.0
 
 
 func _ready() -> void:
@@ -328,11 +332,14 @@ func _draw_hud() -> void:
 
 	var show_vitals: bool = in_play and player.profile != "child" and not vehicle_mode
 	hud_logo.visible = show_vitals and player.profile == "batman" and not player.unarmored
+	# con el mando táctil en pantalla, las esquinas inferiores son de los pulgares:
+	# los vitales suben bajo el objetivo y el gadget activo se ve en su botón
+	var touch: bool = TouchControls.shown
 	if hud_logo.visible:
-		hud_logo.position = Vector2(36, vs.y - 236)
+		hud_logo.position = Vector2(36, (TOUCH_VITALS_Y if touch else vs.y - 120.0) - 116.0)
 	if show_vitals:
 		_draw_vitals(vs, mono_f, bold_f)
-		if player.can("gadget"):
+		if player.can("gadget") and not touch:
 			_draw_gadget(vs, mono_f, bold_f)
 		_draw_stealth(vs, mono_f)
 		_draw_combo(vs, title_f, mono_f)
@@ -396,6 +403,8 @@ func _draw_hud() -> void:
 		var sz: int = 24
 		var lines: int = int(ceil(body_f.get_string_size(_sub_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x / max_w))
 		var by: float = vs.y - 96.0 - (lines - 1) * 30.0
+		if TouchControls.shown:
+			by = 300.0   # arriba: abajo están los pulgares
 		var spk: String = ("◉ " if _sub_radio else "") + _sub_speaker
 		var sw: float = bold_f.get_string_size(spk, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		canvas.draw_rect(Rect2(vs.x * 0.5 - max_w * 0.5 - 24, by - 56, max_w + 48, 30.0 * lines + 52), Color(0, 0, 0, 0.55 * _sub_alpha))
@@ -447,7 +456,7 @@ func _chamfer_panel(r: Rect2, cut: float, col: Color) -> void:
 
 
 func _draw_vitals(vs: Vector2, mono_f: Font, bold_f: Font) -> void:
-	var base := Vector2(56, vs.y - 120)
+	var base := Vector2(56, TOUCH_VITALS_Y if TouchControls.shown else vs.y - 120)
 	_chamfer_panel(Rect2(base - Vector2(20, 38), Vector2(448, 112)), 18.0, Color(NIGHT.r, NIGHT.g, NIGHT.b, 0.72))
 	canvas.draw_string(mono_f, base - Vector2(0, 12), "INTEGRIDAD DEL TRAJE" if player != null and not player.unarmored else "INTEGRIDAD", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(STEEL.r, STEEL.g, STEEL.b, 0.85))
 	if player == null or not (player.unarmored or player.wounded):
@@ -513,11 +522,15 @@ func _draw_gadget(vs: Vector2, mono_f: Font, bold_f: Font) -> void:
 func _draw_stealth(vs: Vector2, mono_f: Font) -> void:
 	var c := Vector2(vs.x - 110, 80)
 	var v: float = GameState.visibility
-	var hunted: bool = false
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.call("is_in_combat"):
-			hunted = true
-			break
+	# quién nos persigue se consulta 6 veces por segundo, no en cada fotograma
+	if _t >= _hunted_next:
+		_hunted_next = _t + 0.16
+		_hunted = false
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.call("is_in_combat"):
+				_hunted = true
+				break
+	var hunted: bool = _hunted
 	var col: Color = STEEL
 	var label: String = "OCULTO"
 	if hunted:
@@ -561,7 +574,7 @@ func _draw_stealth(vs: Vector2, mono_f: Font) -> void:
 func _draw_combo(vs: Vector2, title_f: Font, mono_f: Font) -> void:
 	if GameState.combo_count < 2:
 		return
-	var p := Vector2(vs.x - 260, vs.y * 0.42)
+	var p := Vector2(vs.x * 0.5 + 140, vs.y * 0.3) if TouchControls.shown else Vector2(vs.x - 260, vs.y * 0.42)
 	var sz: int = int(64 + _combo_pop * 18.0)
 	canvas.draw_string(title_f, p, "x%d" % GameState.combo_count, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, GOLD)
 	var k: float = clampf(GameState.combo_timer / 2.4, 0.0, 1.0)

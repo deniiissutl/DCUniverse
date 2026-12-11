@@ -195,8 +195,8 @@ func _animate(delta: float) -> void:
 		rig.set_pose(HumanRig.named_pose(pose_name, _t), 7.0 if pose_name == "fallen" else 10.0)
 	if HumanRig.is_lying(pose_name):
 		# cae de espaldas, alejándose de quien está mirando
-		rig.root_rot = lerpf(rig.root_rot, -PI * 0.5 * facing, delta * 4.0)
-		rig.root_offset = rig.root_offset.lerp(Vector2(0, 58.0 * rig.size_mul), delta * 4.0)
+		rig.root_rot = lerpf(rig.root_rot, -PI * 0.5 * facing, minf(1.0, delta * 4.0))
+		rig.root_offset = rig.root_offset.lerp(Vector2(0, 58.0 * rig.size_mul), minf(1.0, delta * 4.0))
 	else:
-		rig.root_rot = lerpf(rig.root_rot, 0.0, delta * 8.0)
-		rig.root_offset = rig.root_offset.lerp(Vector2.ZERO, delta * 8.0)
+		rig.root_rot = lerpf(rig.root_rot, 0.0, minf(1.0, delta * 8.0))
+		rig.root_offset = rig.root_offset.lerp(Vector2.ZERO, minf(1.0, delta * 8.0))

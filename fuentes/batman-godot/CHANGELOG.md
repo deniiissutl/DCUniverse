@@ -8,6 +8,53 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.18.0 — Bajos requisitos y mando táctil para móviles y tablets
+- **Mando táctil (`TouchControls`)**, con el mismo mapa de acciones que el teclado y el mando:
+  - **Izquierda:** stick flotante (aparece donde se apoya el pulgar). En horizontal mueve a
+    Batman y a fondo corre. Hacia abajo se agacha, y en plena carrera se desliza. Abajo del
+    todo baja de una pasarela y arriba sube. Un botón de sigilo deja a Batman agachado.
+  - **Derecha:** Salto/Planeo (mantener), Golpe, Golpe fuerte, Contraataque, Esquiva,
+    Batgarra, Gadget (el botón muestra el batarang o el humo con sus cargas) y su cambio,
+    Visión Detective e Interacción/Derribo. Este último se ilumina cuando hay algo cerca.
+  - **Pausa** arriba a la derecha. En cinemáticas se convierte en «saltar escena»: hay que
+    mantenerla y un anillo dorado muestra el progreso.
+  - **Multitáctil real:** cada dedo controla un solo botón, así que se puede moverse y
+    saltar, golpear o contraatacar a la vez sin que nada se quede pegado. Al pausar o al
+    entrar en una cinemática se sueltan todas las acciones.
+  - El toque ya no golpea por error: con el dedo, el clic emulado deja de contar como
+    ataque y vuelve a contar al usar un ratón de verdad.
+  - Los botones de habilidades que aún no se tienen (Capítulos 1 y 2) aparecen atenuados.
+  - Los textos de ayuda nombran los botones táctiles («Acción», «Garra»…) en vez de teclas.
+- **Visibilidad del mando** (Configuración y Pausa → «Mando táctil»):
+  - **Auto:** aparece en móviles y tablets y en cuanto se toca la pantalla. Se retira al
+    usar el teclado, el ratón o un mando.
+  - **Activado** o **Desactivado**.
+  - Deslizadores de **opacidad** y **tamaño**. El tamaño se adapta a la densidad de la
+    pantalla y nunca invade la pausa ni la mitad del ancho.
+- **HUD adaptado al mando:** los vitales suben bajo el objetivo y la rueda de gadgets se
+  integra en su botón. El combo y los subtítulos se apartan de los pulgares.
+- **Bajos requisitos:**
+  - Móviles y tablets arrancan en **Medio**. Con 2 núcleos o menos, o 2 GB de memoria o
+    menos, arrancan en **Aula**. Sigue la detección de `llvmpipe` y SwiftShader, y la
+    elección manual siempre manda.
+  - Partículas: un 45 % en Medio y un 10 % en Aula.
+  - La física, a paso fijo de 60 Hz, encadena como mucho 8, 6 o 5 pasos por fotograma
+    (Alto, Medio y Aula), para no entrar en la espiral de «menos FPS → más física».
+  - Los personajes fuera de cámara no recalculan su esqueleto ni se redibujan en cada
+    fotograma.
+  - El indicador de visibilidad consulta a los enemigos 6 veces por segundo.
+  - Interpolaciones de los actores de cinemática acotadas, para que no se pasen con FPS
+    muy bajos.
+  - Los ajustes se guardan en disco una sola vez al soltar los deslizadores.
+- **Web (móvil y tablet):**
+  - Al primer toque, el juego pasa a pantalla completa y bloquea la orientación en
+    horizontal donde el navegador lo permite.
+  - En vertical aparece el aviso «Gira el dispositivo».
+  - Sin scroll, rebote, zoom ni menú de pulsación larga, y el lienzo usa `100dvh` y
+    `viewport-fit=cover`.
+- Prueba nueva: `tactil`, con stick y salto simultáneos, agacharse, golpe, sigilo, pausa,
+  modos Auto/Activado/Desactivado y capturas. Acepta `movil=1`, una ventana de 19,5:9.
+
 ## v6.17.0 — Bloqueo progresivo de capítulos y guardado local por equipo
 - **Progresión bloqueada:** en un ordenador o navegador sin partida solo está abierto el
   **Capítulo 1**. Los capítulos 2 a 8 aparecen con candado y la etiqueta «BLOQUEADO»

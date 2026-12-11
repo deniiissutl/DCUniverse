@@ -203,6 +203,11 @@ var settings: Dictionary = {
 	## true cuando el jugador eligió el perfil a mano: desde entonces la
 	## autodetección del arranque ya no lo cambia.
 	"gfx_manual": false,
+	## Controlador táctil: 0 = Auto (móvil/tablet o al tocar la pantalla),
+	## 1 = siempre activado, 2 = desactivado. Opacidad y tamaño ajustables.
+	"touch_mode": 0,
+	"touch_opacity": 0.6,
+	"touch_size": 1.0,
 }
 
 var camera: Camera2D = null
@@ -463,11 +468,34 @@ func new_game() -> void:
 
 
 func save_settings() -> void:
+	apply_settings()
+	# Los deslizadores llaman aquí en cada paso del arrastre: la escritura en
+	# disco (IndexedDB en la web) se agrupa y se hace una sola vez al soltar.
+	if _save_pending:
+		return
+	_save_pending = true
+	if is_inside_tree():
+		get_tree().create_timer(0.35, true, false, true).timeout.connect(flush_settings)
+	else:
+		flush_settings()
+
+
+var _save_pending: bool = false
+
+
+## Escribe los ajustes ya (también al salir del juego).
+func flush_settings() -> void:
+	_save_pending = false
 	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(settings))
 		f.close()
-	apply_settings()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
+		if _save_pending:
+			flush_settings()
 
 
 func load_settings() -> void:
@@ -489,6 +517,9 @@ func apply_settings() -> void:
 	apply_window_mode()
 	apply_render_scale()
 	_apply_graphics()
+	var tc: Node = get_node_or_null("/root/TouchControls") if is_inside_tree() else null
+	if tc != null:
+		tc.call("settings_changed")
 
 
 ## En pantallas mayores que 1080p (monitores 4K, móviles con mucha densidad)
@@ -516,7 +547,7 @@ const GFX_NAMES := ["Alto", "Medio", "Aula · Sin GPU"]
 ## Aula = 960×540 (un 75 % menos de píxeles que rellenar que en Alto).
 const GFX_WORLD_HEIGHT := [1080, 720, 540]
 ## Lluvia, chispas y partículas continuas.
-const GFX_PARTICLES := [1.0, 0.5, 0.15]
+const GFX_PARTICLES := [1.0, 0.45, 0.1]
 ## Fragmentos del nombre del adaptador que delatan renderizado por CPU.
 const SOFTWARE_RENDERERS := ["llvmpipe", "swiftshader", "software", "softpipe", "lavapipe", "basic render"]
 ## Shaders que leen la pantalla (copia del búfer) y su versión ligera.
@@ -611,8 +642,31 @@ func _autodetect_gfx(adapter_override: String = "") -> void:
 	if bool(settings.get("gfx_manual", false)):
 		gfx_auto = false
 		return
-	settings["gfx_profile"] = GFX_AULA if software_renderer else GFX_ALTO
-	gfx_auto = software_renderer
+	var tier: int = GFX_AULA if software_renderer else GFX_ALTO
+	if not software_renderer and adapter_override == "":
+		tier = _device_tier()
+	settings["gfx_profile"] = tier
+	gfx_auto = tier != GFX_ALTO
+
+
+## Equipos modestos sin rasterizador por CPU: móviles y tablets arrancan en
+## Medio; con 2 GB de memoria o 2 núcleos o menos, en Aula.
+func _device_tier() -> int:
+	if DisplayServer.get_name() == "headless":
+		return GFX_ALTO
+	var mobile: bool = OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	var cores: int = OS.get_processor_count()
+	var mem_gb: float = 8.0
+	if OS.has_feature("web"):
+		var js: Variant = JavaScriptBridge.eval("(function(){try{var t=(navigator.maxTouchPoints||0)>0&&matchMedia('(pointer: coarse)').matches;return [t?1:0,navigator.hardwareConcurrency||4,navigator.deviceMemory||8].join(',');}catch(e){return '0,4,8';}})()", true)
+		var parts: PackedStringArray = str(js).split(",")
+		if parts.size() == 3:
+			mobile = mobile or parts[0] == "1"
+			cores = int(parts[1])
+			mem_gb = float(parts[2])
+	if (cores > 0 and cores <= 2) or mem_gb <= 2.0:
+		return GFX_AULA
+	return GFX_MEDIO if mobile else GFX_ALTO
 
 
 static func is_software_adapter(adapter: String) -> bool:
@@ -739,6 +793,10 @@ func _apply_graphics() -> void:
 	if _msaa_default < 0:
 		_msaa_default = root.msaa_2d
 	root.msaa_2d = Viewport.MSAA_DISABLED if p == GFX_AULA else _msaa_default as Viewport.MSAA
+	# Física a paso fijo (60 Hz): con FPS muy bajos se limita cuántos pasos se
+	# encadenan por fotograma para no entrar en la espiral «más pasos → menos
+	# FPS». Por debajo de ~12 FPS (Aula) el juego se ralentiza en vez de saltar.
+	Engine.max_physics_steps_per_frame = [8, 6, 5][p]
 	for n in get_tree().get_nodes_in_group("gfx_particles"):
 		_gfx_particles(n)
 	for n in get_tree().get_nodes_in_group("gfx_lights"):

@@ -69,7 +69,7 @@ static func burst(parent: Node, pos: Vector2, color: Color, amount: int = 14, sp
 	var p := CPUParticles2D.new()
 	p.one_shot = true
 	p.emitting = false
-	# chispas según el perfil gráfico (Medio 50 %, Aula 15 %)
+	# chispas según el perfil gráfico (Medio 45 %, Aula 10 %)
 	p.amount = maxi(2, int(round(amount * GameState.particle_scale())))
 	p.lifetime = life
 	p.explosiveness = 0.95

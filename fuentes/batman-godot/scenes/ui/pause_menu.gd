@@ -287,6 +287,7 @@ func _show(key: String) -> void:
 				GameState.settings["render_full"] = on
 				GameState.save_settings())
 			content.add_child(hd)
+			content.add_child(TouchSettings.new())
 			content.add_child(UIKit.label("CONTROLES", 20, GOLD, UIKit.bold_font()))
 			var rows := [
 				["Moverse", "move_left"], ["Saltar / planear (mantener)", "jump"], ["Correr", "run"],

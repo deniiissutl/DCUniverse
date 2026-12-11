@@ -34,6 +34,10 @@ var outline_pass: bool = false
 var _jit: Vector2 = Vector2.ZERO
 ## Rasgos suaves (mujeres y niños): sin sombra marcada de mandíbula y con labios.
 var soft_face: bool = false
+## Fuera de pantalla no se recalcula el esqueleto ni se redibuja cada frame
+## (solo 1 de cada 6, para que las manos sigan disponibles para disparos).
+var cull_offscreen: bool = true
+var _cull_n: int = 0
 
 
 static func _zero_pose() -> Dictionary:
@@ -67,6 +71,8 @@ func _process(delta: float) -> void:
 	for k in POSE_KEYS:
 		pose[k] = lerpf(float(pose[k]), float(target_pose[k]), t)
 	flash = maxf(0.0, flash - delta * 5.0)
+	if _culled():
+		return
 	if jitter > 0.0:
 		_jit = Vector2(randf_range(-jitter, jitter), randf_range(-jitter * 0.4, jitter * 0.4))
 	else:
@@ -74,6 +80,20 @@ func _process(delta: float) -> void:
 	_compute_joints()
 	_update_extra(delta)
 	queue_redraw()
+
+
+## Personaje lejos de la cámara (con margen): ahorra CPU en equipos modestos.
+func _culled() -> bool:
+	if not cull_offscreen or J.is_empty() or not is_inside_tree():
+		return false
+	var vr: Rect2 = get_viewport().get_visible_rect()
+	var p: Vector2 = get_global_transform_with_canvas().origin
+	var m: float = 420.0 * maxf(size_mul, 1.0)
+	if vr.grow(m).has_point(p):
+		_cull_n = 0
+		return false
+	_cull_n += 1
+	return _cull_n % 6 != 0
 
 
 static func limb_dir(a: float) -> Vector2:

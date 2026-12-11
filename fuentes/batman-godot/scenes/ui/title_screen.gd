@@ -289,6 +289,9 @@ func _build_settings_panel() -> void:
 			GameState.save_settings())
 		row.add_child(sl)
 		v.add_child(row)
+	var ts := TouchSettings.new()
+	ts.slider_width = 380.0
+	v.add_child(ts)
 	_build_reset_progress(v)
 
 
