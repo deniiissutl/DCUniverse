@@ -2,155 +2,454 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#070b14">
-<title>DC Universe | Fase 1</title>
+<meta name="theme-color" content="#07080b">
+<title>DC Universe · Fase 1</title>
+<meta name="description" content="Hub de los juegos fan de DC Universe (Fase 1, 2012–2015). Ya disponible: Batman: Gotham 2012, juego de acción, sigilo e investigación que se juega en el navegador.">
+<meta name="claude:search" content="Portal de una saga de videojuegos fan de DC: Fase 1, de 2012 a 2015. Destaca el juego jugable Batman: Gotham 2012, con capturas, historia y sus 8 capítulos, y muestra el resto de proyectos bloqueados como próximamente. Incluye una galería de personajes filtrable por proyecto y un formulario de recomendaciones. Estética nocturna con dorado envejecido y gris acero.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cinzel:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#070b14;--surface:#0d1424;--line:#1c2740;--text:#eef2f8;--muted:#9aa8c0;
---ui:'Barlow Condensed','Arial Narrow',sans-serif;--read:'Source Serif 4',Georgia,serif}
-*{box-sizing:border-box;margin:0}
-html{background:var(--bg)}
-body{min-height:100vh;min-height:100dvh;color:var(--text);font-family:var(--ui);-webkit-font-smoothing:antialiased;
-background:radial-gradient(60% 45% at 15% 0%,rgba(242,182,50,.10),transparent 70%),radial-gradient(55% 45% at 90% 5%,rgba(74,163,255,.10),transparent 70%),var(--bg)}
-#bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.35}
-.wrap{position:relative;max-width:1320px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,3vw,40px) 28px}
-:focus-visible{outline:2px solid #fff;outline-offset:3px}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;margin-bottom:clamp(22px,3.5vw,40px)}
-h1{font-weight:800;font-size:clamp(3rem,9vw,6.5rem);line-height:.88;letter-spacing:.06em}
-.sub{margin-top:14px;font-size:1.2rem;font-weight:500;color:var(--muted);letter-spacing:.03em}
-.rule{display:flex;height:4px;width:min(320px,70%);margin-top:18px;border-radius:2px;overflow:hidden}
-.rule i{flex:1}
-.status{text-align:right;font-size:1.15rem;font-weight:600;color:var(--muted)}
-.status b{display:block;font-size:2rem;font-weight:700;color:var(--text);line-height:1.1}
-.grid{display:grid;gap:clamp(14px,2vw,26px);grid-template-columns:1fr}
-@media(min-width:560px){.grid{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:1040px){.grid{grid-template-columns:repeat(4,1fr)}}
-.card{position:relative;display:flex;flex-direction:column;background:var(--surface);border-radius:10px;overflow:hidden;
-border:1px solid color-mix(in srgb,var(--a) 28%,var(--line));transition:opacity .25s,transform .25s,box-shadow .25s}
-.card.in{animation:rise .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*90ms)}
-.card.live{border-color:color-mix(in srgb,var(--a) 70%,transparent);box-shadow:0 22px 50px -26px var(--a)}
-.poster[data-dossier]{cursor:pointer}
-@media(hover:hover){
-.card:hover{transform:translateY(-4px)}
-.grid:has(.card:hover) .card:not(:hover){opacity:.55}
-}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}}
-.poster{position:relative;aspect-ratio:2/3;overflow:hidden;
-background:radial-gradient(110% 70% at 50% 0%,color-mix(in srgb,var(--a) 38%,transparent),transparent 65%),linear-gradient(#111a2e,#0a101d)}
-.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
-.card.soon .poster img{filter:grayscale(.55) brightness(.75)}
-.poster::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#070b14 0%,rgba(7,11,20,.88) 24%,transparent 58%)}
-.yr{position:absolute;top:30%;left:0;right:0;text-align:center;font-weight:800;font-size:clamp(4.5rem,9vw,7rem);
-color:color-mix(in srgb,var(--a) 22%,transparent);letter-spacing:.04em}
-.chip{position:absolute;z-index:2;top:12px;left:12px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;
-border-radius:99px;background:rgba(7,11,20,.78);backdrop-filter:blur(6px);font-size:1rem;font-weight:600;letter-spacing:.03em;
-border:1px solid color-mix(in srgb,var(--a) 55%,transparent)}
-.live .chip{color:var(--a)}.soon .chip{color:var(--muted)}
-.chip svg{width:13px;height:13px;fill:currentColor}
-.meta{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:18px}
-h2{font-weight:800;font-size:clamp(1.9rem,2.6vw,2.4rem);line-height:1;letter-spacing:.05em}
-.meta p{margin-top:8px;font:italic 400 .95rem/1.4 var(--read);color:#cbd5e6}
-.actions{display:flex;gap:8px;padding:14px;position:relative}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;
-font:700 1.15rem var(--ui);letter-spacing:.06em;text-decoration:none;cursor:pointer;border:1px solid transparent;transition:filter .2s,background .2s}
-.btn svg{width:15px;height:15px;fill:currentColor}
-.go{flex:1}
-.actions .go::after{content:"";position:absolute;inset:0;z-index:1}
-a.go{background:var(--a);color:#07101a}
-a.go:hover{filter:brightness(1.12)}
-.ghost{background:transparent;color:var(--text);border-color:var(--line);position:relative;z-index:2}
-.ghost:hover{background:rgba(255,255,255,.06);border-color:var(--muted)}
-.soon .go.ghost{color:var(--a);border-color:color-mix(in srgb,var(--a) 50%,transparent)}
-footer{margin-top:26px;font-size:1.05rem;color:var(--muted);letter-spacing:.02em}
-dialog{margin:auto;width:min(760px,calc(100% - 24px));max-height:88vh;padding:0;border:1px solid var(--line);border-radius:12px;background:#0b1120;color:var(--text);overflow:hidden}
-dialog::backdrop{background:rgba(3,6,12,.78);backdrop-filter:blur(8px)}
-dialog[open]{animation:rise .3s ease-out}
-.d-head{display:flex;justify-content:space-between;gap:16px;padding:22px 24px 18px;border-bottom:1px solid var(--line);
-background:linear-gradient(135deg,color-mix(in srgb,var(--a) 20%,transparent),transparent 60%)}
-.d-head h3{font-size:2.3rem;font-weight:800;letter-spacing:.05em;line-height:1}
-.d-head p{margin-top:8px;color:var(--muted);font:italic 1rem var(--read)}
-.x{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;font-size:1.4rem}
-.x:hover{background:rgba(255,255,255,.08)}
-.d-body{padding:22px 24px 26px;overflow-y:auto;display:grid;gap:22px}
-.d-body h4{font-size:1.25rem;font-weight:700;letter-spacing:.06em;color:var(--a);margin-bottom:10px}
-.syn p{font:400 1.02rem/1.7 var(--read);max-width:68ch;color:#d8e0ee}
-.syn p+p{margin-top:12px}.syn strong{color:var(--text)}
-.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.who{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)}
-.av{position:relative;flex:none;width:52px;height:64px;border-radius:6px;overflow:hidden;display:grid;place-items:center;font-weight:800;font-size:1.3rem;
-color:var(--a);background:color-mix(in srgb,var(--a) 16%,#0f1626);border:1px solid color-mix(in srgb,var(--a) 45%,transparent)}
-.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
-.who b{display:block;font-size:1.1rem;font-weight:700;line-height:1.15}
-.who span{display:block;font-size:1rem;color:var(--a);font-weight:600}
-.who small{display:block;font:400 .85rem/1.35 var(--read);color:var(--muted);margin-top:2px}
+/* VOICE   ocasión: portal de estreno de una saga fan, nocturno y sobrio
+   IDEA    la cartelera de una sala la noche del estreno: un título en cartel, el resto «próximamente»
+   PICTURE el póster de Batman a gran tamaño con capturas reales del juego debajo
+   COLOUR  negro abismal #07080b, tinta marfil, dorado envejecido #C9A24B, acero #8FB3C4; cada proyecto conserva su color
+   TYPE    Barlow Condensed (rotulación de cartel) + Inter (texto); Cinzel solo para el título del juego, como en su pantalla de título
+   LAYOUT  portátil: texto a la izquierda y póster a la derecha, capturas en fila; móvil: título, póster, botones */
+:root{--bg:#07080b;--s1:#0d1016;--s2:#131821;--line:#1f2633;--line2:#2c3544;--ink:#eeeae0;--mute:#a0a9b4;--faint:#6f7a86;
+--gold:#C9A24B;--gold2:#e0bd6a;--steel:#8FB3C4;--red:#ef4444;--ok:#34d399;
+--disp:'Barlow Condensed','Arial Narrow',sans-serif;--text:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--gotham:'Cinzel',Georgia,serif;
+--pad:max(5vw,16px);--max:1240px;--r:10px}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+.in{max-width:var(--max);margin:0 auto}
+.band{padding:clamp(48px,7vw,96px) var(--pad)}
+.band+.band{border-top:1px solid var(--line)}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--gold);color:#07080b;padding:10px 14px;border-radius:6px;font-weight:700;text-decoration:none}
+.skip:focus{top:12px}
 
+/* navegación */
+.nav{position:sticky;top:0;z-index:20;background:rgba(7,8,11,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:0 var(--pad)}
+.nav .in{display:flex;align-items:center;gap:20px;min-height:64px}
+.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;white-space:nowrap}
+.brand b{font:800 1.6rem/1 var(--disp);letter-spacing:.04em}
+.brand span{font:600 1rem/1 var(--disp);color:var(--mute);letter-spacing:.04em}
+.links{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.links::-webkit-scrollbar{display:none}
+.links a{padding:8px 12px;border-radius:6px;color:var(--mute);text-decoration:none;font:600 1.12rem var(--disp);letter-spacing:.04em;white-space:nowrap;transition:color .15s,background .15s}
+.links a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.links a[aria-current="true"]{color:var(--ink)}
+.nav .play-s{flex:none}
+
+/* botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:8px;border:1px solid transparent;
+font:700 1.2rem/1 var(--disp);letter-spacing:.05em;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s}
+.btn svg{width:15px;height:15px;fill:currentColor;flex:none}
+.btn-gold{background:var(--gold);color:#0a0b0e}
+.btn-gold:hover{background:var(--gold2)}
+.btn-gold:active{transform:translateY(1px)}
+.btn-line{background:transparent;color:var(--ink);border-color:var(--line2)}
+.btn-line:hover{border-color:var(--steel);background:rgba(143,179,196,.08)}
+.btn-sm{min-height:38px;padding:0 14px;font-size:1.05rem}
+.btn[disabled]{opacity:.55;cursor:progress}
+
+/* portada: Batman */
+.hero{position:relative;padding:clamp(36px,5vw,72px) var(--pad) clamp(40px,5vw,64px);background:
+radial-gradient(70% 60% at 85% 10%,rgba(201,162,75,.14),transparent 70%),radial-gradient(50% 50% at 0% 100%,rgba(143,179,196,.08),transparent 70%),var(--bg)}
+.hero .top{display:grid;gap:clamp(28px,4vw,56px);align-items:center}
+@media(min-width:900px){.hero .top{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+.status{display:inline-flex;align-items:center;gap:8px;color:var(--gold2);font-weight:600;font-size:.95rem}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(201,162,75,.18)}
+.game-title{margin-top:16px;font:700 clamp(2.5rem,6.2vw,4.6rem)/1.02 var(--gotham);color:var(--gold);letter-spacing:.01em}
+.lede{margin-top:18px;max-width:60ch;font-size:1.08rem;color:#d4d8dd}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;margin-top:28px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.facts div{background:var(--s1);padding:14px 16px}
+.facts b{display:block;font:700 1.7rem/1.05 var(--disp);color:var(--ink);white-space:nowrap}
+.facts span{display:block;margin-top:4px;font-size:.88rem;color:var(--mute);line-height:1.35}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.note{margin-top:14px;font-size:.9rem;color:var(--faint)}
+.poster-hero{position:relative;justify-self:center;width:min(100%,480px);aspect-ratio:1100/1321;border-radius:12px;overflow:hidden;border:1px solid rgba(201,162,75,.4);
+box-shadow:0 40px 80px -40px rgba(201,162,75,.45),0 0 0 6px rgba(7,8,11,.9),0 0 0 7px rgba(201,162,75,.18);background:#0c0d10}
+.poster-hero img{width:100%;height:100%;object-fit:cover}
+.poster-hero figcaption{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 16px;background:linear-gradient(transparent,rgba(7,8,11,.92));font:600 1.05rem var(--disp);letter-spacing:.06em;color:var(--steel)}
+
+/* capturas */
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:clamp(32px,4vw,48px)}
+@media(min-width:900px){.shots{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.shot{position:relative;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--s1);cursor:zoom-in;aspect-ratio:16/9;transition:border-color .15s}
+.shot:hover{border-color:var(--steel)}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.shot:hover img{transform:scale(1.04)}
+.shot span{position:absolute;left:8px;bottom:8px;padding:3px 8px;border-radius:4px;background:rgba(7,8,11,.82);font-size:.8rem;color:var(--ink)}
+
+/* historia */
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:clamp(24px,3vw,40px)}
+.h2{font:800 clamp(2.2rem,4.6vw,3.3rem)/1.02 var(--disp);letter-spacing:.02em;text-transform:uppercase}
+.head p{max-width:52ch;color:var(--mute)}
+.story{display:grid;gap:clamp(28px,4vw,56px)}
+@media(min-width:900px){.story{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}}
+.syn p{max-width:66ch;color:#cfd4da}
+.syn p+p{margin-top:14px}
+.syn strong{color:var(--ink);font-weight:600}
+.chapters{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.chapters li{display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.chapters .n{grid-row:span 2;font:800 1.9rem/1 var(--disp);color:var(--gold);font-variant-numeric:tabular-nums}
+.chapters b{font-weight:600;line-height:1.3}
+.chapters span{font-size:.86rem;color:var(--faint)}
+.chapters li.free .n{color:var(--steel);font-size:1.3rem;padding-top:4px}
+
+/* fase 1 */
+.timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:24px}
+.yr{padding:14px 14px 16px;border-left:1px solid var(--line);background:var(--s1)}
+.yr:first-child{border-left:0}
+.yr h3{font:800 1.6rem/1 var(--disp);color:var(--mute);font-variant-numeric:tabular-nums}
+.yr ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.yr li{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--mute);line-height:1.25}
+.yr li i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--a);opacity:.55}
+.yr li.on{color:var(--ink);font-weight:600}
+.yr li.on i{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 30%,transparent)}
+@media(max-width:600px){.timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.yr:nth-child(3){border-left:0}.yr:nth-child(n+3){border-top:1px solid var(--line)}}
+.cat{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:900px){.cat{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{position:relative;display:flex;flex-direction:column;border-radius:var(--r);overflow:hidden;background:var(--s1);border:1px solid var(--line);text-align:left;color:inherit;font:inherit;padding:0}
+.card .art{position:relative;aspect-ratio:2/3;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 22%,#0d1016),#0b0d12)}
+.card .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .body{padding:14px 16px 16px;display:grid;gap:4px}
+.card h3{font:800 1.55rem/1.02 var(--disp);letter-spacing:.02em}
+.card .sub{font-size:.9rem;color:var(--mute);line-height:1.35}
+.card .yrs{font:700 1rem var(--disp);color:var(--a);letter-spacing:.06em}
+.badge{position:absolute;z-index:2;top:10px;left:10px;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-size:.8rem;font-weight:600;
+background:rgba(7,8,11,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid var(--line2);color:var(--mute)}
+.badge svg{width:12px;height:12px;fill:currentColor}
+.card.live{grid-column:span 2;flex-direction:row;border-color:rgba(201,162,75,.5);box-shadow:0 24px 60px -36px rgba(201,162,75,.6)}
+.card.live .art{flex:0 0 46%;aspect-ratio:auto;min-height:100%}
+.card.live .body{align-content:center;padding:clamp(16px,2.4vw,28px);gap:8px}
+.card.live h3{font-size:clamp(1.8rem,3vw,2.4rem)}
+.card.live .badge{color:var(--gold2);border-color:rgba(201,162,75,.55)}
+.card.live .btn{justify-self:start;margin-top:10px}
+@media(max-width:520px){.card.live{flex-direction:column}.card.live .art{flex:none;aspect-ratio:16/10}}
+.card.soon{cursor:not-allowed}
+.card.soon .art img{filter:grayscale(1) brightness(.42) contrast(1.05)}
+.card.soon .art::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 14px,rgba(7,8,11,.22) 14px 15px)}
+.card.soon h3{color:#c3c8ce}
+.card.soon .lockline{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.82rem;color:var(--faint)}
+.card.soon .lockline svg{width:11px;height:11px;fill:currentColor}
+.card.soon:hover,.card.soon:focus-visible{border-color:var(--line2)}
+.card.soon.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* personajes */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--mute);
+font:600 1.05rem var(--disp);letter-spacing:.04em;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--a,var(--steel))}
+.chip small{font:600 .82rem var(--text);color:var(--faint)}
+.chip:hover{color:var(--ink);border-color:var(--steel)}
+.chip[aria-pressed="true"]{color:#0a0b0e;background:var(--ink);border-color:var(--ink)}
+.chip[aria-pressed="true"] small{color:#3b4350}
+.people{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(168px,44vw),1fr))}
+.pc{display:flex;flex-direction:column;padding:0;text-align:left;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--s1);color:inherit;font:inherit;cursor:pointer;
+transition:border-color .15s,transform .2s}
+.pc:hover{border-color:color-mix(in srgb,var(--a) 70%,var(--line));transform:translateY(-2px)}
+.ph{position:relative;aspect-ratio:4/5;overflow:hidden;background:radial-gradient(90% 70% at 50% 20%,color-mix(in srgb,var(--a) 30%,#141821),#0b0d12)}
+.ph::before{content:attr(data-ini);position:absolute;inset:0;display:grid;place-items:center;font:800 2.6rem var(--disp);color:color-mix(in srgb,var(--a) 70%,#fff);letter-spacing:.04em}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--a)}
+.pc .t{padding:12px 12px 14px;display:grid;gap:3px}
+.pc b{font-weight:600;line-height:1.25;font-size:.98rem}
+.pc .r{font-size:.84rem;color:var(--mute);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc .dots{display:flex;gap:5px;margin-top:6px}
+.pc .dots i{width:8px;height:8px;border-radius:50%}
+
+/* recomendaciones */
+.rec{display:grid;gap:clamp(28px,4vw,56px)}
+@media(min-width:900px){.rec{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}}
+.rec-copy p{color:#cfd4da;max-width:46ch}
+.rec-copy p+p{margin-top:12px}
+.rec-copy ul{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.rec-copy li{display:flex;gap:10px;color:var(--mute);font-size:.95rem}
+.rec-copy li::before{content:"";flex:none;width:6px;height:6px;margin-top:.6em;border-radius:50%;background:var(--gold)}
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,32px)}
+.field{display:grid;gap:8px;margin-bottom:20px}
+.field>label,.field legend{font-weight:600;font-size:.95rem}
+.field .opt{font-weight:400;color:var(--faint)}
+fieldset{border:0;margin:0 0 20px;padding:0}
+input[type=text],textarea{width:100%;font:16px/1.5 var(--text);color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:150px;resize:vertical}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,75,.2)}
+[aria-invalid="true"]{border-color:var(--red)!important}
+.types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(min-width:560px){.types{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.types label{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:6px 10px;border:1px solid var(--line2);border-radius:8px;
+background:var(--bg);color:var(--mute);font-size:.9rem;font-weight:600;line-height:1.2;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.types input{position:absolute;opacity:0;pointer-events:none}
+.types label:hover{border-color:var(--steel);color:var(--ink)}
+.types input:checked+span{color:var(--ink)}
+.types label:has(input:checked){border-color:var(--gold);background:rgba(201,162,75,.1);color:var(--ink)}
+.types label:has(input:focus-visible){outline:2px solid var(--gold2);outline-offset:2px}
+.types.bad label{border-color:rgba(239,68,68,.55)}
+.err{min-height:1.2em;font-size:.85rem;color:#fca5a5}
+.count{justify-self:end;font-size:.8rem;color:var(--faint);font-variant-numeric:tabular-nums}
+.count.over{color:#fca5a5}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.form-foot{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
+.form-foot small{color:var(--faint);font-size:.82rem;flex:1 1 220px}
+.done{display:grid;gap:12px;justify-items:start}
+.done[hidden]{display:none}
+.done .tick{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.5);color:var(--ok)}
+.done .tick svg{width:22px;height:22px;fill:currentColor}
+.done h3{font:800 2rem/1.05 var(--disp);letter-spacing:.02em}
+.done p{color:#cfd4da;max-width:56ch}
+.done .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+
+/* pie */
+footer{border-top:1px solid var(--line);padding:clamp(40px,5vw,64px) var(--pad) 32px;background:#050608}
+.foot{display:grid;gap:28px}
+@media(min-width:900px){.foot{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,.7fr)}}
+.foot h4{margin:0 0 10px;font:700 1.15rem var(--disp);letter-spacing:.05em;color:var(--mute)}
+.foot p{color:var(--faint);font-size:.9rem;max-width:58ch}
+.foot p+p{margin-top:10px}
+.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.foot a{color:var(--mute);text-decoration:none;font-size:.95rem}
+.foot a:hover{color:var(--ink);text-decoration:underline}
+.legal{margin-top:32px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:.82rem;color:var(--faint)}
+
+/* diálogos y aviso */
+dialog{width:min(820px,calc(100% - 24px));max-height:min(88vh,900px);padding:0;border:1px solid var(--line2);border-radius:14px;background:var(--s1);color:var(--ink);overflow:hidden}
+dialog::backdrop{background:rgba(3,4,6,.8);backdrop-filter:blur(6px)}
+dialog[open]{animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}}
 html:has(dialog[open]){overflow:hidden}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 clamp(16px,2.5vw,26px)}
-.fbtn{min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--muted);
-font:700 1.05rem var(--ui);letter-spacing:.06em;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
-.fbtn:hover{color:var(--text);border-color:var(--muted)}
-.fbtn[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
-.fbtn span{margin-left:6px;opacity:.65;font-weight:600}
-.empty{grid-column:1/-1;padding:40px 0;text-align:center;color:var(--muted);font-size:1.2rem}
-.d-wrap{display:flex;flex-direction:column;max-height:88vh}
-.d-body{flex:1 1 auto;min-height:0}
-.d-nav{display:flex;justify-content:space-between;gap:8px;padding:12px 24px;border-top:1px solid var(--line)}
-.d-nav .btn{min-height:40px;max-width:48%;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.d-nav .btn:only-child{margin-left:auto}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.navlink{display:inline-block;margin-top:10px;color:var(--text);text-decoration:none;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid var(--muted);padding-bottom:2px}.navlink:hover{border-color:var(--text)}
+.x{position:absolute;top:10px;right:10px;z-index:3;width:40px;height:40px;border-radius:8px;border:1px solid var(--line2);background:rgba(7,8,11,.8);color:var(--ink);font-size:1.4rem;line-height:1;cursor:pointer}
+.x:hover{border-color:var(--steel)}
+.ficha{display:grid;max-height:min(88vh,900px);overflow-y:auto}
+@media(min-width:640px){.ficha{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}.ficha .ph{aspect-ratio:auto;min-height:440px}}
+.ficha .ph{aspect-ratio:4/5}
+.ficha .ph::before{font-size:4rem}
+.ficha .d{padding:clamp(18px,3vw,30px);display:grid;align-content:start;gap:6px}
+.ficha h3{font:800 clamp(1.9rem,4vw,2.5rem)/1.02 var(--disp);letter-spacing:.02em;padding-right:40px}
+.ficha .role{color:var(--mute)}
+.ficha h4{margin:18px 0 4px;font:700 1.05rem var(--disp);letter-spacing:.06em;color:var(--mute)}
+.ap{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ap li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:4px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.ap li i{grid-row:span 2;width:10px;height:10px;margin-top:.45em;border-radius:50%;background:var(--a)}
+.ap b{font-weight:600;font-size:.95rem}
+.ap span{font-size:.86rem;color:var(--mute)}
+#visor{width:min(1280px,calc(100% - 24px))}
+#visor img{width:100%;height:auto}
+#visor p{padding:12px 16px;color:var(--mute);font-size:.92rem}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));z-index:40;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:10px;background:#1a202b;border:1px solid var(--line2);color:var(--ink);font-size:.95rem;box-shadow:0 16px 40px -12px #000;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.local-warn{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(2,3,5,.85);padding:24px}
+.local-warn[hidden]{display:none}
+.lw-box{max-width:620px;background:var(--s1);border:1px solid var(--gold);border-radius:14px;padding:26px 28px;color:#cfd4da}
+.lw-box h3{margin:0 0 10px;color:var(--gold);font:700 1.35rem var(--gotham)}
+.lw-box p+p{margin-top:10px}
+.lw-box code{color:var(--steel)}
+.lw-box .btn{margin-top:16px}
+@media(max-width:720px){.nav .in{flex-wrap:wrap;gap:0 12px;padding-top:10px}.brand{flex:1}.links{order:3;width:calc(100% + 24px);margin:2px -12px 4px;padding:0 8px;gap:8px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.links a{padding:8px 10px;font-size:1.05rem}.links a:last-child{margin-right:28px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<canvas id="bg" aria-hidden="true"></canvas>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>DC UNIVERSE</h1>
-      <p class="sub">Fase 1, de 2012 a 2015</p>
-      <a class="navlink" href="personajes.html">Ver todos los personajes →</a>
-      <div class="rule" id="rule" aria-hidden="true"></div>
+<a class="skip" href="#jugar">Saltar al contenido</a>
+
+<header class="nav">
+  <div class="in">
+    <a class="brand" href="#jugar" aria-label="DC Universe, Fase 1, inicio"><b>DC UNIVERSE</b><span>Fase 1 · 2012–2015</span></a>
+    <nav class="links" aria-label="Secciones">
+      <a href="#jugar">Batman</a>
+      <a href="#historia">Historia</a>
+      <a href="#fase1">Fase 1</a>
+      <a href="#personajes">Personajes</a>
+      <a href="#recomendaciones">Recomendaciones</a>
+    </nav>
+    <a class="btn btn-gold btn-sm play-s" data-play href="#">Jugar</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="jugar" aria-labelledby="t-juego">
+    <div class="in top">
+      <div>
+        <p class="status"><i aria-hidden="true"></i>Disponible · se juega en el navegador</p>
+        <h1 class="game-title" id="t-juego">Batman: Gotham 2012</h1>
+        <p class="lede" id="lede"></p>
+        <div class="facts">
+          <div><b>8</b><span>capítulos de campaña</span></div>
+          <div><b>Modo Libre</b><span>Mansión Wayne y Batcueva</span></div>
+          <div><b>3 perfiles</b><span>gráficos, también sin GPU</span></div>
+          <div><b>Guardado</b><span>automático en tu equipo</span></div>
+        </div>
+        <div class="cta">
+          <a class="btn btn-gold" data-play href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13l11-6.5z"/></svg>Jugar ahora</a>
+          <a class="btn btn-line" href="#historia">Ver la historia</a>
+        </div>
+        <p class="note">Teclado y ratón o mando. Empiezas en el Capítulo 1 y cada capítulo superado desbloquea el siguiente.</p>
+      </div>
+      <figure class="poster-hero" style="margin:0">
+        <img src="Imagenes/Posters/poster_batman.jpg" alt="Póster de Batman: la silueta del Caballero Oscuro ante una luna roja" width="1100" height="1321" fetchpriority="high">
+        <figcaption>Gotham · 1990 — 2012</figcaption>
+      </figure>
     </div>
-    <div class="status" id="status" aria-live="polite"></div>
-  </header>
-  <nav class="filters" id="filters" aria-label="Filtrar proyectos"></nav>
-  <main class="grid" id="grid"></main>
-  <footer>Elige un proyecto jugable para empezar. En cada título puedes abrir el dossier con sinopsis y reparto.</footer>
-</div>
-<dialog id="dossier" aria-labelledby="d-title"></dialog>
-<noscript><p style="padding:24px;color:#9aa8c0">Esta página necesita JavaScript para mostrar los proyectos.</p></noscript>
+    <div class="in shots" id="shots"></div>
+  </section>
+
+  <section class="band" id="historia" aria-labelledby="t-historia">
+    <div class="in">
+      <div class="head">
+        <h2 class="h2" id="t-historia">La historia</h2>
+        <p>De la noche de 1990 en el Callejón del Crimen al amanecer en la Mansión Wayne: las primeras semanas de Batman en Gotham.</p>
+      </div>
+      <div class="story">
+        <div class="syn" id="syn"></div>
+        <ol class="chapters" id="chapters" aria-label="Capítulos"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="fase1" aria-labelledby="t-fase">
+    <div class="in">
+      <div class="head">
+        <h2 class="h2" id="t-fase">Fase 1</h2>
+        <p id="fase-sub"></p>
+      </div>
+      <div class="timeline" id="timeline" aria-label="Calendario de la Fase 1"></div>
+      <div class="cat" id="cat"></div>
+    </div>
+  </section>
+
+  <section class="band" id="personajes" aria-labelledby="t-pers">
+    <div class="in">
+      <div class="head">
+        <h2 class="h2" id="t-pers">Personajes</h2>
+        <p>Todo el reparto de la Fase 1. Filtra por proyecto y abre cualquier ficha para ver en qué historias aparece.</p>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filtrar personajes por proyecto"></div>
+      <div class="people" id="people" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="band" id="recomendaciones" aria-labelledby="t-rec">
+    <div class="in rec">
+      <div class="rec-copy">
+        <h2 class="h2" id="t-rec">Recomendaciones</h2>
+        <p style="margin-top:18px">¿Se te ha atascado un combate, echas en falta un personaje o has encontrado un fallo? Cuéntalo aquí.</p>
+        <p>Todas las ideas se leen antes de cada actualización del universo.</p>
+        <ul>
+          <li>Jugabilidad: controles, dificultad, gadgets, combate o sigilo.</li>
+          <li>Historia y personajes: escenas, diálogos o quién debería aparecer.</li>
+          <li>Diseño y rendimiento: menús, gráficos, carga o fallos.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <form id="rec-form" novalidate>
+          <div class="field">
+            <label for="r-nombre">Nombre o apodo <span class="opt">(opcional)</span></label>
+            <input type="text" id="r-nombre" name="nombre" maxlength="40" autocomplete="nickname" placeholder="Por ejemplo, Caballero de Gotham">
+          </div>
+          <fieldset class="field" id="r-tipo" aria-describedby="e-tipo">
+            <legend>Tipo de recomendación</legend>
+            <div class="types">
+              <label><input type="radio" name="tipo" value="Jugabilidad"><span>Jugabilidad</span></label>
+              <label><input type="radio" name="tipo" value="Historia / Personajes"><span>Historia / Personajes</span></label>
+              <label><input type="radio" name="tipo" value="Diseño / Rendimiento"><span>Diseño / Rendimiento</span></label>
+              <label><input type="radio" name="tipo" value="Otro"><span>Otro</span></label>
+            </div>
+            <p class="err" id="e-tipo" aria-live="polite"></p>
+          </fieldset>
+          <div class="field">
+            <label for="r-mensaje">Tu recomendación</label>
+            <textarea id="r-mensaje" name="mensaje" maxlength="1500" aria-describedby="e-mensaje r-count" placeholder="Qué cambiarías o añadirías, y en qué parte del juego"></textarea>
+            <div style="display:flex;gap:12px;justify-content:space-between"><p class="err" id="e-mensaje" aria-live="polite"></p><span class="count" id="r-count">0 / 1500</span></div>
+          </div>
+          <div class="hp" aria-hidden="true"><label for="r-web">No rellenar</label><input type="text" id="r-web" name="_gotcha" tabindex="-1" autocomplete="off"></div>
+          <div class="form-foot">
+            <button type="submit" class="btn btn-gold" id="r-send">Enviar recomendación</button>
+            <small>No pedimos correo ni datos personales. Solo se envía lo que escribes aquí.</small>
+          </div>
+        </form>
+        <div class="done" id="rec-done" hidden tabindex="-1">
+          <span class="tick" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6.2 11.6 2.6 8l-1.2 1.2 4.8 4.8L14.6 5.6l-1.2-1.2z"/></svg></span>
+          <h3 id="done-t">Gracias</h3>
+          <p id="done-p"></p>
+          <div class="row" id="done-row"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="in">
+    <div class="foot">
+      <div>
+        <h4>DC UNIVERSE · FASE 1</h4>
+        <p>Universo de juegos fan creado por deniiissutl, con programación y arte de Claude (Anthropic) y ayuda con los guiones y el trasfondo de DC de Gemini (Google). <i>Batman: Gotham 2012</i> está hecho con Godot Engine 4 e inspirado en <i>Batman Begins</i> (Christopher Nolan, 2005) y <i>The Batman</i> (Matt Reeves, 2022).</p>
+      </div>
+      <div>
+        <h4>Explorar</h4>
+        <ul>
+          <li><a href="#jugar">Jugar a Batman: Gotham 2012</a></li>
+          <li><a href="#fase1">Proyectos de la Fase 1</a></li>
+          <li><a href="#personajes">Personajes</a></li>
+          <li><a href="#recomendaciones">Enviar una recomendación</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Proyecto</h4>
+        <ul>
+          <li><a href="https://github.com/deniiissutl/DCUniverse" rel="noopener" target="_blank">Código en GitHub</a></li>
+          <li><a href="https://github.com/deniiissutl/DCUniverse/issues" rel="noopener" target="_blank">Propuestas y fallos</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="legal">
+      <p>Batman, Green Lantern, Wonder Woman, Superman, The Flash, la Liga de la Justicia y todos los personajes, nombres y lugares relacionados son propiedad de DC Comics y Warner Bros. Discovery. Proyecto de fans sin ánimo de lucro.</p>
+      <p id="ver"></p>
+    </div>
+  </div>
+</footer>
+
+<dialog id="ficha" aria-labelledby="f-name"></dialog>
+<dialog id="visor" aria-label="Captura del juego"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px;color:#a0a9b4">Esta página necesita JavaScript para mostrar el catálogo, los personajes y el formulario.</p></noscript>
 
 <script>
 /* ==========================================================================
    PROYECTOS (editable)
-   - urlArchivo: archivo .html del juego. Con estado 'DISPONIBLE' y una ruta, el proyecto es jugable.
-   - imagenPoster / reparto[].imagen: ruta de la imagen. Si está vacía o no carga, se muestra un
-     recuadro con el color del proyecto (o las iniciales del personaje).
+   - Solo es jugable el proyecto con estado 'DISPONIBLE' y urlArchivo. Ahora mismo, únicamente Batman.
+     Los demás se muestran bloqueados («Próximamente») y no enlazan a nada.
+   - urlArchivo de Batman: el ?v= lo actualiza herramientas/version.py en cada exportación (anticaché de GitHub Pages).
    - colorAcento: 'amber' | 'emerald' | 'rose' | 'sky'
    ========================================================================== */
 const CONFIG_PROYECTOS = [
             {
                 id: 'batman',
-                tituloCorto: 'batman',
+                nombre: 'Batman: Gotham 2012',
                 tituloOficial: 'BATMAN (2012)',
                 subtitulo: 'El Caballero Oscuro de Gotham',
                 estado: 'DISPONIBLE', // 'DISPONIBLE' o 'PRÓXIMAMENTE'
-                etiquetaSuperior: 'PROYECTO 01 • 8 CAPÍTULOS + MODO LIBRE',
                 urlArchivo: 'juegos/batman/index.html?v=6.17.0', // <-- Exportación web de Godot 4 (BATMAN: GOTHAM 2012); ?v= evita la caché antigua de GitHub Pages: cámbialo en cada exportación
-                imagenPoster: 'Imagenes/Posters/poster_batman.jpg', // <-- Pon aquí la imagen vertical del póster de Batman (vacío = blanco #FFFFFF)
+                imagenPoster: 'Imagenes/Posters/poster_batman.jpg',
+                encuadrePoster: '28% 50%',
                 colorAcento: 'amber',
-                icono: 'fa-bat',
                 resumenCorto: 'Bruce Wayne regresa a Gotham en 2012. Junto a Alfred, Lucius Fox y Jim Gordon, se enfrenta a Oswald Cobblepot y al terror intelectual de Edward Nygma.',
                 sinopsisCompleta: [
                     'El origen del trauma: La historia arranca la lluviosa noche de 1990 en que Thomas y Martha Wayne son asesinados en el Callejón del Crimen a manos de Joe Chill, un atracador armado con un revólver del .38, frente a un Bruce de 8 años.',
                     'El regreso y la leyenda: En 2012, un Bruce de 30 años regresa tras entrenar con Ra\'s al Ghul. Tras recibir un disparo en su primera noche sin traje, acude a Lucius Fox para obtener el traje de Kevlar/carbono y el Batmóvil militar.',
                     'Corrupción y Enygma: Detiene un trato de armas del Pingüino en los muelles y sella un pacto en la azotea con Jim Gordon. Cuando Edward Nygma hackea la ciudad, asalta el museo y revela desde su guarida bajo la comisaría que conoce la identidad de Bruce, Batman escapa fingiendo golpear a Gordon y derrota a Nygma en Ace Chemicals.',
                     'Epílogo: De vuelta en la Batcueva, Bruce se quita la capucha y cierra el expediente de Enygma: el ego narcisista de Nygma es el candado que guarda su secreto. Al amanecer, en la terraza de la Mansión Wayne, Alfred le plantea un último acertijo cuya respuesta es la esperanza.',
-                    'Campaña completa y Modo Libre: Los 8 capítulos de la historia ya son jugables. Al terminarla se desbloquea el Modo Libre: recorre la Mansión Wayne y la Batcueva mejorada, cambia entre Bruce Wayne y Batman, entrena en el simulador y rejuega cualquier capítulo o consulta la ficha de cada personaje desde el Bat-Ordenador.'
+                    'Campaña completa y Modo Libre: Al terminar los 8 capítulos se desbloquea el Modo Libre: recorre la Mansión Wayne y la Batcueva mejorada, cambia entre Bruce Wayne y Batman, entrena en el simulador y rejuega cualquier capítulo o consulta la ficha de cada personaje desde el Bat-Ordenador.'
                 ],
                 reparto: [
                     { nombre: 'Bruce Wayne / Batman', actor: 'Armie Hammer (30 años)', rol: 'El Caballero Oscuro', imagen: 'Imagenes/batman_icon.jpg' },
@@ -164,47 +463,33 @@ const CONFIG_PROYECTOS = [
             },
             {
                 id: 'green_lantern',
-                tituloCorto: 'proximamente',
+                nombre: 'Green Lantern',
                 tituloOficial: 'GREEN LANTERN (2012)',
                 subtitulo: 'El Guardián del Sector 2814',
-                estado: 'DISPONIBLE',
-                etiquetaSuperior: 'PROYECTO 02 • JUGABLE',
-                urlArchivo: 'green_lantern_sector_2814_dcu_nv.html', // <-- Juego de Green Lantern
-                imagenPoster: 'Imagenes/Posters/greenlantern_poster.jpg', // <-- Imagen en blanco (#FFFFFF) lista para tu póster
+                estado: 'PRÓXIMAMENTE', // bloqueado: aún no se publica (su prototipo green_lantern_sector_2814_dcu_nv.html no se enlaza)
+                urlArchivo: '',
+                imagenPoster: 'Imagenes/Posters/greenlantern_poster.jpg',
+                encuadrePoster: '50% 18%',
                 colorAcento: 'emerald',
-                icono: 'fa-ring',
-                resumenCorto: 'Reclutado en 2007 y entrenado por Thaal Sinestro , Hal Jordan descubre en 2012 la dictadura de su mentor en Korugar y se enfrenta al primer Anillo Amarillo.',
-                sinopsisCompleta: [
-                    'El origen del anillo (2007): Abin Sur se estrella en la Tierra y su anillo elige a Hal Jordan, un piloto de pruebas brillante, temerario y arrogante. En Oa, es entrenado por el condecorado y estricto Thaal Sinestro.',
-                    'La dictadura en Korugar (2012): Cinco años después, Hal es un veterano endurecido en el espacio profundo. Al desviarse hacia Korugar, descubre que Sinestro ha instaurado una dictadura militar perfecta basada en el orden absoluto y el terror.',
-                    'El gran giro y el Anillo Amarillo: Expuesto ante los Guardianes en Oa, Sinestro asesina a sangre fría a un Guardián, escapa al universo de antimateria de Qward y forja el primer Anillo Amarillo alimentado por el miedo.',
-                    'Clímax: Hal comprende que la verdadera voluntad es aceptar y superar el miedo, quebrando las construcciones amarillas de Sinestro y encerrándolo en Oa mientras la Tierra sigue ignorando que no está sola.'
-                ],
+                resumenCorto: 'Reclutado en 2007 y entrenado por Thaal Sinestro, Hal Jordan descubre en 2012 la dictadura de su mentor en Korugar y se enfrenta al primer Anillo Amarillo.',
                 reparto: [
                     { nombre: 'Hal Jordan / Green Lantern', actor: 'Chris Pine (32 años)', rol: 'Piloto temerario • Protector del Sector 2814', imagen: 'Imagenes/jordan_icon.jpg' },
                     { nombre: 'Thaal Sinestro', actor: 'Mark Strong (49 años)', rol: 'Antiguo mentor y portador del Anillo Amarillo', imagen: 'Imagenes/sinestro_icon.jfif' },
-                    { nombre: 'Abin Sur', actor: 'N/D', rol: 'Antiguo Protector del Sector 2814', imagen: 'Imagenes/abinsur_icon.jfif' },
-                    { nombre: 'Los Guardianes del Universo', actor: 'N/D', rol: 'Consejo supremo del cuerpo de Linternas Verdes', imagen: 'Imagenes/guardianes_icon.jpg' }
+                    { nombre: 'Abin Sur', actor: '', rol: 'Antiguo Protector del Sector 2814', imagen: 'Imagenes/abinsur_icon.jfif' },
+                    { nombre: 'Los Guardianes del Universo', actor: '', rol: 'Consejo supremo del cuerpo de Linternas Verdes', imagen: 'Imagenes/guardianes_icon.jpg' }
                 ]
             },
             {
                 id: 'wonder_woman',
-                tituloCorto: 'proximamente',
+                nombre: 'Wonder Woman',
                 tituloOficial: 'WONDER WOMAN (2013)',
                 subtitulo: 'La Guerrera de 1944',
-                estado: 'DISPONIBLE',
-                etiquetaSuperior: 'PROYECTO 03 • JUGABLE',
-                urlArchivo: 'wonder_woman_1944_dcu_nv.html',
+                estado: 'PRÓXIMAMENTE', // bloqueado (prototipo: wonder_woman_1944_dcu_nv.html)
+                urlArchivo: '',
                 imagenPoster: 'Imagenes/Posters/wonderwoman_poster.jfif',
+                encuadrePoster: '60% 40%',
                 colorAcento: 'rose',
-                icono: 'fa-shield-halved',
                 resumenCorto: 'Moldeada en arcilla por la Reina Hipólita, Diana viaja a la Segunda Guerra Mundial en 1944 junto a Steve Trevor frente a Ares, el dios de la guerra.',
-                sinopsisCompleta: [
-                    'El origen de la arcilla y 1944: Moldeada en arcilla en Themyscira por la Reina Hipólita y dotada de vida por los dioses, Diana rescata en 1944 al piloto y espía aliado Steve Trevor cuando su avión atraviesa la barrera mágica.',
-                    'El viaje al frente sin retorno: Convencida de que Ares, el dios de la guerra, manipula la Segunda Guerra Mundial, Diana roba la armadura sagrada y abandona Themyscira para siempre. En las trincheras, un misterioso consejero de traje impecable susurra ideas de nuevas armas a ambos bandos.',
-                    'El gran giro y el sacrificio: Al matar al general que creía que era Ares, la guerra no se detiene: el verdadero Ares revela que él solo dio las ideas de las armas; la humanidad eligió la masacre. Mientras Diana derrota a Ares en el barro, Steve Trevor se sacrifica pilotando el bombardero con gas letal hacia la atmósfera.',
-                    'El exilio en las sombras: Desilusionada con la humanidad y rota por la pérdida de Steve, Diana borra todo rastro y vive 70 años en el anonimato hasta ser captada por el software de Bruce Wayne en 2014.'
-                ],
                 reparto: [
                     { nombre: 'Diana / Wonder Woman', actor: 'Jaimie Alexander', rol: 'Princesa Amazona de Themyscira', imagen: 'Imagenes/diana_icon.png' },
                     { nombre: 'Steve Trevor', actor: 'Charlie Hunnam (33 años)', rol: 'Piloto y espía aliado en 1944', imagen: 'Imagenes/steve_icon.png' },
@@ -214,22 +499,15 @@ const CONFIG_PROYECTOS = [
             },
             {
                 id: 'superman',
-                tituloCorto: 'proximamente',
+                nombre: 'Superman',
                 tituloOficial: 'SUPERMAN (2014)',
                 subtitulo: 'El Símbolo de Esperanza en Metrópolis',
-                estado: 'DISPONIBLE',
-                etiquetaSuperior: 'PROYECTO 04 • JUGABLE',
-                urlArchivo: 'superman_metropolis_2014_dcu_nv.html',
+                estado: 'PRÓXIMAMENTE', // bloqueado (prototipo: superman_metropolis_2014_dcu_nv.html)
+                urlArchivo: '',
                 imagenPoster: 'Imagenes/Posters/superman_poster.jfif',
+                encuadrePoster: '50% 20%',
                 colorAcento: 'sky',
-                icono: 'fa-sun',
                 resumenCorto: 'Clark Kent se revela ante el mundo salvando Metrópolis del desastre de Lex Luthor y enfrentándose a John Corben / Metallo junto a Lois Lane.',
-                sinopsisCompleta: [
-                    'El símbolo de Martha Kent: Tras la caída de Krypton y su juventud en Smallville, Jonathan y Martha Kent le entregan un traje cosido con las mantas indestructibles de su nave: debe ser un símbolo de esperanza a plena luz del día.',
-                    'La revelación en Metrópolis (2014): Clark llega al Daily Planet, donde el fotógrafo Jimmy Olsen le da la bienvenida y empieza una gran amistad, junto a la incisiva Lois Lane en una ciudad hipnotizada por Lex Luthor. Cuando una demostración de LexCorp colapsa, Clark vuela frente a miles de cámaras y salva la ciudad.',
-                    'La creación de Metallo: Humillado en su ego narcisista, Luthor aprovecha que su jefe de seguridad, John Corben, ha quedado mutilado bajo los escombros. Lo manipula en su lecho de muerte, culpa a Superman del accidente y le ofrece volver a caminar a cambio de ser el primer sujeto del Proyecto Metallo: un endoesqueleto de combate integrado en su carne, alimentado por un meteorito de Kryptonita en el pecho.',
-                    'Clímax y conexión con la Trinidad: Superman supera el dolor agonizante de la radiación verde para desarmar los implantes de Metallo protegiendo a los civiles. Lex se lava las manos culpando a Corben. En la escena post-créditos, Bruce Wayne y Alfred observan la pelea en la Batcueva y descubren a Diana entre la multitud de Metrópolis.'
-                ],
                 reparto: [
                     { nombre: 'Clark Kent / Superman', actor: 'Matt Bomer (27 años)', rol: 'El Hombre de Acero • Reportero del Daily Planet', imagen: 'Imagenes/superman_icon.jpg' },
                     { nombre: 'Lois Lane', actor: 'Mary Elizabeth Winstead (29 años)', rol: 'Reportera estrella del Daily Planet', imagen: 'Imagenes/lois_icon.jpg' },
@@ -239,256 +517,314 @@ const CONFIG_PROYECTOS = [
                     { nombre: 'Martha Kent', actor: 'Annette Bening (56 años)', rol: 'Madre adoptiva de Clark', imagen: 'Imagenes/marthakent_icon.jpg' },
                     { nombre: 'Jonathan Kent', actor: 'Bruce Greenwood (58 años)', rol: 'Padre adoptivo de Clark', imagen: 'Imagenes/jonathankent_icon.jpg' },
                     { nombre: 'Bruce Wayne / Batman', actor: 'Armie Hammer (32 años)', rol: 'El Caballero Oscuro', imagen: 'Imagenes/batman_icon.jpg' },
-                    { nombre: 'Alfred Pennyworth', actor: 'Anton Lesser (57 años)', rol: 'Estratega logístico en la Batcueva', imagen: 'Imagenes/alfred_icon.jfif'}
+                    { nombre: 'Alfred Pennyworth', actor: 'Anton Lesser (57 años)', rol: 'Estratega logístico en la Batcueva', imagen: 'Imagenes/alfred_icon.jfif' }
                 ]
             },
             {
                 id: 'batmanyrobin',
-                tituloCorto: 'batmanyrobin',
+                nombre: 'Batman y Robin',
                 tituloOficial: 'BATMAN Y ROBIN (2014)',
-                subtitulo: 'El duo dínamico',
-                estado: 'PRÓXIMAMENTE', // 'DISPONIBLE' o 'PRÓXIMAMENTE'
-                etiquetaSuperior: 'PRÓXIMAMENTE • PROYECTO 05',
-                urlArchivo: '', // <-- Ruta a tu videojuego de Batman y Robin
+                subtitulo: 'El dúo dinámico',
+                estado: 'PRÓXIMAMENTE',
+                urlArchivo: '',
                 imagenPoster: 'Imagenes/Posters/batmanyrobin_poster.jfif',
+                encuadrePoster: '62% 50%',
                 colorAcento: 'amber',
-                icono: 'fa-bat',
-                resumenCorto: '',
-                sinopsisCompleta: [
-                    
-                ],
                 reparto: [
                     { nombre: 'Bruce Wayne / Batman', actor: 'Armie Hammer (32 años)', rol: 'El Caballero Oscuro', imagen: 'Imagenes/batman_icon.jpg' },
                     { nombre: 'Alfred Pennyworth', actor: 'Anton Lesser (57 años)', rol: 'Estratega logístico en la Batcueva', imagen: 'Imagenes/alfred_icon.jfif' },
                     { nombre: 'Jim Gordon', actor: 'Jon Hamm (38 años)', rol: 'Aliado policial en el GCPD', imagen: 'Imagenes/gordon_icon.jpg' },
-                    { nombre: 'Lucius Fox', actor: 'Giancarlo Esposito (56 años)', rol: 'Contabilidad fantasma e I+D', imagen: 'Imagenes/fox_icon.jpeg' },
+                    { nombre: 'Lucius Fox', actor: 'Giancarlo Esposito (56 años)', rol: 'Contabilidad fantasma e I+D', imagen: 'Imagenes/fox_icon.jpeg' }
                 ]
             },
-
-            /* ==================================================================
-               NUEVO BLOQUE 1: PELÍCULA DE THE FLASH
-               ================================================================== */
             {
                 id: 'flash',
-                tituloCorto: 'flash',
+                nombre: 'The Flash',
                 tituloOficial: 'THE FLASH (2015)',
                 subtitulo: 'El Hombre Más Rápido del Mundo',
-                estado: 'PRÓXIMAMENTE', // Cambia a 'DISPONIBLE' cuando tengas el archivo .html
-                etiquetaSuperior: 'PRÓXIMAMENTE • PROYECTO 06',
-                urlArchivo: 'flash_central_city_dcu_nv.html', // <-- Ruta futura al juego de Flash
-                imagenPoster: 'Imagenes/Posters/flash_poster.jpg', // <-- Ruta al póster de Flash
-                colorAcento: 'rose', // 'amber' | 'emerald' | 'rose' | 'sky'
-                icono: 'fa-bolt',
-                resumenCorto: '',
-                sinopsisCompleta: [
-                    // Escribe aquí los párrafos de la historia de Flash con el formato 'Título: Descripción'
-                ],
+                estado: 'PRÓXIMAMENTE',
+                urlArchivo: '',
+                imagenPoster: 'Imagenes/Posters/flash_poster.jpg',
+                encuadrePoster: '50% 30%',
+                colorAcento: 'rose',
                 reparto: [
-                    { nombre: '¿? / The Flash', actor: '', rol: 'Científico forense del CCPD • Velocista Escarlata', imagen: 'Imagenes/flash_icon.jpg' },
-                    { nombre: 'Iris West', actor: '', rol: 'Periodista de Central City', imagen: 'Imagenes/iris_icon.jpg' },
+                    { nombre: 'The Flash', actor: '', rol: 'Científico forense del CCPD • Velocista Escarlata', imagen: '' }, // retrato pendiente: Imagenes/flash_icon.jpg
+                    { nombre: 'Iris West', actor: '', rol: 'Periodista de Central City', imagen: '' } // retrato pendiente: Imagenes/iris_icon.jpg
                 ]
             },
-
-            /* ==================================================================
-               NUEVO BLOQUE 2: PELÍCULA DE LA LIGA DE LA JUSTICIA
-               ================================================================== */
             {
                 id: 'justice_league',
-                tituloCorto: 'ligadelajusticia',
+                nombre: 'Liga de la Justicia',
                 tituloOficial: 'LIGA DE LA JUSTICIA (2015)',
                 subtitulo: 'El Amanecer de los Héroes',
-                estado: 'PRÓXIMAMENTE', // Cambia a 'DISPONIBLE' cuando tengas el archivo .html
-                etiquetaSuperior: 'PRÓXIMAMENTE • PROYECTO 07',
-                urlArchivo: 'justice_league_dcu_nv.html', // <-- Ruta futura al juego de la Liga de la Justicia
-                imagenPoster: 'Imagenes/Posters/justiceleague_poster.jfif', // <-- Ruta al póster de la Liga de la Justicia
-                colorAcento: 'sky', // 'amber' | 'emerald' | 'rose' | 'sky'
-                icono: 'fa-shield-halved',
-                resumenCorto: '',
-                sinopsisCompleta: [
-                    // Escribe aquí los párrafos de la historia de la Liga de la Justicia
-                ],
+                estado: 'PRÓXIMAMENTE',
+                urlArchivo: '',
+                imagenPoster: 'Imagenes/Posters/justiceleague_poster.jfif',
+                encuadrePoster: '50% 35%',
+                colorAcento: 'sky',
                 reparto: [
                     { nombre: 'Bruce Wayne / Batman', actor: 'Armie Hammer (33 años)', rol: 'El Caballero Oscuro • Estratega de la Liga', imagen: 'Imagenes/batman_icon.jpg' },
                     { nombre: 'Clark Kent / Superman', actor: 'Matt Bomer (28 años)', rol: 'El Hombre de Acero • Faro de esperanza', imagen: 'Imagenes/superman_icon.jpg' },
                     { nombre: 'Diana / Wonder Woman', actor: 'Jaimie Alexander', rol: 'Princesa Amazona de Themyscira', imagen: 'Imagenes/diana_icon.png' },
-                    { nombre: '¿? / The Flash', actor: '', rol: 'Velocista de Central City', imagen: 'Imagenes/flash_icon.jpg' },
+                    { nombre: 'The Flash', actor: '', rol: 'Velocista de Central City', imagen: '' } // retrato pendiente: Imagenes/flash_icon.jpg
                 ]
             },
         ];
 
-const ACCENTS = { amber:'#f2b632', emerald:'#2ee082', rose:'#ee4a5a', sky:'#4aa3ff' };
+/* Capítulos de Batman: Gotham 2012 (los mismos títulos que el juego) */
+const CAPITULOS = [
+  ['El origen del trauma y la montaña', '1990 · Callejón del Crimen y el Himalaya'],
+  ['El regreso a Gotham', '2012 · Primera patrulla, sin traje'],
+  ['Forjando la leyenda en Torre Wayne', 'Lucius Fox, el traje y el Batmóvil'],
+  ['Los muelles de Cobblepot y la alianza con Jim Gordon', 'Sigilo, el Pingüino y la azotea'],
+  ['El hackeo de Enygma y el Museo de Gotham', 'Las pantallas de Gotham en verde'],
+  ['El gran giro bajo la comisaría', 'La guarida de Enygma'],
+  ['El clímax en Ace Chemicals', 'Cuatro pistas y tres impactos'],
+  ['Epílogo en la Batcueva', 'El amanecer en la Mansión Wayne']
+];
+
+/* Capturas reales del juego (Imagenes/Capturas, 1280×720) */
+const CAPTURAS = [
+  ['Imagenes/Capturas/batman_tejados.jpg', 'Los tejados', 'Capítulo 7: planeo sobre los tejados de Ace Chemicals bajo la luna.'],
+  ['Imagenes/Capturas/batman_ace.jpg', 'Ace Chemicals', 'Capítulo 7: el patio de Ace Chemicals con la Visión Detective.'],
+  ['Imagenes/Capturas/batman_batcueva.jpg', 'La Batcueva', 'Capítulo 8: la vitrina del traje y la armería de la Batcueva.'],
+  ['Imagenes/Capturas/batman_mansion.jpg', 'Mansión Wayne', 'Capítulo 8: el estudio de la Mansión Wayne al amanecer.']
+];
+
+/* Encuadre de cada retrato (object-position): la cara queda en el tercio superior */
+const ENCUADRE = {
+  'Imagenes/batman_icon.jpg':'50% 16%', 'Imagenes/alfred_icon.jfif':'50% 26%', 'Imagenes/gordon_icon.jpg':'44% 28%', 'Imagenes/fox_icon.jpeg':'50% 16%',
+  'Imagenes/acertijo_icon.jpeg':'50% 20%', 'Imagenes/pinguino_icon.jpg':'48% 30%', 'Imagenes/ras_icon.jpeg':'50% 34%', 'Imagenes/jordan_icon.jpg':'50% 26%',
+  'Imagenes/sinestro_icon.jfif':'50% 30%', 'Imagenes/abinsur_icon.jfif':'45% 12%', 'Imagenes/guardianes_icon.jpg':'50% 24%', 'Imagenes/diana_icon.png':'50% 22%',
+  'Imagenes/steve_icon.png':'50% 28%', 'Imagenes/hipolita_icon.png':'44% 28%', 'Imagenes/ares_icon.png':'56% 22%', 'Imagenes/superman_icon.jpg':'50% 22%',
+  'Imagenes/lois_icon.jpg':'50% 26%', 'Imagenes/jimmy_icon.png':'52% 28%', 'Imagenes/lex_icon.jpg':'50% 20%', 'Imagenes/metallo_icon.jpg':'50% 20%',
+  'Imagenes/marthakent_icon.jpg':'50% 20%', 'Imagenes/jonathankent_icon.jpg':'50% 20%'
+};
+
+/* ==========================================================================
+   FORMULARIO DE RECOMENDACIONES
+   Pon aquí el endpoint final. Con Formspree: crea un formulario gratis en https://formspree.io,
+   copia su dirección («https://formspree.io/f/xxxxxxx») y pégala entre las comillas.
+   Mientras esté vacío, la recomendación se guarda en el navegador del visitante y se le ofrece
+   publicarla como propuesta (issue) en el repositorio de GitHub.
+   ========================================================================== */
+const FORM_ENDPOINT = '';
+const REPO_ISSUES = 'https://github.com/deniiissutl/DCUniverse/issues/new';
+
+{
+const ACCENTS = {amber:'#C9A24B', emerald:'#2fbf71', rose:'#e0475a', sky:'#4a9be8'};
 const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13l11-6.5z"/></svg>';
 const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 118 0v2h1v8H3V7zm2 0h4V5a2 2 0 10-4 0z"/></svg>';
-const FILTERS = [['all', 'Todos'], ['live', 'Jugables'], ['soon', 'Próximamente']];
-
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
 const color = p => ACCENTS[p.colorAcento] || ACCENTS.amber;
-const missing = new Set();   // proyectos cuyo archivo devuelve 404 (solo se detecta sirviendo la web por http)
-const hasUrl = p => String(p.urlArchivo || '').trim() !== '';
-const playable = p => String(p.estado).toUpperCase() === 'DISPONIBLE' && hasUrl(p) && !missing.has(p.id);
-const parts = p => { const m = p.tituloOficial.match(/^(.*?)\s*\((\d{4})\)$/); return m ? {name:m[1], year:m[2]} : {name:p.tituloOficial, year:''}; };
-const initials = n => n.split(/[\s\/]+/).filter(Boolean).slice(0,2).map(w => w[0]).join('');
-const poster = p => p.imagenPoster ? `<img src="${esc(p.imagenPoster)}" alt="" loading="lazy" decoding="async">` : '';
-const chip = p => playable(p) ? PLAY + 'Jugable' : LOCK + (missing.has(p.id) ? 'Archivo no encontrado' : 'Próximamente');
+const year = p => (p.tituloOficial.match(/\((\d{4})\)/) || [, ''])[1];
+const missing = new Set();
+const playable = p => String(p.estado).toUpperCase() === 'DISPONIBLE' && String(p.urlArchivo || '').trim() !== '' && !missing.has(p.id);
+const BAT = CONFIG_PROYECTOS.find(p => p.id === 'batman');
+const ini = n => n.replace(/^(The|El|La|Los|Reina)\s+/i, '').split(/[\s\/]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const actorName = a => String(a || '').replace(/\s*\(.*\)\s*$/, '').trim();
 
-/* Si una imagen no carga, se quita y queda el fondo de color / las iniciales */
-document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) e.target.remove(); }, true);
+/* imagen que no carga: se quita y queda el fondo con las iniciales */
+document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement && !e.target.closest('.poster-hero')) e.target.remove(); }, true);
 
-function card(p, i, animate) {
-  const ok = playable(p), {name, year} = parts(p);
-  return `<article class="card ${ok ? 'live' : 'soon'}${animate ? ' in' : ''}" style="--a:${color(p)};--i:${i}">
-    <div class="poster" data-dossier="${esc(p.id)}"><span class="yr" aria-hidden="true">${esc(year)}</span>${poster(p)}
-      <span class="chip">${chip(p)}</span>
-      <div class="meta"><h2>${esc(name)}</h2><p>${esc(p.subtitulo)}</p></div>
-    </div>
-    <div class="actions">${ok
-      ? `<a class="btn go" href="${esc(p.urlArchivo)}">${PLAY}Jugar</a><button type="button" class="btn ghost" data-dossier="${esc(p.id)}" aria-label="Dossier de ${esc(name)}">Dossier</button>`
-      : `<button type="button" class="btn ghost go" data-dossier="${esc(p.id)}">Ver dossier</button>`}</div>
-  </article>`;
+let toastT = 0;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200);
 }
 
-function dossier(p) {
-  const ok = playable(p), L = CONFIG_PROYECTOS, n = L.length, i = L.indexOf(p);
-  const prev = L[(i - 1 + n) % n], next = L[(i + 1) % n];
-  const syn = p.sinopsisCompleta.map(t => { const k = t.indexOf(': ');
-    return k > 0 && k < 60 ? `<p><strong>${esc(t.slice(0,k))}.</strong> ${esc(t.slice(k+2))}</p>` : `<p>${esc(t)}</p>`; }).join('');
-  const cast = p.reparto.map(r => `<div class="who"><span class="av">${esc(initials(r.nombre))}${r.imagen ? `<img src="${esc(r.imagen)}" alt="" loading="lazy" decoding="async">` : ''}</span>
-    <div><b>${esc(r.nombre)}</b><span>${esc(r.actor)}</span><small>${esc(r.rol)}</small></div></div>`).join('');
-  const nav = n > 1 ? `<div class="d-nav">
-      <button type="button" class="btn ghost" data-open="${esc(prev.id)}" aria-label="Anterior: ${esc(parts(prev).name)}">← ${esc(parts(prev).name)}</button>
-      <button type="button" class="btn ghost" data-open="${esc(next.id)}" aria-label="Siguiente: ${esc(parts(next).name)}">${esc(parts(next).name)} →</button></div>` : '';
-  return `<div class="d-wrap" style="--a:${color(p)}">
-    <div class="d-head"><div><h3 id="d-title">${esc(p.tituloOficial)}</h3><p>${esc(p.subtitulo)}</p></div>
-      <button type="button" class="x" data-close aria-label="Cerrar">×</button></div>
-    <div class="d-body">
-      ${ok ? `<a class="btn go" href="${esc(p.urlArchivo)}">${PLAY}Jugar ahora</a>` : ''}
-      <section><h4>Resumen</h4><div class="syn"><p>${esc(p.resumenCorto)}</p></div></section>
-      <section><h4>Historia</h4><div class="syn">${syn}</div></section>
-      <section><h4>Reparto (${p.reparto.length})</h4><div class="cast">${cast}</div></section>
-    </div>${nav}</div>`;
-}
-
-const grid = document.getElementById('grid'), dlg = document.getElementById('dossier'),
-      filtersEl = document.getElementById('filters'), statusEl = document.getElementById('status');
-let filter = 'all';
-
-document.getElementById('rule').innerHTML = CONFIG_PROYECTOS.map(p => `<i style="background:${color(p)}"></i>`).join('');
-
-function count(k) {
-  const live = CONFIG_PROYECTOS.filter(playable).length;
-  return k === 'all' ? CONFIG_PROYECTOS.length : k === 'live' ? live : CONFIG_PROYECTOS.length - live;
-}
-
-function render(animate) {
-  const list = CONFIG_PROYECTOS.filter(p => filter === 'all' || (filter === 'live') === playable(p));
-  grid.innerHTML = list.length ? list.map((p, i) => card(p, i, animate)).join('') : '<p class="empty">No hay proyectos en esta categoría.</p>';
-  filtersEl.innerHTML = FILTERS.map(([k, l]) =>
-    `<button type="button" class="fbtn" data-filter="${k}" aria-pressed="${k === filter}">${l}<span>${count(k)}</span></button>`).join('');
-  const live = count('live'), soon = count('soon');
-  statusEl.innerHTML = `<b>${live} ${live === 1 ? 'jugable' : 'jugables'}</b>${soon} en desarrollo`;
-}
-
-function openDossier(id) {
-  const p = CONFIG_PROYECTOS.find(q => q.id === id); if (!p) return;
-  dlg.innerHTML = dossier(p);
-  if (!dlg.open) dlg.showModal();
-  dlg.querySelector('.d-body').scrollTop = 0;
-  try { history.replaceState(null, '', '#' + encodeURIComponent(id)); } catch (_) {}
-}
-
-grid.addEventListener('click', e => {
-  const b = e.target.closest('[data-dossier]'); if (b) openDossier(b.dataset.dossier);
-});
-filtersEl.addEventListener('click', e => {
-  const b = e.target.closest('[data-filter]'); if (!b) return;
-  filter = b.dataset.filter; render(true);
-  filtersEl.querySelector(`[data-filter="${filter}"]`).focus();   // mantiene el foco al re-renderizar
-});
-
-/* Diálogo: cierra solo si el clic empieza Y termina en el fondo (no al soltar tras seleccionar texto) */
-let downOnBackdrop = false;
-dlg.addEventListener('pointerdown', e => { downOnBackdrop = e.target === dlg; });
-dlg.addEventListener('click', e => {
-  if ((e.target === dlg && downOnBackdrop) || e.target.closest('[data-close]')) return dlg.close();
-  const o = e.target.closest('[data-open]'); if (o) openDossier(o.dataset.open);
-});
-dlg.addEventListener('keydown', e => {
-  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-  const btns = dlg.querySelectorAll('[data-open]'); if (btns.length < 2) return;
-  openDossier(btns[e.key === 'ArrowLeft' ? 0 : 1].dataset.open);
-});
-dlg.addEventListener('close', () => {
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
-});
-
-render(true);
-{ const id = decodeURIComponent(location.hash.slice(1)); if (id) openDossier(id); }   // enlace directo: index.html#batman
-
-/* Si la web se sirve por http, avisa de los juegos cuyo archivo no existe (404) en lugar de dejar un enlace roto.
-   Con file:// (doble clic sobre index.html) no se hace ningún fetch: el navegador lo bloquearía con «Failed to fetch». */
-if (/^https?:$/.test(location.protocol) && typeof fetch === 'function') {
-  CONFIG_PROYECTOS.filter(p => playable(p)).forEach(p => {
-    try {
-      fetch(p.urlArchivo, {method:'HEAD'}).then(r => { if (r.status === 404) { missing.add(p.id); render(false); } }).catch(() => {});
-    } catch (_) {}
+/* ---------- Batman: enlaces, resumen, capturas, historia */
+function wirePlay() {
+  const ok = playable(BAT);
+  document.querySelectorAll('[data-play]').forEach(a => {
+    if (ok) { a.href = BAT.urlArchivo; a.removeAttribute('aria-disabled'); }
+    else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.title = 'La build web no se encuentra en el servidor'; }
   });
 }
+$('lede').textContent = BAT.resumenCorto;
+$('shots').innerHTML = CAPTURAS.map(([src, t, d], i) =>
+  `<button type="button" class="shot" data-shot="${i}" aria-label="Ampliar captura: ${esc(t)}"><img src="${esc(src)}" alt="${esc(d)}" loading="lazy" decoding="async" width="1280" height="720"><span>${esc(t)}</span></button>`).join('');
+$('syn').innerHTML = BAT.sinopsisCompleta.map(t => { const k = t.indexOf(': ');
+  return k > 0 && k < 60 ? `<p><strong>${esc(t.slice(0, k))}.</strong> ${esc(t.slice(k + 2))}</p>` : `<p>${esc(t)}</p>`; }).join('');
+$('chapters').innerHTML = CAPITULOS.map(([t, e], i) => `<li><span class="n">${i + 1}</span><b>${esc(t)}</b><span>${esc(e)}</span></li>`).join('')
+  + '<li class="free"><span class="n">+</span><b>Modo Libre</b><span>Se desbloquea al terminar el Capítulo 8</span></li>';
+const ver = (BAT.urlArchivo.match(/[?&]v=([\d.]+)/) || [, ''])[1];
+$('ver').textContent = ver ? `Batman: Gotham 2012 · versión ${ver}` : '';
 
-/* Juegos exportados desde Godot (carpeta juegos/): necesitan servidor HTTP para cargar .wasm y .pck.
-   Abiertos desde file:// se intercepta el enlace y se explica cómo jugarlos en local. */
-const needsServer = href => /(^|\/)juegos\//.test(String(href || ''));
+/* ---------- Fase 1: calendario y catálogo */
+function renderPhase() {
+  const live = CONFIG_PROYECTOS.filter(playable).length, soon = CONFIG_PROYECTOS.length - live;
+  $('fase-sub').textContent = `${CONFIG_PROYECTOS.length} historias entre 2012 y 2015. ${live === 1 ? 'Una ya se puede jugar' : live + ' ya se pueden jugar'}; ${soon === 1 ? 'la otra está' : 'las otras ' + soon + ' están'} en desarrollo.`;
+  $('timeline').innerHTML = ['2012', '2013', '2014', '2015'].map(y => `<div class="yr"><h3>${y}</h3><ul>${
+    CONFIG_PROYECTOS.filter(p => year(p) === y).map(p => `<li class="${playable(p) ? 'on' : ''}" style="--a:${color(p)}"><i></i>${esc(p.nombre)}</li>`).join('')}</ul></div>`).join('');
+  const order = [...CONFIG_PROYECTOS].sort((a, b) => playable(b) - playable(a));
+  $('cat').innerHTML = order.map(p => {
+    const img = p.imagenPoster ? `<img src="${esc(p.imagenPoster)}" alt="" loading="lazy" decoding="async" style="object-position:${esc(p.encuadrePoster || '50% 30%')}">` : '';
+    if (playable(p)) return `<article class="card live" style="--a:${color(p)}">
+        <div class="art">${img}<span class="badge">${PLAY}Jugable</span></div>
+        <div class="body"><span class="yrs">${esc(year(p))} · 8 capítulos + Modo Libre</span><h3>${esc(p.nombre)}</h3>
+          <p class="sub">${esc(p.resumenCorto)}</p><a class="btn btn-gold" href="${esc(p.urlArchivo)}">${PLAY}Jugar ahora</a></div></article>`;
+    return `<button type="button" class="card soon" aria-disabled="true" data-soon="${esc(p.nombre)}" style="--a:${color(p)}" aria-label="${esc(p.nombre)}, ${esc(year(p))}: próximamente, aún no disponible">
+        <span class="art">${img}<span class="badge">${LOCK}Próximamente</span></span>
+        <span class="body"><span class="yrs">${esc(year(p))}</span><h3>${esc(p.nombre)}</h3><span class="sub">${esc(p.subtitulo)}</span>
+          <span class="lockline">${LOCK}Aún no disponible</span></span></button>`;
+  }).join('');
+}
+$('cat').addEventListener('click', e => {
+  const c = e.target.closest('[data-soon]'); if (!c) return;
+  e.preventDefault();
+  c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+  toast(`${c.dataset.soon} aún no está disponible. Llegará en una próxima actualización de la Fase 1.`);
+});
+
+/* ---------- Personajes: únicos, con sus apariciones */
+const PEOPLE = [];
+{
+  const byName = new Map();
+  for (const p of CONFIG_PROYECTOS) for (const r of p.reparto) {
+    let c = byName.get(r.nombre);
+    if (!c) { c = {nombre: r.nombre, rol: r.rol, imagen: r.imagen, ap: []}; byName.set(r.nombre, c); PEOPLE.push(c); }
+    if (!c.imagen && r.imagen) c.imagen = r.imagen;
+    c.ap.push({p, actor: r.actor, rol: r.rol});
+  }
+}
+let who = 'all';
+function portrait(c, eager) {
+  const a = color(c.ap[0].p);
+  const img = c.imagen ? `<img src="${esc(c.imagen)}" alt="" ${eager ? '' : 'loading="lazy"'} decoding="async" style="object-position:${esc(ENCUADRE[c.imagen] || '50% 22%')}">` : '';
+  return `<span class="ph" data-ini="${esc(ini(c.nombre))}" style="--a:${a}">${img}</span>`;
+}
+function renderPeople() {
+  const list = PEOPLE.filter(c => who === 'all' || c.ap.some(x => x.p.id === who));
+  $('chips').innerHTML = [['all', 'Todos', PEOPLE.length, '#eeeae0'], ...CONFIG_PROYECTOS.map(p => [p.id, p.nombre, PEOPLE.filter(c => c.ap.some(x => x.p.id === p.id)).length, color(p)])]
+    .map(([id, n, k, a]) => `<button type="button" class="chip" data-who="${esc(id)}" aria-pressed="${id === who}" style="--a:${a}">${id === 'all' ? '' : '<i></i>'}${esc(n)}<small>${k}</small></button>`).join('');
+  $('people').innerHTML = list.map(c => {
+    const i = PEOPLE.indexOf(c), actor = actorName(c.ap[0].actor);
+    return `<button type="button" class="pc" data-p="${i}" style="--a:${color(c.ap[0].p)}" aria-label="Ficha de ${esc(c.nombre)}">${portrait(c)}
+      <span class="t"><b>${esc(c.nombre)}</b><span class="r">${esc(c.rol)}</span>
+      <span class="dots" aria-hidden="true">${c.ap.map(x => `<i style="background:${color(x.p)}" title="${esc(x.p.nombre)}"></i>`).join('')}</span></span></button>`;
+  }).join('');
+}
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-who]'); if (!b) return;
+  who = b.dataset.who; renderPeople();
+  $('chips').querySelector(`[data-who="${CSS.escape(who)}"]`).focus();
+});
+const ficha = $('ficha');
+$('people').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  const c = PEOPLE[+b.dataset.p];
+  ficha.innerHTML = `<button type="button" class="x" data-close aria-label="Cerrar">×</button><div class="ficha" style="--a:${color(c.ap[0].p)}">${portrait(c, true)}
+    <div class="d"><h3 id="f-name">${esc(c.nombre)}</h3><p class="role">${esc(c.rol)}</p>
+    <h4>${c.ap.length === 1 ? 'Aparece en' : 'Aparece en ' + c.ap.length + ' historias'}</h4>
+    <ul class="ap">${c.ap.map(x => `<li style="--a:${color(x.p)}"><i></i><b>${esc(x.p.nombre)}${x.p.nombre.includes(year(x.p)) ? '' : ' · ' + esc(year(x.p))}${playable(x.p) ? ' · jugable' : ' · próximamente'}</b>
+      <span>${esc(x.rol)}${x.actor ? ' · Interpretado por ' + esc(x.actor) : ''}</span></li>`).join('')}</ul></div></div>`;
+  ficha.showModal();
+});
+
+/* ---------- diálogos: cierre con el fondo, la × o Escape */
+for (const d of [ficha, $('visor')]) {
+  let down = false;
+  d.addEventListener('pointerdown', e => { down = e.target === d; });
+  d.addEventListener('click', e => { if ((e.target === d && down) || e.target.closest('[data-close]')) d.close(); });
+}
+$('shots').addEventListener('click', e => {
+  const b = e.target.closest('[data-shot]'); if (!b) return;
+  const [src, t, d] = CAPTURAS[+b.dataset.shot];
+  $('visor').innerHTML = `<button type="button" class="x" data-close aria-label="Cerrar">×</button><img src="${esc(src)}" alt="${esc(d)}" width="1280" height="720"><p><b>${esc(t)}.</b> ${esc(d)}</p>`;
+  $('visor').showModal();
+});
+
+/* ---------- formulario de recomendaciones */
+const form = $('rec-form'), msg = $('r-mensaje'), count = $('r-count'), MIN = 15, MAX = 1500;
+const LOCAL_KEY = 'dcu_recomendaciones';
+msg.addEventListener('input', () => {
+  const n = msg.value.length; count.textContent = `${n} / ${MAX}`; count.classList.toggle('over', n > MAX);
+  if (msg.getAttribute('aria-invalid') === 'true' && msg.value.trim().length >= MIN) { msg.removeAttribute('aria-invalid'); $('e-mensaje').textContent = ''; }
+});
+form.addEventListener('change', e => { if (e.target.name === 'tipo') { $('e-tipo').textContent = ''; form.querySelector('.types').classList.remove('bad'); } });
+function issueUrl(d) {
+  const body = `**Tipo:** ${d.tipo}\n**De:** ${d.nombre || 'Anónimo'}\n\n${d.mensaje}\n\n_Enviado desde el formulario del Hub DC Universe._`;
+  return `${REPO_ISSUES}?title=${encodeURIComponent('[Recomendación] ' + d.tipo)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent('recomendación')}`;
+}
+function showDone(d, sent) {
+  form.hidden = true;
+  const box = $('rec-done'); box.hidden = false;
+  $('done-t').textContent = d.nombre ? `Gracias, ${d.nombre}` : 'Gracias';
+  $('done-p').textContent = sent
+    ? `Tu recomendación de ${d.tipo.toLowerCase()} ha llegado. Se tendrá en cuenta en la próxima actualización.`
+    : `Tu recomendación de ${d.tipo.toLowerCase()} se ha guardado en este navegador. Para que llegue al equipo, publícala en GitHub (necesitas una cuenta): el texto ya va escrito.`;
+  $('done-row').innerHTML = (sent ? '' : `<a class="btn btn-gold" href="${esc(issueUrl(d))}" target="_blank" rel="noopener">Publicar en GitHub</a>`)
+    + '<button type="button" class="btn btn-line" id="r-again">Enviar otra</button>';
+  box.focus();
+}
+$('rec-done').addEventListener('click', e => {
+  if (!e.target.closest('#r-again')) return;
+  form.reset(); count.textContent = `0 / ${MAX}`; $('rec-done').hidden = true; form.hidden = false; $('r-nombre').focus();
+});
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (form._gotcha.value) return;   // bot
+  const d = {nombre: form.nombre.value.trim().slice(0, 40), tipo: (form.querySelector('input[name=tipo]:checked') || {}).value || '', mensaje: msg.value.trim()};
+  let first = null;
+  if (!d.tipo) { $('e-tipo').textContent = 'Elige de qué trata tu recomendación.'; form.querySelector('.types').classList.add('bad'); first = first || form.querySelector('input[name=tipo]'); }
+  if (d.mensaje.length < MIN) {
+    msg.setAttribute('aria-invalid', 'true');
+    $('e-mensaje').textContent = d.mensaje ? `Cuéntanos un poco más (mínimo ${MIN} caracteres).` : 'Escribe tu recomendación.';
+    first = first || msg;
+  } else if (d.mensaje.length > MAX) { msg.setAttribute('aria-invalid', 'true'); $('e-mensaje').textContent = `Máximo ${MAX} caracteres.`; first = first || msg; }
+  if (first) { first.focus(); return; }
+  try { const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); saved.push({...d, fecha: new Date().toLocaleString('es-ES')}); localStorage.setItem(LOCAL_KEY, JSON.stringify(saved.slice(-20))); } catch (_) {}
+  if (!FORM_ENDPOINT) return showDone(d, false);
+  const btn = $('r-send'); btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    const r = await fetch(FORM_ENDPOINT, {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: JSON.stringify({nombre: d.nombre || 'Anónimo', tipo: d.tipo, mensaje: d.mensaje, _subject: 'Recomendación · ' + d.tipo})});
+    if (!r.ok) throw new Error(r.status);
+    showDone(d, true);
+  } catch (_) {
+    toast('No se ha podido enviar ahora mismo. Puedes publicarla en GitHub.');
+    showDone(d, false);
+  } finally { btn.disabled = false; btn.textContent = 'Enviar recomendación'; }
+});
+
+/* ---------- navegación: sección activa y enlaces antiguos (#batman) */
+if (/^#(batman|dossier)/.test(location.hash)) history.replaceState(null, '', '#jugar');
+const navLinks = [...document.querySelectorAll('.links a')];
+const spy = new IntersectionObserver(es => es.forEach(en => {
+  if (en.isIntersecting) navLinks.forEach(a => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + en.target.id)));
+}), {rootMargin: '-45% 0px -50% 0px'});
+document.querySelectorAll('main > section').forEach(s => spy.observe(s));
+
+renderPhase(); renderPeople(); wirePlay();
+
+/* Servida por http: si la build de Batman no existe (404) no se deja un enlace roto */
+if (/^https?:$/.test(location.protocol)) {
+  fetch(BAT.urlArchivo, {method: 'HEAD'}).then(r => { if (r.status === 404) { missing.add(BAT.id); renderPhase(); wirePlay(); } }).catch(() => {});
+}
+
+/* Abierta con doble clic (file://): Godot necesita HTTP para cargar .wasm y .pck; se explica cómo jugar en local */
 if (location.protocol === 'file:') {
   const warn = document.createElement('div');
-  warn.className = 'local-warn';
-  warn.setAttribute('role', 'alertdialog');
-  warn.setAttribute('aria-modal', 'true');
-  warn.innerHTML = `<div class="lw-box"><h3>Se necesita un servidor local</h3>
-    <p>Has abierto el Hub con doble clic (<code>file://</code>). Los juegos hechos en Godot cargan sus archivos <code>.wasm</code> y <code>.pck</code>
-    por HTTP, y el navegador lo bloquea desde el disco: de ahí el error <em>«Failed to fetch»</em>.</p>
+  warn.className = 'local-warn'; warn.hidden = true;
+  warn.setAttribute('role', 'alertdialog'); warn.setAttribute('aria-modal', 'true'); warn.setAttribute('aria-labelledby', 'lw-t');
+  warn.innerHTML = `<div class="lw-box"><h3 id="lw-t">Se necesita un servidor local</h3>
+    <p>Has abierto el Hub con doble clic (<code>file://</code>). El juego, hecho en Godot, carga sus archivos <code>.wasm</code> y <code>.pck</code>
+    por HTTP y el navegador lo bloquea desde el disco: de ahí el error <em>«Failed to fetch»</em>.</p>
     <p>Para jugar en tu ordenador haz doble clic en <b>ABRIR_JUEGO_LOCAL.bat</b> (en la carpeta Universe): arranca un servidor y abre
     <code>http://localhost:8080</code>. También puedes jugar desde GitHub Pages.</p>
-    <button type="button" class="btn go" data-lw-close>Entendido</button></div>`;
-  warn.hidden = true;
+    <button type="button" class="btn btn-gold" data-lw-close>Entendido</button></div>`;
   document.body.appendChild(warn);
   warn.addEventListener('click', e => { if (e.target === warn || e.target.closest('[data-lw-close]')) warn.hidden = true; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') warn.hidden = true; });
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href]');
-    if (!a || !needsServer(a.getAttribute('href'))) return;
-    e.preventDefault();
-    warn.hidden = false;
-    warn.querySelector('[data-lw-close]').focus();
+    if (!a || !/(^|\/)juegos\//.test(a.getAttribute('href') || '')) return;
+    e.preventDefault(); warn.hidden = false; warn.querySelector('[data-lw-close]').focus();
   }, true);
-  const st = document.createElement('style');
-  st.textContent = `.local-warn{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(2,3,5,.82);padding:24px}
-    .local-warn[hidden]{display:none}
-    .lw-box{max-width:620px;background:#070B12;border:1px solid #C9A24B;border-radius:14px;padding:28px 30px;color:#cfd8de;line-height:1.55}
-    .lw-box h3{margin:0 0 12px;color:#C9A24B;font-family:Cinzel,Georgia,serif;font-size:1.4rem}
-    .lw-box code{color:#8FB3C4}.lw-box .btn{margin-top:10px}`;
-  document.head.appendChild(st);
 }
-
-/* Partículas de fondo: nítidas en pantallas retina, sin consumo si el usuario prefiere reducir movimiento (se reacciona en vivo) */
-(function () {
-  const c = document.getElementById('bg'), x = c.getContext('2d'), mq = matchMedia('(prefers-reduced-motion: reduce)');
-  let w = 0, h = 0, raf = 0, ps = [];
-  const size = () => { const d = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
-    c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0); };
-  const make = () => Array.from({length: Math.round(Math.min(60, Math.max(25, w * h / 30000)))},
-    () => ({x:Math.random()*w, y:Math.random()*h, r:.8+Math.random()*1.6, v:.2+Math.random()*.4, a:.2+Math.random()*.5}));
-  function loop() {
-    x.clearRect(0, 0, w, h);
-    for (const p of ps) { x.fillStyle = `rgba(238,242,248,${p.a})`; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
-      p.y -= p.v; if (p.y < -5) { p.y = h + 5; p.x = Math.random() * w; } }
-    raf = requestAnimationFrame(loop);
-  }
-  const start = () => { if (!raf) { if (!ps.length) ps = make(); raf = requestAnimationFrame(loop); } };
-  const stop = () => { cancelAnimationFrame(raf); raf = 0; x.clearRect(0, 0, w, h); };
-  size();
-  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { size(); ps = make(); }, 150); });
-  const sync = () => mq.matches ? stop() : start();
-  mq.addEventListener('change', sync); sync();
-})();
+}
 </script>
 </body>
 </html>
