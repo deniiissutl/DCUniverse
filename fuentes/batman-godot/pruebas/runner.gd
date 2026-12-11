@@ -63,6 +63,12 @@ func _ready() -> void:
 				layer.add_child(fr)
 			await _secs(0.9)
 			await shot("retratos")
+		"batrig":
+			await _run_batrig()
+		"batoscuro":
+			await _run_batoscuro()
+		"camara3b":
+			await _run_camara3b()
 		"rigs":
 			# primer plano de los sprites de Cobblepot y Gordon (y Cobblepot con el paraguas abierto)
 			var root := Node2D.new()
@@ -3412,3 +3418,127 @@ func _run_c8_perf() -> void:
 			await shot("perf_%d_%s" % [prof, sc.get_file().get_basename()])
 	GameState.settings["gfx_manual"] = manual0
 	GameState.set_gfx_profile(p0, manual0)
+
+
+## Traje definitivo en el Batman jugable: fila de HeroRig en las poses de
+## animación (reposo, guardia, caminar, correr, sigilo, planeo, puñetazo,
+## batgarra) y las 4 fases de montaje del Capítulo 3B, sobre fondo neutro.
+## Acepta perfil=0|1|2 (Alto, Medio, Aula).
+func _run_batrig() -> void:
+	if args.has("perfil"):
+		GameState.settings["gfx_profile"] = clampi(int(args["perfil"]), 0, 2)
+		GameState.apply_settings()
+	var root := Node2D.new()
+	var bg := ColorRect.new()
+	bg.color = Color("#1c222b")
+	bg.position = Vector2(-2000, -1200)
+	bg.size = Vector2(4000, 2400)
+	root.add_child(bg)
+	var floor_ := ColorRect.new()
+	floor_.color = Color("#0d1015")
+	floor_.position = Vector2(-2000, 0)
+	floor_.size = Vector2(4000, 400)
+	root.add_child(floor_)
+	var cam := Camera2D.new()
+	cam.zoom = Vector2(1.25, 1.25)
+	cam.position = Vector2(0, -200)
+	root.add_child(cam)
+	var poses := [
+		{"lean": 0.05, "head": -0.02, "l_sh": -0.12, "l_el": 0.3, "r_sh": 0.1, "r_el": 0.4, "l_hip": 0.1, "l_knee": 0.12, "r_hip": -0.08, "r_knee": 0.08, "drop": 0.0},
+		{"lean": 0.2, "head": -0.1, "l_sh": 0.55, "l_el": 1.9, "r_sh": 0.35, "r_el": 2.1, "l_hip": 0.38, "l_knee": 0.5, "r_hip": -0.28, "r_knee": 0.35, "drop": 0.0},
+		{"lean": 0.1, "head": -0.05, "l_sh": -0.32, "l_el": 0.4, "r_sh": 0.32, "r_el": 0.4, "l_hip": 0.43, "l_knee": 0.1, "r_hip": -0.33, "r_knee": 0.55, "drop": 0.0},
+		{"lean": 0.3, "head": -0.15, "l_sh": -0.72, "l_el": 1.4, "r_sh": 0.72, "r_el": 1.4, "l_hip": 0.92, "l_knee": 0.25, "r_hip": -0.62, "r_knee": 0.81, "drop": 0.0},
+		{"lean": 0.78, "head": -0.53, "l_sh": -0.63, "l_el": 0.25, "r_sh": -0.1, "r_el": 0.2, "l_hip": 0.75, "l_knee": 2.15, "r_hip": 1.1, "r_knee": 2.2, "drop": 0.0},
+		{"lean": 1.3, "head": -0.78, "l_sh": -3.85, "l_el": 0.3, "r_sh": -3.05, "r_el": 0.2, "l_hip": -1.15, "l_knee": 0.25, "r_hip": -1.3, "r_knee": 0.1, "drop": -60.0},
+		{"lean": 0.32, "r_sh": 1.55, "r_el": 0.05, "l_sh": 0.35, "l_el": 1.9, "l_hip": 0.5, "l_knee": 0.45, "r_hip": -0.35, "r_knee": 0.25},
+		{"lean": 0.08, "head": -0.3, "r_sh": 2.5, "r_el": 0.45, "l_sh": -0.5, "l_el": 0.7, "l_hip": 0.4, "l_knee": 0.6, "r_hip": -0.05, "r_knee": 0.3},
+		{"lean": -0.05, "head": 0.0, "r_sh": 2.55, "r_el": 1.0, "l_sh": 0.6, "l_el": 1.4, "l_hip": 0.4, "l_knee": 0.5, "r_hip": -0.3, "r_knee": 0.3},
+	]
+	var rigs_: Array = []
+	for i in poses.size():
+		var rg := HeroRig.new()
+		rg.position = Vector2(-760 + i * 190, 0)
+		rg.facing = 1
+		if i == 4:
+			rg.crouch = 1.0
+		if i == 5:
+			rg.glide = 1.0
+		root.add_child(rg)
+		rg.set_pose(poses[i], 30.0)
+		rg.snap_pose()
+		rigs_.append(rg)
+	get_tree().root.add_child(root)
+	cam.make_current()
+	await _secs(1.5)
+	await shot("batrig_poses")
+	# fases de montaje del Capítulo 3B y Batman de espaldas
+	for i in rigs_.size():
+		var rg: HeroRig = rigs_[i]
+		if i < 4:
+			rg.build = i
+			rg.reset_cape()
+			rg.set_pose(poses[0], 30.0)
+			rg.snap_pose()
+		elif i == 4:
+			rg.facing = -1
+	await _secs(1.2)
+	await shot("batrig_montaje")
+	cam.zoom = Vector2(3.2, 3.2)
+	cam.position = Vector2(-760 + 3 * 190 + 6, -110)
+	await _secs(0.3)
+	await shot("batrig_detalle")
+	root.queue_free()
+
+
+## Lectura del traje en escenarios oscuros (muelles con lluvia, Ace Chemicals):
+## Batman corriendo y agachado en cada perfil gráfico (Alto, Medio, Aula).
+func _run_batoscuro() -> void:
+	for sc in ["res://scenes/chapters/Chapter4_Docks.tscn", "res://scenes/chapters/Chapter7_Perimeter.tscn"]:
+		for prof in [0, 1, 2]:
+			GameState.settings["gfx_profile"] = prof
+			GameState.apply_settings()
+			_load_level(sc)
+			await _secs(2.0)
+			await _wait_free()
+			var pl: PlayerController = level().get("player")
+			Input.action_press("run")
+			Input.action_press("move_right")
+			await _secs(0.9)
+			var tag: String = "%s_p%d" % [sc.get_file().get_basename().to_lower(), prof]
+			_p("%s fps=%d" % [tag, Engine.get_frames_per_second()])
+			await shot(tag + "_corre")
+			Input.action_release("run")
+			Input.action_release("move_right")
+			if prof == 0:
+				Input.action_press("crouch_stealth")
+				await _secs(0.8)
+				await shot(tag + "_sigilo")
+				Input.action_release("crouch_stealth")
+			await _secs(0.2)
+
+
+## Cámara acorazada de Lucius (3B): maniquí y planos del traje definitivo en
+## cada fase del montaje, con el barrido de pintura a medias.
+func _run_camara3b() -> void:
+	skip_cine = true
+	CampaignManager.start_chapter(3, 1)
+	await _wait_scene("res://scenes/chapters/Chapter3_AppliedSciences.tscn")
+	await _wait_free()
+	var L: Node = level()
+	var vault = L.get("vault")
+	var cam: Camera2D = L.get("camera")
+	cam.set("manual", true)
+	cam.global_position = vault.global_position + Vector2(-20, -300)
+	cam.zoom = Vector2(1.6, 1.6)
+	vault.open = true
+	for b in [0, 2]:
+		vault.set_build(b)
+		await _secs(1.4)
+		await shot("camara3b_fase%d" % b)
+	vault.set("_scan", 0.5)
+	await _secs(0.2)
+	await shot("camara3b_pintura")
+	vault.set("_scan", -1.0)
+	vault.set_build(3)
+	await _secs(1.0)
+	await shot("camara3b_terminado")

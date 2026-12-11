@@ -13,6 +13,7 @@ partir del mapa de distancia al borde), luz principal cálida arriba-delante,
 luz de contorno acero (#8FB3C4) y textura de tela, Kevlar o carbono.
 """
 import math
+import sys
 import os
 
 import numpy as np
@@ -653,11 +654,12 @@ def skyline():
 
 def main():
     print("Generando sprites en", os.path.abspath(ROOT))
-    # Batman: dimensiones de HeroRig (brazo 36/34, muslo 49, espinilla 48)
-    body_set("batman", BAT, (36, 34, 49, 48))
-    cape_texture()
-    # prototipo NS-9 sin pintar (arnés de Ciencias Aplicadas, sin emblema ni capucha)
-    body_set("batman_raw", RAW, (36, 34, 49, 48), raw=True)
+    # Batman (traje definitivo de la vitrina) y prototipo NS-9 sin pintar:
+    # herramientas/traje_rig.py, con las medidas de HeroRig (36/34, 49/48)
+    import traje_rig
+    traje_rig.main()
+    if "batman" in sys.argv[1:]:
+        return
     # maniquí táctico: dimensiones de ThugRig (31/29, 42/42)
     body_set("droid", DROID, (31, 29, 42, 42), droid=True)
     # retratos del reparto (Lucius incluido): herramientas/retratos.py

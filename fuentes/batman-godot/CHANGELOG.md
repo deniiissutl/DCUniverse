@@ -8,6 +8,29 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.16.0 — Traje definitivo en el Batman jugable y en la cámara de Lucius Fox
+- **Batman jugable (HeroRig):** piezas PNG redibujadas con el diseño de la vitrina por el
+  nuevo `herramientas/traje_rig.py` (`python herramientas/generar_sprites.py batman`):
+  - Placas balísticas facetadas en grafito `#242A34` sobre Kevlar negro carbón, con biseles
+    de alto contraste y contraluz acero `#8FB3C4` para que la silueta se recorte en los
+    escenarios más oscuros (muelles con lluvia, Ace Chemicals).
+  - Murciélago en el pecho con hilo de dorado envejecido `#C9A24B`, cinturón dorado con
+    bolsillos rectangulares y hebilla con murciélago.
+  - Hombreras segmentadas, codera, guanteletes con 3 cuchillas, rodilleras hexagonales,
+    espinilleras segmentadas y botas tácticas con hebillas; capucha de planos angulosos.
+  - Capa con pliegues de sombra dura y contorno acero más marcado.
+  - Mismas medidas de pieza: animaciones y física de la capa sin cambios (longitud máxima
+    exacta a 10, 15, 20 y 60 FPS).
+- **Poses:** el lanzamiento de la Batgarra y la carga del golpe fuerte abren el codo y
+  separan el brazo de la capucha, con el torso cargando hacia delante.
+- **Capítulo 3B · Cámara acorazada de Lucius Fox:** el maniquí muestra el traje definitivo
+  en cada fase (arnés sin pintar → capucha → capa → pintura con emblema y cinturón dorado) y
+  la pared del fondo tiene los **planos frontales del traje**, un holograma cian que el
+  barrido de pintura colorea de arriba abajo. El marcador de interacción sube sobre el
+  maniquí.
+- Pruebas nuevas: `batrig` (poses y fases de montaje; acepta `perfil=`), `batoscuro`
+  (muelles y Ace Chemicals en los 3 perfiles) y `camara3b`.
+
 ## v6.15.1 — Traje de la vitrina redibujado en 2D (sin Blender)
 - **Vitrina de la armería:** el render 3D se sustituye por una **ilustración 2D vectorial**
   de alta definición generada por `herramientas/traje_vitrina.py` (Pillow + NumPy,

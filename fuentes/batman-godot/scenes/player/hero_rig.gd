@@ -1,17 +1,19 @@
 class_name HeroRig
 extends RigBase
 ## Batman — capucha blindada con orejas puntiagudas, lentes blancas, manto de cuello alto y gabardina-capa con física de tela (verlet).
-## Blindaje de placas sobre traje de fibra; el desgaste aumenta con el daño.
+## Traje definitivo (el de la vitrina): placas facetadas de grafito sobre Kevlar negro carbón,
+## emblema con hilo dorado, cinturón dorado, guanteletes con 3 cuchillas y rodilleras hexagonales
+## (piezas PNG de herramientas/traje_rig.py). El desgaste aumenta con el daño.
 
-const SUIT := Color("#131925")
-const SUIT_DARK := Color("#0b0f17")
-const PLATE := Color("#1f2838")
-const PLATE_HI := Color("#3b4c66")
+const SUIT := Color("#12151B")
+const SUIT_DARK := Color("#0b0d11")
+const PLATE := Color("#242A34")
+const PLATE_HI := Color("#4A5566")
 const RIM := Color("#8FB3C4")
 const GOLD := Color("#C9A24B")
 const BOOT := Color("#0a0d13")
-const CAPE_TOP := Color("#0d1119")
-const CAPE_BOT := Color("#05070b")
+const CAPE_TOP := Color("#10141B")
+const CAPE_BOT := Color("#05070a")
 const SKIN := Color("#5e4a40")
 
 const CAPE_N := 11
@@ -34,8 +36,8 @@ var crouch: float = 0.0
 var cape_wind: float = 0.0
 var visor_glow: float = 1.0
 ## Fase de montaje del traje NS-9 (Cap 3B): 0 = arnés sin pintar sobre maniquí,
-## 1 = + capucha con orejas, 2 = + capa, 3 = traje terminado (pintado). En la
-## vista lateral 2D no se dibuja emblema: el símbolo vive en retratos e interfaz.
+## 1 = + capucha con orejas, 2 = + capa, 3 = traje terminado (pintado, con el
+## emblema de hilo dorado en el pecho y el cinturón dorado).
 var build: int = 3
 ## Capucha retirada (Capítulo 8 y Modo Libre): se ve la cara de Bruce Wayne y la
 ## capucha cuelga plegada sobre el manto, a la espalda.
@@ -221,7 +223,7 @@ func _draw_back_layer() -> void:
 		var cb: Color = shade(CAPE_BOT)
 		draw_primitive(PackedVector2Array([base_a, base_b, tip]), PackedColorArray([cb, cb, cb]), PackedVector2Array())
 	# luz de contorno de la ciudad
-	draw_polyline(lefts, Color(RIM.r, RIM.g, RIM.b, 0.22), 2.0, true)
+	draw_polyline(lefts, Color(RIM.r, RIM.g, RIM.b, 0.34), 2.0, true)
 
 
 ## Planeo: cada mano sujeta un extremo de la capa y la abre en ala de
@@ -361,11 +363,11 @@ func _draw_body() -> void:
 			line(C - u * 4.0 - f * 8.0, C - u * 14.0 + f * 2.0, Color(0.6, 0.65, 0.72, 0.55), 1.5)
 			line(P + u * 18.0 + f * 6.0, P + u * 24.0 + f * 14.0, Color(0.5, 0.1, 0.1, 0.6), 2.0)
 	# cinturón táctico
-	cap(P + u * 3.0 - f * 15.0, P + u * 3.0 + f * 15.0, 5.5, 5.5, Color("#232b38"))
+	cap(P + u * 3.0 - f * 15.0, P + u * 3.0 + f * 15.0, 5.5, 5.5, GOLD.darkened(0.5))
 	if not outline_pass:
 		for k in 3:
 			var bp: Vector2 = P + u * 3.0 + f * (-11.0 + k * 7.0)
-			draw_rect(Rect2(bp - Vector2(3, 4), Vector2(6, 8)), shade(Color("#2c3546")))
+			draw_rect(Rect2(bp - Vector2(3, 4), Vector2(6, 8)), shade(GOLD.darkened(0.3)))
 		draw_circle(P + u * 3.0 + f * 13.0, 3.5, shade(GOLD))
 
 	# pierna delantera
@@ -386,7 +388,7 @@ func _draw_body() -> void:
 	var r: float = head_r + 1.0
 	if unmasked:
 		_draw_bare_head(H, hu, hf, cowl)
-		cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)
+		_shoulder_pad(S, u, f)
 		_draw_drape(P, C, u, f, S)
 		_arm(S, J["r_elbow"], J["r_hand"], false)
 		return
@@ -419,9 +421,7 @@ func _draw_body() -> void:
 		draw_line(ear_f[1], ear_f[2], Color(RIM.r, RIM.g, RIM.b, 0.45), 1.5, true)
 
 	# hombrera delantera
-	cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)
-	if not outline_pass:
-		draw_arc(S, 13.0, -PI * 0.95, -PI * 0.15, 10, shade(Color(PLATE_HI.r, PLATE_HI.g, PLATE_HI.b, 0.8)), 2.0, true)
+	_shoulder_pad(S, u, f)
 	_draw_drape(P, C, u, f, S)
 
 	# brazo delantero
@@ -493,12 +493,30 @@ func _draw_body_tex() -> void:
 	if g > 1.05 and build >= 1 and not unmasked:
 		draw_line(H + hf * 0.42 * r + hu * 0.22 * r, H + hf * 0.9 * r + hu * 0.18 * r, Color(0.6, 0.85, 1.0, 0.45 * (g - 1.0) * 2.0), 7.0, true)
 	# hombrera delantera
-	cap(S - f * 7.0 + u * 2.0, S + f * 7.0, 13.0, 11.0, PLATE)
-	draw_arc(S, 13.0, -PI * 0.95, -PI * 0.15, 10, shade(Color(PLATE_HI.r, PLATE_HI.g, PLATE_HI.b, 0.8)), 2.0, true)
+	_shoulder_pad(S, u, f)
 	_draw_drape(P, C, u, f, S)
 	# brazo delantero
 	tex_limb(B, "upper_arm", S, J["r_elbow"])
 	tex_limb(B, "forearm", J["r_elbow"], J["r_hand"])
+
+
+## Hombrera segmentada y facetada (dos láminas de grafito) sobre el hombro
+## delantero; el PNG del brazo monta su propia lámina encima.
+func _shoulder_pad(S: Vector2, u: Vector2, f: Vector2) -> void:
+	var outer := PackedVector2Array([S + u * 9.0 - f * 13.0, S + u * 14.0 + f * 1.0, S + u * 9.0 + f * 14.0,
+		S - u * 4.0 + f * 15.0, S - u * 7.0 - f * 12.0])
+	var lower := PackedVector2Array([S - u * 2.0 - f * 13.0, S - u * 1.0 + f * 15.0, S - u * 9.0 + f * 13.0, S - u * 10.0 - f * 11.0])
+	poly(lower, PLATE.darkened(0.2))
+	poly(outer, PLATE)
+	if outline_pass:
+		return
+	var ink := Color(0.0, 0.0, 0.0, 0.7)
+	var closed: PackedVector2Array = outer.duplicate()
+	closed.append(outer[0])
+	draw_polyline(closed, ink, 1.0, true)
+	# filo de luz en la arista superior y contraluz acero detrás
+	draw_polyline(PackedVector2Array([outer[0], outer[1], outer[2]]), shade(Color(PLATE_HI.r, PLATE_HI.g, PLATE_HI.b, 0.9)), 1.5, true)
+	draw_line(outer[4], outer[0], Color(RIM.r, RIM.g, RIM.b, 0.35), 1.2, true)
 
 
 ## Arañazos y cortes en el blindaje según el daño recibido.

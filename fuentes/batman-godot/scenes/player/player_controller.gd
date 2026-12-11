@@ -1293,7 +1293,8 @@ func _update_pose(delta: float) -> void:
 			var wind: bool = state_time < atk_hit_time * 0.6
 			if atk_heavy:
 				if wind:
-					rig.set_pose({"lean": -0.15, "head": 0.0, "r_sh": 2.8, "r_el": 0.7, "l_sh": 0.6, "l_el": 1.4, "l_hip": 0.4, "l_knee": 0.5, "r_hip": -0.3, "r_knee": 0.3}, 24.0)
+					# carga: codo abierto y brazo separado de la capucha para un golpe con más recorrido
+					rig.set_pose({"lean": -0.05, "head": 0.0, "r_sh": 2.55, "r_el": 1.0, "l_sh": 0.6, "l_el": 1.4, "l_hip": 0.4, "l_knee": 0.5, "r_hip": -0.3, "r_knee": 0.3}, 24.0)
 				else:
 					rig.set_pose({"lean": 0.55, "head": -0.2, "r_sh": 1.05, "r_el": 0.15, "l_sh": -0.3, "l_el": 0.8, "l_hip": 0.75, "l_knee": 0.85, "r_hip": -0.45, "r_knee": 0.2}, 30.0)
 			else:
@@ -1334,7 +1335,9 @@ func _update_pose(delta: float) -> void:
 			var b2: float = sin(t * 1.5) * 0.03
 			rig.set_pose({"lean": 0.55 + b2, "head": 0.25, "l_sh": 0.95, "l_el": 0.8, "r_sh": 0.6, "r_el": 1.1, "l_hip": 1.75, "l_knee": 2.7, "r_hip": 1.45, "r_knee": 2.5, "drop": 0.0}, 10.0)
 		S.GRAPPLE:
-			rig.set_pose({"lean": -0.1, "head": -0.35, "r_sh": 2.85, "r_el": 0.0, "l_sh": -0.4, "l_el": 0.5, "l_hip": 0.35, "l_knee": 0.6, "r_hip": 0.05, "r_knee": 0.3}, 22.0)
+			# lanzamiento de la batgarra: brazo adelantado (no pegado a la capucha),
+			# codo algo abierto y el torso cargando hacia delante
+			rig.set_pose({"lean": 0.08, "head": -0.3, "r_sh": 2.5, "r_el": 0.45, "l_sh": -0.5, "l_el": 0.7, "l_hip": 0.4, "l_knee": 0.6, "r_hip": -0.05, "r_knee": 0.3}, 22.0)
 		S.THROW:
 			if state_time < 0.08:
 				rig.set_pose({"lean": -0.05, "r_sh": -0.7, "r_el": 1.6, "l_sh": 1.0, "l_el": 0.3}, 40.0)

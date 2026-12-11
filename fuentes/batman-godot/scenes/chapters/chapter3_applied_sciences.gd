@@ -185,7 +185,8 @@ func _play_intro() -> void:
 	p.position = Vector2(VAULT_X - 80.0, 0)
 	p.label = "Cámara acorazada · Prototipo NS-9"
 	p.reach = 140.0
-	p.marker_offset = Vector2(0, -420)
+	# marcador sobre el maniquí, a la derecha de los planos del traje
+	p.marker_offset = Vector2(110, -470)
 	world.add_child(p)
 	p.used.connect(_play_suit)
 
@@ -599,8 +600,13 @@ class PulseShot:
 class SuitVault:
 	extends Node2D
 	## Cámara acorazada con el traje NS-9 expuesto en un maniquí (HeroRig real,
-	## con su capa colgando por física) tras un cristal blindado.
+	## con su capa colgando por física) tras un cristal blindado. En la pared del
+	## fondo, los planos frontales del traje definitivo (el mismo de la vitrina de
+	## la Batcueva): holograma cian que la pintura colorea de arriba abajo.
+	const PLANS_TEX := "res://assets/sprites/props/batsuit_display.png"
+	const PLANS := Rect2(-166, -486, 106, 212)
 	var open: bool = false
+	var _plans: Texture2D
 	var empty: bool = false
 	var _k: float = 0.0
 	var _rig: HeroRig
@@ -614,6 +620,8 @@ class SuitVault:
 
 	func _ready() -> void:
 		z_index = -2
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_plans = load(PLANS_TEX) as Texture2D
 		_rig = HeroRig.new()
 		_rig.position = Vector2(0, -60)
 		_rig.facing = 1
@@ -673,11 +681,36 @@ class SuitVault:
 					FX.flash(get_parent(), to_global(_tool), 0.5, Color(0.8, 0.9, 1.0))
 		queue_redraw()
 
+	## Planos del traje definitivo: 0 = holograma, 3 = a todo color.
+	func _draw_plans() -> void:
+		var frame := PLANS.grow_individual(4, 6, 4, 22)
+		draw_rect(frame, Color("#06090d"))
+		for i in 10:
+			var y: float = frame.position.y + 10.0 + i * 24.0
+			draw_line(Vector2(frame.position.x, y), Vector2(frame.end.x, y), Color(0.56, 0.7, 0.77, 0.07), 1.0)
+		draw_rect(frame, Color(0.56, 0.7, 0.77, 0.4), false, 2.0)
+		draw_string(UIKit.mono_font(), Vector2(frame.position.x + 6, frame.end.y - 6), "NS-9", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#8FB3C4"))
+		if _plans == null:
+			return
+		var holo := Color(0.42, 0.8, 1.0, 0.42 + 0.12 * _rig.build)
+		var done: bool = _rig.build >= 3 or empty
+		if done:
+			draw_texture_rect(_plans, PLANS, false)
+			return
+		draw_texture_rect(_plans, PLANS, false, holo)
+		if _scan >= 0.0:
+			# la pintura colorea los planos al mismo ritmo que el barrido del maniquí
+			var sz: Vector2 = _plans.get_size()
+			var r := Rect2(PLANS.position, Vector2(PLANS.size.x, PLANS.size.y * _scan))
+			draw_texture_rect_region(_plans, r, Rect2(Vector2.ZERO, Vector2(sz.x, sz.y * _scan)))
+			draw_line(Vector2(PLANS.position.x, r.end.y), Vector2(PLANS.end.x, r.end.y), Color(0.85, 0.95, 1.0, 0.8), 1.5)
+
 	func _draw() -> void:
 		draw_rect(Rect2(-170, -560, 340, 560), Color("#0d1016"))
 		draw_rect(Rect2(-170, -560, 340, 560), Color("#3a404a"), false, 6.0)
 		draw_rect(Rect2(-120, -60, 240, 60), Color("#20242b"))
 		draw_string(UIKit.mono_font(), Vector2(-150, -580), "PROTOTIPO NS-9 · NO AUTORIZADO", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#C9A24B"))
+		_draw_plans()
 		# cristal blindado que sube
 		var gh: float = 500.0 * (1.0 - _k)
 		draw_rect(Rect2(-160, -60 - gh, 320, gh), Color(0.6, 0.75, 0.9, 0.12))
