@@ -174,6 +174,8 @@ Los vídeos `1_` a `5_` también están publicados en la web (`/videos/1_planeo_
 
 ### Game Jolt (gamejolt.com)
 
+**Publicado el 12 dic 2026:** https://gamejolt.com/games/batman-begins-fan-game/1128753 (paquete gratuito, versión 6.19.1, build HTML 1280×720, clasificación Teen por violencia de fantasía moderada). Para actualizar: *Packages → New Release*, sube el zip nuevo en «Upload Browser Build», pon 1280×720 y publica la release.
+
 Admite juegos fan y juegos HTML que se juegan en la web. Crea la ficha con el mismo zip de itch.io (`difusion/itch/`), tipo **HTML/Browser**, y copia la descripción completa de [DIFUSION.md, apartado 1](../DIFUSION.md#1-ficha-para-itchio). Etiquetas: `#batman` `#fangame` `#action` `#stealth` `#godot` `#2d`. Marca la clasificación de contenido (violencia leve, sin sangre). Después publica una entrada (*post*) con `1_planeo_sigilo.mp4` y el enlace.
 
 ### Newgrounds (newgrounds.com → Portal → Submit Game)
