@@ -8,6 +8,24 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.15.1 — Traje de la vitrina redibujado en 2D (sin Blender)
+- **Vitrina de la armería:** el render 3D se sustituye por una **ilustración 2D vectorial**
+  de alta definición generada por `herramientas/traje_vitrina.py` (Pillow + NumPy,
+  supermuestreo 4× y reducción LANCZOS a 512×1024 con alfa). Calca la silueta, la altura
+  y las proporciones del traje de referencia, con acabado *animated series / Arkham*:
+  - Capucha esculpida con planos angulosos (ceño, pómulos, tabique, mandíbula del maniquí
+    oscuro), orejas afiladas y lentes blancas con brillo interior; cuello corto con gola.
+  - Placas balísticas facetadas en grafito `#242A34` sobre negro carbón `#101318`, con
+    biseles metálicos, micro-textura de Kevlar y murciélago en relieve con hilo dorado
+    `#C9A24B`.
+  - Hombreras segmentadas, codera, guanteletes con 3 cuchillas, rodilleras hexagonales y
+    botas tácticas con hebillas de acero.
+  - Cinturón de dorado envejecido con hebilla central y compartimentos rectangulares.
+  - Capa pesada con pliegues verticales y luz de contorno fría `#8FB3C4`.
+- El traje (escala 1:1 con Bruce, 212 px) apoya ahora en el pedestal de la vitrina, que se
+  dibuja siempre; la textura usa `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS`.
+- La prueba `vitrina` captura también la vitrina vacía.
+
 ## v6.15.0 — Vitrina del traje 1:1, Thomas y Martha Wayne por separado y mapa táctico de Gotham
 - **Vitrina de la armería (Batcueva, Modo Libre y 8A):** la armadura prototipo
   **WayneTech NS-9** es ahora un modelo 3D (casco táctico con visor, placas de grafito sobre

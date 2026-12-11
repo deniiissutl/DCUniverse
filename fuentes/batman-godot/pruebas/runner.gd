@@ -3152,6 +3152,10 @@ func _run_vitrina() -> void:
 	p.facing = -1
 	await _secs(0.8)
 	await shot("vitrina_otro_lado")
+	case_.set_suit(false)
+	await _secs(0.4)
+	await shot("vitrina_vacia")
+	case_.set_suit(true)
 
 
 ## Mapa táctico de Gotham: punto azul en Modo Libre (cueva / mansión), en el

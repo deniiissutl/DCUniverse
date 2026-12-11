@@ -410,17 +410,19 @@ class TrophyCase:
 ## armazón vacío (Batman lleva el traje puesto).
 class ArmoryCase:
 	extends Node2D
-	## Vitrina de la armería: armadura prototipo WayneTech NS-9 a escala 1:1
-	## (renderizada en 3D: herramientas/traje_vitrina.py), foco cenital y
-	## cristal con reflejos diagonales. Pared de gadgets a la derecha.
+	## Vitrina de la armería: traje táctico sobre su pedestal a escala 1:1
+	## (ilustración 2D vectorial de herramientas/traje_vitrina.py), foco cenital
+	## y cristal con reflejos diagonales. Pared de gadgets a la derecha.
 	const SUIT_TEX := "res://assets/sprites/props/batsuit_display.png"
-	const SUIT_TOP_PX := 33.0      # filas medidas por traje_vitrina.py
-	const SUIT_SOLE_PX := 1011.0
+	const SUIT_TOP_PX := 74.0      # filas que imprime traje_vitrina.py
+	const SUIT_SOLE_PX := 1003.0
+	const SUIT_TEX_W := 512.0
+	const PEDESTAL_H := 15.0       # el traje apoya la suela sobre el pedestal
 	## Altura de Bruce Wayne en el mundo (de la coronilla a la suela): el traje
 	## mide exactamente lo mismo al ponerse a su lado.
 	const HUMAN_H := 212.0
-	const HALF_W := 92.0
-	const CASE_H := 300.0
+	const HALF_W := 70.0
+	const CASE_H := 290.0
 	var suit_present: bool = true
 	var suit: Sprite2D
 	var glass: Node2D
@@ -434,7 +436,7 @@ class ArmoryCase:
 		suit.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		var k: float = HUMAN_H / (SUIT_SOLE_PX - SUIT_TOP_PX)
 		suit.scale = Vector2(k, k)
-		suit.position = Vector2(-256.0 * k, -SUIT_SOLE_PX * k)
+		suit.position = Vector2(-SUIT_TEX_W * 0.5 * k, -SUIT_SOLE_PX * k - PEDESTAL_H)
 		add_child(suit)
 		glass = Node2D.new()
 		glass.draw.connect(_draw_glass)
@@ -457,27 +459,23 @@ class ArmoryCase:
 	## Fondo de la vitrina, foco cenital y charco de luz (detrás del traje).
 	func _draw() -> void:
 		draw_rect(Rect2(-HALF_W - 10, -CASE_H - 14, HALF_W * 2 + 20, CASE_H + 14), Color("#0a0d11"))
-		draw_rect(Rect2(-HALF_W, -CASE_H, HALF_W * 2, CASE_H), Color(0.035, 0.05, 0.07, 0.98))
+		draw_rect(Rect2(-HALF_W, -CASE_H, HALF_W * 2, CASE_H), Color(0.027, 0.031, 0.043, 0.99))   # #07080B
 		# paneles del fondo
 		for i in 3:
 			var x: float = -HALF_W + 8 + i * (HALF_W * 2 - 16) / 3.0
-			draw_rect(Rect2(x, -CASE_H + 30, (HALF_W * 2 - 16) / 3.0 - 6, CASE_H - 44), Color(0.05, 0.066, 0.09, 0.9))
-		# cono del foco cenital
-		var lamp := Vector2(0, -CASE_H + 10)
-		for j in 5:
-			var w0: float = 10.0 + j * 4.0
-			var w1: float = 52.0 + j * 18.0
-			draw_colored_polygon(PackedVector2Array([lamp + Vector2(-w0, 0), lamp + Vector2(w0, 0), Vector2(w1, -2), Vector2(-w1, -2)]),
-				Color(0.95, 0.9, 0.78, 0.045))
+			draw_rect(Rect2(x, -CASE_H + 30, (HALF_W * 2 - 16) / 3.0 - 6, CASE_H - 44), Color(0.04, 0.05, 0.066, 0.9))
 		# charco de luz en la base
 		for j in 4:
 			draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 0.16))
 			draw_circle(Vector2.ZERO, 70.0 - j * 14.0, Color(0.95, 0.88, 0.7, 0.05 + j * 0.03))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if not suit_present:
-			# soporte vacío: el maniquí espera
-			draw_line(Vector2(0, -CASE_H + 70), Vector2(0, -2), Color("#232a33"), 5.0)
-			draw_rect(Rect2(-22, -CASE_H + 66, 44, 8), Color("#232a33"))
+			# pedestal vacío: el soporte espera al traje
+			draw_line(Vector2(0, -CASE_H + 70), Vector2(0, -PEDESTAL_H), Color("#232a33"), 4.0)
+			draw_rect(Rect2(-18, -CASE_H + 66, 36, 6), Color("#232a33"))
+		# pedestal (siempre: el traje se apoya en él)
+		draw_colored_polygon(PackedVector2Array([Vector2(-50, -2), Vector2(-44, -PEDESTAL_H), Vector2(44, -PEDESTAL_H), Vector2(50, -2)]), Color("#1b2029"))
+		draw_line(Vector2(-44, -PEDESTAL_H), Vector2(44, -PEDESTAL_H), Color(0.56, 0.7, 0.77, 0.3), 1.0)
 		# pared de gadgets a la derecha
 		var gx: float = HALF_W + 50.0
 		draw_rect(Rect2(gx, -300, 170, 250), Color("#11151b"))
@@ -496,18 +494,25 @@ class ArmoryCase:
 	func _draw_glass() -> void:
 		var r := Rect2(-HALF_W, -CASE_H, HALF_W * 2, CASE_H)
 		# reflejos diagonales (uno ancho y dos finos) que barren muy despacio
-		var drift: float = sin(_t * 0.35) * 10.0
-		for band in [[-60.0, 22.0, 0.06], [-18.0, 6.0, 0.08], [34.0, 10.0, 0.05]]:
+		# cono del foco cenital, delante del traje para que la luz caiga sobre él
+		var lamp := Vector2(0, -CASE_H + 6)
+		for j in 5:
+			var w0: float = 8.0 + j * 3.0
+			var w1: float = 34.0 + j * 9.0
+			glass.draw_colored_polygon(PackedVector2Array([lamp + Vector2(-w0, 0), lamp + Vector2(w0, 0), Vector2(w1, -2), Vector2(-w1, -2)]),
+				Color(0.95, 0.9, 0.78, 0.022))
+		var drift: float = sin(_t * 0.35) * 8.0
+		for band in [[-46.0, 16.0, 0.05], [-14.0, 5.0, 0.07], [26.0, 8.0, 0.04]]:
 			var x0: float = float(band[0]) + drift
 			var bw: float = float(band[1])
-			var p := PackedVector2Array([Vector2(x0 + 40, -CASE_H + 4), Vector2(x0 + 40 + bw, -CASE_H + 4),
-				Vector2(x0 - 30 + bw, -4), Vector2(x0 - 30, -4)])
+			var p := PackedVector2Array([Vector2(x0 + 32, -CASE_H + 4), Vector2(x0 + 32 + bw, -CASE_H + 4),
+				Vector2(x0 - 24 + bw, -4), Vector2(x0 - 24, -4)])
 			for i in p.size():
 				p[i].x = clampf(p[i].x, -HALF_W + 2, HALF_W - 2)
 			glass.draw_colored_polygon(p, Color(0.85, 0.93, 1.0, float(band[2])))
 		# brillo del borde superior del cristal y lámpara
 		glass.draw_rect(Rect2(-HALF_W, -CASE_H - 14, HALF_W * 2, 14), Color("#151a21"))
-		glass.draw_rect(Rect2(-30, -CASE_H - 2, 60, 5), Color(1.0, 0.95, 0.82, 0.85))
+		glass.draw_rect(Rect2(-24, -CASE_H - 2, 48, 5), Color(1.0, 0.95, 0.82, 0.85))
 		glass.draw_line(Vector2(-HALF_W, -CASE_H), Vector2(HALF_W, -CASE_H), GOLD.darkened(0.25), 2.0)
 		glass.draw_rect(r, Color(0.56, 0.7, 0.77, 0.38), false, 3.0)
 		glass.draw_line(Vector2(-HALF_W + 3, -CASE_H + 3), Vector2(-HALF_W + 3, -3), Color(1, 1, 1, 0.08), 2.0)
