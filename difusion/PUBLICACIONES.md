@@ -103,7 +103,9 @@ Proyecto fan sin ánimo de lucro. ¡Cualquier opinión es bienvenida!
 
 ## itch.io
 
-La ficha completa (título, descripciones, controles, etiquetas y ajustes HTML5) está en [DIFUSION.md, apartado 1](../DIFUSION.md#1-ficha-para-itchio). Sube el zip de `difusion/itch/` como archivo HTML5. Para la *cover image* (630×500), recorta `Imagenes/Compartir/og_batman_begins.jpg`.
+**Publicado el 11 dic 2026:** https://deniiissutl.itch.io/batman-begins-fan-game (sin pagos ni donaciones, jugable en el navegador, apto para móvil en horizontal).
+
+La ficha completa (título, descripciones, controles, etiquetas y ajustes HTML5) está en [DIFUSION.md, apartado 1](../DIFUSION.md#1-ficha-para-itchio). Para actualizarla, sube el nuevo zip de `difusion/itch/` y borra el anterior. Portada: `difusion/itch/cover_630x500.jpg` (captura del juego, sin arte oficial); capturas: `difusion/itch/capturas/`.
 
 ---
 

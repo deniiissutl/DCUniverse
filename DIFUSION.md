@@ -233,7 +233,7 @@ Proyecto fan sin ánimo de lucro. Batman © DC Comics / Warner Bros. Discovery.
 5. **Probar el botón «Copiar enlace»** en PC y en móvil y pegar el resultado.
 
 ### Lanzamiento (primera semana)
-6. **Día 1 · itch.io.** Crea la página con la ficha del apartado 1, súbela como borrador, pruébala y publícala. Enlaza desde ahí a la web oficial.
+6. **Día 1 · itch.io.** ✅ Publicado el 11 dic 2026: https://deniiissutl.itch.io/batman-begins-fan-game
 7. **Día 1 · círculo cercano.** Comparte el enlace con amigos y conocidos y pídeles que lo prueben y te digan qué falla. Corrige lo urgente antes de ir a comunidades grandes.
 8. **Día 2–3 · Godot.** Publica en la comunidad de Godot con un GIF y el enfoque técnico.
 9. **Día 3–5 · juegos web e indie.** Una publicación en una o dos comunidades de juegos de navegador.
