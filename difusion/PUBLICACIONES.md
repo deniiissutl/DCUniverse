@@ -168,36 +168,7 @@ Próximamente en DC Universe Fase 1: Green Lantern 💚 El Guardián del Sector 
 
 ## Tanda 3 · Sitios nuevos
 
-Los vídeos `1_` a `5_` también están publicados en la web (`/videos/1_planeo_sigilo.mp4`, etc.), porque Instagram y otras herramientas necesitan una dirección pública para subirlos. Las visitas que llegan de cada sitio se ven en Cloudflare → *Analytics → Web analytics* (apartado *Referers*).
-
-### Instagram Reels (cuenta deniiiss.utl, uno cada 2–3 días)
-
-En Instagram los enlaces del texto no se pueden pulsar: pon la web en la biografía (*Editar perfil → Enlaces*) y di «enlace en la bio».
-
-**1 · `1_planeo_sigilo.mp4`**
-```text
-He hecho un juego de Batman que se juega gratis en el navegador 🦇 Batgarra, planeo sobre Ace Chemicals y sigilo. 8 capítulos + Modo Libre en la Batcueva. Sin descargas, también en el móvil.
-🔗 Enlace en la bio · dcuniverse.esteveabietardenis.workers.dev
-Juego fan sin ánimo de lucro. Batman © DC Comics / Warner Bros. Discovery.
-#batman #gamedev #godotengine #indiegame #juegosgratis #dccomics #videojuegos #indiedev
-```
-
-**2 · `2_vision_detective.mp4`**
-```text
-¿Ves la pista? Con la Visión Detective sí 🔍 Resuelve los acertijos de Enygma en mi juego fan de Batman, gratis en el navegador.
-🔗 Enlace en la bio · dcuniverse.esteveabietardenis.workers.dev
-Juego fan sin ánimo de lucro.
-#batman #riddler #enigma #gamedev #godotengine #indiegame #juegosgratis
-```
-
-**3 · `3_enygma.mp4`**
-```text
-Enygma ha hackeado Gotham… y sabe quién es Batman 💚 Del Museo de Gotham a Ace Chemicals. Juego fan gratis, sin descargas.
-🔗 Enlace en la bio · dcuniverse.esteveabietardenis.workers.dev
-#batman #riddler #dc #gamedev #indiegame #videojuegos #juegosgratis
-```
-
-**4 · `4_mansion_batcueva.mp4`** y **5 · `5_movil_pc_modesto.mp4`**: usa los textos de TikTok de arriba y cambia la dirección por «🔗 Enlace en la bio».
+Los vídeos `1_` a `5_` también están publicados en la web (`/videos/1_planeo_sigilo.mp4`, etc.), para poder enlazarlos o compartirlos con una dirección pública. Las visitas que llegan de cada sitio se ven en Cloudflare → *Analytics → Web analytics* (apartado *Referers*).
 
 ### Game Jolt (gamejolt.com)
 

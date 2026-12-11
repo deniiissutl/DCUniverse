@@ -29,6 +29,6 @@
 /Imagenes/*
   Cache-Control: public, max-age=604800
 
-# Vídeos promocionales (los usan Instagram y otras redes al publicar): una semana de caché.
+# Vídeos promocionales: una semana de caché.
 /videos/*
   Cache-Control: public, max-age=604800
