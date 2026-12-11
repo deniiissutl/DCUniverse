@@ -5,8 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#07080b">
-<title>DC Universe · Fase 1</title>
-<meta name="description" content="Hub de los juegos fan de DC Universe (Fase 1, 2012–2015). Ya disponible: Batman: Gotham 2012, juego de acción, sigilo e investigación que se juega en el navegador.">
+<title>Batman: Gotham 2012 · DC Universe Fase 1 — juego fan gratis en el navegador</title>
+<meta name="description" content="Juega gratis a Batman: Gotham 2012 directamente en el navegador, sin descargas: 8 capítulos de acción, sigilo e investigación contra Enygma, Modo Libre en la Batcueva y la Mansión Wayne, y modos para PC modestos y móvil. Proyecto fan sin ánimo de lucro hecho con Godot 4.">
+<link rel="canonical" href="https://dcuniverse.esteveabietardenis.workers.dev/">
+<link rel="icon" type="image/png" href="juegos/batman/index.icon.png">
+<link rel="apple-touch-icon" href="juegos/batman/index.apple-touch-icon.png">
+<!-- Previsualización al compartir el enlace (Discord, WhatsApp, X, Telegram, foros…) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DC Universe · Fase 1">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://dcuniverse.esteveabietardenis.workers.dev/">
+<meta property="og:title" content="Batman: Gotham 2012 — juego fan gratis en el navegador">
+<meta property="og:description" content="8 capítulos de acción, sigilo y Visión Detective contra Enygma + Modo Libre en la Batcueva y la Mansión Wayne. Sin descargas ni registro; funciona en PC modestos y en móvil. Proyecto fan sin ánimo de lucro.">
+<meta property="og:image" content="https://dcuniverse.esteveabietardenis.workers.dev/Imagenes/Compartir/og_batman_gotham_2012.jpg">
+<meta property="og:image:secure_url" content="https://dcuniverse.esteveabietardenis.workers.dev/Imagenes/Compartir/og_batman_gotham_2012.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Batman: Gotham 2012. Gratis y directo en el navegador: 8 capítulos, Modo Libre, PC y móvil.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Batman: Gotham 2012 — juego fan gratis en el navegador">
+<meta name="twitter:description" content="8 capítulos + Modo Libre. Sin descargas: juega en PC o móvil desde el navegador. Proyecto fan de DC sin ánimo de lucro, hecho con Godot 4.">
+<meta name="twitter:image" content="https://dcuniverse.esteveabietardenis.workers.dev/Imagenes/Compartir/og_batman_gotham_2012.jpg">
+<meta name="twitter:image:alt" content="Batman: Gotham 2012. Gratis y directo en el navegador: 8 capítulos, Modo Libre, PC y móvil.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"Batman: Gotham 2012","url":"https://dcuniverse.esteveabietardenis.workers.dev/",
+"image":"https://dcuniverse.esteveabietardenis.workers.dev/Imagenes/Compartir/og_batman_gotham_2012.jpg","inLanguage":"es",
+"description":"Juego fan gratuito de acción, sigilo e investigación que se juega en el navegador: 8 capítulos y Modo Libre. Proyecto sin ánimo de lucro.",
+"genre":["Acción","Sigilo","Aventura"],"gamePlatform":["Navegador web","PC","Móvil"],"playMode":"SinglePlayer","isAccessibleForFree":true,
+"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Person","name":"deniiissutl"}}
+</script>
 <meta name="claude:search" content="Portal de una saga de videojuegos fan de DC: Fase 1, de 2012 a 2015. Destaca el juego jugable Batman: Gotham 2012, con capturas, historia y sus 8 capítulos, y muestra el resto de proyectos bloqueados como próximamente. Incluye una galería de personajes filtrable por proyecto y un formulario de recomendaciones. Estética nocturna con dorado envejecido y gris acero.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,6 +87,12 @@ font:700 1.2rem/1 var(--disp);letter-spacing:.05em;text-decoration:none;cursor:p
 .btn-line:hover{border-color:var(--steel);background:rgba(143,179,196,.08)}
 .btn-sm{min-height:38px;padding:0 14px;font-size:1.05rem}
 .btn[disabled]{opacity:.55;cursor:progress}
+.btn-copy{color:var(--mute)}
+.btn-copy:hover{color:var(--ink)}
+.btn-copy.ok{color:var(--ok);border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.08)}
+.link-btn{padding:0;border:0;background:none;color:var(--mute);font:inherit;font-size:.95rem;cursor:pointer;text-align:left}
+.link-btn:hover{color:var(--ink);text-decoration:underline}
+.link-btn.ok{color:var(--ok)}
 
 /* portada: Batman */
 .hero{position:relative;padding:clamp(36px,5vw,72px) var(--pad) clamp(40px,5vw,64px);background:
@@ -280,20 +314,21 @@ width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:10
   <section class="hero" id="jugar" aria-labelledby="t-juego">
     <div class="in top">
       <div>
-        <p class="status"><i aria-hidden="true"></i>Disponible · se juega en el navegador</p>
+        <p class="status"><i aria-hidden="true"></i>Gratis · se juega en el navegador, sin descargas</p>
         <h1 class="game-title" id="t-juego">Batman: Gotham 2012</h1>
         <p class="lede" id="lede"></p>
         <div class="facts">
           <div><b>8</b><span>capítulos de campaña</span></div>
           <div><b>Modo Libre</b><span>Mansión Wayne y Batcueva</span></div>
-          <div><b>3 perfiles</b><span>gráficos, también sin GPU</span></div>
-          <div><b>Guardado</b><span>automático en tu equipo</span></div>
+          <div><b>PC y móvil</b><span>mando táctil y modo para equipos modestos</span></div>
+          <div><b>0 €</b><span>sin descargas ni registro</span></div>
         </div>
         <div class="cta">
-          <a class="btn btn-gold" data-play href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13l11-6.5z"/></svg>Jugar ahora</a>
+          <a class="btn btn-gold" data-play href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13l11-6.5z"/></svg>Jugar gratis ahora</a>
           <a class="btn btn-line" href="#historia">Ver la historia</a>
+          <button type="button" class="btn btn-line btn-copy" data-copy><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.7 9.3a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1 1.1 1.1 1-1a1.5 1.5 0 0 1 2.1 2.1l-2.6 2.6a1.5 1.5 0 0 1-2.1 0zm2.6-2.6a3 3 0 0 0-4.2 0L2.5 9.3a3 3 0 0 0 4.2 4.2l1-1-1.1-1.1-1 1a1.5 1.5 0 0 1-2.1-2.1l2.6-2.6a1.5 1.5 0 0 1 2.1 0z"/></svg><span>Copiar enlace</span></button>
         </div>
-        <p class="note">Teclado y ratón, mando o pantalla táctil (móvil y tablet, en horizontal). Empiezas en el Capítulo 1 y cada capítulo superado desbloquea el siguiente.</p>
+        <p class="note">Teclado y ratón, mando o pantalla táctil (móvil y tablet, en horizontal). La partida se guarda sola en tu equipo: empiezas en el Capítulo 1 y cada capítulo superado desbloquea el siguiente. ¿Te gusta? Copia el enlace y compártelo.</p>
       </div>
       <figure class="poster-hero" style="margin:0">
         <img src="Imagenes/Posters/poster_batman.jpg" alt="Póster de Batman: la silueta del Caballero Oscuro ante una luna roja" width="1100" height="1321" fetchpriority="high">
@@ -409,6 +444,7 @@ width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:10
         <ul>
           <li><a href="https://github.com/deniiissutl/DCUniverse" rel="noopener" target="_blank">Código en GitHub</a></li>
           <li><a href="https://github.com/deniiissutl/DCUniverse/issues" rel="noopener" target="_blank">Propuestas y fallos</a></li>
+          <li><button type="button" class="link-btn" data-copy><span>Copiar enlace para compartir</span></button></li>
         </ul>
       </div>
     </div>
@@ -797,6 +833,27 @@ form.addEventListener('submit', async e => {
   try { await sendRec(d); showDone(d, true); }
   catch (_) { showDone(d, false); }
   finally { btn.disabled = false; btn.textContent = 'Enviar recomendación'; }
+});
+
+/* ---------- compartir: «Copiar enlace» (siempre el de la web publicada, también al abrir el Hub en local) */
+const SITE_URL = 'https://dcuniverse.esteveabietardenis.workers.dev/';
+async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (_) {}
+  const ta = document.createElement('textarea');   // respaldo: http sin HTTPS o navegadores antiguos
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+  ta.remove(); return ok;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const label = b.querySelector('span'), txt = label.dataset.txt || (label.dataset.txt = label.textContent);
+  const ok = await copyText(SITE_URL);
+  if (ok) {
+    b.classList.add('ok'); label.textContent = '¡Enlace copiado!';
+    toast('Enlace copiado. Pégalo en Discord, WhatsApp o donde quieras compartirlo.');
+  } else toast('No se ha podido copiar. El enlace es: ' + SITE_URL);
+  clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('ok'); label.textContent = txt; }, 2400);
 });
 
 /* ---------- navegación: sección activa y enlaces antiguos (#batman) */
