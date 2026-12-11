@@ -104,3 +104,62 @@ Proyecto fan sin ánimo de lucro. ¡Cualquier opinión es bienvenida!
 ## itch.io
 
 La ficha completa (título, descripciones, controles, etiquetas y ajustes HTML5) está en [DIFUSION.md, apartado 1](../DIFUSION.md#1-ficha-para-itchio). Sube el zip de `difusion/itch/` como archivo HTML5. Para la *cover image* (630×500), recorta `Imagenes/Compartir/og_batman_begins.jpg`.
+
+---
+
+## Tanda 2 · TikTok programado (2 al día, 13:00 y 20:00)
+
+Vídeos nuevos: `13_` a `17_` (jugabilidad, `python scripts/montar_videos_redes.py`) y `6_` a `12_` (anuncios de la Fase 1, `python scripts/montar_anuncios_fase1.py`). Los anuncios usan arte 2D original, sin pósteres ni logotipos oficiales.
+
+| Día | 13:00 | 20:00 |
+|---|---|---|
+| 12 dic | `12_fase1_completa` | `2_vision_detective` |
+| 13 dic | `13_combate` | `6_anuncio_green_lantern` |
+| 14 dic | `3_enygma` | `7_anuncio_wonder_woman` |
+| 15 dic | `15_jefe_pinguino` | `8_anuncio_superman` |
+| 16 dic | `16_batmovil` | `9_anuncio_batman_robin` |
+| 17 dic | `14_duelo_ducard` | `10_anuncio_flash` |
+| 18 dic | `17_derribo_sigilo` | `11_anuncio_liga_justicia` |
+| 19 dic | `4_mansion_batcueva` | `5_movil_pc_modesto` |
+
+**12_fase1_completa**
+```text
+DC Universe Fase 1: siete juegos fan gratuitos que se juegan en el navegador 🦇💍⭐⚡ El primero, Batman: Begins, ya está disponible: dcuniverse.esteveabietardenis.workers.dev · Green Lantern, Wonder Woman, Superman, Batman y Robin, The Flash y la Liga de la Justicia, próximamente. Proyecto fan sin ánimo de lucro.
+#dccomics #batman #superman #greenlantern #wonderwoman #flash #gamedev #juegosgratis
+```
+
+**13_combate**
+```text
+Siete matones contra Batman 👊 Contraataca en el momento justo y encadena golpes. Juego fan gratis en el navegador: dcuniverse.esteveabietardenis.workers.dev
+#batman #arkham #gamedev #godot #indiegame #juegosgratis #videojuegos
+```
+
+**14_duelo_ducard**
+```text
+Flashback en el Himalaya: duelo contra Henri Ducard ⚔️ Bloquea sus tres estocadas. Batman: Begins, juego fan gratis en el navegador: dcuniverse.esteveabietardenis.workers.dev
+#batman #rasalghul #gamedev #godot #indiegame #juegosgratis #dccomics
+```
+
+**15_jefe_pinguino**
+```text
+Jefe final en el Muelle 14: El Pingüino ☂️ Arráncale el paraguas con la Batgarra. Juego fan gratis en el navegador: dcuniverse.esteveabietardenis.workers.dev
+#batman #pinguino #penguin #gamedev #godot #indiegame #juegosgratis
+```
+
+**16_batmovil**
+```text
+Y sí… hay Batmóvil 🦇🚗 Prueba en los túneles del viejo metro de Gotham. Juego fan gratis en el navegador: dcuniverse.esteveabietardenis.workers.dev
+#batman #batmovil #batmobile #gamedev #godot #indiegame #juegosgratis
+```
+
+**17_derribo_sigilo**
+```text
+Acecha desde las gárgolas y derriba sin que te vean 🦇 Modo depredador en mi juego fan de Batman, gratis en el navegador: dcuniverse.esteveabietardenis.workers.dev
+#batman #sigilo #stealth #gamedev #godot #indiegame #juegosgratis
+```
+
+**6_anuncio_green_lantern** (cambia el nombre y el hashtag en cada anuncio: Wonder Woman, Superman, Batman y Robin, The Flash, Liga de la Justicia)
+```text
+Próximamente en DC Universe Fase 1: Green Lantern 💚 El Guardián del Sector 2814. Mientras tanto, juega gratis a Batman: Begins en el navegador: dcuniverse.esteveabietardenis.workers.dev · Proyecto fan sin ánimo de lucro.
+#greenlantern #dccomics #gamedev #indiegame #juegosgratis #proximamente
+```

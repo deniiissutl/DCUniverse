@@ -1090,7 +1090,161 @@ func _run_clip(which: String) -> void:
 			_touch(2, _touch_btn("detective"), false)
 			await _secs(1.0)
 			TouchControls.set_mode(TouchControls.MODE_AUTO)
+		"combate":
+			GameState.flags.erase("ch7a_cp")
+			CampaignManager.start_chapter(7, 0)
+			await _wait_scene("res://scenes/chapters/Chapter7_Perimeter.tscn")
+			await _wait_free()
+			var L: Node = level()
+			var p: PlayerController = L.get("player")
+			_clip_cam(L)
+			var yard: Array = L.get("yard") + L.get("snipers")
+			# todos los matones, en el claro entre la cisterna y el contenedor
+			p.global_position = Vector2(1560.0, 0)
+			p.facing = 1
+			var xs := [1800.0, 1930.0, 2080.0, 1360.0 + 800.0, 1700.0, 2120.0, 1880.0]
+			for i in yard.size():
+				var th: Thug = yard[i]
+				th.global_position = Vector2(xs[i], 0)
+				th.set("detect", 1.0)
+				th.call("_set_st", Thug.St.COMBAT)
+			await _secs(0.6)
+			await _fight_bot(p, 13.0)
+		"duelo":
+			CampaignManager.start_chapter(1, 1)
+			await _wait_scene("res://scenes/chapters/Chapter1_RasTraining.tscn")
+			await _wait_free()
+			var L: Node = level()
+			var p: PlayerController = L.get("player")
+			L.set("stage", 2)
+			_clip_cam(L)
+			p.global_position = Vector2(float(L.get("DUEL_START")) + 40.0, 0)
+			p.facing = 1
+			await _secs(0.5)
+			await _wait_free()
+			await _fight_bot(p, 13.0)
+		"pinguino":
+			GameState.flags.erase("ch4b_cp")
+			CampaignManager.start_chapter(4, 1)
+			await _wait_scene("res://scenes/chapters/Chapter4_Cobblepot.tscn")
+			await _wait_free()
+			var L: Node = level()
+			var p: PlayerController = L.get("player")
+			_clip_cam(L)
+			var boss: CobblepotBoss = L.get("boss")
+			p.global_position = boss.global_position + Vector2(-380, 0)
+			p.facing = 1
+			await _secs(0.4)
+			await _fight_bot(p, 13.0)
+		"batmovil":
+			CampaignManager.start_chapter(3, 2)
+			await _wait_scene("res://scenes/chapters/Chapter3_BatmobileTest.tscn")
+			await _wait_free()
+			var L: Node = level()
+			var car: Node2D = L.get("car")
+			Input.action_press("move_right")
+			var t: float = 0.0
+			while t < 13.0 and not L.get("_done"):
+				await get_tree().process_frame
+				t += get_process_delta_time()
+				_auto_cine()
+				GameState.heal_full()
+				var x: float = car.position.x
+				var boost: bool = false
+				for r in L.get("ramps"):
+					if x > float(r[0]) - 900.0 and x < float(r[1]):
+						boost = true
+				for o in L.get("obstacles"):
+					var ox: float = (o as Node2D).position.x
+					if o.has_method("reset") and o.get("broken") == false and ox - x < 900.0 and ox - x > 0.0:
+						boost = true
+					if o.get("state") != null and o.get("t") != null:
+						var stt: int = int(o.get("state"))
+						if (stt == 1 or stt == 2) and absf(ox - x) < 900.0 and car.get("armor_cd") <= 0.0:
+							await _tap("counter")
+				if boost and float(car.get("energy")) > 5.0:
+					Input.action_press("run")
+				else:
+					Input.action_release("run")
+			Input.action_release("move_right")
+			Input.action_release("run")
+		"derribo":
+			GameState.flags["ch7a_cp"] = 2
+			_load_level("res://scenes/chapters/Chapter7_Perimeter.tscn")
+			await _secs(2.0)
+			await _wait_free()
+			var L: Node = level()
+			var pl: PlayerController = L.get("player")
+			_clip_cam(L)
+			var sn: Array = L.get("snipers")
+			var garg: Gargoyle = null
+			for g in get_tree().get_nodes_in_group("perches"):
+				if g is Gargoyle and absf((g as Node2D).global_position.x - 4300.0) < 1.0:
+					garg = g
+			pl.perch_node = garg
+			pl.global_position = garg.land_position()
+			pl.call("_set_state", PlayerController.S.PERCH)
+			await _secs(2.2)
+			GameState.set_detective(true)
+			await _secs(1.6)
+			GameState.set_detective(false)
+			await _secs(0.4)
+			pl.call("_start_takedown", sn[0], true)
+			await _secs(2.4)
+			Input.action_press("crouch_stealth")
+			await _hold(["move_right"], 2.6)
+			Input.action_release("crouch_stealth")
+			await _secs(1.5)
 	_p("clip %s terminado" % which)
+
+
+## Bot de combate para los clips: contraataca cuando un enemigo avisa,
+## golpea al más cercano (contundente si está aturdido) y se mantiene con vida.
+func _fight_bot(p: PlayerController, secs: float) -> void:
+	var t: float = 0.0
+	var n: int = 0
+	while t < secs:
+		GameState.heal_full()
+		var best: Node2D = null
+		var bd: float = INF
+		var warn: bool = false
+		for e in get_tree().get_nodes_in_group("enemies"):
+			var en := e as Node2D
+			if en == null or not en.visible or not en.has_method("is_hittable") or not en.call("is_hittable"):
+				continue
+			var d: float = absf(en.global_position.x - p.global_position.x) + absf(en.global_position.y - p.global_position.y) * 0.5
+			if en.has_method("is_telegraphing") and en.call("is_telegraphing") and d < 420.0:
+				warn = true
+			if d < bd:
+				bd = d
+				best = en
+		if best == null:
+			await _secs(0.2)
+			t += 0.2
+			continue
+		var dir: String = "move_right" if best.global_position.x > p.global_position.x else "move_left"
+		if args.has("dbg"):
+			_p("bot t=%.1f p=%s best=%s d=%.0f warn=%s st=%d" % [t, str(Vector2i(p.global_position)), str(Vector2i(best.global_position)), bd, str(warn), int(p.get("state"))])
+		if warn:
+			await _tap("counter")
+			await _secs(0.25)
+			t += 0.3
+		elif bd > 170.0:
+			Input.action_press(dir)
+			await _secs(0.12)
+			Input.action_release(dir)
+			t += 0.13
+		else:
+			n += 1
+			var stunned: bool = best.get("st") == Thug.St.STUNNED
+			if n % 7 == 0 and p.call("can", "grapple") and bd > 120.0:
+				await _tap("grapple")
+			elif n % 9 == 0:
+				await _tap("dodge")
+			else:
+				await _tap("attack_heavy" if (stunned or n % 4 == 0) else "attack_light")
+			await _secs(0.2)
+			t += 0.25
 
 
 ## Cámara más cerrada para vídeo vertical (Batman se ve grande al recortar).

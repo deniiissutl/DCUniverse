@@ -61,6 +61,36 @@ VIDEOS = {
                 (6.8, 11.0, "Mando táctil\ny modo para PC modestos"),
                 (11.0, 14.0, "La primera vez\nte enseña cada botón")],
     },
+    "13_combate": {
+        "seg": [("clip", "combate.avi", 1.4, 12.6, 360)],
+        "txt": [(0, 3.0, "Siete matones contra Batman"),
+                (3.0, 6.6, "Contraataca en el momento justo"),
+                (6.6, 12.6, "Encadena golpes,\naturde y remata")],
+    },
+    "14_duelo_ducard": {
+        "seg": [("clip", "duelo.avi", 1.4, 9.4, 360)],
+        "txt": [(0, 3.0, "Flashback: el Himalaya"),
+                (3.0, 6.4, "Duelo contra Henri Ducard"),
+                (6.4, 9.4, "Bloquea sus tres estocadas")],
+    },
+    "15_jefe_pinguino": {
+        "seg": [("clip", "pinguino.avi", 1.4, 12.6, 360)],
+        "txt": [(0, 3.0, "Jefe final: El Pingüino"),
+                (3.0, 7.0, "Arráncale el paraguas\ncon la Batgarra"),
+                (7.0, 12.6, "Muelle 14, de noche\ny bajo la lluvia")],
+    },
+    "16_batmovil": {
+        "seg": [("clip", "batmovil.avi", 1.2, 12.0, 120)],
+        "txt": [(0, 3.0, "Y sí… hay Batmóvil"),
+                (3.0, 7.4, "Prueba en los túneles\ndel viejo metro"),
+                (7.4, 12.0, "Propulsor, rampas\ny blindaje reactivo")],
+    },
+    "17_derribo_sigilo": {
+        "seg": [("clip", "derribo.avi", 1.2, 11.2, 360)],
+        "txt": [(0, 3.4, "Acecha desde las gárgolas"),
+                (3.4, 6.8, "Visión Detective: localiza\nal francotirador…"),
+                (6.8, 11.2, "…derribo silencioso")],
+    },
 }
 
 
