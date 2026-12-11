@@ -1,0 +1,5 @@
+# Netlify: publica solo la web (Hub + juego), no las fuentes de Godot.
+# Las cabeceras están en _headers.
+[build]
+  command = "sh scripts/preparar_web.sh"
+  publish = "publico"

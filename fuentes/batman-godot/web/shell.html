@@ -81,18 +81,43 @@ const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 
 // Versión de la compilación: el Hub abre juegos/batman/index.html?v=XXXX y ese
-// valor se añade a index.js, index.wasm e index.pck para que GitHub Pages y el
+// valor se añade a index.js, index.wasm e index.pck para que el hosting y el
 // navegador no sirvan una copia antigua tras publicar una versión nueva.
+//
+// Respaldo comprimido: algunos hostings (Cloudflare Pages) no aceptan archivos
+// de más de 25 MiB, y index.wasm pesa ~38 MiB. scripts/preparar_web.sh publica
+// entonces index.wasm.gz en su lugar; si index.wasm no existe se descarga el
+// .gz y se descomprime en el navegador (DecompressionStream). En los hostings
+// que sí sirven index.wasm (Netlify, Azure, GitHub Pages) no cambia nada.
 const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
-if (WT_VERSION) {
+(function () {
 	const nativeFetch = window.fetch.bind(window);
+	const withV = (url) => (WT_VERSION ? url + '?v=' + encodeURIComponent(WT_VERSION) : url);
+	const isMissing = (r) => !r.ok || /text\/html/i.test(r.headers.get('Content-Type') || '');
+	function gunzip(resp, type) {
+		const reader = resp.body.getReader();
+		return reader.read().then((first) => {
+			const raw = new ReadableStream({
+				start(c) { if (first.done) { c.close(); } else { c.enqueue(first.value); } },
+				pull(c) { return reader.read().then((r) => { if (r.done) { c.close(); } else { c.enqueue(r.value); } }); },
+			});
+			const b = first.value || [];
+			// Si el servidor ya lo entregó descomprimido (Content-Encoding), se usa tal cual.
+			const body = (b[0] === 0x1f && b[1] === 0x8b) ? raw.pipeThrough(new DecompressionStream('gzip')) : raw;
+			return new Response(body, { status: 200, headers: { 'Content-Type': type } });
+		});
+	}
 	window.fetch = function (input, init) {
-		if (typeof input === 'string' && /(^|\/)index\.(pck|wasm)$/.test(input)) {
-			input += '?v=' + encodeURIComponent(WT_VERSION);
+		if (typeof input !== 'string' || !/(^|\/)index\.(pck|wasm)$/.test(input)) {
+			return nativeFetch(input, init);
 		}
-		return nativeFetch(input, init);
+		return nativeFetch(withV(input), init).then((r) => {
+			if (!isMissing(r) || typeof DecompressionStream === 'undefined') { return r; }
+			const type = /\.wasm$/.test(input) ? 'application/wasm' : 'application/octet-stream';
+			return nativeFetch(withV(input + '.gz'), init).then((gz) => (isMissing(gz) ? r : gunzip(gz, type)), () => r);
+		});
 	};
-}
+}());
 
 (function () {
 	const boot = document.getElementById('wt-boot');

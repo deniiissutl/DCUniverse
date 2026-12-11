@@ -1,0 +1,21 @@
+{
+  "mimeTypes": {
+    ".wasm": "application/wasm",
+    ".pck": "application/octet-stream",
+    ".gz": "application/octet-stream",
+    ".jfif": "image/jpeg"
+  },
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+  },
+  "routes": [
+    { "route": "/juegos/batman/index.wasm", "headers": { "Cache-Control": "public, max-age=0, must-revalidate" } },
+    { "route": "/juegos/batman/index.pck", "headers": { "Cache-Control": "public, max-age=0, must-revalidate" } },
+    { "route": "/Imagenes/*", "headers": { "Cache-Control": "public, max-age=604800" } }
+  ],
+  "responseOverrides": {
+    "404": { "rewrite": "/404.html", "statusCode": 404 }
+  }
+}

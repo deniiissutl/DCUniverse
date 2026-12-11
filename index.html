@@ -429,7 +429,7 @@ width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:10
    PROYECTOS (editable)
    - Solo es jugable el proyecto con estado 'DISPONIBLE' y urlArchivo. Ahora mismo, únicamente Batman.
      Los demás se muestran bloqueados («Próximamente») y no enlazan a nada.
-   - urlArchivo de Batman: el ?v= lo actualiza herramientas/version.py en cada exportación (anticaché de GitHub Pages).
+   - urlArchivo de Batman: el ?v= lo actualiza herramientas/version.py en cada exportación (anticaché del hosting y del navegador).
    - colorAcento: 'amber' | 'emerald' | 'rose' | 'sky'
    ========================================================================== */
 const CONFIG_PROYECTOS = [
@@ -439,7 +439,7 @@ const CONFIG_PROYECTOS = [
                 tituloOficial: 'BATMAN (2012)',
                 subtitulo: 'El Caballero Oscuro de Gotham',
                 estado: 'DISPONIBLE', // 'DISPONIBLE' o 'PRÓXIMAMENTE'
-                urlArchivo: 'juegos/batman/index.html?v=6.17.0', // <-- Exportación web de Godot 4 (BATMAN: GOTHAM 2012); ?v= evita la caché antigua de GitHub Pages: cámbialo en cada exportación
+                urlArchivo: 'juegos/batman/index.html?v=6.17.0', // <-- Exportación web de Godot 4 (BATMAN: GOTHAM 2012); ?v= evita la caché antigua del hosting: cámbialo en cada exportación
                 imagenPoster: 'Imagenes/Posters/poster_batman.jpg',
                 encuadrePoster: '28% 50%',
                 colorAcento: 'amber',
@@ -813,7 +813,7 @@ if (location.protocol === 'file:') {
     <p>Has abierto el Hub con doble clic (<code>file://</code>). El juego, hecho en Godot, carga sus archivos <code>.wasm</code> y <code>.pck</code>
     por HTTP y el navegador lo bloquea desde el disco: de ahí el error <em>«Failed to fetch»</em>.</p>
     <p>Para jugar en tu ordenador haz doble clic en <b>ABRIR_JUEGO_LOCAL.bat</b> (en la carpeta Universe): arranca un servidor y abre
-    <code>http://localhost:8080</code>. También puedes jugar desde GitHub Pages.</p>
+    <code>http://localhost:8080</code>. También puedes jugar en la web publicada del Hub.</p>
     <button type="button" class="btn btn-gold" data-lw-close>Entendido</button></div>`;
   document.body.appendChild(warn);
   warn.addEventListener('click', e => { if (e.target === warn || e.target.closest('[data-lw-close]')) warn.hidden = true; });

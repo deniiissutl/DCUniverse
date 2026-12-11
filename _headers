@@ -1,0 +1,30 @@
+# Cabeceras HTTP para Netlify y Cloudflare Pages (los dos leen este mismo formato).
+# scripts/preparar_web.sh copia este archivo a la carpeta publico/.
+#
+# El juego se exporta con Thread Support DESACTIVADO, así que NO necesita
+# Cross-Origin-Opener-Policy / Cross-Origin-Embedder-Policy (SharedArrayBuffer).
+# No se añaden a propósito: COEP bloquearía las fuentes de Google del Hub.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Motor de Godot. Los nombres (index.wasm, index.pck) no cambian entre versiones,
+# así que el navegador revalida siempre (respuesta 304 si no ha cambiado nada).
+/juegos/batman/index.wasm
+  Content-Type: application/wasm
+  Cache-Control: public, max-age=0, must-revalidate
+
+/juegos/batman/index.pck
+  Content-Type: application/octet-stream
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Solo existe en Cloudflare Pages (index.wasm supera 25 MiB): lo descomprime el navegador.
+/juegos/batman/index.wasm.gz
+  Content-Type: application/octet-stream
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# Ilustraciones y retratos: cambian poco, una semana de caché.
+/Imagenes/*
+  Cache-Control: public, max-age=604800

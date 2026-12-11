@@ -12,3 +12,6 @@ fuentes/batman-godot/addons/.godot_ai_update/
 
 # Configuración local de Claude Code
 .claude/
+
+# Carpeta generada por scripts/preparar_web.sh (lo que se publica en el hosting)
+publico/
