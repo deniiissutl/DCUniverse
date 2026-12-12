@@ -1,0 +1,55 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Green Lantern (2012)"
+config/version="0.1.0"
+config/description="GREEN LANTERN (2012) — DCU NV. Prototipo jugable: Centro de entrenamiento de Oa."
+run/main_scene="res://scenes/Title.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Game="*res://autoload/Game.gd"
+Sfx="*res://autoload/Sfx.gd"
+Controls="*res://autoload/Controls.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom_font="res://fonts/Inter-Bold.otf"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=1
+environment/defaults/default_clear_color=Color(0.012, 0.045, 0.032, 1)
+anti_aliasing/quality/msaa_2d=0
+
+[audio]
+
+driver/mix_rate=44100
+driver/mix_rate.web=44100

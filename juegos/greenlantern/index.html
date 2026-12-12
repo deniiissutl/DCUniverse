@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+		<meta name="theme-color" content="#02100a">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+		<title>Green Lantern (2012)</title>
+		<!-- Plantilla HTML propia (Oa / Cuerpo de Linternas Verdes) para la exportación Web.
+		     Se configura en export_presets.cfg → html/custom_html_shell. -->
+		<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+/* móvil y tablet: sin scroll, rebote, zoom por doble toque, selección ni menú
+   de pulsación larga; el lienzo ocupa siempre la ventana visible (dvh) */
+html, body { width: 100%; height: 100%; height: 100dvh; overscroll-behavior: none; }
+body { color: #9fdcb8; background: #02100a; overflow: hidden; touch-action: none; position: fixed; inset: 0;
+	-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#canvas { display: block; touch-action: none; outline: none; }
+
+/* pantallas táctiles en vertical: el juego es apaisado */
+#wt-rotate { display: none; position: fixed; inset: 0; z-index: 20; flex-direction: column; align-items: center;
+	justify-content: center; gap: 18px; background: #02100a; color: #9fdcb8; text-align: center; padding: 24px;
+	font: 500 15px/1.5 Inter, 'Segoe UI', Roboto, Arial, sans-serif; letter-spacing: 0.04em; }
+#wt-rotate b { font: 600 20px/1.2 Inter, 'Segoe UI', Arial, sans-serif; color: #4dff8a; letter-spacing: 0.1em; }
+#wt-rotate svg { width: 84px; height: 84px; animation: wt-turn 2.4s ease-in-out infinite; }
+@keyframes wt-turn { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #wt-rotate { display: flex; } }
+#canvas:focus { outline: none; }
+
+#wt-boot {
+	position: fixed; inset: 0; z-index: 10;
+	display: flex; flex-direction: column; align-items: center; justify-content: center;
+	background:
+		radial-gradient(ellipse 70% 55% at 50% 42%, rgba(201,162,75,0.07), transparent 70%),
+		linear-gradient(180deg, #06281a 0%, #02100a 70%);
+	font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif;
+	transition: opacity 0.6s ease;
+}
+#wt-boot.out { opacity: 0; pointer-events: none; }
+#wt-boot::before {   /* líneas de escaneo muy tenues */
+	content: ''; position: absolute; inset: 0; pointer-events: none;
+	background: repeating-linear-gradient(0deg, rgba(143,179,196,0.025) 0 1px, transparent 1px 4px);
+}
+.wt-frame { position: relative; width: min(620px, 86vw); padding: 44px 40px 34px; }
+.wt-frame i { position: absolute; width: 22px; height: 22px; border-color: #4dff8a; border-style: solid; opacity: 0.8; }
+.wt-frame i:nth-child(1) { top: 0; left: 0; border-width: 1px 0 0 1px; }
+.wt-frame i:nth-child(2) { top: 0; right: 0; border-width: 1px 1px 0 0; }
+.wt-frame i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+.wt-frame i:nth-child(4) { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+.wt-emblem { width: 110px; height: 110px; margin: 0 auto 22px;   /* emblema del Cuerpo teñido de verde */
+	background: linear-gradient(180deg, #b8ffd0 0%, #4dff8a 55%, #14a04a 100%);
+	-webkit-mask: url(data:image/png;base64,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) center / contain no-repeat;
+	mask: url(data:image/png;base64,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) center / contain no-repeat;
+	filter: drop-shadow(0 0 16px rgba(201,162,75,0.35)); }
+.wt-kicker { font: 500 11px/1 'JetBrains Mono', Consolas, monospace; letter-spacing: 0.32em;
+	color: #9fdcb8; opacity: 0.75; text-align: center; }
+.wt-title { margin: 12px 0 4px; font: 600 clamp(26px, 4.2vw, 40px)/1.1 Inter, 'Segoe UI', Arial, sans-serif;
+	letter-spacing: 0.12em; color: #4dff8a; text-align: center; }
+.wt-sub { font: 400 13px/1.4 Inter, 'Segoe UI', Arial, sans-serif; color: #9fdcb8; opacity: 0.7;
+	text-align: center; letter-spacing: 0.04em; }
+.wt-bar { position: relative; height: 6px; margin: 30px 0 10px; background: rgba(143,179,196,0.10);
+	clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.wt-bar b { position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+	background: linear-gradient(90deg, #14a04a, #4dff8a 70%, #c8ffdc); transition: width 0.2s linear;
+	box-shadow: 0 0 12px rgba(201,162,75,0.6); }
+.wt-bar.indet b { width: 28%; animation: wt-sweep 1.3s ease-in-out infinite; }
+@keyframes wt-sweep { 0% { left: -28%; } 100% { left: 100%; } }
+.wt-row { display: flex; justify-content: space-between;
+	font: 500 11px/1 'JetBrains Mono', Consolas, monospace; letter-spacing: 0.14em; color: #9fdcb8; }
+.wt-row span:last-child { color: #4dff8a; }
+.wt-error { display: none; margin-top: 22px; padding: 14px 16px; border-left: 2px solid #DC2626;
+	background: rgba(220,38,38,0.08); color: #e6c9c9; font: 13px/1.45 Inter, 'Segoe UI', Arial, sans-serif; }
+.wt-error a { color: #4dff8a; }
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<script>(function(){var O=window.AudioContext||window.webkitAudioContext,L=[];if(O){var P=function(o){var c=o===undefined?new O():new O(o);L.push(c);return c;};P.prototype=O.prototype;window.AudioContext=P;window.webkitAudioContext=P;}function R(){L.forEach(function(c){if(c.state!=='running'){c.resume();}});}window.__godotResumeAudio=R;window.__godotAudioContexts=L;['pointerdown','mousedown','touchstart','keydown'].forEach(function(e){window.addEventListener(e,R,{capture:true,passive:true});});if(location.protocol==='file:'){window.addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#02100a;color:#9fdcb8;font:16px Inter,Segoe UI,sans-serif;text-align:center;padding:24px';d.innerHTML='<div style=max-width:640px><div style=color:#4dff8a;font:700 28px Inter,Segoe UI,sans-serif;margin-bottom:16px>GREEN LANTERN (2012)</div><p>El navegador no deja cargar el juego abriendo el archivo directamente desde el disco (file://).</p><p>Para jugar en local haz doble clic en <b style=color:#4dff8a>ABRIR_JUEGO_LOCAL.bat</b> (carpeta Universe) o juega en la web publicada del Hub.</p><p><a href=../../index.html style=color:#9fdcb8>Volver al Hub</a></p></div>';document.body.appendChild(d);});}})();</script>
+	</head>
+	<body>
+		<canvas id="canvas">Tu navegador no admite el elemento canvas.</canvas>
+		<noscript>Este juego necesita JavaScript.</noscript>
+		<div id="wt-rotate" aria-live="polite">
+			<svg viewBox="0 0 64 64" fill="none" stroke="#4dff8a" stroke-width="2.5" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="4"/><circle cx="32" cy="51" r="2" fill="#4dff8a"/></svg>
+			<b>GIRA EL DISPOSITIVO</b>
+			<span>Green Lantern se juega en horizontal.</span>
+		</div>
+
+		<div id="wt-boot">
+			<div class="wt-frame">
+				<i></i><i></i><i></i><i></i>
+				<div class="wt-emblem" aria-hidden="true"></div>
+				<div class="wt-kicker">PRUEBA TÉCNICA v0.1.0 · SECTOR 2814</div>
+				<div class="wt-title">GREEN LANTERN (2012)</div>
+				<div class="wt-sub" id="wt-msg">Estableciendo enlace seguro con la Batcueva…</div>
+				<div class="wt-bar indet" id="wt-bar"><b></b></div>
+				<div class="wt-row"><span id="wt-step">INICIANDO</span><span id="wt-pct">··</span></div>
+				<div class="wt-error" id="wt-error"></div>
+			</div>
+		</div>
+
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4073432,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+
+// Versión de la compilación: el Hub abre juegos/greenlantern/index.html?v=XXXX y ese
+// valor se añade a index.js, index.wasm e index.pck para que el hosting y el
+// navegador no sirvan una copia antigua tras publicar una versión nueva.
+//
+// Respaldo comprimido: algunos hostings (Cloudflare Pages) no aceptan archivos
+// de más de 25 MiB, y index.wasm pesa ~38 MiB. scripts/preparar_web.sh publica
+// entonces index.wasm.gz en su lugar; si index.wasm no existe se descarga el
+// .gz y se descomprime en el navegador (DecompressionStream). En los hostings
+// que sí sirven index.wasm (Netlify, Azure, GitHub Pages) no cambia nada.
+const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
+(function () {
+	const nativeFetch = window.fetch.bind(window);
+	const withV = (url) => (WT_VERSION ? url + '?v=' + encodeURIComponent(WT_VERSION) : url);
+	const isMissing = (r) => !r.ok || /text\/html/i.test(r.headers.get('Content-Type') || '');
+	function gunzip(resp, type) {
+		const reader = resp.body.getReader();
+		return reader.read().then((first) => {
+			const raw = new ReadableStream({
+				start(c) { if (first.done) { c.close(); } else { c.enqueue(first.value); } },
+				pull(c) { return reader.read().then((r) => { if (r.done) { c.close(); } else { c.enqueue(r.value); } }); },
+			});
+			const b = first.value || [];
+			// Si el servidor ya lo entregó descomprimido (Content-Encoding), se usa tal cual.
+			const body = (b[0] === 0x1f && b[1] === 0x8b) ? raw.pipeThrough(new DecompressionStream('gzip')) : raw;
+			return new Response(body, { status: 200, headers: { 'Content-Type': type } });
+		});
+	}
+	window.fetch = function (input, init) {
+		if (typeof input !== 'string' || !/(^|\/)index\.(pck|wasm)$/.test(input)) {
+			return nativeFetch(input, init);
+		}
+		return nativeFetch(withV(input), init).then((r) => {
+			if (!isMissing(r) || typeof DecompressionStream === 'undefined') { return r; }
+			const type = /\.wasm$/.test(input) ? 'application/wasm' : 'application/octet-stream';
+			return nativeFetch(withV(input + '.gz'), init).then((gz) => (isMissing(gz) ? r : gunzip(gz, type)), () => r);
+		});
+	};
+}());
+
+(function () {
+	const boot = document.getElementById('wt-boot');
+	const bar = document.getElementById('wt-bar');
+	const fill = bar.firstElementChild;
+	const pct = document.getElementById('wt-pct');
+	const step = document.getElementById('wt-step');
+	const msg = document.getElementById('wt-msg');
+	const errBox = document.getElementById('wt-error');
+	const LINES = [
+		'Estableciendo enlace seguro con la Batcueva…',
+		'Descifrando archivos del caso…',
+		'Calibrando el traje NS-9…',
+		'Sincronizando la red de vigilancia de Gotham…',
+		'Cargando los expedientes del GCPD…',
+	];
+	let line = 0;
+	const ticker = setInterval(() => { line = (line + 1) % LINES.length; msg.textContent = LINES[line]; }, 2200);
+	let done = false;
+	let shownPct = 0;
+
+	function fail(err) {
+		console.error(err);
+		done = true;
+		clearInterval(ticker);
+		bar.style.display = 'none';
+		step.textContent = 'ERROR DE ARRANQUE';
+		pct.textContent = '';
+		const text = err instanceof Error ? err.message : (typeof err === 'string' ? err : 'Error desconocido.');
+		errBox.textContent = '';
+		text.split('\n').forEach((l) => { errBox.appendChild(document.createTextNode(l)); errBox.appendChild(document.createElement('br')); });
+		const back = document.createElement('a');
+		let framed = true;
+		try { framed = window.top !== window.self; } catch (e) { /* iframe de otro dominio */ }
+		back.href = framed ? 'https://dcuniverse.esteveabietardenis.workers.dev/' : '../../index.html';
+		if (framed) { back.target = '_blank'; back.rel = 'noopener'; }
+		back.textContent = 'Volver al Hub DC Universe';
+		errBox.appendChild(back);
+		errBox.style.display = 'block';
+	}
+
+	function start() {
+		const engine = new Engine(GODOT_CONFIG);
+		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+		if (missing.length !== 0) {
+			fail('Tu navegador no tiene estas funciones necesarias para el juego:\n' + missing.join('\n'));
+			return;
+		}
+		step.textContent = 'DESCARGANDO';
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (done) { return; }
+				if (current > 0 && total > 0) {
+					const p = Math.max(shownPct, Math.min(100, Math.floor(current / total * 100)));
+					shownPct = p;
+					bar.classList.remove('indet');
+					fill.style.left = '0';
+					fill.style.width = p + '%';
+					pct.textContent = String(p).padStart(2, '0') + ' %';
+					step.textContent = p >= 100 ? 'INICIANDO MOTOR' : 'DESCARGANDO · ' + (current / 1048576).toFixed(1) + ' / ' + (total / 1048576).toFixed(1) + ' MB';
+				} else if (shownPct === 0) {
+					bar.classList.add('indet');
+				}
+			},
+		}).then(() => {
+			bar.classList.remove('indet');
+			fill.style.left = '0';
+			fill.style.width = '100%';
+			pct.textContent = '100 %';
+			done = true;
+			clearInterval(ticker);
+			boot.classList.add('out');
+			setTimeout(() => boot.remove(), 700);
+		}, fail);
+	}
+
+	// Móvil / tablet: al primer toque, pantalla completa y bloqueo en
+	// horizontal (donde el navegador lo permite; iOS lo ignora sin error).
+	const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
+	if (coarse) {
+		const goFull = () => {
+			const el = document.documentElement;
+			if (document.fullscreenElement || !el.requestFullscreen) { return; }
+			el.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+				if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('landscape').catch(() => {}); }
+			}).catch(() => {});
+		};
+		window.addEventListener('touchend', goFull, { passive: true });
+	}
+	document.addEventListener('contextmenu', (e) => e.preventDefault());
+	document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+	const s = document.createElement('script');
+	s.src = 'index.js' + (WT_VERSION ? '?v=' + encodeURIComponent(WT_VERSION) : '');
+	s.onload = start;
+	s.onerror = () => fail('No se pudo descargar el motor del juego (index.js).');
+	document.body.appendChild(s);
+}());
+		</script>
+	
+	</body>
+</html>
+

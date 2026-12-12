@@ -1,0 +1,715 @@
+class_name Hal
+extends Actor
+## Hal Jordan jugable. Movimiento 2.5D (x + profundidad), vuelo libre con
+## altitud, vuelo guiado (circuito), combate de 4 pilares (rápido, pesado,
+## construcciones y movilidad) y cambio de construcción en tiempo real sin
+## pausar. La energía de Voluntad alimenta las construcciones.
+
+const CONSTRUCTS := ["PUÑO", "ESPADA", "ESCUDO", "CAÑÓN", "PLATAFORMA", "PROPULSOR"]
+## Coste de Voluntad: [rápido, pesado]
+const COST := [[0.0, 18.0], [0.0, 14.0], [0.0, 10.0], [3.0, 22.0], [12.0, 10.0], [10.0, 24.0]]
+
+const POSES := {
+	"idle": {"lean": 0.06, "head": -0.04, "l_sh": 0.45, "l_el": 1.9, "r_sh": 0.7, "r_el": 1.75, "l_hip": -0.18, "l_knee": 0.22, "r_hip": 0.32, "r_knee": 0.18, "drop": 0.0},
+	"hover": {"lean": 0.12, "head": -0.06, "l_sh": 0.35, "l_el": 1.7, "r_sh": 0.6, "r_el": 1.6, "l_hip": -0.25, "l_knee": 0.65, "r_hip": 0.1, "r_knee": 0.45, "drop": 0.0},
+	"fly": {"lean": 0.0, "head": -0.85, "l_sh": -0.25, "l_el": 0.2, "r_sh": 3.05, "r_el": 0.0, "l_hip": -0.05, "l_knee": 0.12, "r_hip": 0.06, "r_knee": 0.2, "drop": 0.0},
+	"jab_r": {"lean": 0.2, "head": -0.1, "l_sh": 0.5, "l_el": 1.9, "r_sh": 1.6, "r_el": 0.05, "l_hip": -0.3, "l_knee": 0.2, "r_hip": 0.45, "r_knee": 0.3, "drop": 4.0},
+	"jab_l": {"lean": 0.22, "head": -0.1, "l_sh": 1.6, "l_el": 0.05, "r_sh": 0.5, "r_el": 1.9, "l_hip": -0.3, "l_knee": 0.2, "r_hip": 0.45, "r_knee": 0.3, "drop": 4.0},
+	"big": {"lean": 0.32, "head": -0.15, "l_sh": -0.4, "l_el": 0.6, "r_sh": 1.5, "r_el": 0.0, "l_hip": -0.45, "l_knee": 0.15, "r_hip": 0.6, "r_knee": 0.45, "drop": 10.0},
+	"raise": {"lean": -0.2, "head": 0.1, "l_sh": 0.3, "l_el": 1.2, "r_sh": 2.9, "r_el": 0.35, "l_hip": -0.2, "l_knee": 0.3, "r_hip": 0.3, "r_knee": 0.2, "drop": 0.0},
+	"slam": {"lean": 0.45, "head": -0.25, "l_sh": 0.6, "l_el": 0.8, "r_sh": 1.1, "r_el": 0.1, "l_hip": -0.5, "l_knee": 0.4, "r_hip": 0.7, "r_knee": 0.9, "drop": 18.0},
+	"slash_a": {"lean": 0.1, "head": 0.0, "l_sh": 0.4, "l_el": 1.6, "r_sh": 2.7, "r_el": 0.4, "l_hip": -0.25, "l_knee": 0.2, "r_hip": 0.35, "r_knee": 0.2, "drop": 2.0},
+	"slash_b": {"lean": 0.35, "head": -0.1, "l_sh": 0.2, "l_el": 1.4, "r_sh": 0.9, "r_el": 0.05, "l_hip": -0.4, "l_knee": 0.2, "r_hip": 0.55, "r_knee": 0.4, "drop": 8.0},
+	"cast": {"lean": 0.1, "head": -0.05, "l_sh": 0.5, "l_el": 1.7, "r_sh": 1.58, "r_el": 0.0, "l_hip": -0.25, "l_knee": 0.2, "r_hip": 0.35, "r_knee": 0.2, "drop": 2.0},
+	"block": {"lean": 0.05, "head": 0.0, "l_sh": 1.35, "l_el": 0.9, "r_sh": 1.5, "r_el": 0.5, "l_hip": -0.3, "l_knee": 0.3, "r_hip": 0.4, "r_knee": 0.3, "drop": 6.0},
+	"hurt": {"lean": -0.35, "head": 0.35, "l_sh": -0.5, "l_el": 0.6, "r_sh": -0.3, "r_el": 0.8, "l_hip": -0.1, "l_knee": 0.5, "r_hip": 0.3, "r_knee": 0.6, "drop": 6.0},
+	"dodge": {"lean": 0.5, "head": -0.3, "l_sh": -0.6, "l_el": 0.5, "r_sh": -0.4, "r_el": 0.6, "l_hip": -0.6, "l_knee": 1.0, "r_hip": 0.2, "r_knee": 1.2, "drop": 0.0},
+	"down": {"lean": -1.3, "head": 0.3, "l_sh": -2.0, "l_el": 0.3, "r_sh": -1.6, "r_el": 0.5, "l_hip": 0.0, "l_knee": 0.2, "r_hip": 0.3, "r_knee": 0.4, "drop": 60.0},
+}
+
+var rig: HalRig
+var hp: float = 100.0
+var max_hp: float = 100.0
+var will: float = 100.0
+var max_will: float = 100.0
+var construct: int = 0
+var facing: int = 1
+var vx: float = 0.0
+var vz: float = 0.0
+var valt: float = 0.0
+var state: String = "free"    # free, attack, hurt, dodge, fall, dead, locked
+var st_t: float = 0.0
+var atk: Dictionary = {}
+var combo: int = 0
+var combo_t: float = 0.0
+var buffer: String = ""
+var buffer_t: float = 0.0
+var invuln: float = 0.0
+var dodge_cd: float = 0.0
+var will_delay: float = 0.0
+var shielding: bool = false
+var shield_fx: ConstructFx = null
+var block_t: float = -10.0
+var flight_disabled: bool = false
+var max_alt: float = 640.0
+var guided: bool = false
+var guided_cam_x: float = 0.0
+var fizzle_t: float = 0.0
+var _time: float = 0.0
+var _hit_once: Dictionary = {}
+var _ground_alt: float = 0.0     # altura del apoyo actual (plataforma = 0)
+var _walk_ph: float = 0.0
+
+## Estadísticas para la evaluación del capítulo.
+var stats := {"hits": 0, "light": 0, "heavy": 0, "constructs": {}, "dmg_taken": 0.0, "air_time": 0.0, "combo_max": 0, "blocks": 0, "dodges": 0, "falls": 0}
+
+
+func _ready() -> void:
+	shadow_r = 40.0
+	rig = HalRig.new()
+	rig.size_mul = 1.14
+	add_child(rig)
+	rig.set_pose(POSES["idle"], 100.0)
+	rig.snap_pose()
+	sync_pos()
+
+
+func box() -> Array:
+	return [wx - 26.0, wx + 26.0, wz, 26.0, alt + 10.0, alt + 180.0]
+
+
+func is_air() -> bool:
+	return alt > 2.0
+
+
+# ---------------------------------------------------------------- bucle
+
+func _process(delta: float) -> void:
+	_time += delta
+	st_t += delta
+	invuln = maxf(0.0, invuln - delta)
+	dodge_cd = maxf(0.0, dodge_cd - delta)
+	combo_t = maxf(0.0, combo_t - delta)
+	buffer_t = maxf(0.0, buffer_t - delta)
+	fizzle_t = maxf(0.0, fizzle_t - delta)
+	if combo_t <= 0.0 and state != "attack":
+		combo = 0
+	_regen(delta)
+	if is_air():
+		stats["air_time"] += delta
+	if guided:
+		_guided(delta)
+	else:
+		match state:
+			"free":
+				_free(delta)
+			"attack":
+				_attack_step(delta)
+			"hurt":
+				_physics(delta, 0.0, 0.0, false, false)
+				if st_t > 0.36:
+					_set_state("free")
+			"dodge":
+				_dodge_step(delta)
+			"fall":
+				_fall_step(delta)
+			"dead", "locked":
+				vx = move_toward(vx, 0.0, 2000.0 * delta)
+				vz = move_toward(vz, 0.0, 2000.0 * delta)
+				_physics(delta, 0.0, 0.0, false, false)
+	_update_shield(delta)
+	_animate(delta)
+	rig.facing = facing
+	rig.aura = 0.4 + 0.6 * float(int(_time * 20.0) % 2) if invuln > 0.0 and state == "hurt" else 1.0
+	sync_pos()
+
+
+func _regen(delta: float) -> void:
+	will_delay = maxf(0.0, will_delay - delta)
+	if will_delay <= 0.0 and not shielding:
+		will = minf(max_will, will + 11.0 * delta)
+
+
+func _set_state(s: String) -> void:
+	state = s
+	st_t = 0.0
+
+
+func _input_vec() -> Vector2:
+	return Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
+
+
+func _free(delta: float) -> void:
+	var iv: Vector2 = _input_vec()
+	if absf(iv.x) > 0.15:
+		facing = 1 if iv.x > 0.0 else -1
+	var up: bool = Input.is_action_pressed("ascend")
+	var dn: bool = Input.is_action_pressed("descend")
+	_physics(delta, iv.x, iv.y, up, dn)
+	_read_actions()
+
+
+func _read_actions() -> void:
+	if level == null or not level.input_enabled():
+		return
+	for i in 6:
+		if Input.is_action_just_pressed("c%d" % (i + 1)):
+			set_construct(i)
+	if Input.is_action_just_pressed("construct_next"):
+		set_construct((construct + 1) % 6)
+	if Input.is_action_just_pressed("construct_prev"):
+		set_construct((construct + 5) % 6)
+	if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0:
+		_start_dodge()
+		return
+	if Input.is_action_just_pressed("attack_light") or (buffer == "L" and buffer_t > 0.0 and state == "free"):
+		buffer = ""
+		_start_attack(false)
+	elif Input.is_action_just_pressed("attack_heavy") or (buffer == "H" and buffer_t > 0.0 and state == "free"):
+		buffer = ""
+		_start_attack(true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if guided or state == "dead" or level == null or not level.input_enabled():
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			set_construct((construct + 1) % 6)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			set_construct((construct + 5) % 6)
+
+
+func set_construct(i: int) -> void:
+	if i == construct:
+		return
+	construct = i
+	rig.ring_glow = 1.0
+	Sfx.play("construct", -10.0, 0.05, 1.3)
+	if level != null:
+		level.on_construct_changed(i)
+
+
+## Movimiento con inercia. ix/iz = entrada; up/dn = subir/bajar (vuelo).
+func _physics(delta: float, ix: float, iz: float, up: bool, dn: bool) -> void:
+	var air: bool = is_air()
+	var sx: float = 610.0 if air else 440.0
+	var sz: float = 320.0 if air else 270.0
+	var acc: float = 2600.0 if air else 3600.0
+	vx = move_toward(vx, ix * sx, acc * delta)
+	vz = move_toward(vz, iz * sz, acc * delta)
+	var can_fly: bool = not flight_disabled
+	if can_fly:
+		var target_v: float = 0.0
+		if up:
+			target_v = 580.0
+		elif dn:
+			target_v = -640.0
+		valt = move_toward(valt, target_v, 2400.0 * delta)
+	else:
+		valt -= 2200.0 * delta
+	wx += vx * delta
+	wz = clampf(wz + vz * delta, 0.0, DEPTH)
+	alt = alt + valt * delta
+	if alt > max_alt:
+		alt = max_alt
+		valt = minf(valt, 0.0)
+	if level != null:
+		var b: Vector2 = level.bounds
+		wx = level.clamp_walls(clampf(wx, b.x, b.y))
+		# foso: sin apoyo (suelo o plataforma) y sin vuelo, Hal cae
+		var pit: bool = level.is_pit(wx, wz)
+		if pit and not level.supported(wx, wz):
+			if alt <= 0.0 and not can_fly:
+				_set_state("fall")
+				valt = -300.0
+				Sfx.play("whoosh", -6.0)
+				return
+			if alt < 0.0 and can_fly:
+				alt = 0.0
+				valt = maxf(valt, 0.0)
+		elif alt < 0.0:
+			alt = 0.0
+			valt = maxf(valt, 0.0)
+	elif alt < 0.0:
+		alt = 0.0
+
+
+func _fall_step(delta: float) -> void:
+	valt -= 2400.0 * delta
+	alt += valt * delta
+	wx += vx * 0.3 * delta
+	if alt < -520.0 and level != null:
+		stats["falls"] += 1
+		var p: Vector3 = level.pit_respawn()
+		wx = p.x
+		wz = p.y
+		alt = p.z
+		vx = 0.0
+		vz = 0.0
+		valt = 0.0
+		hurt({"dmg": 10.0, "dir": 0, "unblockable": true}, true)
+		_set_state("free")
+
+
+# ---------------------------------------------------------------- ataques
+
+func _start_attack(heavy: bool) -> void:
+	var cost: float = COST[construct][1 if heavy else 0]
+	if construct == 2 and heavy:
+		cost = 4.0
+	if will < cost:
+		_fizzle()
+		return
+	if cost > 0.0:
+		will -= cost
+		will_delay = 0.9
+	var c: Dictionary = stats["constructs"]
+	c[construct] = int(c.get(construct, 0)) + 1
+	var sk: String = "heavy" if heavy else "light"
+	stats[sk] = int(stats[sk]) + 1
+	_assist()
+	atk = {"heavy": heavy, "c": construct, "hit_done": false, "step": combo}
+	_hit_once.clear()
+	_set_state("attack")
+	rig.ring_glow = 1.0
+	if level != null:
+		level.on_construct_used(construct, heavy)
+	match construct:
+		0:
+			if heavy:
+				atk.merge({"dur": 0.62, "hit": 0.36, "pose": ["raise", "slam"], "split": 0.3})
+				_spawn_fx("hammer", 0.62, Vector2(0, 0), 1.0, true)
+				Sfx.play("construct", -6.0, 0.05, 0.8)
+			else:
+				var big: bool = combo >= 2
+				atk.merge({"dur": 0.38 if big else 0.24, "hit": 0.08, "pose": ["big" if big else ("jab_r" if combo % 2 == 0 else "jab_l")]})
+				combo = (combo + 1) % 3
+				combo_t = 0.55
+		1:
+			if heavy:
+				atk.merge({"dur": 0.44, "hit": 0.13, "pose": ["slash_a", "cast"], "split": 0.1})
+				Sfx.play("construct", -6.0, 0.05, 1.1)
+			else:
+				atk.merge({"dur": 0.22, "hit": 0.06, "pose": ["slash_a", "slash_b"], "split": 0.05})
+				combo = (combo + 1) % 3
+				combo_t = 0.5
+		2:
+			if heavy:
+				shielding = true
+				atk.merge({"dur": 99.0, "hit": 99.0, "pose": ["block"], "hold": true})
+				Sfx.play("shield", -4.0)
+			else:
+				atk.merge({"dur": 0.32, "hit": 0.09, "pose": ["block", "cast"], "split": 0.06})
+		3:
+			if heavy:
+				atk.merge({"dur": 0.56, "hit": 0.32, "pose": ["cast"]})
+				_spawn_fx("cannon", 0.56, Vector2(0, 0), 1.3, true)
+				Sfx.play("construct", -6.0, 0.05, 0.7)
+			else:
+				atk.merge({"dur": 0.2, "hit": 0.05, "pose": ["cast"]})
+				_spawn_fx("cannon", 0.2, Vector2(0, 0), 1.0, true)
+		4:
+			if heavy:
+				atk.merge({"dur": 0.42, "hit": 0.1, "pose": ["cast"]})
+			else:
+				atk.merge({"dur": 0.28, "hit": 0.08, "pose": ["cast"]})
+		5:
+			if heavy:
+				atk.merge({"dur": 0.62, "hit": 0.0, "pose": ["fly"], "dash": 1450.0})
+				_spawn_fx("jet", 0.62, Vector2(0, 0), 1.0, true)
+				Sfx.play("whoosh", 0.0, 0.05, 0.7)
+			else:
+				atk.merge({"dur": 0.32, "hit": 0.0, "pose": ["fly"], "dash": 1150.0})
+				_spawn_fx("jet", 0.32, Vector2(0, 0), 0.8, true)
+				Sfx.play("whoosh", -3.0)
+			invuln = maxf(invuln, 0.15)
+
+
+func _attack_step(delta: float) -> void:
+	var dur: float = atk["dur"]
+	var poses: Array = atk["pose"]
+	var pi: int = 0
+	if poses.size() > 1 and st_t >= float(atk.get("split", dur * 0.5)):
+		pi = 1
+	rig.set_pose(POSES[poses[pi]], 22.0)
+	# deslizamiento según el ataque
+	var dash: float = float(atk.get("dash", 0.0))
+	if dash > 0.0:
+		vx = dash * facing
+		vz = move_toward(vz, 0.0, 3000.0 * delta)
+		valt = 0.0
+		_physics(delta, 0.0, 0.0, false, false)
+		vx = dash * facing
+		_dash_hits()
+	else:
+		var iv: Vector2 = _input_vec()
+		vx = move_toward(vx, 0.0, 3200.0 * delta)
+		vz = move_toward(vz, iv.y * 120.0, 2000.0 * delta)
+		_physics(delta, 0.0, iv.y * 0.4, false, false)
+	# escudo mantenido
+	if atk.get("hold", false):
+		if not Input.is_action_pressed("attack_heavy") or will <= 0.0:
+			_release_shield()
+		return
+	if not atk["hit_done"] and st_t >= float(atk["hit"]):
+		atk["hit_done"] = true
+		_apply_hit()
+	# entrada en cola para encadenar
+	if st_t > dur * 0.35:
+		if Input.is_action_just_pressed("attack_light"):
+			buffer = "L"
+			buffer_t = 0.3
+		elif Input.is_action_just_pressed("attack_heavy"):
+			buffer = "H"
+			buffer_t = 0.3
+	if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0 and st_t > dur * 0.5:
+		_start_dodge()
+		return
+	if st_t >= dur:
+		_set_state("free")
+		_read_actions()
+
+
+func _apply_hit() -> void:
+	if level == null:
+		return
+	var heavy: bool = atk["heavy"]
+	var f: float = float(facing)
+	var a0: float = alt - 60.0
+	var a1: float = alt + 210.0
+	match int(atk["c"]):
+		0:
+			if heavy:
+				var hb := [_xr(40.0, 320.0)[0], _xr(40.0, 320.0)[1], wz, 95.0, alt - 220.0, alt + 220.0]
+				var n: int = level.player_attack(hb, {"dmg": 26.0, "c": 0, "heavy": true, "knock": 430.0, "lift": 260.0, "breaks_guard": true, "down": true, "dir": facing, "stun": 0.9})
+				level.shake(14.0)
+				Sfx.play("hammer", 0.0)
+				level.burst("ring", wx + f * 210.0, wz, maxf(0.0, alt - 100.0), Color(0.5, 1.0, 0.6), 1.2)
+				if n > 0:
+					level.hitstop(0.08)
+			else:
+				var big: bool = atk["pose"][0] == "big"
+				_spawn_fx("fist", 0.2 if not big else 0.3, Vector2(120 if not big else 150, 120), 1.0 if not big else 1.7, false)
+				var r: Array = _xr(10.0, 190.0 if not big else 240.0)
+				var n2: int = level.player_attack([r[0], r[1], wz, 52.0, a0, a1], {"dmg": 14.0 if big else 8.0, "c": 0, "heavy": false, "knock": 340.0 if big else 70.0, "lift": 150.0 if big else 0.0, "down": big, "dir": facing, "stun": 0.45})
+				Sfx.play("punch" if n2 > 0 else "whoosh", -2.0 if n2 > 0 else -12.0, 0.1)
+				if n2 > 0:
+					level.hitstop(0.05 if big else 0.03)
+		1:
+			if heavy:
+				_spawn_fx("lance", 0.32, Vector2(0, 0), 1.0, false)
+				var r2: Array = _xr(10.0, 360.0)
+				level.player_attack([r2[0], r2[1], wz, 38.0, a0, a1], {"dmg": 20.0, "c": 1, "heavy": true, "knock": 260.0, "dir": facing, "stun": 0.6, "pierce": true, "agile": 1.5})
+				Sfx.play("slash", 0.0, 0.05, 0.8)
+			else:
+				_spawn_fx("blade", 0.18, Vector2(0, 0), 1.0, false)
+				var r3: Array = _xr(0.0, 190.0)
+				var n3: int = level.player_attack([r3[0], r3[1], wz, 55.0, a0, a1], {"dmg": 12.0 if combo == 0 else 7.0, "c": 1, "heavy": false, "knock": 90.0, "dir": facing, "stun": 0.35, "agile": 1.6})
+				Sfx.play("slash", -2.0)
+				if n3 > 0:
+					level.hitstop(0.03)
+		2:
+			_spawn_fx("bash", 0.25, Vector2(0, 0), 1.0, false)
+			var r4: Array = _xr(0.0, 150.0)
+			var n4: int = level.player_attack([r4[0], r4[1], wz, 65.0, a0, a1], {"dmg": 6.0, "c": 2, "heavy": false, "knock": 300.0, "dir": facing, "stun": 0.9})
+			Sfx.play("block" if n4 > 0 else "whoosh", -3.0)
+		3:
+			var tgt: Node = level.nearest_target(self, facing, 1400.0, 260.0)
+			var dir := Vector3(f, 0.0, 0.0)
+			if tgt != null:
+				var tb: Array = tgt.box()
+				var tx: float = (float(tb[0]) + float(tb[1])) * 0.5
+				var ta: float = (float(tb[4]) + float(tb[5])) * 0.5
+				dir = Vector3(tx - wx, float(tb[2]) - wz, ta - (alt + 120.0)).normalized()
+				if dir.x * f < 0.2:
+					dir = Vector3(f, 0, 0)
+			if heavy:
+				level.spawn_projectile(0, Vector3(wx + f * 110.0, wz, alt + 120.0), dir * 1100.0, 28.0, {"radius": 30.0, "kind": "blast", "explode_r": 170.0, "construct": 3})
+				Sfx.play("blast", -2.0)
+				level.shake(6.0)
+			else:
+				level.spawn_projectile(0, Vector3(wx + f * 110.0, wz, alt + 120.0), dir * 1600.0, 7.0, {"radius": 13.0, "construct": 3})
+				Sfx.play("shot", -4.0)
+		4:
+			if heavy:
+				var tgt2: Node = level.nearest_target(self, facing, 650.0, 140.0)
+				var end := Vector2(f * 420.0, -130.0)
+				if tgt2 != null:
+					var tb2: Array = tgt2.box()
+					end = Vector2((float(tb2[0]) + float(tb2[1])) * 0.5 - wx, -((float(tb2[4]) + float(tb2[5])) * 0.5 - alt)) / maxf(depth_scale(), 0.01)
+					if tgt2.has_method("pulled"):
+						tgt2.pulled(self)
+					level.player_attack(tgt2.box(), {"dmg": 5.0, "c": 4, "heavy": true, "knock": 0.0, "dir": facing, "stun": 0.7, "only": tgt2})
+				var fx: ConstructFx = _spawn_fx("hook", 0.32, Vector2(0, 0), 1.0, true)
+				fx.target_pos = Vector2(end.x * f, end.y)
+				Sfx.play("construct", -4.0, 0.05, 1.6)
+			else:
+				level.spawn_platform(wx + f * 60.0, wz)
+				Sfx.play("construct", -3.0, 0.05, 0.9)
+
+
+## Intervalo x delante de Hal: [desde, hasta] según hacia dónde mira.
+func _xr(a: float, b: float) -> Array:
+	if facing > 0:
+		return [wx + a, wx + b]
+	return [wx - b, wx - a]
+
+
+func _dash_hits() -> void:
+	var heavy: bool = atk["heavy"]
+	var r: Array = _xr(-30.0, 150.0)
+	level.player_attack([r[0], r[1], wz, 70.0, alt - 80.0, alt + 220.0], {"dmg": 22.0 if heavy else 10.0, "c": 5, "heavy": heavy, "knock": 420.0, "lift": 200.0 if heavy else 60.0, "down": heavy, "dir": facing, "stun": 0.6, "once": _hit_once})
+
+
+## Ayuda de apuntado: encara al objetivo más cercano y ajusta un poco la
+## profundidad y la altura hacia él (combate 2.5D más legible).
+func _assist() -> void:
+	if level == null:
+		return
+	var tgt: Node = level.nearest_target(self, 0, 340.0, 150.0)
+	if tgt == null:
+		return
+	var tb: Array = tgt.box()
+	var tx: float = (float(tb[0]) + float(tb[1])) * 0.5
+	if absf(tx - wx) > 20.0:
+		facing = 1 if tx > wx else -1
+	wz = move_toward(wz, float(tb[2]), 36.0)
+	var ta: float = float(tb[4])
+	if absf(ta - alt) < 260.0 and is_air():
+		alt = maxf(0.0, move_toward(alt, ta, 60.0))
+
+
+func _fizzle() -> void:
+	if fizzle_t > 0.0:
+		return
+	fizzle_t = 0.6
+	Sfx.play("block", -8.0, 0.05, 0.6)
+	if level != null:
+		level.burst("text", wx, wz, alt + 220.0, Color(0.6, 1.0, 0.7), 0.8, "VOLUNTAD")
+		level.on_will_empty()
+
+
+func _spawn_fx(kind: String, life: float, off: Vector2, size: float, follow: bool) -> ConstructFx:
+	var fx := ConstructFx.new()
+	fx.kind = kind
+	fx.life = life
+	fx.facing = facing
+	fx.size = size
+	fx.wx = wx + off.x * facing
+	fx.wz = wz + 1.0
+	fx.alt = alt
+	if follow:
+		fx.follow = self
+		fx.off = Vector2.ZERO
+	else:
+		# off.y = altura extra (el puño aparece a la altura del brazo)
+		fx.alt = alt + off.y
+		if kind == "fist":
+			fx.vel = 260.0
+	if level != null:
+		level.add_world(fx)
+	return fx
+
+
+# ---------------------------------------------------------------- escudo
+
+func _update_shield(delta: float) -> void:
+	if shielding:
+		will = maxf(0.0, will - 9.0 * delta)
+		will_delay = 0.6
+		if shield_fx == null or not is_instance_valid(shield_fx):
+			shield_fx = _spawn_fx("shield", 9999.0, Vector2.ZERO, 1.0, true)
+	elif shield_fx != null and is_instance_valid(shield_fx):
+		shield_fx.life = shield_fx.t + 0.12
+		shield_fx = null
+
+
+func _release_shield() -> void:
+	shielding = false
+	# contraataque si acaba de bloquear
+	if _time - block_t < 0.7 and level != null:
+		level.player_attack([wx - 220.0, wx + 220.0, wz, 120.0, alt - 120.0, alt + 260.0], {"dmg": 18.0, "c": 2, "heavy": true, "knock": 420.0, "lift": 120.0, "dir": facing, "stun": 0.8, "radial": true, "x": wx})
+		level.burst("ring", wx, wz, alt, Color(0.6, 1.0, 0.7), 1.0)
+		level.burst("text", wx, wz, alt + 240.0, Color(0.8, 1.0, 0.85), 0.9, "¡CONTRA!")
+		Sfx.play("hammer", -4.0, 0.05, 1.3)
+	_set_state("free")
+
+
+# ---------------------------------------------------------------- esquiva
+
+func _start_dodge() -> void:
+	var iv: Vector2 = _input_vec()
+	if iv.length() < 0.2:
+		iv = Vector2(facing, 0)
+	iv = iv.normalized()
+	atk = {"dv": iv}
+	shielding = false
+	_set_state("dodge")
+	invuln = 0.24
+	dodge_cd = 0.42
+	stats["dodges"] += 1
+	Sfx.play("whoosh", -3.0, 0.08, 1.2)
+
+
+func _dodge_step(delta: float) -> void:
+	var dv: Vector2 = atk["dv"]
+	vx = dv.x * 1050.0
+	vz = dv.y * 720.0
+	_physics(delta, 0.0, 0.0, false, false)
+	vx = dv.x * 1050.0
+	vz = dv.y * 720.0
+	if st_t > 0.22:
+		vx *= 0.35
+		vz *= 0.35
+		_set_state("free")
+
+
+# ---------------------------------------------------------------- daño
+
+## Golpe recibido. Devuelve true si hizo daño.
+func hurt(info: Dictionary, force: bool = false) -> bool:
+	if state == "dead":
+		return false
+	if not force:
+		if invuln > 0.0 or state == "dodge":
+			return false
+		if shielding and not info.get("unblockable", false):
+			block_t = _time
+			stats["blocks"] += 1
+			will = maxf(0.0, will - float(info.get("dmg", 5.0)) * 0.6)
+			Sfx.play("block", -2.0)
+			if level != null:
+				level.burst("guard", wx + facing * 60.0, wz, alt + 110.0, Color(0.6, 1.0, 0.7), 1.0)
+			return false
+	var dmg: float = float(info.get("dmg", 5.0)) * Game.ai("damage")
+	hp = maxf(0.0, hp - dmg)
+	stats["dmg_taken"] += dmg
+	invuln = 0.7
+	shielding = false
+	Sfx.play("hurt", -2.0)
+	if level != null:
+		level.shake(8.0)
+		level.burst("spark", wx, wz, alt + 110.0, Color(1.0, 0.85, 0.4), 1.0)
+		level.on_hal_hurt()
+	var dir: int = int(info.get("dir", 0))
+	vx = dir * 380.0
+	if hp <= 0.0:
+		_set_state("dead")
+		rig.set_pose(POSES["down"], 8.0)
+		if level != null:
+			level.on_hal_dead()
+		return true
+	if state != "fall":
+		_set_state("hurt")
+	return true
+
+
+func heal_full() -> void:
+	hp = max_hp
+	will = max_will
+	invuln = 1.5
+	_set_state("free")
+
+
+# ---------------------------------------------------------------- guiado
+
+## Vuelo guiado (circuito): avanza solo; el jugador controla altura y
+## posición en pantalla, dispara y hace toneles para esquivar.
+func _guided(delta: float) -> void:
+	var iv: Vector2 = _input_vec()
+	var up: float = 1.0 if Input.is_action_pressed("ascend") else 0.0
+	var dn: float = 1.0 if Input.is_action_pressed("descend") else 0.0
+	var vy: float = -iv.y + up - dn
+	facing = 1
+	var speed: float = float(level.guided_speed) if level != null else 900.0
+	valt = move_toward(valt, clampf(vy, -1.0, 1.0) * 620.0, 3600.0 * delta)
+	alt = clampf(alt + valt * delta, 60.0, 760.0)
+	var rel: float = wx - guided_cam_x
+	vx = move_toward(vx, iv.x * 520.0, 3000.0 * delta)
+	rel = clampf(rel + vx * delta, -760.0, 520.0)
+	guided_cam_x += speed * delta
+	wx = guided_cam_x + rel
+	wz = 130.0
+	if state == "dodge":
+		if st_t > 0.4:
+			_set_state("free")
+	elif state == "hurt":
+		if st_t > 0.3:
+			_set_state("free")
+	elif state != "dead":
+		if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0:
+			_set_state("dodge")
+			invuln = 0.42
+			dodge_cd = 0.6
+			stats["dodges"] += 1
+			Sfx.play("whoosh", -2.0, 0.05, 1.3)
+		elif Input.is_action_just_pressed("attack_light") and level.input_enabled():
+			level.spawn_projectile(0, Vector3(wx + 120.0, wz, alt + 110.0), Vector3(2200.0 + speed, 0.0, 0.0), 8.0, {"radius": 13.0, "construct": 3})
+			_spawn_fx("cannon", 0.15, Vector2.ZERO, 1.0, true)
+			Sfx.play("shot", -5.0)
+			stats["light"] += 1
+		elif Input.is_action_just_pressed("attack_heavy") and will >= 20.0 and level.input_enabled():
+			will -= 20.0
+			will_delay = 0.8
+			level.spawn_projectile(0, Vector3(wx + 120.0, wz, alt + 110.0), Vector3(1700.0 + speed, 0.0, 0.0), 26.0, {"radius": 30.0, "kind": "blast", "explode_r": 220.0, "construct": 3})
+			Sfx.play("blast", -3.0)
+			stats["heavy"] += 1
+
+
+# ---------------------------------------------------------------- animación
+
+func _animate(delta: float) -> void:
+	var rr: float = 0.0
+	if guided:
+		rr = 1.25 + clampf(-valt / 2400.0, -0.3, 0.3)
+		if state == "dodge":
+			rig.root_rot = 1.25 + st_t / 0.4 * TAU
+			rig.set_pose(POSES["fly"], 14.0)
+			return
+		rig.set_pose(POSES["fly"], 10.0)
+		rig.root_rot = lerpf(rig.root_rot, rr, clampf(delta * 8.0, 0, 1))
+		return
+	match state:
+		"free":
+			if is_air():
+				var sp: float = absf(vx)
+				if sp > 320.0:
+					rig.set_pose(POSES["fly"], 10.0)
+					rr = clampf(sp / 610.0, 0.0, 1.0) * 1.2
+				else:
+					var p: Dictionary = (POSES["hover"] as Dictionary).duplicate()
+					p["l_knee"] = float(p["l_knee"]) + sin(_time * 3.0) * 0.12
+					p["r_knee"] = float(p["r_knee"]) + sin(_time * 3.0 + 1.0) * 0.1
+					rig.set_pose(p, 10.0)
+					rr = clampf(vx * facing / 610.0, -0.3, 0.3) * 0.6
+			else:
+				var mv: float = Vector2(vx, vz).length()
+				if mv > 30.0:
+					_walk_ph += delta * (6.0 + mv / 60.0)
+					var s: float = sin(_walk_ph)
+					var p2: Dictionary = (POSES["idle"] as Dictionary).duplicate()
+					p2["l_hip"] = -s * 0.55
+					p2["r_hip"] = s * 0.55
+					p2["l_knee"] = 0.25 + maxf(0.0, s) * 0.9
+					p2["r_knee"] = 0.25 + maxf(0.0, -s) * 0.9
+					p2["lean"] = 0.12
+					p2["drop"] = absf(cos(_walk_ph)) * -4.0
+					rig.set_pose(p2, 18.0)
+				else:
+					var p3: Dictionary = (POSES["idle"] as Dictionary).duplicate()
+					p3["drop"] = sin(_time * 2.4) * 1.5
+					rig.set_pose(p3, 10.0)
+		"hurt":
+			rig.set_pose(POSES["hurt"], 20.0)
+		"dodge":
+			rig.set_pose(POSES["dodge"], 24.0)
+			rr = 0.35
+		"fall":
+			rig.set_pose(POSES["hurt"], 10.0)
+			rr = -0.4
+		"attack":
+			if is_air() and float(atk.get("dash", 0.0)) > 0.0:
+				rr = 1.3
+	rig.root_rot = lerpf(rig.root_rot, rr * facing, clampf(delta * 10.0, 0.0, 1.0))
