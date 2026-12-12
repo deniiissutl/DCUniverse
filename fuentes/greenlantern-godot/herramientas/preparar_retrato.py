@@ -8,7 +8,8 @@ el juego). Con --circulo se aplica además una máscara circular (iconos).
 Uso:
     python herramientas/preparar_retrato.py ORIGEN NOMBRE [--cx 0.5] [--cy 0.42] [--zoom 1.0]
 
-    NOMBRE: hal, hal_piloto, abin_sur, kilowog, torre o anillo (ver hud.gd PORTRAITS).
+    NOMBRE: hal, hal_piloto, abin_sur, kilowog, torre, anillo... (ver scripts/reparto.gd),
+            o una variante: NOMBRE__EXPRESION, NOMBRE[__EXPRESION]__talk / __blink.
     --cx/--cy: centro del recorte en fracciones de la imagen (la cara suele ir algo alta).
     --zoom:    >1 acerca (recorte más pequeño), <1 aleja.
     --circulo: máscara circular suavizada (solo para iconos como torre o anillo).
@@ -51,13 +52,16 @@ def prepare(src: str, cx: float, cy: float, zoom: float, margin: int, circle: bo
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("origen")
-    ap.add_argument("nombre", choices=NAMES)
+    ap.add_argument("nombre")
     ap.add_argument("--cx", type=float, default=0.5)
     ap.add_argument("--cy", type=float, default=0.42)
     ap.add_argument("--zoom", type=float, default=1.0)
     ap.add_argument("--borde", type=int, default=4)
     ap.add_argument("--circulo", action="store_true")
     a = ap.parse_args()
+    base = a.nombre.split("__")[0]
+    if base not in NAMES:
+        ap.error("retrato desconocido: %s (válidos: %s)" % (base, ", ".join(NAMES)))
     img = prepare(a.origen, a.cx, a.cy, a.zoom, a.borde, a.circulo)
     os.makedirs(OUT, exist_ok=True)
     dst = os.path.normpath(os.path.join(OUT, a.nombre + ".png"))

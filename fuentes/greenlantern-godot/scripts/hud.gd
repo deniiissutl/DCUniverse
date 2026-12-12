@@ -24,10 +24,13 @@ var _mono: Font
 var _icons: Texture2D
 var _shown_will: float = 100.0
 var _shown_hp: float = 100.0
-var _portraits: Dictionary = {}
+## Retratos (LanternPortrait, como CinePortrait en Batman): uno para el cuadro
+## de las cinemáticas y otro para la radio. Los coloca _place_portraits.
+var _cine_p: LanternPortrait
+var _comm_p: LanternPortrait
 
-## Retrato de cada interlocutor (PNG 512x512 generado en herramientas/).
-const PORTRAITS := {"KILOWOG": "kilowog", "HAL": "hal", "ABIN SUR": "abin_sur", "TORRE DE CONTROL": "torre", "ANILLO": "anillo"}
+const CINE_HALF := 76.0   # retrato de 152 px en las cinemáticas
+const COMM_HALF := 34.0   # retrato de 68 px en la radio
 
 const G := Color(0.35, 1.0, 0.55)
 const G_DIM := Color(0.02, 0.14, 0.07, 0.8)
@@ -44,10 +47,23 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.draw.connect(_draw_hud)
 	add_child(_root)
+	_cine_p = _make_portrait("CinePortrait", CINE_HALF)
+	_comm_p = _make_portrait("CommsPortrait", COMM_HALF)
 
 
-func say(who: String, text: String, dur: float) -> void:
-	_lines.append([who, text, dur])
+func _make_portrait(n: String, half: float) -> LanternPortrait:
+	var p := LanternPortrait.new()
+	p.name = n
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size = Vector2(half, half) * 2.0 + Vector2(10, 10)
+	p.visible = false
+	_root.add_child(p)
+	return p
+
+
+## Línea de radio: `expr` es la expresión del retrato (ver Reparto.EXPRESSIONS).
+func say(who: String, text: String, dur: float, expr: String = "neutral") -> void:
+	_lines.append([who, text, dur, expr])
 
 
 func hint(key: String) -> void:
@@ -86,16 +102,66 @@ func _process(delta: float) -> void:
 	_shown_will = lerpf(_shown_will, hal.will, clampf(delta * 10.0, 0, 1))
 	_root.queue_redraw()
 	# en cinemáticas no se dibujan ni la radio ni las pistas: quedan en espera
-	if level.cine.active:
-		return
-	_hint_t = maxf(0.0, _hint_t - delta)
-	if _line_t > 0.0:
-		_line_t -= delta
-	elif not _lines.is_empty():
-		_cur = _lines.pop_front()
-		_line_t = float(_cur[2])
+	if not level.cine.active:
+		_hint_t = maxf(0.0, _hint_t - delta)
+		if _line_t > 0.0:
+			_line_t -= delta
+		elif not _lines.is_empty():
+			_cur = _lines.pop_front()
+			_line_t = float(_cur[2])
+		else:
+			_cur = []
+	_place_portraits()
+
+
+## Clave del reparto para `who`: Hal sin traje usa el retrato de piloto.
+func cast_key(who: String) -> String:
+	if who == "HAL" and level != null and level.hal != null and not level.hal.suited:
+		return "HAL_PILOTO"
+	return who
+
+
+## Coloca, muestra y anima los dos retratos según lo que dibuja el HUD.
+func _place_portraits() -> void:
+	var vp: Vector2 = _root.get_viewport_rect().size
+	var cine: Cinematic = level.cine
+	var show_cine: bool = not level.finished and cine.active and cine.cur_text != ""
+	var show_comm: bool = not level.finished and not cine.active and not _cur.is_empty()
+	_cine_p.visible = show_cine
+	_comm_p.visible = show_comm
+	if show_cine:
+		var box: Rect2 = _dialog_box(vp, cine.cur_text)
+		var key: String = cast_key(cine.cur_who)
+		if key != _cine_p.get_meta("who", ""):
+			_cine_p.set_meta("who", key)
+			_cine_p.setup(key, cine.cur_expr)
+		_cine_p.expression = cine.cur_expr
+		_cine_p.talking = cine.cur_shown < 1.0
+		_center(_cine_p, Vector2(box.position.x + 105.0, box.position.y + box.size.y * 0.5), CINE_HALF)
 	else:
-		_cur = []
+		_cine_p.set_meta("who", "")
+	if show_comm:
+		var box2: Rect2 = _comms_box(vp)
+		var key2: String = cast_key(String(_cur[0]))
+		var c: Dictionary = Reparto.cast(key2)
+		if key2 != _comm_p.get_meta("who", ""):
+			_comm_p.set_meta("who", key2)
+			# la radio del HUD suena por radio salvo la voz de Hal y la del anillo
+			_comm_p.setup(key2, String(_cur[3]), bool(c.get("radio", false)) or not bool(c.get("self", false)))
+		_comm_p.expression = String(_cur[3])
+		# habla mientras dura la frase (unos 15 caracteres por segundo)
+		var elapsed: float = float(_cur[2]) - _line_t
+		_comm_p.talking = elapsed < String(_cur[1]).length() / 15.0
+		_comm_p.modulate.a = _comms_alpha()
+		_center(_comm_p, box2.position + Vector2(54.0, box2.size.y * 0.5), COMM_HALF)
+	else:
+		_comm_p.set_meta("who", "")
+
+
+func _center(p: LanternPortrait, c: Vector2, half: float) -> void:
+	var side: float = half * 2.0 + 10.0
+	p.size = Vector2(side, side)
+	p.position = c - Vector2(side, side) * 0.5
 
 
 func _input(event: InputEvent) -> void:
@@ -119,84 +185,6 @@ func _slot_rect(k: int, n: int = 6) -> Rect2:
 	var total: float = n * SLOT + (n - 1) * 14.0
 	var x0: float = vp.x * 0.5 - total * 0.5
 	return Rect2(x0 + k * (SLOT + 14.0), vp.y - SLOT - 34.0, SLOT, SLOT)
-
-
-func portrait(who: String) -> Texture2D:
-	var key: String = String(PORTRAITS.get(who, ""))
-	if key == "hal" and level != null and level.hal != null and not level.hal.suited:
-		key = "hal_piloto"
-	if key == "":
-		return null
-	if not _portraits.has(key):
-		var path: String = "res://assets/art/retratos/%s.png" % key
-		_portraits[key] = load(path) if ResourceLoader.exists(path) else null
-		if _portraits[key] == null and OS.is_debug_build():
-			print("RETRATO PENDIENTE: ", path, " (ver docs/RETRATOS.md)")
-	return _portraits[key]
-
-
-## Retrato de `who` en un marco cuadrado (mismo contenedor que en Batman: PNG
-## de 512 px, fondo oscuro, luz marcada y marco integrado), en verde del Cuerpo.
-## `c` es el centro y `half` la mitad del lado. Si falta el PNG se dibuja un
-## hueco marcado «RETRATO PENDIENTE». Las caras no se dibujan por código.
-func _draw_portrait(c: Vector2, half: float, who: String, a: float = 1.0) -> void:
-	var r := _root
-	var rect := Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0)
-	var bw: float = 3.0 if half >= 60.0 else 2.0
-	# sombra y fondo
-	r.draw_rect(rect.grow(6.0), Color(0, 0, 0, 0.5 * a))
-	r.draw_rect(rect, Color(0.008, 0.035, 0.02, a))
-	var inner: Rect2 = rect.grow(-(bw + 2.0))
-	var tex: Texture2D = portrait(who)
-	if tex != null:
-		r.draw_texture_rect(tex, inner, false, Color(1, 1, 1, a))
-		# luz verde marcada desde arriba y viñeta abajo, sobre la imagen
-		var top := Color(0.35, 1.0, 0.55, 0.16 * a)
-		var clear := Color(0.35, 1.0, 0.55, 0.0)
-		var y_mid: float = inner.position.y + inner.size.y * 0.45
-		r.draw_polygon(PackedVector2Array([inner.position, Vector2(inner.end.x, inner.position.y), Vector2(inner.end.x, y_mid), Vector2(inner.position.x, y_mid)]), PackedColorArray([top, top, clear, clear]))
-		var dark := Color(0, 0.02, 0.01, 0.6 * a)
-		var none := Color(0, 0.02, 0.01, 0.0)
-		var y_low: float = inner.position.y + inner.size.y * 0.7
-		r.draw_polygon(PackedVector2Array([Vector2(inner.position.x, y_low), Vector2(inner.end.x, y_low), inner.end, Vector2(inner.position.x, inner.end.y)]), PackedColorArray([none, none, dark, dark]))
-	else:
-		_draw_missing(inner, who, a)
-	# marco: borde, filete interior y esquinas reforzadas
-	r.draw_rect(rect, Color(G, a), false, bw)
-	r.draw_rect(rect.grow(-(bw + 1.0)), Color(0.35, 1.0, 0.55, 0.25 * a), false, 1.0)
-	var k: float = half * 0.28
-	for sx in [-1.0, 1.0]:
-		for sy in [-1.0, 1.0]:
-			var p0: Vector2 = c + Vector2(sx * (half + 4.0), sy * (half + 4.0))
-			r.draw_line(p0, p0 - Vector2(sx * k, 0), Color(0.75, 1.0, 0.82, a), bw)
-			r.draw_line(p0, p0 - Vector2(0, sy * k), Color(0.75, 1.0, 0.82, a), bw)
-
-
-func _draw_missing(inner: Rect2, who: String, a: float) -> void:
-	var r := _root
-	var c: Vector2 = inner.get_center()
-	var half: float = inner.size.x * 0.5
-	var dim := Color(0.35, 1.0, 0.55, 0.14 * a)
-	# silueta de busto neutra, sin rasgos
-	r.draw_circle(c + Vector2(0, -half * 0.22), half * 0.3, dim)
-	var sh := PackedVector2Array()
-	for i in 17:
-		var t: float = PI + PI * float(i) / 16.0
-		sh.append(c + Vector2(cos(t) * half * 0.66, half + sin(t) * half * 0.52))
-	r.draw_colored_polygon(sh, dim)
-	var ini: String = ""
-	for w in who.split(" ", false):
-		if w.length() > 2 or ini == "":
-			ini += w.substr(0, 1)
-	ini = ini.substr(0, 2)
-	var fs: int = int(half * 0.5)
-	var iw: float = _mono.get_string_size(ini, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	r.draw_string(_mono, c + Vector2(-iw * 0.5, fs * 0.1), ini, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.75, 1.0, 0.82, 0.8 * a))
-	if half >= 55.0:
-		var tag := "RETRATO PENDIENTE"
-		var tw: float = _mono.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		r.draw_rect(Rect2(Vector2(c.x - tw * 0.5 - 6.0, inner.end.y - 24.0), Vector2(tw + 12.0, 18.0)), Color(0, 0, 0, 0.75 * a))
-		r.draw_string(_mono, Vector2(c.x - tw * 0.5, inner.end.y - 11.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.8, 0.35, a))
 
 
 func _draw_hud() -> void:
@@ -358,39 +346,63 @@ func r_tri(a: Vector2, b: Vector2, c: Vector2, col: Color) -> void:
 	_root.draw_colored_polygon(PackedVector2Array([a, b, c]), col)
 
 
+func _comms_alpha() -> float:
+	return clampf(_line_t * 4.0, 0.0, 1.0) * clampf((float(_cur[2]) - _line_t) * 6.0, 0.0, 1.0)
+
+
+## Caja de la radio (la usan el dibujo y el retrato).
+func _comms_box(vp: Vector2) -> Rect2:
+	var w: float = minf(760.0, vp.x * 0.5)
+	var lines: PackedStringArray = _wrap(String(_cur[1]), w - 130.0, 24)
+	return Rect2(Vector2(36, 150), Vector2(w, 54.0 + lines.size() * 30.0))
+
+
 func _comms(vp: Vector2) -> void:
 	var r := _root
-	var who: String = _cur[0]
-	var text: String = _cur[1]
-	var w: float = minf(760.0, vp.x * 0.5)
-	var p := Vector2(36, 150)
-	var a: float = clampf(_line_t * 4.0, 0.0, 1.0) * clampf((float(_cur[2]) - _line_t) * 6.0, 0.0, 1.0)
-	var lines: PackedStringArray = _wrap(text, w - 130.0, 24)
-	var h: float = 54.0 + lines.size() * 30.0
+	var box: Rect2 = _comms_box(vp)
+	var p: Vector2 = box.position
+	var w: float = box.size.x
+	var h: float = box.size.y
+	var a: float = _comms_alpha()
+	var c: Dictionary = Reparto.cast(cast_key(String(_cur[0])))
+	var col: Color = c.get("color", G)
+	var lines: PackedStringArray = _wrap(String(_cur[1]), w - 130.0, 24)
 	r.draw_rect(Rect2(p, Vector2(w, h)), Color(0.0, 0.06, 0.03, 0.72 * a))
-	r.draw_rect(Rect2(p, Vector2(5, h)), Color(G, a))
-	# retrato-emblema
-	var pc: Vector2 = p + Vector2(54, h * 0.5)
-	_draw_portrait(pc, 34.0, who, a)
-	r.draw_string(_mono, p + Vector2(104, 34), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(G, a))
+	r.draw_rect(Rect2(p, Vector2(5, h)), Color(col, a))
+	# el retrato (LanternPortrait) se dibuja encima, centrado en p + (54, h / 2)
+	r.draw_string(_mono, p + Vector2(104, 34), String(c["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(col, a))
 	for i in lines.size():
 		r.draw_string(_font, p + Vector2(104, 66 + i * 30), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.94, 1.0, 0.95, a))
 
 
 ## Cuadro de diálogo de las cinemáticas: retrato grande, nombre y texto que
 ## se escribe poco a poco.
+func _dialog_box(vp: Vector2, text: String) -> Rect2:
+	var w: float = minf(1320.0, vp.x - 120.0)
+	var lines: PackedStringArray = _wrap(text, w - 260.0, 30)
+	var h: float = maxf(CINE_HALF * 2.0 + 18.0, 74.0 + lines.size() * 38.0)
+	return Rect2(vp.x * 0.5 - w * 0.5, vp.y - h - 40.0, w, h)
+
+
 func _dialog(vp: Vector2, cine: Cinematic) -> void:
 	var r := _root
-	var w: float = minf(1320.0, vp.x - 120.0)
-	var x: float = vp.x * 0.5 - w * 0.5
+	var box: Rect2 = _dialog_box(vp, cine.cur_text)
+	var x: float = box.position.x
+	var y: float = box.position.y
+	var w: float = box.size.x
+	var h: float = box.size.y
 	var lines: PackedStringArray = _wrap(cine.cur_text, w - 260.0, 30)
-	var h: float = maxf(170.0, 74.0 + lines.size() * 38.0)
-	var y: float = vp.y - h - 40.0
+	var c: Dictionary = Reparto.cast(cast_key(cine.cur_who))
+	var col: Color = c.get("color", G)
 	r.draw_rect(Rect2(x, y, w, h), Color(0.0, 0.05, 0.03, 0.88))
-	r.draw_rect(Rect2(x, y, w, 3), Color(G, 0.8))
-	var pc := Vector2(x + 105, y + h * 0.5)
-	_draw_portrait(pc, 76.0, cine.cur_who)
-	r.draw_string(_mono, Vector2(x + 210, y + 44), cine.cur_who, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, G)
+	r.draw_rect(Rect2(x, y, w, 3), Color(col, 0.8))
+	# el retrato (LanternPortrait) se dibuja encima, centrado en (x + 105, y + h / 2)
+	var nm: String = String(c["name"]).to_upper()
+	r.draw_string(_mono, Vector2(x + 210, y + 44), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col)
+	var role: String = String(c.get("role", ""))
+	if role != "":
+		var nw: float = _mono.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		r.draw_string(_mono, Vector2(x + 230 + nw, y + 43), role, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.7, 0.95, 0.8, 0.55))
 	var total: int = int(cine.cur_text.length() * cine.cur_shown)
 	var used: int = 0
 	for i in lines.size():

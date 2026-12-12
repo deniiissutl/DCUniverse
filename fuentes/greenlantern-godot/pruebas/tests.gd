@@ -39,6 +39,7 @@ func _run() -> void:
 	await _test_coloso_targets()
 	await _test_hurt_and_retry()
 	await _test_comms_wait_for_cinematic()
+	await _test_portraits()
 	await _test_chapter_phases()
 	await _test_bounds()
 	await _test_shift_world()
@@ -186,6 +187,39 @@ func _test_comms_wait_for_cinematic() -> void:
 	_check(not lv.cine.active, "la cinemática se puede saltar")
 	_check(lv.hud._lines.is_empty() or not (lv.hud._lines[0] as Array).has("Línea de la fase anterior"), "no reaparece la línea vieja")
 	_check(lv.hud._lines.is_empty() and not lv.hud._cur.is_empty(), "la línea se muestra al acabar")
+	await _unload(lv)
+
+
+## Retratos de los diálogos (LanternPortrait + Reparto, como CinePortrait en Batman).
+func _test_portraits() -> void:
+	_case = "retratos"
+	_check(Reparto.base_file("torre", "ira") == "torre", "sin variante de expresión se usa la base")
+	_check(Reparto.base_file("", "neutral") == "", "sin retrato no hay imagen")
+	_check(Reparto.cast("DESCONOCIDO").get("portrait", "x") == "", "hablante fuera del reparto: sin retrato")
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("desierto")
+	await _frames(2)
+	lv.cine.play([["line", "HAL", "Prueba de retrato", 30.0, "serio"], ["line", "ABIN SUR", "Sin segundos", "preocupado"]], Callable(), false)
+	await _frames(3)
+	var cp: LanternPortrait = lv.hud._cine_p
+	_check(lv.cine.cur_expr == "serio", "la línea lleva su expresión")
+	_check(cp.visible and cp.portrait_key == "hal_piloto", "Hal sin traje usa el retrato de piloto")
+	_check(cp.talking, "el retrato habla mientras se escribe el texto")
+	_check(absf(cp.size.x - 162.0) < 0.5, "retrato de cinemática de 152 px más el margen")
+	lv.cine._end_line()
+	await _frames(3)
+	_check(cp.portrait_key == "abin_sur" and cp.expression == "preocupado", "cambio de interlocutor y expresión sin segundos")
+	_check(cp.hero, "Abin Sur lleva el marco de héroe")
+	lv.cine.skip()
+	await _frames(3)
+	_check(not cp.visible, "el retrato se oculta al acabar la cinemática")
+	lv.hud.say("TORRE DE CONTROL", "Prototipo 7, ¿me recibe?", 2.0, "serio")
+	await _frames(3)
+	var rp: LanternPortrait = lv.hud._comm_p
+	_check(rp.visible and rp.portrait_key == "torre" and rp.radio, "la torre habla por radio con su retrato")
+	lv.hud.clear_comms()
+	await _frames(2)
+	_check(not rp.visible, "sin radio no hay retrato")
 	await _unload(lv)
 
 

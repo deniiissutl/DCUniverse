@@ -7,7 +7,10 @@ extends Node
 ## Las líneas también avanzan solas tras su tiempo de lectura.
 ##
 ## Pasos:
-##   ["line", quién, texto, (segundos)]   diálogo (espera a que se lea)
+##   ["line", quién, texto, (segundos), (expresión)]   diálogo (espera a que
+##                                         se lea); quién es una clave de Reparto
+##                                         y la expresión puede ir sin segundos:
+##                                         ["line", "KILOWOG", "¡Poozer!", "ira"]
 ##   ["wait", segundos]
 ##   ["cam", x, y, zoom, (velocidad)]      la cámara va a ese punto
 ##   ["cam_free"]                          la cámara vuelve a seguir a Hal
@@ -29,6 +32,8 @@ var skippable: bool = true
 ## Línea en pantalla (la HUD la dibuja): [quién, texto, visible 0..1]
 var cur_who: String = ""
 var cur_text: String = ""
+## Expresión del retrato en la línea actual (Reparto.EXPRESSIONS).
+var cur_expr: String = "neutral"
 var cur_shown: float = 0.0
 var _steps: Array = []
 var _i: int = 0
@@ -109,10 +114,17 @@ func _run(s: Array) -> void:
 		"line":
 			cur_who = String(s[1])
 			cur_text = String(s[2])
+			cur_expr = "neutral"
+			var secs: float = -1.0
+			for extra in s.slice(3):
+				if extra is String:
+					cur_expr = extra
+				else:
+					secs = float(extra)
 			cur_shown = 0.0
 			_line_t = 0.0
 			# tiempo de lectura: ~15 caracteres por segundo, mínimo 2,6 s
-			_line_dur = float(s[3]) if s.size() > 3 else maxf(2.6, cur_text.length() / 15.0 + 1.2)
+			_line_dur = secs if secs > 0.0 else maxf(2.6, cur_text.length() / 15.0 + 1.2)
 			_in_line = true
 		"wait":
 			_wait = float(s[1])
@@ -139,6 +151,7 @@ func _end_line() -> void:
 	_in_line = false
 	cur_who = ""
 	cur_text = ""
+	cur_expr = "neutral"
 
 
 func _input(event: InputEvent) -> void:

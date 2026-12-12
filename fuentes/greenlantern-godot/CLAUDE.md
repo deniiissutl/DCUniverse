@@ -64,8 +64,11 @@ lo que hace falta para trabajar en el código.
   leer la pantalla; los costosos se omiten con `Game.perf() >= 2`.
 - Retratos: las caras se hacen fuera y se preparan con
   `python herramientas/preparar_retrato.py ORIGEN NOMBRE`; nunca se dibujan por código
-  (`generar_retratos.py` solo hace los iconos de torre y anillo). Si falta un PNG, el HUD
-  dibuja un hueco «RETRATO PENDIENTE». PNG del menú en `assets/ui/` con respaldo dibujado.
+  (`generar_retratos.py` solo hace los iconos de torre y anillo). Sistema como el de
+  Batman: `scripts/lantern_portrait.gd` (= `CinePortrait`: marco, expresión, habla,
+  parpadeo, radio y corte al cambiar de interlocutor) y `scripts/reparto.gd`
+  (= `CAST` + `PortraitAtlas`); `PortraitFrame` (Archivo) hereda de él. Si falta un
+  PNG se ve un hueco «RETRATO PENDIENTE». PNG del menú en `assets/ui/` con respaldo dibujado.
   Lista completa: `docs/RETRATOS.md`.
 - Más guiones del ejecutor: `prologo_fotos`, `abin`, `poses`, `derrota fase=prueba|jefe`
   (con `escena=cap1`) y `menu` (con `escena=title`). `--resolution 1200x1000` prueba otras

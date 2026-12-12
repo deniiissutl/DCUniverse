@@ -654,15 +654,15 @@ func hitstop(t: float) -> void:
 	_hitstop = false
 
 
-func say(who: String, text: String, dur: float = 3.0) -> void:
-	hud.say(who, text, dur)
+func say(who: String, text: String, dur: float = 3.0, expr: String = "neutral") -> void:
+	hud.say(who, text, dur, expr)
 
 
-func say_once(key: String, who: String, text: String, dur: float = 3.0) -> void:
+func say_once(key: String, who: String, text: String, dur: float = 3.0, expr: String = "neutral") -> void:
 	if _lines_said.has(key):
 		return
 	_lines_said[key] = true
-	say(who, text, dur)
+	say(who, text, dur, expr)
 
 
 ## Dice la línea `key` del diccionario `lines` (una sola vez si once).
@@ -670,10 +670,12 @@ func say_line(key: String, once: bool = true) -> void:
 	if not lines.has(key):
 		return
 	var L: Array = lines[key]
+	var dur: float = float(L[2]) if L.size() > 2 else 3.0
+	var expr: String = String(L[3]) if L.size() > 3 else "neutral"
 	if once:
-		say_once(key, L[0], L[1], float(L[2]) if L.size() > 2 else 3.0)
+		say_once(key, L[0], L[1], dur, expr)
 	else:
-		say(L[0], L[1], float(L[2]) if L.size() > 2 else 3.0)
+		say(L[0], L[1], dur, expr)
 
 
 func telegraph(e: Node2D, t: float) -> void:

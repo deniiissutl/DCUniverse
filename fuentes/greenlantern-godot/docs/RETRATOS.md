@@ -9,12 +9,28 @@ que tocar código. Después, abrir el proyecto en el editor (o
 
 ## 1. Retratos de los diálogos — `assets/art/retratos/`
 
-PNG **512x512 cuadrado**, busto centrado sobre fondo oscuro. El juego los muestra en
-un marco cuadrado verde como en Batman (fondo, luz superior, viñeta y esquinas los
-pone el HUD): 152 px en las cinemáticas, 68 px en la radio y 128 px en el Archivo.
-Hecha la ilustración fuera (Leonardo.Ai, Ideogram, etc.), se prepara con:
+PNG **512x512 cuadrado**, busto centrado sobre fondo oscuro. Se ven con el mismo
+sistema que Batman (`CinePortrait` + `PortraitAtlas` + `CAST` allí;
+`LanternPortrait` + `Reparto` aquí), con marco cuadrado verde que pone el juego
+(fondo, luz superior, viñeta, escuadras y, para Hal, Abin Sur y Sinestro, marco
+doble con el emblema): 152 px en las cinemáticas, 68 px en la radio y 128 px en el
+Archivo. Hecha la ilustración fuera (Leonardo.Ai, Ideogram, etc.), se prepara con:
 
     python herramientas/preparar_retrato.py ORIGEN.png NOMBRE [--cx 0.5 --cy 0.42 --zoom 1.0]
+
+Opcionales por personaje (mismo encuadre exacto que la base, 512x512 enteros):
+
+| Archivo | Para qué |
+|---|---|
+| `NOMBRE__EXPRESION.png` | Variante de expresión: `serio`, `ira`, `sonrisa`, `preocupado`, `dolor`, `sorpresa`, `determinado`. Si falta: `ira`/`determinado` → `serio`, `dolor`/`sorpresa` → `preocupado`, y si no, la base. |
+| `BASE__talk.png` | Boca abierta: alterna con la base mientras el texto se escribe (`hal__talk.png`, `hal__serio__talk.png`…). |
+| `BASE__blink.png` | Ojos cerrados: parpadeo cada 2-5 s. |
+
+Para las variantes, `preparar_retrato.py` admite cualquier nombre de salida
+(`kilowog__ira`, `hal__talk`…). La expresión se pide en el guion:
+`["line", "KILOWOG", "¡Poozer!", "ira"]` en cinemáticas o
+`say("KILOWOG", "...", 3.0, "ira")` en la radio. Quién habla, su nombre, rol, color
+y si suena por radio están en `scripts/reparto.gd`.
 
 | Archivo | Quién / cuándo | Indicaciones |
 |---|---|---|

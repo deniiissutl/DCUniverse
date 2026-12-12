@@ -1,5 +1,11 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.1 — Retratos de los diálogos como en Batman (desarrollo)
+- Nuevo `LanternPortrait` (equivalente al `CinePortrait` de Batman, en verde): marco cuadrado propio, respiración, parpadeo y boca mientras se escribe el texto (con PNG opcionales `__talk` / `__blink`), corte con barrido verde al cambiar de interlocutor y líneas de interferencia en las voces por radio (Torre de control y la radio del HUD).
+- Nuevo `Reparto` (equivalente a `CAST` + `PortraitAtlas`): nombre, rol, color, radio y retrato de cada interlocutor; variantes de expresión por PNG con correspondencias (`ira` → `serio`…).
+- Las cinemáticas y la radio aceptan expresión (`["line", quién, texto, "serio"]`, `say(..., "ira")`); el cuadro muestra nombre completo y rol.
+- El Archivo del Cuerpo usa el mismo componente (`PortraitFrame`). Las caras siguen sin dibujarse por código: lista de PNG en `docs/RETRATOS.md`.
+
 ## 0.3.0 — Revisión del Capítulo 1 y menú principal (desarrollo)
 - Derrota limpia de las sombras: retroceso, desplome y disolución en ascuas (más larga en la Gran Sombra); sin colisión ni IA desde el golpe final, y desaparecen. Al caer el jefe se deshacen sus proyectiles.
 - Postura natural de Hal: brazos relajados en reposo, balanceo opuesto a las piernas al andar y guardia moderada solo con enemigos cerca.
