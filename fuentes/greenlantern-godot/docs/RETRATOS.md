@@ -18,6 +18,12 @@ Archivo. Hecha la ilustración fuera (Leonardo.Ai, Ideogram, etc.), se prepara c
 
     python herramientas/preparar_retrato.py ORIGEN.png NOMBRE [--cx 0.5 --cy 0.42 --zoom 1.0]
 
+Revisión de los cuatro del Capítulo 1 (`hal_piloto`, `hal`, `abin_sur`, `kilowog`)
+una vez copiados: dice si cada PNG está y si mide 512x512, y guarda una captura de
+cada uno en el diálogo y en la radio.
+
+    Godot_console.exe --path . res://pruebas/Runner.tscn -- escena=cap1 guion=retratos shots=DIR
+
 Opcionales por personaje (mismo encuadre exacto que la base, 512x512 enteros):
 
 | Archivo | Para qué |

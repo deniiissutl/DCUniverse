@@ -4,6 +4,7 @@
 - Nuevo `LanternPortrait` (equivalente al `CinePortrait` de Batman, en verde): marco cuadrado propio, respiración, parpadeo y boca mientras se escribe el texto (con PNG opcionales `__talk` / `__blink`), corte con barrido verde al cambiar de interlocutor y líneas de interferencia en las voces por radio (Torre de control y la radio del HUD).
 - Nuevo `Reparto` (equivalente a `CAST` + `PortraitAtlas`): nombre, rol, color, radio y retrato de cada interlocutor; variantes de expresión por PNG con correspondencias (`ira` → `serio`…).
 - Las cinemáticas y la radio aceptan expresión (`["line", quién, texto, "serio"]`, `say(..., "ira")`); el cuadro muestra nombre completo y rol.
+- Guion `retratos` del ejecutor para revisar los cuatro retratos del Capítulo 1 (estado del PNG y capturas en diálogo y radio).
 - El Archivo del Cuerpo usa el mismo componente (`PortraitFrame`). Las caras siguen sin dibujarse por código: lista de PNG en `docs/RETRATOS.md`.
 
 ## 0.3.0 — Revisión del Capítulo 1 y menú principal (desarrollo)

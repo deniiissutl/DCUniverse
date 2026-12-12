@@ -70,7 +70,8 @@ lo que hace falta para trabajar en el código.
   (= `CAST` + `PortraitAtlas`); `PortraitFrame` (Archivo) hereda de él. Si falta un
   PNG se ve un hueco «RETRATO PENDIENTE». PNG del menú en `assets/ui/` con respaldo dibujado.
   Lista completa: `docs/RETRATOS.md`.
-- Más guiones del ejecutor: `prologo_fotos`, `abin`, `poses`, `derrota fase=prueba|jefe`
+- Más guiones del ejecutor: `retratos` (estado y capturas de hal_piloto, hal, abin_sur y
+  kilowog en diálogo y radio), `prologo_fotos`, `abin`, `poses`, `derrota fase=prueba|jefe`
   (con `escena=cap1`) y `menu` (con `escena=title`). `--resolution 1200x1000` prueba otras
   proporciones de ventana.
 - Controles: mismo esquema que Batman (`autoload/Controls.gd`, `label_for(acción)` da el

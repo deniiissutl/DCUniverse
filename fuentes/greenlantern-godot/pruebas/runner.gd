@@ -4,6 +4,8 @@ extends Node
 ##   Godot --path . res://pruebas/Runner.tscn -- mision=sim guion=combate shots=DIR
 ##   Capítulo 1: escena=cap1 guion=capitulo | guion=prologo
 ##   Shaders: escena=cap1 guion=visual fase=jefe (con ventana)
+##   Retratos del Capítulo 1: escena=cap1 guion=retratos (estado de cada PNG y
+##   una captura de cada uno en el diálogo y en la radio)
 ## Sin ventana (--headless) solo comprueba que no haya errores de ejecución.
 
 var args := {}
@@ -87,6 +89,13 @@ func _plan(n: String) -> Array:
 			# fase=prueba|jefe: deja aparecer a los enemigos, los derrota y captura la secuencia
 			return [[0.5, "call:" + String(args.get("fase", "prueba"))], [0.8, "call:skip"], [3.5, "shot"], [3.6, "call:matar"],
 				[3.75, "shot"], [4.0, "shot"], [4.3, "shot"], [4.7, "shot"], [5.2, "shot"], [6.5, "shot"], [7.0, "end"]]
+		"retratos":
+			# hal_piloto, abin_sur, hal y kilowog en el cuadro de diálogo (152 px) y la radio (68 px)
+			return [[0.3, "call:ret_estado"], [0.5, "call:desierto"], [0.8, "call:skip"],
+				[1.2, "call:ret_HAL"], [2.4, "shot"], [2.6, "call:ret_ABIN SUR"], [3.8, "shot"],
+				[4.0, "call:skip"], [4.2, "call:vuelo"], [4.5, "call:skip"],
+				[5.0, "call:ret_HAL"], [6.2, "shot"], [6.4, "call:ret_KILOWOG"], [7.6, "shot"],
+				[7.8, "call:skip"], [8.2, "call:ret_radio"], [9.4, "shot"], [10.0, "end"]]
 		"abin":
 			# escena de Abin Sur sin saltar: una captura por segundo
 			var ab: Array = [[0.5, "call:abin"]]
@@ -170,6 +179,17 @@ func _call(what: String) -> void:
 		"vida_baja":
 			if level.get("hal") != null:
 				level.hal.hp = level.hal.max_hp * 0.12
+		"ret_estado":
+			for k in ["hal_piloto", "hal", "abin_sur", "kilowog"]:
+				var tx: Texture2D = Reparto.tex(k)
+				print("RETRATO %s: %s" % [k, ("PENDIENTE" if tx == null else ("OK %dx%d" % [tx.get_width(), tx.get_height()]) + ("" if tx.get_size() == Vector2(512, 512) else " (debe ser 512x512)"))])
+		"ret_radio":
+			level.hud.clear_comms()
+			level.hud.say("KILOWOG", "¡Arriba, Jordan! ¡Al circuito de vuelo!", 6.0)
+		_ when what.begins_with("ret_"):
+			# una línea larga en el cuadro de cinemática con el retrato de ese personaje
+			var who: String = what.substr(4)
+			level.cine.play([["line", who, "Revisión de retrato: %s." % Reparto.cast(level.hud.cast_key(who))["name"], 30.0]], Callable(), true)
 		_:
 			if level.has_method("debug_phase"):
 				level.debug_phase(what)

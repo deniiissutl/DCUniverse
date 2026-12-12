@@ -102,7 +102,7 @@ func _draw() -> void:
 			draw_line(p0, p0 - Vector2(sx * k, 0), Color(G_LIGHT, a), bw)
 			draw_line(p0, p0 - Vector2(0, sy * k), Color(G_LIGHT, a), bw)
 	if hero and not dim:
-		_draw_hero(rect, half)
+		_draw_hero(rect, half, base != "")
 
 
 ## Imagen de 512 con respiración (encuadre que sube y baja unos píxeles),
@@ -176,13 +176,15 @@ func _draw_radio(inner: Rect2) -> void:
 
 
 ## Marco de héroe: filete exterior, remaches y emblema del Cuerpo abajo a la derecha.
-func _draw_hero(rect: Rect2, half: float) -> void:
+func _draw_hero(rect: Rect2, half: float, badge: bool) -> void:
 	var outer: Rect2 = rect.grow(3.0)
 	draw_rect(outer, Color(G.r, G.g, G.b, 0.4), false, 1.0)
 	if half < 50.0:
 		return
 	for p in [outer.position, Vector2(outer.end.x, outer.position.y), Vector2(outer.position.x, outer.end.y), outer.end]:
 		draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), G)
+	if not badge:
+		return
 	if _emblem == null:
 		_emblem = load("res://assets/art/simbolo.png")
 	if _emblem != null:
