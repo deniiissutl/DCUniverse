@@ -5,6 +5,7 @@ var level: Node
 var _box: VBoxContainer
 var _panel: Control
 var _touch_btn: Button
+var _help: Label
 
 
 func _ready() -> void:
@@ -36,13 +37,24 @@ func _ready() -> void:
 	_touch_btn = UI.button("", _cycle_touch, 26)
 	_box.add_child(_touch_btn)
 	_box.add_child(UI.button("Menú principal", func() -> void: Game.go("res://scenes/Title.tscn")))
-	_box.add_child(UI.label("Teclado: WASD · ESPACIO volar · C bajar · J golpe · K pesado · SHIFT esquiva · Q/E o 1-6 construcción", 18, UI.DIM, true))
+	_help = UI.label("", 18, UI.DIM, true)
+	_box.add_child(_help)
 	_refresh()
 
 
 func _refresh() -> void:
+	_help.text = controls_help()
 	var t: int = int(Game.settings["touch"])
 	_touch_btn.text = "Controles táctiles: " + ["Automático", "Ocultos", "Visibles"][t + 1]
+
+
+## Resumen de controles del dispositivo en uso (mismos nombres que Batman).
+func controls_help() -> String:
+	var L := func(a: String) -> String: return Controls.label_for(a)
+	var move: String = "Stick" if (Controls.using_gamepad or Game.touch_visible()) else "WASD"
+	return "%s moverse · %s volar · %s bajar · %s golpe · %s fuerte · %s escudo · %s esquiva · %s investigar · %s construcción" % [
+		move, L.call("ascend"), L.call("descend"), L.call("attack_light"), L.call("attack_heavy"),
+		L.call("shield"), L.call("dodge"), L.call("interact"), L.call("construct_next")]
 
 
 func _cycle_touch() -> void:
@@ -54,7 +66,8 @@ func _cycle_touch() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and level != null and not level.finished:
+	# durante una cinemática PAUSA mantenida la salta (cinematic.gd), no abre el menú
+	if event.is_action_pressed("pause") and level != null and not level.finished and not (level.cine.active and not _panel.visible):
 		toggle()
 		get_viewport().set_input_as_handled()
 

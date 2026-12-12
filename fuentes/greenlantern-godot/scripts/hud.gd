@@ -67,11 +67,11 @@ func clear_comms(hint_too: bool = true) -> void:
 
 ## Cómo cambiar de construcción según el dispositivo en uso.
 func switch_text() -> String:
-	if Game.touch_visible():
+	if Game.touch_visible() and not Controls.using_gamepad:
 		return "Toca un icono o el botón de anillo para cambiar"
-	if Input.get_connected_joypads().size() > 0:
-		return "LB / RB: cambiar construcción"
-	return "Q / E, rueda o 1-6: cambiar construcción"
+	if Controls.using_gamepad:
+		return "Cruceta ← →: cambiar construcción"
+	return "%s, rueda o 1-6: cambiar construcción" % Controls.label_for("construct_next")
 
 
 func flash_adapt(_c: int) -> void:
@@ -130,7 +130,45 @@ func portrait(who: String) -> Texture2D:
 	if not _portraits.has(key):
 		var path: String = "res://assets/art/retratos/%s.png" % key
 		_portraits[key] = load(path) if ResourceLoader.exists(path) else null
+		if _portraits[key] == null and OS.is_debug_build():
+			print("RETRATO PENDIENTE: ", path, " (ver docs/RETRATOS.md)")
 	return _portraits[key]
+
+
+## Retrato circular de `who` en `c` (radio `rad`). Si falta su PNG se dibuja un
+## hueco marcado: silueta neutra, iniciales y la etiqueta «RETRATO PENDIENTE».
+## Las caras no se dibujan por código; las definitivas se hacen fuera.
+func _draw_portrait(c: Vector2, rad: float, who: String, a: float = 1.0) -> void:
+	var r := _root
+	var tex: Texture2D = portrait(who)
+	if tex != null:
+		r.draw_texture_rect(tex, Rect2(c - Vector2(rad - 2.0, rad - 2.0), Vector2(rad - 2.0, rad - 2.0) * 2.0), false, Color(1, 1, 1, a))
+		return
+	var dim := Color(0.35, 1.0, 0.55, 0.22 * a)
+	# silueta de busto (cabeza y hombros), sin rasgos
+	r.draw_circle(c + Vector2(0, -rad * 0.2), rad * 0.3, dim)
+	var sh := PackedVector2Array()
+	for i in 17:
+		var t: float = PI + PI * float(i) / 16.0
+		sh.append(c + Vector2(cos(t) * rad * 0.62, rad * 0.78 + sin(t) * rad * 0.5))
+	r.draw_colored_polygon(sh, dim)
+	# marco discontinuo de «pendiente»
+	for i in 24:
+		var t0: float = TAU * float(i) / 24.0
+		r.draw_arc(c, rad - 5.0, t0, t0 + TAU / 48.0, 4, Color(0.35, 1.0, 0.55, 0.5 * a), 1.5, true)
+	var ini: String = ""
+	for w in who.split(" ", false):
+		if w.length() > 2 or ini == "":
+			ini += w.substr(0, 1)
+	ini = ini.substr(0, 2)
+	var fs: int = int(rad * 0.5)
+	var iw: float = _mono.get_string_size(ini, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	r.draw_string(_mono, c + Vector2(-iw * 0.5, fs * 0.15), ini, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.75, 1.0, 0.82, 0.85 * a))
+	if rad >= 60.0:
+		var tag := "RETRATO PENDIENTE"
+		var tw: float = _mono.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		r.draw_rect(Rect2(c + Vector2(-tw * 0.5 - 6.0, rad * 0.42), Vector2(tw + 12.0, 18.0)), Color(0.0, 0.0, 0.0, 0.7 * a))
+		r.draw_string(_mono, c + Vector2(-tw * 0.5, rad * 0.42 + 13.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.8, 0.35, a))
 
 
 func _draw_hud() -> void:
@@ -306,9 +344,7 @@ func _comms(vp: Vector2) -> void:
 	# retrato-emblema
 	var pc: Vector2 = p + Vector2(54, h * 0.5)
 	r.draw_circle(pc, 36.0, Color(0.06, 0.3, 0.15, a))
-	var tex: Texture2D = portrait(who)
-	if tex != null:
-		r.draw_texture_rect(tex, Rect2(pc - Vector2(34, 34), Vector2(68, 68)), false, Color(1, 1, 1, a))
+	_draw_portrait(pc, 36.0, who, a)
 	r.draw_arc(pc, 36.0, 0, TAU, 32, Color(G, a), 2.5, true)
 	r.draw_string(_mono, p + Vector2(104, 34), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(G, a))
 	for i in lines.size():
@@ -326,11 +362,9 @@ func _dialog(vp: Vector2, cine: Cinematic) -> void:
 	var y: float = vp.y - h - 40.0
 	r.draw_rect(Rect2(x, y, w, h), Color(0.0, 0.05, 0.03, 0.88))
 	r.draw_rect(Rect2(x, y, w, 3), Color(G, 0.8))
-	var tex: Texture2D = portrait(cine.cur_who)
 	var pc := Vector2(x + 105, y + h * 0.5)
 	r.draw_circle(pc, 78.0, Color(0.04, 0.2, 0.1))
-	if tex != null:
-		r.draw_texture_rect(tex, Rect2(pc - Vector2(74, 74), Vector2(148, 148)), false)
+	_draw_portrait(pc, 76.0, cine.cur_who)
 	r.draw_arc(pc, 78.0, 0, TAU, 48, G, 3.0, true)
 	r.draw_string(_mono, Vector2(x + 210, y + 44), cine.cur_who, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, G)
 	var total: int = int(cine.cur_text.length() * cine.cur_shown)
@@ -340,10 +374,12 @@ func _dialog(vp: Vector2, cine: Cinematic) -> void:
 		var take: int = clampi(total - used, 0, ln.length())
 		used += ln.length() + 1
 		r.draw_string(_font, Vector2(x + 210, y + 88 + i * 38), ln.substr(0, take), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.95, 1.0, 0.96))
-	var touch: bool = Game.touch_visible()
-	var hint: String = ("Toca: continuar  ·  ESQUIVA: saltar escena" if touch else "J / ENTER: continuar  ·  SHIFT: saltar escena")
+	var touch: bool = Game.touch_visible() and not Controls.using_gamepad
+	var hint: String = ("Toca: continuar  ·  ESQUIVA: saltar escena" if touch else "%s / %s: continuar  ·  mantén %s: saltar escena" % [Controls.label_for("ascend"), Controls.label_for("attack_light"), Controls.label_for("pause")])
 	var hw: float = _mono.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	r.draw_string(_mono, Vector2(x + w - hw - 20, y + h - 16), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.7, 0.95, 0.8, 0.55 + 0.25 * sin(_t * 3.0)))
+	if cine.skip_progress > 0.0:
+		r.draw_rect(Rect2(x + w - hw - 20, y + h - 8, hw * cine.skip_progress, 3), G)
 
 
 ## HUD de Hal sin anillo (piloto): solo objetivo, salud y diálogos.
@@ -412,32 +448,34 @@ func _wrap(text: String, w: float, size: int) -> PackedStringArray:
 
 
 func _draw_hint(vp: Vector2) -> void:
-	var touch: bool = Game.touch_visible()
-	var pad: bool = Input.get_connected_joypads().size() > 0 and not touch
+	var touch: bool = Game.touch_visible() and not Controls.using_gamepad
+	var K := func(a: String) -> String: return Controls.label_for(a)
+	var stick: String = "Stick" if (touch or Controls.using_gamepad) else "WASD"
+	var alt_keys: String = "Stick" if (touch or Controls.using_gamepad) else "W/S o %s/%s" % [K.call("ascend"), K.call("descend")]
 	var txt: String = ""
 	match _hint:
 		"move":
-			txt = "Stick: moverte · VOLAR para despegar" if touch else ("Stick izq. · A volar · X golpe · Y pesado · B esquiva · LB/RB anillo" if pad else "WASD moverte · ESPACIO volar · C bajar · J/clic golpe · K/clic der. pesado · SHIFT esquiva")
+			txt = "%s: moverte · %s: volar · %s: golpe · %s: fuerte · %s: esquiva · %s: construcción" % [stick, K.call("ascend"), K.call("attack_light"), K.call("attack_heavy"), K.call("dodge"), K.call("construct_next")]
 		"switch":
 			txt = switch_text()
 		"heavy":
-			txt = "PUÑO + golpe FUERTE = martillo" if touch else ("PUÑO + Y = MARTILLO" if pad else "PUÑO + ataque pesado = MARTILLO")
+			txt = "PUÑO + %s = MARTILLO" % K.call("attack_heavy")
 		"platform":
-			txt = "PLATAFORMA + GOLPE: crea un apoyo · o CAÑÓN contra el generador" if touch else ("PLATAFORMA + X: crea un apoyo · o CAÑÓN contra el generador" if pad else "PLATAFORMA + J: crea un apoyo · o CAÑÓN contra el generador")
+			txt = "PLATAFORMA + %s: crea un apoyo · o CAÑÓN contra el generador" % K.call("attack_light")
 		"guided":
-			txt = "Arriba / abajo: altura · GOLPE: disparar · ESQUIVA: tonel" if touch else ("Stick izq.: altura · X: disparar · Y: ráfaga · B: tonel" if pad else "W/S o ESPACIO/C: altura · J: disparar · K: ráfaga · SHIFT: tonel")
+			txt = "%s: altura · %s: disparar · %s: ráfaga · %s: tonel" % [alt_keys, K.call("attack_light"), K.call("attack_heavy"), K.call("dodge")]
 		"jet":
-			txt = "Stick: altura y posición · ESQUIVA: tonel" if touch else ("Stick izq.: altura · B: tonel" if pad else "W/S o ESPACIO/C: altura · A/D: posición · SHIFT: tonel")
+			txt = "%s: altura · %s: tonel" % [alt_keys, K.call("dodge")]
 		"walk":
-			txt = "Stick: caminar · ESQUIVA: rodar" if touch else ("Stick izq.: caminar · B: rodar" if pad else "WASD: caminar (A/D lados, W/S fondo) · SHIFT: rodar")
+			txt = "%s: caminar · %s: rodar · %s: investigar" % [stick, K.call("dodge"), K.call("interact")]
 		"fist":
-			txt = "GOLPE: puño de luz · FUERTE: martillo" if touch else ("X: puño · Y: martillo" if pad else "J / clic: puño de luz · K / clic der.: martillo")
+			txt = "%s: puño de luz · %s: martillo" % [K.call("attack_light"), K.call("attack_heavy")]
 		"shield":
-			txt = "ESCUDO: mantén FUERTE para bloquear y devolver" if touch else ("ESCUDO: mantén Y para bloquear y devolver · suelta para contraatacar" if pad else "ESCUDO: mantén K / clic der. para bloquear y devolver · suelta para contraatacar")
+			txt = "Mantén %s: escudo · bloquea y devuelve · suelta para contraatacar" % K.call("shield")
 		"fly":
-			txt = "SUBIR / BAJAR: volar" if touch else ("A: subir · LT: bajar" if pad else "ESPACIO: subir · C: bajar")
+			txt = "%s: subir · %s: bajar" % [K.call("ascend"), K.call("descend")]
 		"jetpack":
-			txt = "PROPULSOR + GOLPE: acelerón · FUERTE: embestida" if touch else ("PROPULSOR: X acelerón · Y embestida" if pad else "PROPULSOR: J acelerón · K embestida")
+			txt = "PROPULSOR: %s acelerón · %s embestida" % [K.call("attack_light"), K.call("attack_heavy")]
 	if txt == "":
 		return
 	var a: float = clampf(_hint_t, 0.0, 1.0)

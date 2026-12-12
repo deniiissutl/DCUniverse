@@ -68,8 +68,38 @@ func _plan(n: String) -> Array:
 			# recorrido completo del prólogo hasta el aterrizaje, sin saltos
 			return [[3.0, "ascend", true], [3.5, "ascend", false], [20.0, "shot"], [34.0, "shot"], [40.0, "shot"], [52.0, "shot"],
 				[53.0, "call:skip"], [54.0, "move_right", true], [58.0, "move_right", false], [58.5, "shot"], [60.0, "end"]]
+		"prologo_fotos":
+			# prólogo completo con capturas frecuentes (revisión visual del tramo del avión)
+			var pp: Array = []
+			for i in 24:
+				pp.append([1.5 + i * 2.0, "shot"])
+			# caída del caza: capturas seguidas
+			for i in 26:
+				pp.append([49.0 + i * 0.6, "shot"])
+			pp.append([66.0, "end"])
+			return pp
+		"poses":
+			# postura de Hal: reposo, caminando y guardia de combate (escena=cap1)
+			return [[0.5, "call:desierto"], [0.8, "call:skip"], [2.0, "shot"], [2.2, "move_right", true], [2.7, "shot"], [2.85, "shot"],
+				[3.0, "move_right", false], [3.5, "call:prueba"], [3.8, "call:skip"], [5.5, "shot"], [5.6, "attack_light", true],
+				[5.65, "attack_light", false], [5.75, "shot"], [6.5, "end"]]
+		"derrota":
+			# fase=prueba|jefe: deja aparecer a los enemigos, los derrota y captura la secuencia
+			return [[0.5, "call:" + String(args.get("fase", "prueba"))], [0.8, "call:skip"], [3.5, "shot"], [3.6, "call:matar"],
+				[3.75, "shot"], [4.0, "shot"], [4.3, "shot"], [4.7, "shot"], [5.2, "shot"], [6.5, "shot"], [7.0, "end"]]
+		"abin":
+			# escena de Abin Sur sin saltar: una captura por segundo
+			var ab: Array = [[0.5, "call:abin"]]
+			for i in 75:
+				ab.append([2.0 + i * 1.0, "shot"])
+			ab.append([78.0, "end"])
+			return ab
 		"titulo":
 			return [[1.5, "shot"], [2.0, "end"]]
+		"menu":
+			# recorre las secciones del menú principal (con escena=title)
+			return [[1.2, "shot"], [1.4, "call:menu_desafios"], [2.2, "shot"], [2.3, "call:menu_foco"], [3.0, "shot"],
+				[3.1, "call:menu_archivo"], [3.9, "shot"], [4.0, "call:menu_opciones"], [4.8, "shot"], [4.9, "call:menu_libre"], [5.7, "shot"], [6.0, "end"]]
 		"fase":
 			# salta a la fase indicada con fase=NOMBRE y la deja correr unos segundos
 			var fp: Array = [[0.5, "call:" + String(args.get("fase", "desierto"))], [2.0, "shot"], [6.0, "shot"], [12.0, "shot"], [18.0, "shot"], [float(args.get("dur", "8")), "end"]]
@@ -110,6 +140,16 @@ func _call(what: String) -> void:
 	if level == null:
 		return
 	match what:
+		"menu_desafios", "menu_archivo", "menu_opciones", "menu_libre":
+			var k: int = ["menu_campana", "menu_libre", "menu_desafios", "menu_archivo", "menu_opciones"].find(what)
+			(level._section_btns[k] as Button).grab_focus()
+			(level._section_btns[k] as Button).pressed.emit()
+		"menu_foco":
+			# foco en la segunda tarjeta del panel (estado encima/foco)
+			for c in level._content.get_children():
+				if c is PanelContainer and c.focus_mode != Control.FOCUS_NONE:
+					c.grab_focus()
+					break
 		"win":
 			if level.has_method("finish"):
 				level.finish()
@@ -121,6 +161,12 @@ func _call(what: String) -> void:
 			Game._fade.color.a = float(args.get("iris", "0.5"))
 		"iris_fin":
 			Game._fade.color.a = 0.0
+		"matar":
+			# derrota de golpe a todos los enemigos (revisión de la animación de derrota)
+			for e in level.enemies.duplicate():
+				if is_instance_valid(e) and not e.dead:
+					e.guard_broken_t = 5.0
+					e.take_hit({"dmg": 9999.0, "dir": 1, "knock": 300.0, "c": 0})
 		"vida_baja":
 			if level.get("hal") != null:
 				level.hal.hp = level.hal.max_hp * 0.12

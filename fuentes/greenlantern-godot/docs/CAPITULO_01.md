@@ -36,9 +36,9 @@ Misión `cap1`. Se juega desde Campaña → Capítulo 1.
 ## 5. Fases
 | Fase | Tipo | Qué enseña / qué pasa |
 | :--- | :--- | :--- |
-| `prologo` | Vuelo guiado en el caza (atardecer) | Altura y tonel. Balizas de prueba, la estela verde cruza el cielo, Hal desobedece a la torre, fallan los instrumentos y desciende por el cañón esquivando rocas. |
+| `prologo` | Vuelo guiado en el caza (atardecer) | Altura y tonel. Balizas de prueba, la estela verde cruza el cielo, Hal desobedece a la torre, fallan los instrumentos y desciende por el cañón esquivando rocas. El caza cae a la vista (descenso con humo, impacto, derrape y parada en el lago seco) mientras anochece; Hal abre la cabina y baja, sin fundido. |
 | `desierto` | A pie, de noche, sin anillo | Caminar y rodar. Tres puntos de interés opcionales (rastro, fragmento, brillo) y descargas de energía avisadas que se esquivan. |
-| `abin` | Cinemática | Abin Sur, Green Lantern del Sector 2814, entrega el anillo y muere. El anillo anuncia la prueba. |
+| `abin` | Cinemática | Abin Sur, Green Lantern del Sector 2814, pregunta a Hal «¿tienes miedo?», le entrega el anillo y muere a su lado (la cámara se acerca en tres planos, baja la música y Hal se arrodilla). El anillo anuncia la prueba. |
 | `prueba` | Oleadas | 1: PUÑO contra sombras. 2: MARTILLO (golpe pesado) contra la sombra pesada con guardia. 3: ESCUDO contra lanzadoras (reflejo). 4: VUELO, oleada mixta. |
 | `jefe` | Jefe | GRAN SOMBRA: zarpazo de área, ráfaga de 3 proyectiles, invoca sombras a mitad de vida. |
 | `juramento` | Cinemática | Transformación por etapas (traje verde) mientras Hal pronuncia el juramento. |
@@ -62,8 +62,8 @@ expediente de Abin Sur en el Archivo.
   desierto, la Tierra). Los cielos se generan sin costura para repetirse.
 
 ## 7. Pendiente
-- **Retratos 2D** de los diálogos (Hal, Abin Sur, torre, anillo): aplazados por el autor.
-  Los actuales son provisionales (`herramientas/generar_retratos.py`).
+- **Retratos 2D** de los diálogos (Hal, Hal piloto, Abin Sur, Kilowog): se hacen fuera.
+  Mientras faltan se ve un hueco «RETRATO PENDIENTE». Lista y medidas en `docs/RETRATOS.md`.
 - Qué miedo concreto de Hal representa cada sombra.
 - Sonido propio para la estela, la nave caída y el juramento (ahora reutiliza efectos).
 

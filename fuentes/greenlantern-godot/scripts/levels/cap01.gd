@@ -45,6 +45,20 @@ var _streak: Node2D = null
 var _end_card: CanvasLayer = null
 var _checkpoint_x: float = 300.0
 var _boss_down: bool = false
+# caída del caza (al final del prólogo, sin cortes)
+const JET_REST_X := 160.0          # donde queda el caza en el desierto
+const TOUCH_X := -700.0            # punto de contacto con el lago seco
+const CRASH_DESCENT := 2.4
+var _crash_t: float = -1.0
+var _crash_alt0: float = 0.0
+var _crash_v: float = 0.0
+var _crash_decel: float = 0.0
+var _crash_stage: int = 0          # 0 descenso, 1 derrape, 2 parado, 3 Hal fuera
+var _crash_stop_t: float = 0.0
+var _dust_t: float = 0.0
+var _from_crash: bool = false
+var _ground_shift: float = 0.0     # desplazamiento del dibujo del suelo (ver _shift_world)
+var _night_k: float = 0.0          # 0 atardecer .. 1 noche (cielo, mesetas y suelo)
 
 
 func _bg_layers() -> Array:
@@ -93,6 +107,7 @@ func _bg_state(which: String) -> void:
 	match which:
 		"dusk":
 			night = false
+			_night_k = 0.0
 			set_bg_visible(BG_DUSK, true)
 			set_bg_visible(BG_NIGHT, false)
 			set_bg_visible(BG_SPACE, false)
@@ -101,6 +116,7 @@ func _bg_state(which: String) -> void:
 			tint_bg(BG_NEAR, Color(0.9, 0.78, 0.78))
 		"night":
 			night = true
+			_night_k = 1.0
 			set_bg_visible(BG_DUSK, false)
 			set_bg_visible(BG_NIGHT, true)
 			set_bg_visible(BG_SPACE, false)
@@ -119,12 +135,12 @@ func _floor_visible() -> bool:
 
 
 func _draw_under(x0: float, x1: float, front: float) -> void:
-	_floor.draw_rect(Rect2(x0, front, x1 - x0, 700), Color(0.04, 0.03, 0.03) if not night else Color(0.02, 0.02, 0.03))
+	_floor.draw_rect(Rect2(x0, front, x1 - x0, 700), Color(0.04, 0.03, 0.03).lerp(Color(0.02, 0.02, 0.03), _night_k))
 
 
 ## Suelo del desierto: arena compacta con grietas y piedras.
 func _draw_ground(a: float, b: float, back: float, front: float) -> void:
-	var base: Color = Color("#5a3e30") if not night else Color("#232634")
+	var base: Color = Color("#5a3e30").lerp(Color("#232634"), _night_k)
 	var dark: Color = base.darkened(0.35)
 	_floor.draw_rect(Rect2(a, back, b - a, front - back), base)
 	for i in 6:
@@ -132,9 +148,10 @@ func _draw_ground(a: float, b: float, back: float, front: float) -> void:
 		_floor.draw_line(Vector2(a, y), Vector2(b, y), Color(dark, 0.18), 2.0)
 	_floor.draw_rect(Rect2(a, back - 6, b - a, 10), base.lightened(0.08))
 	var step: float = 190.0
-	var x: float = floor(a / step) * step
+	# el patrón se ancla a _ground_shift: al recolocar el mundo no «salta»
+	var x: float = floor((a - _ground_shift) / step) * step + _ground_shift
 	while x <= b:
-		var h: float = fmod(absf(sin(x * 12.9898) * 43758.5453), 1.0)
+		var h: float = fmod(absf(sin((x - _ground_shift) * 12.9898) * 43758.5453), 1.0)
 		var y2: float = back + 20.0 + h * (front - back - 40.0)
 		if x >= a and x <= b:
 			# grieta en zigzag y piedra pequeña
@@ -146,7 +163,15 @@ func _draw_ground(a: float, b: float, back: float, front: float) -> void:
 
 
 func _bounds_color() -> Color:
-	return Color(1.0, 0.6, 0.2) if phase in ["prueba", "jefe"] else Color(0.7, 0.8, 1.0)
+	return Color(1.0, 0.6, 0.2)
+
+
+## La cortina de límite es energía del anillo: solo en la arena de la prueba.
+## En el desierto abierto se veía como un corte vertical en el cielo; allí el
+## borde lo marcan el caza (izquierda) y la nave caída (derecha).
+func _draw_bounds(back: float, front: float) -> void:
+	if phase in ["prueba", "jefe"]:
+		super._draw_bounds(back, front)
 
 
 # ---------------------------------------------------------------- fases
@@ -179,6 +204,9 @@ func _phase_process(delta: float) -> void:
 		jet.sync_pos()
 	match phase:
 		"prologo", "ascenso":
+			if phase == "prologo" and _crash_t >= 0.0:
+				_crash_process(delta)
+				return
 			run_guided()
 			if phase == "ascenso":
 				_ascent_sky()
@@ -202,7 +230,11 @@ func _phase_process(delta: float) -> void:
 func _phase_prologo() -> void:
 	clear_enemies()
 	clear_guided_props()
+	_crash_t = -1.0
+	_from_crash = false
 	_bg_state("dusk")
+	tint_bg(BG_NIGHT, Color.WHITE)
+	hal.state = "free"
 	hal.in_jet = true
 	hal.rig.visible = false
 	hal.draw_shadow = false
@@ -216,6 +248,7 @@ func _phase_prologo() -> void:
 	jet.pilot = hal
 	jet.trouble = 0.0
 	jet.canopy_open = 0.0
+	jet.alt = hal.alt + 70.0
 	guided_speed = 950.0
 	var events: Array = []
 	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
@@ -262,14 +295,152 @@ func _spawn_rock(a: float, ground: bool) -> void:
 	r.z_index = 150
 
 
+## Fin del prólogo: el caza cae a la vista (descenso, impacto, derrape y
+## parada en el lago seco), se abre la cabina y Hal baja. El cielo pasa del
+## ocaso a la noche durante la escena. Sin fundido ni corte.
 func _land() -> void:
-	if phase != "prologo":
+	if phase != "prologo" or _crash_t >= 0.0:
 		return
-	Game.flash_fade(1.6)
-	await get_tree().create_timer(0.7).timeout
-	if not is_inside_tree():
-		return
-	_start_phase("desierto")
+	end_guided()
+	clear_guided_props()
+	hud.objective = ""
+	# el mundo del vuelo guiado está muy a la derecha: se recoloca todo para que
+	# el contacto ocurra en TOUCH_X (coordenadas del desierto) sin que se note
+	var avg_v: float = (950.0 + 760.0) * 0.5
+	_shift_world((TOUCH_X - avg_v * CRASH_DESCENT - 40.0) - hal.wx)
+	bounds = Vector2(-INF, INF)
+	hal.state = "cutscene"
+	hal.vx = 0.0
+	hal.valt = 0.0
+	_crash_alt0 = hal.alt
+	_crash_t = 0.0
+	_crash_stage = 0
+	_input_lock = 99.0
+	jet.trouble = 1.0
+	Sfx.play("alarm", -4.0)
+	shake(6.0)
+	say("HAL", "¡Mayday, mayday! Prototipo 7, tomo tierra en el lago seco.", 2.6)
+
+
+## Desplaza a Hal, el caza y la cámara `dx` en x, y compensa las capas de
+## parallax y el dibujo del suelo para que en pantalla no cambie nada.
+func _shift_world(dx: float) -> void:
+	hal.wx += dx
+	hal.guided_cam_x += dx
+	if jet != null and is_instance_valid(jet):
+		jet.wx += dx
+	cam.position.x += dx
+	cam.reset_smoothing()
+	for L in _bg:
+		var px: Parallax2D = L
+		px.scroll_offset.x += dx * px.scroll_scale.x
+	_ground_shift += dx
+	_floor.queue_redraw()
+
+
+func _crash_process(delta: float) -> void:
+	_crash_t += delta
+	var t: float = _crash_t
+	# el cielo se oscurece poco a poco hasta la noche
+	_set_night(clampf((t - 0.8) / 5.0, 0.0, 1.0))
+	match _crash_stage:
+		0:
+			# descenso con el morro bajo y humo; jet sigue a Hal (piloto)
+			var k: float = clampf(t / CRASH_DESCENT, 0.0, 1.0)
+			hal.wx += lerpf(950.0, 760.0, k) * delta
+			hal.wz = lerpf(hal.wz, 60.0, clampf(delta * 2.0, 0.0, 1.0))
+			var a: float = lerpf(_crash_alt0, -62.0, k * k)
+			hal.valt = (a - hal.alt) / maxf(delta, 0.001)
+			hal.alt = a
+			if randf() < delta * 6.0:
+				burst("spark", jet.wx - 110.0, jet.wz, jet.alt + 10.0, Color(1.0, 0.75, 0.3), 0.6)
+			if k >= 1.0:
+				_crash_touchdown()
+		1:
+			# derrape: frena justo hasta JET_REST_X, con botes cada vez menores
+			var st: float = t - CRASH_DESCENT
+			_crash_v = maxf(0.0, _crash_v - _crash_decel * delta)
+			jet.wx = minf(JET_REST_X, jet.wx + _crash_v * delta)
+			jet.wz = 60.0
+			jet.alt = absf(sin(st * 8.0)) * 34.0 * exp(-st * 2.6)
+			hal.wx = jet.wx - 40.0
+			_dust_t -= delta
+			if _dust_t <= 0.0 and _crash_v > 60.0:
+				_dust_t = 0.07
+				burst("boom", jet.wx - 40.0 + randf_range(-30, 30), jet.wz, 6.0, Color(0.55, 0.45, 0.4), 0.45)
+				if randf() < 0.5:
+					burst("spark", jet.wx + 60.0, jet.wz, 4.0, Color(1.0, 0.8, 0.4), 0.5)
+			if _crash_v <= 0.0 or jet.wx >= JET_REST_X:
+				jet.wx = JET_REST_X
+				jet.alt = 0.0
+				_crash_stage = 2
+				_crash_stop_t = t
+				jet.trouble = 0.5
+				shake(4.0)
+				Sfx.play("block", -6.0, 0.0, 0.6)
+		2:
+			var st2: float = t - _crash_stop_t
+			if st2 > 0.9 and jet.canopy_open <= 0.0:
+				jet.canopy_open = 0.01
+				create_tween().tween_property(jet, "canopy_open", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+				Sfx.play("whoosh", -10.0, 0.0, 0.7)
+			if st2 > 2.0:
+				_crash_hal_out()
+		3:
+			var st3: float = t - _crash_stop_t
+			if hal.alt <= 0.0 and hal.state == "cutscene":
+				hal.state = "free"
+				hal.auto_x = 420.0
+			if (hal.state == "free" and hal.auto_x == INF) or st3 > 6.5:
+				_crash_t = -1.0
+				_from_crash = true
+				_start_phase("desierto")
+
+
+func _crash_touchdown() -> void:
+	_crash_stage = 1
+	jet.pilot = null
+	jet.alt = 0.0
+	jet.wz = 60.0
+	_crash_v = 760.0
+	var dist: float = maxf(200.0, JET_REST_X - jet.wx)
+	_crash_decel = _crash_v * _crash_v / (2.0 * dist)
+	shake(18.0)
+	Sfx.play("explode", -2.0, 0.0, 0.7)
+	burst("boom", jet.wx, jet.wz, 10.0, Color(0.6, 0.48, 0.4), 1.4)
+	burst("spark", jet.wx - 60.0, jet.wz, 20.0, Color(1.0, 0.8, 0.4), 1.2)
+	hal.alt = 0.0
+	hal.valt = 0.0
+
+
+func _crash_hal_out() -> void:
+	_crash_stage = 3
+	hal.in_jet = false
+	hal.rig.visible = true
+	hal.draw_shadow = true
+	hal.set_suited(false)
+	hal.facing = 1
+	hal.wx = jet.wx + 30.0
+	hal.wz = 150.0
+	hal.alt = 62.0
+	hal.rig.set_pose(Hal.POSES["idle"], 100.0)
+	# salta de la cabina al suelo; la cámara pasa a los límites del desierto
+	var tw := create_tween()
+	tw.tween_property(hal, "wx", jet.wx + 120.0, 0.4)
+	tw.parallel().tween_property(hal, "alt", 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	bounds = Vector2(0, 3500)
+	Sfx.play("stomp", -10.0)
+
+
+## Paso gradual de atardecer (0) a noche (1): cielo, mesetas y suelo.
+func _set_night(k: float) -> void:
+	_night_k = k
+	set_bg_visible(BG_NIGHT, k > 0.0)
+	tint_bg(BG_NIGHT, Color(1, 1, 1, k))
+	tint_bg(BG_FAR, Color(0.95, 0.82, 0.86).lerp(NIGHT, k))
+	tint_bg(BG_NEAR, Color(0.9, 0.78, 0.78).lerp(NIGHT.darkened(0.25), k))
+	RenderingServer.set_default_clear_color(Color(0.08, 0.06, 0.1).lerp(Color(0.02, 0.02, 0.05), k))
+	_floor.queue_redraw()
 
 
 # ---------------------------------------------------------------- 2. desierto
@@ -278,6 +449,10 @@ func _phase_desierto() -> void:
 	end_guided()
 	clear_guided_props()
 	clear_enemies()
+	_clear_desert_props()
+	if _streak != null:
+		_streak.set("t", -1.0)
+		_streak.queue_redraw()
 	_bg_state("night")
 	hal.in_jet = false
 	hal.rig.visible = true
@@ -291,7 +466,12 @@ func _phase_desierto() -> void:
 	hal.valt = 0.0
 	hal.facing = 1
 	_checkpoint_x = 420.0
-	cam.position.x = 960.0
+	if _from_crash:
+		# viene de la caída a la vista: la cámara ya está ahí, sin saltos
+		_from_crash = false
+		_input_lock = 0.0
+	else:
+		cam.position.x = 960.0
 	if jet != null and is_instance_valid(jet):
 		jet.pilot = null
 		jet.wx = 160.0
@@ -319,6 +499,15 @@ func _phase_desierto() -> void:
 		["line", "HAL", "Esa luz cayó por allí. Y no se parecía a ningún meteorito."],
 		["call", func() -> void: hud.hint("walk")],
 	])
+
+
+## Quita los objetos del desierto antes de volver a crearlos (reintentos y
+## saltos de fase de las pruebas): así no se acumulan restos duplicados.
+func _clear_desert_props() -> void:
+	for c in world.get_children():
+		if c is Prop and (c as Prop).kind in ["poi", "debris", "wreck"]:
+			interactables.erase(c)
+			c.queue_free()
 
 
 func _desert_process(delta: float) -> void:
@@ -373,6 +562,8 @@ func _spawn_abin() -> void:
 func _phase_abin() -> void:
 	hud.objective = ""
 	bounds = Vector2(0, 3500)
+	# plano medio al llegar, primer plano para la pregunta y plano íntimo para
+	# la muerte: la cámara se acerca a los dos y el ritmo se frena
 	cine.play([
 		["walk", 3420.0],
 		["cam", 3560.0, 520.0, 1.12, 2.0],
@@ -381,20 +572,77 @@ func _phase_abin() -> void:
 		["line", "ABIN SUR", "Me llamo Abin Sur. Soy un Green Lantern. Protejo el Sector 2814... y tu mundo forma parte de él."],
 		["line", "HAL", "¿Green... Lantern? Escuche, voy a buscar ayuda."],
 		["line", "ABIN SUR", "No hay ayuda para mí. Me tendieron una emboscada en el espacio. He llegado hasta aquí... y no más lejos."],
+		["call", func() -> void: _abin_offers_ring()],
 		["line", "ABIN SUR", "Mi anillo buscaba a alguien capaz de superar un gran miedo. Te ha encontrado a ti, Hal Jordan."],
 		["line", "HAL", "¿Cómo sabe mi nombre?"],
-		["line", "ABIN SUR", "El anillo lo sabe. Tómalo. Él te guiará... y te llevará a Oa."],
+		# la pregunta: primer plano, silencio y el anillo late
+		["call", func() -> void: _close_moment(true)],
+		["cam", 3590.0, 600.0, 1.5, 1.4],
+		["wait", 1.0],
+		["line", "ABIN SUR", "Hal Jordan... ¿tienes miedo?", 3.2],
+		["call", func() -> void: _ring_pulse()],
+		["wait", 1.4],
+		["line", "HAL", "...No. No tengo miedo.", 2.6],
+		["wait", 0.9],
+		["line", "ABIN SUR", "Todos lo tenemos. El anillo no elige a quien no siente miedo... sino a quien es capaz de superarlo."],
+		["line", "ABIN SUR", "Tómalo. Él te guiará... y te llevará a Oa."],
 		["call", func() -> void: _ring_to_hal()],
 		["wait", 1.4],
-		["line", "ABIN SUR", "Es... un gran honor..."],
+		# la despedida: Hal se arrodilla junto a él, plano muy cerrado
+		["call", func() -> void: _hal_kneels()],
+		["cam", 3600.0, 630.0, 1.75, 1.0],
+		["wait", 1.2],
+		["line", "ABIN SUR", "Es... un gran honor...", 3.6],
 		["call", func() -> void: _abin_dies()],
-		["wait", 1.8],
-		["line", "HAL", "Eh... eh. Aguante..."],
+		["wait", 2.6],
+		["line", "HAL", "Eh... eh. Aguante...", 2.8],
+		["wait", 1.6],
+		["call", func() -> void: _close_moment(false)],
+		# el anillo habla: la cámara se abre poco a poco
+		["cam", 3560.0, 520.0, 1.12, 0.8],
 		["line", "ANILLO", "Abin Sur ha caído. Portador designado: Hal Jordan. Sector 2814."],
+		["call", func() -> void: _hal_stands()],
 		["line", "HAL", "¿Portador? Un momento... yo no he aceptado nada."],
-		["line", "ANILLO", "Antes de aceptarte, el anillo debe conocer tu miedo. Comienza la prueba."],
+		["line", "ANILLO", "Dices que no tienes miedo. El anillo debe comprobarlo. Comienza la prueba."],
 		["cam_free"],
 	], func() -> void: _start_phase("prueba"))
+
+
+## Abin tiende la mano con el anillo hacia Hal.
+func _abin_offers_ring() -> void:
+	if abin_rig == null:
+		return
+	abin_rig.set_pose({"lean": -0.3, "head": 0.15, "l_sh": 0.25, "l_el": 0.6, "r_sh": 1.25, "r_el": 0.35, "l_hip": 1.45, "l_knee": 0.15, "r_hip": 1.3, "r_knee": 0.5, "drop": 0.0}, 3.0)
+
+
+## Momento íntimo: baja la música y se oscurece un poco el fondo.
+func _close_moment(on: bool) -> void:
+	if on:
+		Sfx.music("", 1.6)
+		tint_bg(BG_FAR, NIGHT.darkened(0.35))
+		tint_bg(BG_NEAR, NIGHT.darkened(0.5))
+	else:
+		tint_bg(BG_FAR, NIGHT)
+		tint_bg(BG_NEAR, NIGHT.darkened(0.25))
+		Sfx.music("musica_menu", 2.5)
+
+
+func _ring_pulse() -> void:
+	burst("ring", ABIN_X - 40.0, 40.0, 90.0, Color(0.5, 1.0, 0.65), 0.8)
+	Sfx.play("ring", -10.0, 0.0, 0.7)
+
+
+func _hal_kneels() -> void:
+	hal.state = "cutscene"
+	hal.facing = 1
+	var tw := create_tween()
+	tw.tween_property(hal, "wx", ABIN_X - 150.0, 0.8).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(hal, "wz", 60.0, 0.8)
+	hal.rig.set_pose(Hal.POSES["kneel"], 3.0)
+
+
+func _hal_stands() -> void:
+	hal.state = "free"
 
 
 func _ring_to_hal() -> void:
@@ -551,6 +799,11 @@ func on_enemy_down(e: Node, surrendered: bool) -> void:
 		for o in enemies.duplicate():
 			if is_instance_valid(o) and o != e and not o.dead:
 				o._die({"dir": 1})
+		# y lo que ya habían lanzado se apaga en el aire
+		for pr in projectiles.duplicate():
+			if is_instance_valid(pr) and (pr as Projectile).team != 0:
+				burst("spark", pr.wx, pr.wz, pr.alt, Color(1.0, 0.7, 0.3), 0.5)
+				pr.queue_free()
 
 
 # ---------------------------------------------------------------- 6. el juramento

@@ -7,6 +7,11 @@ extends CanvasLayer
 
 signal touch_used
 
+## Mapa alineado con Batman: Begins (fuentes/batman-godot/autoload/InputSetup.gd)
+## para que pasar de un juego a otro no cambie la memoria muscular:
+##   subir = saltar (Espacio / A) · bajar = agacharse (C / LT) · golpe J / X ·
+##   golpe fuerte K / RB · escudo rápido = contraataque (L / Y) · esquiva Q / B ·
+##   investigar = interactuar (E / LB) · construcción = gadget (Tab / cruceta).
 const ACTIONS := {
 	"move_left": [KEY_A, KEY_LEFT, "jaxis:0:-1"],
 	"move_right": [KEY_D, KEY_RIGHT, "jaxis:0:1"],
@@ -15,14 +20,28 @@ const ACTIONS := {
 	"ascend": [KEY_SPACE, "jbtn:0"],
 	"descend": [KEY_C, KEY_CTRL, "jaxis:4:1"],
 	"attack_light": [KEY_J, "mouse:1", "jbtn:2"],
-	"attack_heavy": [KEY_K, "mouse:2", "jbtn:3"],
-	"dodge": [KEY_SHIFT, KEY_L, "jbtn:1", "jaxis:5:1"],
-	"construct_next": [KEY_E, "jbtn:10"],
-	"construct_prev": [KEY_Q, "jbtn:9"],
+	"attack_heavy": [KEY_K, "mouse:2", "jbtn:10"],
+	"shield": [KEY_L, "jbtn:3"],
+	"dodge": [KEY_Q, KEY_SHIFT, "jbtn:1"],
+	"interact": [KEY_E, "jbtn:9"],
+	"construct_next": [KEY_TAB, "jbtn:14"],
+	"construct_prev": ["jbtn:13"],
 	"c1": [KEY_1], "c2": [KEY_2], "c3": [KEY_3], "c4": [KEY_4], "c5": [KEY_5], "c6": [KEY_6],
 	"pause": [KEY_ESCAPE, KEY_P, "jbtn:6"],
 	"accept": [KEY_ENTER, KEY_KP_ENTER, "jbtn:0"],
 }
+
+const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 9: "LB", 10: "RB",
+	11: "Cruceta ↑", 12: "Cruceta ↓", 13: "Cruceta ←", 14: "Cruceta →"}
+const AXIS_NAMES := {4: "LT", 5: "RT"}
+const KEY_NAMES := {"Space": "ESPACIO", "Shift": "SHIFT", "Ctrl": "CTRL", "Escape": "ESC", "Enter": "ENTER", "Tab": "TAB",
+	"Left": "←", "Right": "→", "Up": "↑", "Down": "↓"}
+## Nombre de cada botón del controlador táctil.
+const TOUCH_NAMES := {"attack_light": "GOLPE", "attack_heavy": "FUERTE", "dodge": "ESQUIVA", "ascend": "VOLAR",
+	"descend": "BAJAR", "construct_next": "CONSTRUCCIÓN", "shield": "FUERTE con ESCUDO", "interact": "GOLPE"}
+
+signal device_changed(is_gamepad: bool)
+var using_gamepad: bool = false
 
 ## Botones táctiles: acción, centro (en el lienzo 1920x1080 anclado a la
 ## esquina inferior derecha), radio y etiqueta-icono.
@@ -50,6 +69,7 @@ func _ready() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_actions()
+	using_gamepad = Input.get_connected_joypads().size() > 0
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -120,7 +140,42 @@ func set_enabled(on: bool) -> void:
 		_tutorial_t = 9.0
 
 
+## Nombre del control de una acción en el dispositivo en uso (como en Batman).
+func label_for(action: String) -> String:
+	if Game.touch_visible() and not using_gamepad:
+		return String(TOUCH_NAMES.get(action, action.to_upper()))
+	if not InputMap.has_action(action):
+		return "?"
+	for ev in InputMap.action_get_events(action):
+		if using_gamepad:
+			if ev is InputEventJoypadButton:
+				return String(PAD_NAMES.get(int((ev as InputEventJoypadButton).button_index), "Botón"))
+			if ev is InputEventJoypadMotion and AXIS_NAMES.has(int((ev as InputEventJoypadMotion).axis)):
+				return String(AXIS_NAMES[int((ev as InputEventJoypadMotion).axis)])
+		else:
+			if ev is InputEventKey:
+				var txt: String = OS.get_keycode_string((ev as InputEventKey).physical_keycode)
+				return String(KEY_NAMES.get(txt, txt.to_upper()))
+			if ev is InputEventMouseButton:
+				return "clic" if (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT else "clic der."
+	return "?"
+
+
+func _track_device(event: InputEvent) -> void:
+	var pad: bool = using_gamepad
+	if event is InputEventJoypadButton:
+		pad = true
+	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
+		pad = true
+	elif event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
+		pad = false
+	if pad != using_gamepad:
+		using_gamepad = pad
+		device_changed.emit(pad)
+
+
 func _input(event: InputEvent) -> void:
+	_track_device(event)
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_last_touch_ms = Time.get_ticks_msec()
 		if not _mouse_stripped:

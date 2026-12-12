@@ -41,6 +41,9 @@ func _run() -> void:
 	await _test_comms_wait_for_cinematic()
 	await _test_chapter_phases()
 	await _test_bounds()
+	await _test_shift_world()
+	await _test_crash()
+	await _test_shade_defeat()
 	_case = "errores de script"
 	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
 	OS.remove_logger(_log)
@@ -63,6 +66,17 @@ func _check(cond: bool, what: String) -> void:
 
 func _frames(n: int) -> void:
 	for i in n:
+		await get_tree().process_frame
+
+
+func _seconds(t: float) -> void:
+	await get_tree().create_timer(t, true, false, true).timeout
+
+
+## Espera (en tiempo real) a que se cumpla la condición, como mucho `limit` s.
+func _wait_until(cond: Callable, limit: float) -> void:
+	var t0: int = Time.get_ticks_msec()
+	while not bool(cond.call()) and Time.get_ticks_msec() - t0 < int(limit * 1000.0):
 		await get_tree().process_frame
 
 
@@ -221,4 +235,67 @@ func _test_bounds() -> void:
 	hal.alt = 99999.0
 	await _frames(5)
 	_check(hal.alt <= hal.max_alt + 1.0, "techo de vuelo")
+	await _unload(lv)
+
+
+## La caída del caza recoloca el mundo: el fondo no debe moverse en pantalla.
+func _test_shift_world() -> void:
+	_case = "recolocación"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	await _frames(10)
+	var before: Array = []
+	for px in lv._bg:
+		before.append(((px as Parallax2D).get_child(0) as Node2D).get_global_transform_with_canvas().origin)
+	var g0: Vector2 = lv.jet.get_global_transform_with_canvas().origin
+	lv._shift_world(-23456.0)
+	await _frames(3)
+	var i: int = 0
+	for px in lv._bg:
+		var p2: Vector2 = ((px as Parallax2D).get_child(0) as Node2D).get_global_transform_with_canvas().origin
+		var d: float = absf(p2.x - (before[i] as Vector2).x)
+		var rep: float = (px as Parallax2D).repeat_size.x
+		if rep > 0.0:
+			d = minf(d, absf(d - rep))
+		_check(d < 40.0, "capa %d quieta en pantalla (se movió %.0f px)" % [i, d])
+		i += 1
+	await _unload(lv)
+
+
+## El prólogo termina con la caída a la vista y enlaza con el desierto.
+func _test_crash() -> void:
+	_case = "caída del caza"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.hal.alt = 300.0
+	lv._land()
+	_check(lv._crash_t >= 0.0, "empieza la secuencia")
+	_check(lv.phase == "prologo", "sigue en el prólogo (sin corte)")
+	await _wait_until(func() -> bool: return lv.phase == "desierto", 14.0)
+	_check(lv.phase == "desierto", "termina en el desierto")
+	_check(absf(lv.jet.wx - lv.JET_REST_X) < 2.0 and lv.jet.alt < 1.0, "el caza queda posado en su sitio")
+	_check(not lv.hal.in_jet and lv.hal.rig.visible, "Hal ha salido del caza")
+	_check(lv.input_enabled() or lv.cine.active, "el control vuelve al jugador")
+	await _unload(lv)
+
+
+## Las sombras derrotadas se desvanecen del todo y no se quedan en pantalla.
+func _test_shade_defeat() -> void:
+	_case = "derrota de sombras"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("prueba")
+	if lv.cine.active:
+		lv.cine.skip()
+	await _wait_until(func() -> bool: return lv.enemies.any(func(e: Variant) -> bool: return is_instance_valid(e)), 6.0)
+	await _seconds(0.8)
+	var alive: Array = lv.enemies.filter(func(e: Variant) -> bool: return is_instance_valid(e))
+	_check(alive.size() > 0, "hay sombras en la prueba")
+	for e in alive:
+		e.guard_broken_t = 5.0
+		e.take_hit({"dmg": 9999.0, "dir": 1, "knock": 300.0, "c": 0})
+		_check(not e.is_target(), "sin colisión tras el golpe final")
+	await _seconds(2.2)
+	var left: int = 0
+	for e in alive:
+		if is_instance_valid(e):
+			left += 1
+	_check(left == 0, "todas desaparecen en menos de 2 s (quedan %d)" % left)
 	await _unload(lv)

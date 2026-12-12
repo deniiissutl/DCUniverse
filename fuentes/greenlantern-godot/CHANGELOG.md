@@ -1,5 +1,16 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.0 — Revisión del Capítulo 1 y menú principal (desarrollo)
+- Derrota limpia de las sombras: retroceso, desplome y disolución en ascuas (más larga en la Gran Sombra); sin colisión ni IA desde el golpe final, y desaparecen. Al caer el jefe se deshacen sus proyectiles.
+- Postura natural de Hal: brazos relajados en reposo, balanceo opuesto a las piernas al andar y guardia moderada solo con enemigos cerca.
+- Tramo del avión: quitada la cortina de límite que se veía como cortes verticales en el desierto, las rocas del cañón apoyan en el suelo (antes atravesaban el borde inferior), el brillo de la estela ya no queda pegado al suelo y los restos del desierto no se duplican al reintentar.
+- Caída del caza a la vista: descenso con humo, impacto, derrape con botes y parada en el lago seco; anochece durante la escena y Hal baja de la cabina, sin fundido.
+- Abin Sur: «¿Tienes miedo?» y la respuesta de Hal antes de entregar el anillo; muerte en plano cerrado (tres acercamientos de cámara, música que se apaga, Hal arrodillado a su lado).
+- Controles unificados con Batman: Espacio/A, J/X, K/RB, L/Y (escudo rápido), Q·Mayús/B, E/LB, Tab/cruceta, Esc·P/Start. En las cinemáticas, mantener Pausa salta la escena (con barra de progreso). Pistas y ayuda de pausa se generan del mapa real y cambian al detectar mando o teclado.
+- Retratos: las caras ya no se dibujan por código; mientras falten los PNG externos se ve un hueco «RETRATO PENDIENTE» (lista en `docs/RETRATOS.md`).
+- Menú principal: fondo que cubre toda la ventana en cualquier proporción (sin franja negra), cabecera con emblema, título, subtítulo y núcleo de energía unidos, tipografía Inter en todo el menú, estados normal / foco / seleccionado / bloqueado, tarjetas en el panel derecho y panel ajustado al alto del menú. PNG opcionales en `assets/ui/` (logo, anillo e iconos) con respaldo dibujado. Atajos 1-5.
+- Pruebas nuevas: recolocación del mundo sin saltos, caída del caza y derrota de las sombras; guiones `prologo_fotos`, `abin`, `poses`, `derrota` y `menu` en el ejecutor.
+
 ## 0.2.1 — Estabilidad, radio y shaders (desarrollo)
 - Corregido: el cañón, el gancho y la ayuda de apuntado fallaban contra las piezas del Coloso (`SCRIPT ERROR` al fijar una pieza como objetivo).
 - Radio: las comunicaciones y pistas ya no se pierden durante las cinemáticas; al empezar una cinemática o al reintentar se descartan las pendientes, para que no se cuelen líneas de otra fase (p. ej. la Torre en el desierto).

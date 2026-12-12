@@ -10,8 +10,11 @@ const CONSTRUCTS := ["PUÑO", "ESPADA", "ESCUDO", "CAÑÓN", "PLATAFORMA", "PROP
 const COST := [[0.0, 18.0], [0.0, 14.0], [0.0, 10.0], [3.0, 22.0], [12.0, 10.0], [10.0, 24.0]]
 
 const POSES := {
-	"idle": {"lean": 0.06, "head": -0.04, "l_sh": 0.45, "l_el": 1.9, "r_sh": 0.7, "r_el": 1.75, "l_hip": -0.18, "l_knee": 0.22, "r_hip": 0.32, "r_knee": 0.18, "drop": 0.0},
-	"hover": {"lean": 0.12, "head": -0.06, "l_sh": 0.35, "l_el": 1.7, "r_sh": 0.6, "r_el": 1.6, "l_hip": -0.25, "l_knee": 0.65, "r_hip": 0.1, "r_knee": 0.45, "drop": 0.0},
+	# reposo: brazos relajados a los lados, codos apenas flexionados
+	"idle": {"lean": 0.03, "head": -0.02, "l_sh": 0.12, "l_el": 0.32, "r_sh": 0.2, "r_el": 0.38, "l_hip": -0.12, "l_knee": 0.12, "r_hip": 0.2, "r_knee": 0.1, "drop": 0.0},
+	# guardia de combate (enemigos cerca): puños a media altura, sin encoger los brazos
+	"ready": {"lean": 0.1, "head": -0.05, "l_sh": 0.5, "l_el": 1.15, "r_sh": 0.7, "r_el": 1.0, "l_hip": -0.22, "l_knee": 0.25, "r_hip": 0.34, "r_knee": 0.2, "drop": 2.0},
+	"hover": {"lean": 0.1, "head": -0.06, "l_sh": 0.22, "l_el": 0.5, "r_sh": 0.36, "r_el": 0.55, "l_hip": -0.22, "l_knee": 0.6, "r_hip": 0.1, "r_knee": 0.42, "drop": 0.0},
 	"fly": {"lean": 0.0, "head": -0.85, "l_sh": -0.25, "l_el": 0.2, "r_sh": 3.05, "r_el": 0.0, "l_hip": -0.05, "l_knee": 0.12, "r_hip": 0.06, "r_knee": 0.2, "drop": 0.0},
 	"jab_r": {"lean": 0.2, "head": -0.1, "l_sh": 0.5, "l_el": 1.9, "r_sh": 1.6, "r_el": 0.05, "l_hip": -0.3, "l_knee": 0.2, "r_hip": 0.45, "r_knee": 0.3, "drop": 4.0},
 	"jab_l": {"lean": 0.22, "head": -0.1, "l_sh": 1.6, "l_el": 0.05, "r_sh": 0.5, "r_el": 1.9, "l_hip": -0.3, "l_knee": 0.2, "r_hip": 0.45, "r_knee": 0.3, "drop": 4.0},
@@ -24,6 +27,8 @@ const POSES := {
 	"block": {"lean": 0.05, "head": 0.0, "l_sh": 1.35, "l_el": 0.9, "r_sh": 1.5, "r_el": 0.5, "l_hip": -0.3, "l_knee": 0.3, "r_hip": 0.4, "r_knee": 0.3, "drop": 6.0},
 	"hurt": {"lean": -0.35, "head": 0.35, "l_sh": -0.5, "l_el": 0.6, "r_sh": -0.3, "r_el": 0.8, "l_hip": -0.1, "l_knee": 0.5, "r_hip": 0.3, "r_knee": 0.6, "drop": 6.0},
 	"dodge": {"lean": 0.5, "head": -0.3, "l_sh": -0.6, "l_el": 0.5, "r_sh": -0.4, "r_el": 0.6, "l_hip": -0.6, "l_knee": 1.0, "r_hip": 0.2, "r_knee": 1.2, "drop": 0.0},
+	# de rodillas junto a Abin Sur (cinemática), una mano tendida hacia él
+	"kneel": {"lean": 0.3, "head": 0.3, "l_sh": 0.35, "l_el": 0.5, "r_sh": 1.05, "r_el": 0.35, "l_hip": 1.45, "l_knee": 2.1, "r_hip": -0.15, "r_knee": 1.7, "drop": 58.0},
 	"down": {"lean": -1.3, "head": 0.3, "l_sh": -2.0, "l_el": 0.3, "r_sh": -1.6, "r_el": 0.5, "l_hip": 0.0, "l_knee": 0.2, "r_hip": 0.3, "r_knee": 0.4, "drop": 60.0},
 }
 
@@ -50,6 +55,7 @@ var will_delay: float = 0.0
 var shielding: bool = false
 var shield_fx: ConstructFx = null
 var block_t: float = -10.0
+var _shield_prev: int = -1          # construcción a la que vuelve el escudo rápido
 var flight_disabled: bool = false
 var max_alt: float = 640.0
 var guided: bool = false
@@ -166,6 +172,11 @@ func _regen(delta: float) -> void:
 func _set_state(s: String) -> void:
 	state = s
 	st_t = 0.0
+	# el escudo rápido acaba al cambiar de estado (golpe, esquiva...)
+	if s != "attack" and _shield_prev >= 0:
+		shielding = false
+		construct = _shield_prev
+		_shield_prev = -1
 
 
 func _input_vec() -> Vector2:
@@ -205,10 +216,18 @@ func _read_actions() -> void:
 	if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0:
 		_start_dodge()
 		return
-	# investigar tiene prioridad sobre golpear
-	if Input.is_action_just_pressed("attack_light") and level.has_method("try_interact") and level.try_interact():
+	# investigar (E / LB, como interactuar en Batman); el golpe también vale
+	# para el mando táctil y tiene menos prioridad que investigar
+	if (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack_light")) and level.has_method("try_interact") and level.try_interact():
 		return
 	if not has_ring:
+		return
+	# escudo rápido (L / Y, como el contraataque de Batman): bloquea sin
+	# cambiar de construcción y vuelve a la anterior al soltar
+	if Input.is_action_just_pressed("shield") and unlocked.has(2) and state == "free":
+		_shield_prev = construct
+		construct = 2
+		_start_attack(true)
 		return
 	if Input.is_action_just_pressed("attack_light") or (buffer == "L" and buffer_t > 0.0 and state == "free"):
 		buffer = ""
@@ -227,6 +246,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			cycle_construct(1)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cycle_construct(-1)
+
+
+## ¿Hay un enemigo cerca? Con el anillo, Hal adopta la guardia de combate.
+func _threat_near() -> bool:
+	if not has_ring or level == null or level.cine.active:
+		return false
+	for e in level.enemies:
+		if is_instance_valid(e) and not e.dead and absf(e.wx - wx) < 750.0 and absf(e.wz - wz) < 220.0:
+			return true
+	return false
 
 
 ## Pasa a la siguiente (o anterior) construcción desbloqueada.
@@ -409,7 +438,7 @@ func _attack_step(delta: float) -> void:
 		_physics(delta, 0.0, iv.y * 0.4, false, false)
 	# escudo mantenido
 	if atk.get("hold", false):
-		if not Input.is_action_pressed("attack_heavy") or will <= 0.0:
+		if not (Input.is_action_pressed("attack_heavy") or Input.is_action_pressed("shield")) or will <= 0.0:
 			_release_shield()
 		return
 	if not atk["hit_done"] and st_t >= float(atk["hit"]):
@@ -587,6 +616,9 @@ func _update_shield(delta: float) -> void:
 
 func _release_shield() -> void:
 	shielding = false
+	if _shield_prev >= 0:
+		construct = _shield_prev
+		_shield_prev = -1
 	# contraataque si acaba de bloquear
 	if _time - block_t < 0.7 and level != null:
 		level.player_attack([wx - 220.0, wx + 220.0, wz, 120.0, alt - 120.0, alt + 260.0], {"dmg": 18.0, "c": 2, "heavy": true, "knock": 420.0, "lift": 120.0, "dir": facing, "stun": 0.8, "radial": true, "x": wx})
@@ -751,20 +783,27 @@ func _animate(delta: float) -> void:
 					rr = clampf(vx * facing / 610.0, -0.3, 0.3) * 0.6
 			else:
 				var mv: float = Vector2(vx, vz).length()
+				var fight: bool = _threat_near()
 				if mv > 30.0:
 					_walk_ph += delta * (6.0 + mv / 60.0)
 					var s: float = sin(_walk_ph)
-					var p2: Dictionary = (POSES["idle"] as Dictionary).duplicate()
+					var p2: Dictionary = (POSES["ready" if fight else "idle"] as Dictionary).duplicate()
 					p2["l_hip"] = -s * 0.55
 					p2["r_hip"] = s * 0.55
 					p2["l_knee"] = 0.25 + maxf(0.0, s) * 0.9
 					p2["r_knee"] = 0.25 + maxf(0.0, -s) * 0.9
-					p2["lean"] = 0.12
+					p2["lean"] = 0.12 if not fight else 0.16
 					p2["drop"] = absf(cos(_walk_ph)) * -4.0
+					if not fight:
+						# los brazos acompañan el paso, en contra de la pierna de su lado
+						p2["l_sh"] = 0.1 + s * 0.42
+						p2["r_sh"] = 0.18 - s * 0.42
+						p2["l_el"] = 0.35 + maxf(0.0, s) * 0.35
+						p2["r_el"] = 0.4 + maxf(0.0, -s) * 0.35
 					rig.set_pose(p2, 18.0)
 				else:
-					var p3: Dictionary = (POSES["idle"] as Dictionary).duplicate()
-					p3["drop"] = sin(_time * 2.4) * 1.5
+					var p3: Dictionary = (POSES["ready" if fight else "idle"] as Dictionary).duplicate()
+					p3["drop"] = float(p3["drop"]) + sin(_time * 2.4) * 1.5
 					rig.set_pose(p3, 10.0)
 		"hurt":
 			rig.set_pose(POSES["hurt"], 20.0)

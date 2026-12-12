@@ -19,6 +19,9 @@ const POSES := {
 	"hurt": {"lean": -0.4, "head": 0.35, "l_sh": -0.5, "l_el": 0.8, "r_sh": -0.2, "r_el": 0.9, "l_hip": -0.1, "l_knee": 0.4, "r_hip": 0.3, "r_knee": 0.5, "drop": 6.0},
 	# tumbado: el cuerpo va recto y es el giro del esqueleto completo lo que lo
 	# deja en el suelo (sin doblarse por la cintura hacia atrás)
+	# derrota de las sombras: se desploman de rodillas, brazos caídos (no en pose de ataque)
+	"collapse": {"lean": 0.75, "head": 0.55, "l_sh": -0.15, "l_el": 0.25, "r_sh": 0.1, "r_el": 0.3, "l_hip": 1.25, "l_knee": 1.9, "r_hip": 0.9, "r_knee": 2.1, "drop": 30.0},
+	"recoil": {"lean": -0.45, "head": 0.4, "l_sh": -0.6, "l_el": 0.4, "r_sh": -0.4, "r_el": 0.5, "l_hip": -0.1, "l_knee": 0.3, "r_hip": 0.25, "r_knee": 0.35, "drop": 4.0},
 	"down": {"lean": 0.0, "head": 0.15, "l_sh": 0.35, "l_el": 0.5, "r_sh": -0.25, "r_el": 0.6, "l_hip": 0.08, "l_knee": 0.25, "r_hip": -0.1, "r_knee": 0.4, "drop": 0.0},
 	"surrender": {"lean": -0.05, "head": 0.15, "l_sh": 2.9, "l_el": 0.5, "r_sh": 3.0, "r_el": 0.4, "l_hip": -0.1, "l_knee": 0.1, "r_hip": 0.1, "r_knee": 0.1, "drop": 0.0},
 	"charge": {"lean": 0.55, "head": -0.3, "l_sh": 1.3, "l_el": 0.6, "r_sh": 1.2, "r_el": 0.7, "l_hip": -0.7, "l_knee": 0.4, "r_hip": 0.8, "r_knee": 1.0, "drop": 10.0},
@@ -55,6 +58,7 @@ var points: int = 100
 var _walk: float = 0.0
 var fall_dir: int = 1           # hacia dónde cae al ser derribado
 var _death_fx: bool = false
+var _ember_t: float = 0.0
 
 
 func _ready() -> void:
@@ -184,6 +188,9 @@ func _lie(delta: float, on: bool, speed: float) -> void:
 ## Derrota: destello, caída limpia de cuerpo entero y disolución en chispas.
 ## Las colisiones se desactivan en el acto (is_target() ya es falso).
 func _death_step(delta: float) -> void:
+	if kind.begins_with("shade"):
+		_shade_death_step(delta)
+		return
 	rig.set_pose(POSES["down"], 16.0)
 	_lie(delta, true, 9.0 if alt <= 0.0 else 5.0)
 	_gravity(delta)
@@ -197,6 +204,39 @@ func _death_step(delta: float) -> void:
 		rig.modulate.a = clampf(1.0 - dissolve, 0.0, 1.0)
 	sync_pos()
 	if dissolve >= 1.0:
+		queue_free()
+
+
+## Derrota de una sombra del miedo (proyección de energía, no un cuerpo):
+## retrocede, se desploma de rodillas y se hunde en el suelo deshaciéndose en
+## brasas. Sin colisión ni IA desde el golpe final (is_target() es falso), y
+## sin quedar tumbada encima de otras.
+func _shade_death_step(delta: float) -> void:
+	var dur: float = 1.9 if is_big else 1.15
+	var k: float = clampf(st_t / dur, 0.0, 1.0)
+	rig.root_rot = lerpf(rig.root_rot, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+	if st_t < 0.18:
+		rig.set_pose(POSES["recoil"], 22.0)
+	else:
+		rig.set_pose(POSES["collapse"], 7.0)
+	# se funde con el suelo (aplastándose hacia los pies) y se apaga
+	var m: float = smoothstep(0.25, 1.0, k)
+	rig.root_offset = Vector2.ZERO
+	rig.scale = Vector2(1.0 + 0.35 * m, maxf(0.05, 1.0 - 0.9 * m))
+	rig.holo = 0.35 + 0.65 * k
+	rig.modulate.a = clampf(1.0 - smoothstep(0.35, 1.0, k), 0.0, 1.0)
+	shadow_alpha = 0.35 * (1.0 - k)
+	_gravity(delta)
+	# brasas que suben mientras se deshace
+	_ember_t -= delta
+	if _ember_t <= 0.0 and k < 0.9 and level != null:
+		_ember_t = 0.12 if not is_big else 0.08
+		level.burst("spark", wx + randf_range(-30.0, 30.0) * rig.size_mul, wz, alt + randf_range(20.0, 120.0) * rig.size_mul * (1.0 - k), Color(1.0, 0.7, 0.3), 0.7 + (0.6 if is_big else 0.0))
+	if not _death_fx and k > 0.3 and level != null:
+		_death_fx = true
+		level.burst("ring", wx, wz, 0.0, Color(1.0, 0.75, 0.35), 0.6 * rig.size_mul)
+	sync_pos()
+	if k >= 1.0:
 		queue_free()
 
 
@@ -497,7 +537,7 @@ func _die(info: Dictionary) -> void:
 	fall_dir = int(info.get("dir", 1))
 	if bool(info.get("radial", false)):
 		fall_dir = 1 if wx > float(info.get("x", wx)) else -1
-	vx = fall_dir * 300.0
+	vx = fall_dir * (160.0 if kind.begins_with("shade") else 300.0)
 	vz = 0.0
 	valt = minf(valt, 0.0) if alt > 2.0 else 0.0
 	flash = 1.0

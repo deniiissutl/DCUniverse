@@ -91,9 +91,9 @@ body { color: #9fdcb8; background: #02100a; overflow: hidden; touch-action: none
 			<div class="wt-frame">
 				<i></i><i></i><i></i><i></i>
 				<div class="wt-emblem" aria-hidden="true"></div>
-				<div class="wt-kicker">CAPÍTULO 1 · v0.2.1 · SECTOR 2814</div>
+				<div class="wt-kicker">CAPÍTULO 1 · v0.3.0 · SECTOR 2814</div>
 				<div class="wt-title">GREEN LANTERN (2012)</div>
-				<div class="wt-sub" id="wt-msg">Estableciendo enlace seguro con la Batcueva…</div>
+				<div class="wt-sub" id="wt-msg">Estableciendo enlace con Oa…</div>
 				<div class="wt-bar indet" id="wt-bar"><b></b></div>
 				<div class="wt-row"><span id="wt-step">INICIANDO</span><span id="wt-pct">··</span></div>
 				<div class="wt-error" id="wt-error"></div>
@@ -101,7 +101,7 @@ body { color: #9fdcb8; background: #02100a; overflow: hidden; touch-action: none
 		</div>
 
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5929980,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5444768,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 
 // Versión de la compilación: el Hub abre juegos/greenlantern/index.html?v=XXXX y ese
@@ -152,11 +152,11 @@ const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
 	const msg = document.getElementById('wt-msg');
 	const errBox = document.getElementById('wt-error');
 	const LINES = [
-		'Estableciendo enlace seguro con la Batcueva…',
-		'Descifrando archivos del caso…',
-		'Calibrando el traje NS-9…',
-		'Sincronizando la red de vigilancia de Gotham…',
-		'Cargando los expedientes del GCPD…',
+		'Estableciendo enlace con Oa…',
+		'Cargando la Batería Central…',
+		'Sincronizando el anillo con su portador…',
+		'Trazando el Sector 2814…',
+		'Abriendo el Archivo del Cuerpo…',
 	];
 	let line = 0;
 	const ticker = setInterval(() => { line = (line + 1) % LINES.length; msg.textContent = LINES[line]; }, 2200);

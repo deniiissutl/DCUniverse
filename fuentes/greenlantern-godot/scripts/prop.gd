@@ -238,24 +238,36 @@ func _draw_rock() -> void:
 	var r := _rng()
 	var ground: bool = bool(get_meta("ground", true))
 	var s: float = maxf(depth_scale(), 0.01)
-	var reach: float = (alt + 400.0) / s if ground else 1400.0
+	# las del suelo llegan justo al terreno (+ un poco enterradas); las de arriba
+	# son salientes del cañón que se ensanchan hacia el borde superior
+	var reach: float = (alt + 26.0) / s if ground else 1400.0
 	var dir: float = 1.0 if ground else -1.0
 	var w: float = radius
+	var flare: float = 0.35 if ground else 2.2
 	var pts := PackedVector2Array()
 	var n: int = 9
 	for i in n + 1:
 		var k: float = float(i) / n
-		pts.append(Vector2(-w * (0.7 + 0.25 * r.randf()) + k * 10.0, lerpf(-w * dir, reach * dir, k)))
+		pts.append(Vector2(-w * (0.7 + 0.25 * r.randf()) * (1.0 + flare * k * k) + k * 10.0, lerpf(-w * dir, reach * dir, k)))
 	for i in range(n, -1, -1):
 		var k2: float = float(i) / n
-		pts.append(Vector2(w * (0.7 + 0.25 * r.randf()) - k2 * 10.0, lerpf(-w * dir, reach * dir, k2)))
+		pts.append(Vector2(w * (0.7 + 0.25 * r.randf()) * (1.0 + flare * k2 * k2) - k2 * 10.0, lerpf(-w * dir, reach * dir, k2)))
 	draw_colored_polygon(pts, Color("#3a2620"))
 	# cara iluminada por el ocaso y estratos
 	draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3]]), Color(1.0, 0.6, 0.4, 0.55), 4.0, true)
 	for i in 5:
-		var y: float = lerpf(-w * dir, reach * dir, (i + 0.5) / 6.0)
-		draw_line(Vector2(-w * 0.7, y), Vector2(w * 0.7, y + 8.0), Color(0.15, 0.08, 0.06, 0.5), 3.0)
+		var kk: float = (i + 0.5) / 6.0
+		var y: float = lerpf(-w * dir, reach * dir, kk)
+		var ww: float = w * 0.7 * (1.0 + flare * kk * kk)
+		draw_line(Vector2(-ww, y), Vector2(ww, y + 8.0), Color(0.15, 0.08, 0.06, 0.5), 3.0)
 	draw_colored_polygon(PackedVector2Array([Vector2(-w * 0.9, -w * dir), Vector2(0, -w * 1.35 * dir), Vector2(w * 0.85, -w * 0.9 * dir), Vector2(w * 0.6, -w * 0.4 * dir), Vector2(-w * 0.7, -w * 0.5 * dir)]), Color("#4a3026"))
+	if ground:
+		# cascotes en la base, apoyados en el suelo
+		var by: float = reach - 26.0 / s
+		for i in 5:
+			var cx: float = lerpf(-w * 1.6, w * 1.6, float(i) / 4.0) + r.randf_range(-10, 10)
+			var cr: float = w * r.randf_range(0.22, 0.38)
+			draw_colored_polygon(PackedVector2Array([Vector2(cx - cr, by + 4), Vector2(cx - cr * 0.5, by - cr * 0.8), Vector2(cx + cr * 0.6, by - cr * 0.6), Vector2(cx + cr, by + 4)]), Color("#2f1f1a"))
 
 
 func _draw_wreck(g: Texture2D) -> void:

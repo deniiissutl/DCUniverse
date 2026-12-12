@@ -40,6 +40,10 @@ var _on_done: Callable = Callable()
 var _walking: bool = false
 ## 0..1 franjas de cine (animadas)
 var bars: float = 0.0
+## Saltar la escena manteniendo PAUSA (como en Batman); 0..1 para la barra.
+const SKIP_HOLD := 0.7
+var skip_progress: float = 0.0
+var _skip_hold: float = 0.0
 
 
 func play(steps: Array, on_done: Callable = Callable(), with_bars: bool = true) -> void:
@@ -64,7 +68,19 @@ func play(steps: Array, on_done: Callable = Callable(), with_bars: bool = true) 
 func _process(delta: float) -> void:
 	bars = move_toward(bars, 1.0 if (active and letterbox) else 0.0, delta * 3.0)
 	if not active:
+		_skip_hold = 0.0
+		skip_progress = 0.0
 		return
+	if skippable and not get_tree().paused and Input.is_action_pressed("pause"):
+		_skip_hold += delta
+		if _skip_hold >= SKIP_HOLD:
+			_skip_hold = 0.0
+			skip_progress = 0.0
+			skip()
+			return
+	else:
+		_skip_hold = maxf(0.0, _skip_hold - delta * 2.0)
+	skip_progress = clampf(_skip_hold / SKIP_HOLD, 0.0, 1.0)
 	if _in_line:
 		_line_t += delta
 		cur_shown = minf(1.0, cur_shown + delta * 45.0 / maxf(1.0, cur_text.length()))
@@ -129,11 +145,13 @@ func _input(event: InputEvent) -> void:
 	if not active or get_tree().paused:
 		return
 	var adv: bool = false
-	if event.is_action_pressed("attack_light") or event.is_action_pressed("accept"):
+	# avanzar: GOLPE, SUBIR (= saltar en Batman), ENTER o tocar
+	if event.is_action_pressed("attack_light") or event.is_action_pressed("accept") or event.is_action_pressed("ascend"):
 		adv = true
 	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		adv = true
-	if event.is_action_pressed("dodge") and skippable:
+	# en táctil no hay tecla que mantener: el botón ESQUIVA salta la escena
+	if event.is_action_pressed("dodge") and skippable and Controls.active():
 		skip()
 		get_viewport().set_input_as_handled()
 		return
