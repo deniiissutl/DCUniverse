@@ -4,7 +4,7 @@ extends Control
 ## verde del Cuerpo). Un solo componente para todos los sitios: cinemáticas
 ## (152 px), radio del HUD (68 px) y Archivo del Cuerpo (128 px, PortraitFrame).
 ##
-## Imagen: PNG de 512 px hecho fuera (ver Reparto y docs/RETRATOS.md), con
+## Imagen: PNG de 512 px hecho fuera (ver Reparto), con
 ## variante por expresión y fotogramas opcionales de habla y parpadeo. Anima
 ## respiración, parpadeo y boca mientras el texto se escribe; corte con barrido
 ## verde al cambiar de interlocutor; las voces por radio llevan líneas de

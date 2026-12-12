@@ -29,7 +29,7 @@ const CHAPTERS := ["El último vuelo", "Voluntad es poder", "Bienvenido a Oa", "
 	"Orden absoluto", "La traición", "La caída de Oa", "El universo de antimateria", "La luz contra el miedo", "El último juramento"]
 
 ## PNG opcionales (con transparencia) que se pueden colocar a mano; si faltan,
-## se usa el respaldo dibujado. Lista completa en docs/RETRATOS.md.
+## se usa el respaldo dibujado. Lista completa en docs/IMAGENES_MENU.md.
 const UI_LOGO := "res://assets/ui/gl_logo.png"        # emblema (cuadrado) o logotipo ancho
 const UI_RING := "res://assets/ui/gl_ring.png"        # elemento circular de la cabecera
 const ICON_DIR := "res://assets/ui/icons/%s.png"

@@ -62,8 +62,6 @@ expediente de Abin Sur en el Archivo.
   desierto, la Tierra). Los cielos se generan sin costura para repetirse.
 
 ## 7. Pendiente
-- **Retratos 2D** de los diálogos (Hal, Hal piloto, Abin Sur, Kilowog): se hacen fuera.
-  Mientras faltan se ve un hueco «RETRATO PENDIENTE». Lista y medidas en `docs/RETRATOS.md`.
 - Qué miedo concreto de Hal representa cada sombra.
 - Sonido propio para la estela, la nave caída y el juramento (ahora reutiliza efectos).
 

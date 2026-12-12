@@ -11,7 +11,7 @@ extends RefCounted
 ##   <base>__talk.png         fotograma con la boca abierta (opcional, 512 entero)
 ##   <base>__blink.png        fotograma con los ojos cerrados (opcional, 512 entero)
 ## Si falta la variante se usa ALIASES y después la base; si falta la base, el
-## marco muestra el hueco «RETRATO PENDIENTE». Ver docs/RETRATOS.md.
+## marco muestra el hueco «RETRATO PENDIENTE».
 
 const DIR := "res://assets/art/retratos/"
 
@@ -83,7 +83,7 @@ static func base_file(portrait: String, expr: String) -> String:
 		return portrait
 	if OS.is_debug_build() and not _warned.has(portrait):
 		_warned[portrait] = true
-		print("RETRATO PENDIENTE: ", DIR, portrait, ".png (ver docs/RETRATOS.md)")
+		print("RETRATO PENDIENTE: ", DIR, portrait, ".png")
 	return ""
 
 
