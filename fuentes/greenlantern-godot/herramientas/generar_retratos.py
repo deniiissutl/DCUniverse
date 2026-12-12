@@ -1,9 +1,7 @@
 """Iconos 512x512 de las voces que no son personajes (radio y anillo).
 
-Las CARAS no se generan por código: los retratos de Hal, Hal piloto, Abin Sur y
-Kilowog se hacen fuera (ilustración externa) y se preparan con
-`herramientas/preparar_retrato.py`. Mientras falten, el HUD dibuja un hueco
-marcado como «RETRATO PENDIENTE».
+Las caras de los personajes las genera `herramientas/retratos.py` (mismo
+sistema que los retratos de Batman).
 
 Uso:  python herramientas/generar_retratos.py
 Salida: assets/art/retratos/{torre,anillo}.png

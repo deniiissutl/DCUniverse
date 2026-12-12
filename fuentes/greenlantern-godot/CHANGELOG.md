@@ -1,5 +1,10 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.2 — Retratos del Capítulo 1 (desarrollo)
+- `herramientas/retratos.py` + `retratos_kit.py` + `retratos_lienzo.py`: generador de retratos como el de Batman (busto esculpido sobre mapa de alturas, PNG de 512 con recortes de habla y parpadeo) con contorno verde del anillo.
+- Retratos de Hal Jordan piloto y con antifaz (rasgos de Chris Pine), Abin Sur (piel magenta, ojos ámbar, herida cristalizada) y Kilowog (bolovaxiano con antifaz).
+- `scripts/retratos_atlas.gd` (generado): posición de los recortes; `LanternPortrait` los superpone como `CinePortrait`.
+
 ## 0.3.1 — Retratos de los diálogos como en Batman (desarrollo)
 - Nuevo `LanternPortrait` (equivalente al `CinePortrait` de Batman, en verde): marco cuadrado propio, respiración, parpadeo y boca mientras se escribe el texto (con PNG opcionales `__talk` / `__blink`), corte con barrido verde al cambiar de interlocutor y líneas de interferencia en las voces por radio (Torre de control y la radio del HUD).
 - Nuevo `Reparto` (equivalente a `CAST` + `PortraitAtlas`): nombre, rol, color, radio y retrato de cada interlocutor; variantes de expresión por PNG con correspondencias (`ira` → `serio`…).

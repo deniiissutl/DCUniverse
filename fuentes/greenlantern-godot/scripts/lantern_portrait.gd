@@ -109,11 +109,12 @@ func _draw() -> void:
 ## fotograma de habla o de parpadeo encima y luz verde del anillo.
 func _draw_image(inner: Rect2, base: String) -> void:
 	var tex: Texture2D = Reparto.tex(base)
-	var frame: Texture2D = null
+	var frame_key: String = ""
 	if talking and _mouth > 0.55:
-		frame = Reparto.tex(base + "__talk")
+		frame_key = base + "__talk"
 	elif _blink > 0.0:
-		frame = Reparto.tex(base + "__blink")
+		frame_key = base + "__blink"
+	var frame: Texture2D = Reparto.tex(frame_key) if frame_key != "" else null
 	var ts: Vector2 = tex.get_size()
 	var m: float = ts.x * 0.015
 	var bob: float = 0.0 if still else sin(_t * 1.6) * m * 0.8
@@ -123,7 +124,13 @@ func _draw_image(inner: Rect2, base: String) -> void:
 		mod = Color(0.9, 0.97, 0.92)
 	draw_texture_rect_region(tex, inner, src, mod)
 	if frame != null:
-		draw_texture_rect_region(frame, inner, Rect2(src.position * frame.get_size() / ts, src.size * frame.get_size() / ts), mod)
+		if RetratosAtlas.CROPS.has(frame_key):
+			# recorte de boca u ojos (herramientas/retratos.py) en su posición del 512
+			var k: Vector2 = inner.size / src.size
+			var off: Vector2 = RetratosAtlas.CROPS[frame_key]
+			draw_texture_rect(frame, Rect2(inner.position + (off - src.position) * k, frame.get_size() * k), false, mod)
+		else:
+			draw_texture_rect_region(frame, inner, Rect2(src.position * frame.get_size() / ts, src.size * frame.get_size() / ts), mod)
 	# luz verde desde arriba y viñeta abajo
 	var top := Color(G.r, G.g, G.b, 0.16)
 	var clear := Color(G.r, G.g, G.b, 0.0)
