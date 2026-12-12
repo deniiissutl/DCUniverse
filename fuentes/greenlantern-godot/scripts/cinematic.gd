@@ -37,7 +37,6 @@ var _line_t: float = 0.0
 var _line_dur: float = 0.0
 var _in_line: bool = false
 var _on_done: Callable = Callable()
-var _skipping: bool = false
 var _walking: bool = false
 ## 0..1 franjas de cine (animadas)
 var bars: float = 0.0
@@ -53,6 +52,10 @@ func play(steps: Array, on_done: Callable = Callable(), with_bars: bool = true) 
 	letterbox = with_bars
 	cur_who = ""
 	cur_text = ""
+	# la radio pendiente de antes no sobrevive a la escena (no se cuela en la
+	# fase siguiente); lo que se diga durante la escena espera a que acabe
+	if level != null and level.hud != null:
+		level.hud.clear_comms(false)
 	if level != null and level.hal != null:
 		level.hal.vx = 0.0
 		level.hal.vz = 0.0

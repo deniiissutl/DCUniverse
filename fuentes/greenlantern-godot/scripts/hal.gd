@@ -57,7 +57,6 @@ var guided_cam_x: float = 0.0
 var fizzle_t: float = 0.0
 var _time: float = 0.0
 var _hit_once: Dictionary = {}
-var _ground_alt: float = 0.0     # altura del apoyo actual (plataforma = 0)
 var _walk_ph: float = 0.0
 ## Capacidades desbloqueadas (los capítulos las conceden poco a poco).
 var has_ring: bool = true
@@ -476,7 +475,7 @@ func _apply_hit() -> void:
 			var n4: int = level.player_attack([r4[0], r4[1], wz, 65.0, a0, a1], {"dmg": 6.0, "c": 2, "heavy": false, "knock": 300.0, "dir": facing, "stun": 0.9})
 			Sfx.play("block" if n4 > 0 else "whoosh", -3.0)
 		3:
-			var tgt: Node = level.nearest_target(self, facing, 1400.0, 260.0)
+			var tgt: Object = level.nearest_target(self, facing, 1400.0, 260.0)
 			var dir := Vector3(f, 0.0, 0.0)
 			if tgt != null:
 				var tb: Array = tgt.box()
@@ -494,7 +493,7 @@ func _apply_hit() -> void:
 				Sfx.play("shot", -4.0)
 		4:
 			if heavy:
-				var tgt2: Node = level.nearest_target(self, facing, 650.0, 140.0)
+				var tgt2: Object = level.nearest_target(self, facing, 650.0, 140.0)
 				var end := Vector2(f * 420.0, -130.0)
 				if tgt2 != null:
 					var tb2: Array = tgt2.box()
@@ -528,7 +527,7 @@ func _dash_hits() -> void:
 func _assist() -> void:
 	if level == null:
 		return
-	var tgt: Node = level.nearest_target(self, 0, 340.0, 150.0)
+	var tgt: Object = level.nearest_target(self, 0, 340.0, 150.0)
 	if tgt == null:
 		return
 	var tb: Array = tgt.box()

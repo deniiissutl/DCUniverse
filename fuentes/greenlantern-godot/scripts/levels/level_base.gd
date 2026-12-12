@@ -26,6 +26,8 @@ var cine: Cinematic
 var bounds := Vector2(0, 1900)
 var phase: String = ""
 var phase_t: float = 0.0
+var _atmo: ColorRect = null      # capa de atmósfera (atmosfera.gdshader)
+var _danger: float = 0.0
 var enemies: Array = []
 var targets: Array = []          # objetos golpeables además de los enemigos
 var projectiles: Array = []
@@ -99,6 +101,7 @@ func _ready() -> void:
 	pause_menu = preload("res://scripts/pause.gd").new()
 	pause_menu.level = self
 	add_child(pause_menu)
+	_build_atmosphere()
 	Controls.set_enabled(true)
 	_setup()
 
@@ -128,6 +131,9 @@ func lock_input(t: float) -> void:
 
 # ---------------------------------------------------------------- fondo
 
+## Cielos con estrellas que centellean (shader), salvo en el perfil bajo.
+const TWINKLE_SKIES := ["cielo_noche.png", "espacio.png"]
+
 ## Capas de parallax: [textura, scroll_scale, posición, tamaño de repetición, escala].
 func _bg_layers() -> Array:
 	return []
@@ -148,6 +154,10 @@ func _build_background() -> void:
 		p.z_index = -100 + idx
 		var s := Sprite2D.new()
 		s.texture = load(L[0])
+		if Game.perf() < 2 and String(L[0]).get_file() in TWINKLE_SKIES:
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://shaders/centelleo.gdshader")
+			s.material = m
 		s.centered = false
 		s.position = L[2]
 		s.scale = Vector2(L[4], L[4])
@@ -155,6 +165,33 @@ func _build_background() -> void:
 		add_child(p)
 		_bg.append(p)
 		idx += 1
+
+
+## Viñeta y aviso de poca vida (shader a pantalla completa bajo el HUD). En el
+## perfil bajo no se crea: es una capa transparente más que mezclar.
+func _build_atmosphere() -> void:
+	if Game.perf() >= 2:
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	_atmo = ColorRect.new()
+	_atmo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_atmo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/atmosfera.gdshader")
+	_atmo.material = m
+	layer.add_child(_atmo)
+
+
+func _update_atmosphere(delta: float) -> void:
+	if _atmo == null:
+		return
+	var low: float = 0.0
+	if hal.has_ring and hal.state != "dead" and not finished:
+		low = clampf((0.35 - hal.hp / hal.max_hp) / 0.25, 0.0, 1.0)
+	_danger = move_toward(_danger, low, delta * 2.0)
+	(_atmo.material as ShaderMaterial).set_shader_parameter("danger", _danger)
 
 
 func set_bg_visible(i: int, on: bool) -> void:
@@ -302,6 +339,7 @@ func _process(delta: float) -> void:
 		combo = 0
 	_decay_construct_damage(delta)
 	_clean_lists()
+	_update_atmosphere(delta)
 	_phase_process(delta)
 	hal.flight_disabled = field.x >= 0.0 and hal.wx > field.x and hal.wx < field.y
 	_update_crystals()
@@ -988,6 +1026,7 @@ func on_hal_dead() -> void:
 
 ## Reinicia la sección actual tras una derrota. Cada nivel la concreta.
 func retry_phase() -> void:
+	hud.clear_comms()
 	hal.heal_full()
 	end_guided()
 

@@ -57,6 +57,14 @@ lo que hace falta para trabajar en el código.
   Guiones: `combate`, `fases`, `titulo` (con `escena=title`), `tactil` (con `touch=1`);
   Capítulo 1 con `escena=cap1`: `capitulo`, `prologo`, `fase fase=NOMBRE`.
   Opciones: `mision=sim|vuelo|coloso`, `dif=0..4`. Con `--headless` solo comprueba errores.
+  Shaders (con ventana; en headless no se compilan): `escena=cap1 guion=visual fase=jefe shots=DIR`.
+- Tests de lógica: `Godot_console.exe --headless --path . res://pruebas/Tests.tscn`
+  → «TESTS OK n» y código 0; cualquier `SCRIPT ERROR` durante la batería cuenta como fallo.
+- Shaders en `shaders/` (`centelleo`, `atmosfera`, `transicion`): solo `canvas_item`, sin
+  leer la pantalla; los costosos se omiten con `Game.perf() >= 2`.
+- Retratos: los de `generar_retratos.py` son provisionales. Los definitivos se hacen fuera
+  y se preparan con `python herramientas/preparar_retrato.py ORIGEN NOMBRE`; no dibujar
+  caras complejas por código.
 - Paridad PC/móvil: cada cambio de control se prueba con teclado, mando y táctil.
   Perfiles de rendimiento para equipos modestos (llvmpipe → Bajo).
 

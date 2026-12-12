@@ -20,7 +20,6 @@ var vel: float = 0.0
 ## plataforma: anchura en x y profundidad
 var plat_w: float = 230.0
 var plat_d: float = 120.0
-var fading: bool = false
 
 
 func _ready() -> void:

@@ -18,7 +18,6 @@ extends LevelBase
 ## el espacio) → final.
 
 const NIGHT := Color(0.36, 0.4, 0.62)
-const DUSK := Color(1.0, 0.9, 0.85)
 # índices de las capas de fondo (ver _bg_layers)
 const BG_DUSK := 0
 const BG_NIGHT := 1
@@ -479,7 +478,7 @@ func _next_test_step() -> void:
 				["line", "ANILLO", "Construcción disponible: ESCUDO. Bloquea... y devuelve lo que te lanzan."],
 				["call", func() -> void:
 					hud.hint("shield")
-					hud.say("ANILLO", "Cambia de construcción con Q / E o tocando su icono.", 3.0)],
+					hud.say("ANILLO", hud.switch_text() + ".", 3.2)],
 			], Callable(), false)
 		4:
 			hal.can_fly = true
@@ -811,6 +810,11 @@ func debug_phase(p: String) -> void:
 			hal.unlock(0)
 			hal.unlock(2)
 			hal.set_suited(true)
+			if p == "ascenso":
+				# lo que en partida concede el primer vuelo
+				hal.unlock(5)
+				hal.can_fly = true
+				hal.max_alt = 700.0
 			hal.wx = ARENA.y - 200.0
 			_start_phase(p)
 		_:

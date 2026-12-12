@@ -120,12 +120,6 @@ func set_enabled(on: bool) -> void:
 		_tutorial_t = 9.0
 
 
-## Tocar la pantalla durante el juego desactiva el ratón como golpe (el toque
-## emula clics y cada toque se convertiría en un ataque).
-func touch_recent() -> bool:
-	return Time.get_ticks_msec() - _last_touch_ms < 1500
-
-
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_last_touch_ms = Time.get_ticks_msec()

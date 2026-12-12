@@ -55,14 +55,40 @@ func hint(key: String) -> void:
 	_hint_t = 7.0
 
 
+## Vacía las comunicaciones pendientes (y la pista, si `hint`): al reintentar
+## una sección o al empezar una cinemática no se arrastran mensajes viejos.
+func clear_comms(hint_too: bool = true) -> void:
+	_lines.clear()
+	_cur = []
+	_line_t = 0.0
+	if hint_too:
+		_hint_t = 0.0
+
+
+## Cómo cambiar de construcción según el dispositivo en uso.
+func switch_text() -> String:
+	if Game.touch_visible():
+		return "Toca un icono o el botón de anillo para cambiar"
+	if Input.get_connected_joypads().size() > 0:
+		return "LB / RB: cambiar construcción"
+	return "Q / E, rueda o 1-6: cambiar construcción"
+
+
 func flash_adapt(_c: int) -> void:
 	_adapt_t = 2.0
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	_hint_t = maxf(0.0, _hint_t - delta)
 	_adapt_t = maxf(0.0, _adapt_t - delta)
+	var hal: Hal = level.hal
+	_shown_hp = lerpf(_shown_hp, hal.hp, clampf(delta * 6.0, 0, 1))
+	_shown_will = lerpf(_shown_will, hal.will, clampf(delta * 10.0, 0, 1))
+	_root.queue_redraw()
+	# en cinemáticas no se dibujan ni la radio ni las pistas: quedan en espera
+	if level.cine.active:
+		return
+	_hint_t = maxf(0.0, _hint_t - delta)
 	if _line_t > 0.0:
 		_line_t -= delta
 	elif not _lines.is_empty():
@@ -70,10 +96,6 @@ func _process(delta: float) -> void:
 		_line_t = float(_cur[2])
 	else:
 		_cur = []
-	var hal: Hal = level.hal
-	_shown_hp = lerpf(_shown_hp, hal.hp, clampf(delta * 6.0, 0, 1))
-	_shown_will = lerpf(_shown_will, hal.will, clampf(delta * 10.0, 0, 1))
-	_root.queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -397,13 +419,13 @@ func _draw_hint(vp: Vector2) -> void:
 		"move":
 			txt = "Stick: moverte · VOLAR para despegar" if touch else ("Stick izq. · A volar · X golpe · Y pesado · B esquiva · LB/RB anillo" if pad else "WASD moverte · ESPACIO volar · C bajar · J/clic golpe · K/clic der. pesado · SHIFT esquiva")
 		"switch":
-			txt = "Toca un icono o el botón de anillo para cambiar" if touch else ("LB / RB: cambiar construcción" if pad else "Q / E, rueda o 1-6: cambiar construcción")
+			txt = switch_text()
 		"heavy":
-			txt = "PUÑO + golpe FUERTE = martillo" if touch else "PUÑO + ataque pesado = MARTILLO"
+			txt = "PUÑO + golpe FUERTE = martillo" if touch else ("PUÑO + Y = MARTILLO" if pad else "PUÑO + ataque pesado = MARTILLO")
 		"platform":
-			txt = "PLATAFORMA + GOLPE: crea un apoyo · o CAÑÓN contra el generador"
+			txt = "PLATAFORMA + GOLPE: crea un apoyo · o CAÑÓN contra el generador" if touch else ("PLATAFORMA + X: crea un apoyo · o CAÑÓN contra el generador" if pad else "PLATAFORMA + J: crea un apoyo · o CAÑÓN contra el generador")
 		"guided":
-			txt = "Arriba / abajo: altura · GOLPE: disparar · ESQUIVA: tonel" if touch else "W/S o ESPACIO/C: altura · J: disparar · K: ráfaga · SHIFT: tonel"
+			txt = "Arriba / abajo: altura · GOLPE: disparar · ESQUIVA: tonel" if touch else ("Stick izq.: altura · X: disparar · Y: ráfaga · B: tonel" if pad else "W/S o ESPACIO/C: altura · J: disparar · K: ráfaga · SHIFT: tonel")
 		"jet":
 			txt = "Stick: altura y posición · ESQUIVA: tonel" if touch else ("Stick izq.: altura · B: tonel" if pad else "W/S o ESPACIO/C: altura · A/D: posición · SHIFT: tonel")
 		"walk":
@@ -411,11 +433,11 @@ func _draw_hint(vp: Vector2) -> void:
 		"fist":
 			txt = "GOLPE: puño de luz · FUERTE: martillo" if touch else ("X: puño · Y: martillo" if pad else "J / clic: puño de luz · K / clic der.: martillo")
 		"shield":
-			txt = "ESCUDO: mantén FUERTE para bloquear y devolver" if touch else "ESCUDO: mantén K / clic der. para bloquear y devolver · suelta para contraatacar"
+			txt = "ESCUDO: mantén FUERTE para bloquear y devolver" if touch else ("ESCUDO: mantén Y para bloquear y devolver · suelta para contraatacar" if pad else "ESCUDO: mantén K / clic der. para bloquear y devolver · suelta para contraatacar")
 		"fly":
 			txt = "SUBIR / BAJAR: volar" if touch else ("A: subir · LT: bajar" if pad else "ESPACIO: subir · C: bajar")
 		"jetpack":
-			txt = "PROPULSOR + GOLPE: acelerón · FUERTE: embestida" if touch else "PROPULSOR: J acelerón · K embestida"
+			txt = "PROPULSOR + GOLPE: acelerón · FUERTE: embestida" if touch else ("PROPULSOR: X acelerón · Y embestida" if pad else "PROPULSOR: J acelerón · K embestida")
 	if txt == "":
 		return
 	var a: float = clampf(_hint_t, 0.0, 1.0)

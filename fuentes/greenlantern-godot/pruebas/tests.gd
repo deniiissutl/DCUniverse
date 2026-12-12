@@ -1,0 +1,224 @@
+extends Node
+## Pruebas automáticas de lógica (sin plugins): cargan las escenas reales y
+## comprueban combate, estados, límites del mapa y progresión de capítulo.
+##   Godot_console.exe --headless --path . res://pruebas/Tests.tscn
+## Termina con «TESTS OK n» (código 0) o «TESTS FALLIDOS» (código 1).
+## Cualquier SCRIPT ERROR durante la batería también cuenta como fallo.
+
+var _fails: int = 0
+var _checks: int = 0
+var _case: String = ""
+var _log := ErrorCounter.new()
+
+
+## Cuenta los errores de script que registra el motor (GDScript no los propaga).
+class ErrorCounter:
+	extends Logger
+	var _m := Mutex.new()
+	var script_errors: int = 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			_m.lock()
+			script_errors += 1
+			_m.unlock()
+
+	func _log_message(_message: String, _error: bool) -> void:
+		pass
+
+
+func _ready() -> void:
+	OS.add_logger(_log)
+	Game.settings["difficulty"] = 1
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_test_overlap()
+	_test_difficulty()
+	await _test_coloso_targets()
+	await _test_hurt_and_retry()
+	await _test_comms_wait_for_cinematic()
+	await _test_chapter_phases()
+	await _test_bounds()
+	_case = "errores de script"
+	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
+	OS.remove_logger(_log)
+	if _fails == 0:
+		print("TESTS OK %d" % _checks)
+		get_tree().quit(0)
+	else:
+		print("TESTS FALLIDOS %d de %d" % [_fails, _checks])
+		get_tree().quit(1)
+
+
+# ------------------------------------------------------------ utilidades
+
+func _check(cond: bool, what: String) -> void:
+	_checks += 1
+	if not cond:
+		_fails += 1
+		print("  FALLO [%s] %s" % [_case, what])
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _load(path: String, mission: String = "sim") -> Node:
+	Game.mission = mission
+	var sc: Node = (load(path) as PackedScene).instantiate()
+	get_tree().root.add_child(sc)
+	get_tree().current_scene = sc
+	await _frames(3)
+	return sc
+
+
+func _unload(sc: Node) -> void:
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	sc.queue_free()
+	await _frames(2)
+
+
+# ------------------------------------------------------------ casos
+
+func _test_overlap() -> void:
+	_case = "overlap"
+	# caja: [x0, x1, z, medio fondo, alt0, alt1]
+	var a := [0.0, 100.0, 100.0, 40.0, 0.0, 200.0]
+	_check(Actor.overlap(a, [50.0, 150.0, 120.0, 40.0, 100.0, 300.0]), "cajas solapadas")
+	_check(not Actor.overlap(a, [101.0, 200.0, 100.0, 40.0, 0.0, 200.0]), "separadas en x")
+	_check(not Actor.overlap(a, [0.0, 100.0, 190.0, 40.0, 0.0, 200.0]), "separadas en fondo")
+	_check(not Actor.overlap(a, [0.0, 100.0, 100.0, 40.0, 201.0, 400.0]), "separadas en altura")
+
+
+func _test_difficulty() -> void:
+	_case = "dificultad"
+	for k in Game.AI.keys():
+		_check((Game.AI[k] as Array).size() == Game.DIFFICULTIES.size(), "%s tiene un valor por dificultad" % k)
+	var prev_react: float = INF
+	for d in Game.DIFFICULTIES.size():
+		Game.settings["difficulty"] = d
+		_check(Game.ai("reaction") < prev_react, "la reacción mejora con la dificultad (%d)" % d)
+		prev_react = Game.ai("reaction")
+	Game.settings["difficulty"] = 99
+	_check(Game.diff() == 4, "la dificultad se acota a 0..4")
+	Game.settings["difficulty"] = 1
+
+
+## Regresión: las piezas del Coloso son RefCounted (no Node); el cañón, el
+## gancho y la ayuda de apuntado deben poder fijarlas como objetivo.
+func _test_coloso_targets() -> void:
+	_case = "coloso"
+	var lv: Node = await _load("res://scenes/Sim.tscn", "coloso")
+	var boss: Node = null
+	for i in 400:
+		boss = lv.get("boss")
+		if boss != null and is_instance_valid(boss) and boss.state != "intro":
+			break
+		await get_tree().process_frame
+	_check(boss != null, "el Coloso aparece")
+	if boss != null:
+		var hal: Hal = lv.hal
+		hal.wx = boss.wx - 450.0
+		hal.wz = boss.wz
+		hal.facing = 1
+		var t: Variant = lv.nearest_target(hal, 1, 1400.0, 260.0)
+		_check(t != null, "hay objetivo delante")
+		for c in [3, 4]:
+			hal.atk = {"heavy": true, "c": c, "pose": ["big"], "hit_done": false, "hit": 0.0}
+			hal._apply_hit()
+		hal._assist()
+		_check(true, "cañón, gancho y apuntado sin abortar (ver SCRIPT ERROR)")
+	await _unload(lv)
+
+
+func _test_hurt_and_retry() -> void:
+	_case = "daño y reintento"
+	var lv: Node = await _load("res://scenes/Sim.tscn", "sim")
+	var hal: Hal = lv.hal
+	hal.invuln = 0.0
+	var hp0: float = hal.hp
+	_check(hal.hurt({"dmg": 10.0, "dir": 1}), "el golpe entra")
+	_check(hal.hp < hp0, "baja la vida")
+	_check(not hal.hurt({"dmg": 10.0}), "invulnerable justo después")
+	lv.hud.say("KILOWOG", "Línea vieja", 5.0)
+	lv.retry_phase()
+	_check(is_equal_approx(hal.hp, hal.max_hp), "reintento cura del todo")
+	var old_left: bool = lv.hud._cur.has("Línea vieja")
+	for l in lv.hud._lines:
+		old_left = old_left or (l as Array).has("Línea vieja")
+	_check(not old_left, "reintento descarta la radio de antes de la derrota")
+	await _unload(lv)
+
+
+func _test_comms_wait_for_cinematic() -> void:
+	_case = "radio y cinemáticas"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("desierto")
+	await _frames(2)
+	lv.hud.say("TORRE DE CONTROL", "Línea de la fase anterior", 4.0)
+	lv.cine.play([["line", "HAL", "Prueba", 30.0]], Callable(), false)
+	_check(lv.hud._lines.is_empty(), "la cinemática descarta la radio pendiente de antes")
+	lv.hud.say("HAL", "En espera", 1.0)
+	lv.hud.hint("walk")
+	await _frames(30)
+	_check(lv.hud._lines.size() == 1, "la radio espera a que acabe la cinemática")
+	_check(lv.hud._hint_t > 6.5, "la pista no caduca durante la cinemática")
+	lv.cine.skip()
+	await _frames(3)
+	_check(not lv.cine.active, "la cinemática se puede saltar")
+	_check(lv.hud._lines.is_empty() or not (lv.hud._lines[0] as Array).has("Línea de la fase anterior"), "no reaparece la línea vieja")
+	_check(lv.hud._lines.is_empty() and not lv.hud._cur.is_empty(), "la línea se muestra al acabar")
+	await _unload(lv)
+
+
+## Cada fase del Capítulo 1 deja a Hal con las habilidades que le tocan.
+func _test_chapter_phases() -> void:
+	var expect := {
+		# fase: [anillo, traje, puede volar]
+		"desierto": [false, false, false],
+		"prueba": [true, false, false],
+		"jefe": [true, null, true],
+		"vuelo": [true, true, true],
+		"ascenso": [true, true, true],
+	}
+	for p in expect.keys():
+		_case = "cap1 " + p
+		var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+		lv.debug_phase(p)
+		if lv.cine.active:
+			lv.cine.skip()
+		await _frames(5)
+		var e: Array = expect[p]
+		var hal: Hal = lv.hal
+		_check(String(lv.phase) == p, "fase activa = %s (es %s)" % [p, lv.phase])
+		_check(hal.has_ring == e[0], "anillo = %s" % e[0])
+		if e[1] != null:
+			_check(hal.suited == e[1], "traje = %s" % e[1])
+		_check(hal.can_fly == e[2], "vuelo = %s" % e[2])
+		_check(lv.bounds.x < lv.bounds.y, "límites válidos")
+		if not hal.guided:
+			_check(hal.wx >= lv.bounds.x - 1.0 and hal.wx <= lv.bounds.y + 1.0, "Hal dentro de los límites (%.0f en %s)" % [hal.wx, lv.bounds])
+		_check(lv.enemies.all(func(x: Variant) -> bool: return is_instance_valid(x)), "sin enemigos liberados en la lista")
+		await _unload(lv)
+
+
+func _test_bounds() -> void:
+	_case = "límites"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("jefe")
+	if lv.cine.active:
+		lv.cine.skip()
+	await _frames(5)
+	var hal: Hal = lv.hal
+	for side in [-1, 1]:
+		hal.wx = (lv.bounds.x - 600.0) if side < 0 else (lv.bounds.y + 600.0)
+		await _frames(10)
+		_check(hal.wx >= lv.bounds.x - 1.0 and hal.wx <= lv.bounds.y + 1.0, "Hal vuelve dentro del mapa (lado %d, x=%.0f)" % [side, hal.wx])
+	hal.alt = 99999.0
+	await _frames(5)
+	_check(hal.alt <= hal.max_alt + 1.0, "techo de vuelo")
+	await _unload(lv)

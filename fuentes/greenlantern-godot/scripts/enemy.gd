@@ -55,7 +55,6 @@ var points: int = 100
 var _walk: float = 0.0
 var fall_dir: int = 1           # hacia dónde cae al ser derribado
 var _death_fx: bool = false
-var _aim_at := Vector3.ZERO
 
 
 func _ready() -> void:

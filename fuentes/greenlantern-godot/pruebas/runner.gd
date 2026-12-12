@@ -3,6 +3,7 @@ extends Node
 ## capturas. Uso:
 ##   Godot --path . res://pruebas/Runner.tscn -- mision=sim guion=combate shots=DIR
 ##   Capítulo 1: escena=cap1 guion=capitulo | guion=prologo
+##   Shaders: escena=cap1 guion=visual fase=jefe (con ventana)
 ## Sin ventana (--headless) solo comprueba que no haya errores de ejecución.
 
 var args := {}
@@ -77,6 +78,10 @@ func _plan(n: String) -> Array:
 			return fp
 		"tactil":
 			return [[1.5, "shot"], [2.0, "end"]]
+		"visual":
+			# shaders: cielo con centelleo, iris de transición y aviso de poca vida
+			return [[0.5, "call:" + String(args.get("fase", "jefe"))], [0.8, "call:skip"], [2.0, "shot"], [2.6, "shot"],
+				[2.8, "call:iris"], [2.9, "shot"], [3.0, "call:iris_fin"], [3.2, "call:vida_baja"], [4.5, "shot"], [5.0, "end"]]
 	return [[5.0, "end"]]
 
 
@@ -111,6 +116,14 @@ func _call(what: String) -> void:
 		"skip":
 			if level.get("cine") != null:
 				level.cine.skip()
+		"iris":
+			# congela la transición a medias para capturarla (iris=0..1)
+			Game._fade.color.a = float(args.get("iris", "0.5"))
+		"iris_fin":
+			Game._fade.color.a = 0.0
+		"vida_baja":
+			if level.get("hal") != null:
+				level.hal.hp = level.hal.max_hp * 0.12
 		_:
 			if level.has_method("debug_phase"):
 				level.debug_phase(what)

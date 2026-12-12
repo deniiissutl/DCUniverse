@@ -54,6 +54,10 @@ func _ready() -> void:
 	_fade.color = Color(0.004, 0.03, 0.02, 0.0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# iris con aro verde; el progreso sigue siendo «color:a»
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/transicion.gdshader")
+	_fade.material = m
 	_fade_layer.add_child(_fade)
 	apply_settings()
 
