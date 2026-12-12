@@ -59,6 +59,15 @@ var _time: float = 0.0
 var _hit_once: Dictionary = {}
 var _ground_alt: float = 0.0     # altura del apoyo actual (plataforma = 0)
 var _walk_ph: float = 0.0
+## Capacidades desbloqueadas (los capítulos las conceden poco a poco).
+var has_ring: bool = true
+var can_fly: bool = true
+var unlocked: Array = [0, 1, 2, 3, 4, 5]
+var suited: bool = true
+## Movimiento automático (cinemáticas): x de destino, INF = desactivado.
+var auto_x: float = INF
+## Pilotando el caza de pruebas (prólogo): sin anillo ni disparos.
+var in_jet: bool = false
 
 ## Estadísticas para la evaluación del capítulo.
 var stats := {"hits": 0, "light": 0, "heavy": 0, "constructs": {}, "dmg_taken": 0.0, "air_time": 0.0, "combo_max": 0, "blocks": 0, "dodges": 0, "falls": 0}
@@ -68,10 +77,33 @@ func _ready() -> void:
 	shadow_r = 40.0
 	rig = HalRig.new()
 	rig.size_mul = 1.14
+	rig.suited = suited
+	rig.wears_ring = has_ring
 	add_child(rig)
 	rig.set_pose(POSES["idle"], 100.0)
 	rig.snap_pose()
 	sync_pos()
+
+
+func unlock_all() -> void:
+	has_ring = true
+	can_fly = true
+	unlocked = [0, 1, 2, 3, 4, 5]
+	set_suited(true)
+
+
+func unlock(i: int) -> void:
+	if not unlocked.has(i):
+		unlocked.append(i)
+		unlocked.sort()
+
+
+## Aspecto: true = traje de Green Lantern; false = mono de piloto.
+func set_suited(on: bool) -> void:
+	suited = on
+	if rig != null:
+		rig.suited = on
+		rig.wears_ring = has_ring
 
 
 func box() -> Array:
@@ -125,6 +157,8 @@ func _process(delta: float) -> void:
 
 
 func _regen(delta: float) -> void:
+	if not has_ring:
+		return
 	will_delay = maxf(0.0, will_delay - delta)
 	if will_delay <= 0.0 and not shielding:
 		will = minf(max_will, will + 11.0 * delta)
@@ -141,10 +175,20 @@ func _input_vec() -> Vector2:
 
 func _free(delta: float) -> void:
 	var iv: Vector2 = _input_vec()
-	if absf(iv.x) > 0.15:
-		facing = 1 if iv.x > 0.0 else -1
 	var up: bool = Input.is_action_pressed("ascend")
 	var dn: bool = Input.is_action_pressed("descend")
+	if level != null and not level.input_enabled():
+		iv = Vector2.ZERO
+		up = false
+		dn = false
+	if auto_x != INF:
+		var dx: float = auto_x - wx
+		if absf(dx) < 10.0:
+			auto_x = INF
+		else:
+			iv.x = clampf(dx / 80.0, -1.0, 1.0) * 0.62
+	if absf(iv.x) > 0.15:
+		facing = 1 if iv.x > 0.0 else -1
 	_physics(delta, iv.x, iv.y, up, dn)
 	_read_actions()
 
@@ -156,11 +200,16 @@ func _read_actions() -> void:
 		if Input.is_action_just_pressed("c%d" % (i + 1)):
 			set_construct(i)
 	if Input.is_action_just_pressed("construct_next"):
-		set_construct((construct + 1) % 6)
+		cycle_construct(1)
 	if Input.is_action_just_pressed("construct_prev"):
-		set_construct((construct + 5) % 6)
+		cycle_construct(-1)
 	if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0:
 		_start_dodge()
+		return
+	# investigar tiene prioridad sobre golpear
+	if Input.is_action_just_pressed("attack_light") and level.has_method("try_interact") and level.try_interact():
+		return
+	if not has_ring:
 		return
 	if Input.is_action_just_pressed("attack_light") or (buffer == "L" and buffer_t > 0.0 and state == "free"):
 		buffer = ""
@@ -176,13 +225,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			set_construct((construct + 1) % 6)
+			cycle_construct(1)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			set_construct((construct + 5) % 6)
+			cycle_construct(-1)
+
+
+## Pasa a la siguiente (o anterior) construcción desbloqueada.
+func cycle_construct(step: int) -> void:
+	if unlocked.is_empty():
+		return
+	var k: int = unlocked.find(construct)
+	if k < 0:
+		k = 0
+	set_construct(int(unlocked[(k + step + unlocked.size()) % unlocked.size()]))
 
 
 func set_construct(i: int) -> void:
-	if i == construct:
+	if i == construct or not unlocked.has(i) or not has_ring:
 		return
 	construct = i
 	rig.ring_glow = 1.0
@@ -199,11 +258,12 @@ func _physics(delta: float, ix: float, iz: float, up: bool, dn: bool) -> void:
 	var acc: float = 2600.0 if air else 3600.0
 	vx = move_toward(vx, ix * sx, acc * delta)
 	vz = move_toward(vz, iz * sz, acc * delta)
-	var can_fly: bool = not flight_disabled
-	if can_fly:
+	var fly_ok: bool = not flight_disabled and can_fly
+	if fly_ok:
 		var target_v: float = 0.0
 		if up:
-			target_v = 580.0
+			# techo suave: frena al acercarse a la altura máxima
+			target_v = 580.0 * clampf((max_alt - alt) / 110.0, 0.0, 1.0)
 		elif dn:
 			target_v = -640.0
 		valt = move_toward(valt, target_v, 2400.0 * delta)
@@ -221,12 +281,12 @@ func _physics(delta: float, ix: float, iz: float, up: bool, dn: bool) -> void:
 		# foso: sin apoyo (suelo o plataforma) y sin vuelo, Hal cae
 		var pit: bool = level.is_pit(wx, wz)
 		if pit and not level.supported(wx, wz):
-			if alt <= 0.0 and not can_fly:
+			if alt <= 0.0 and not fly_ok:
 				_set_state("fall")
 				valt = -300.0
 				Sfx.play("whoosh", -6.0)
 				return
-			if alt < 0.0 and can_fly:
+			if alt < 0.0 and fly_ok:
 				alt = 0.0
 				valt = maxf(valt, 0.0)
 		elif alt < 0.0:
@@ -594,6 +654,10 @@ func hurt(info: Dictionary, force: bool = false) -> bool:
 		level.burst("spark", wx, wz, alt + 110.0, Color(1.0, 0.85, 0.4), 1.0)
 		level.on_hal_hurt()
 	var dir: int = int(info.get("dir", 0))
+	if level != null and not guided:
+		# no empujar a Hal contra el borde de la arena: rebota hacia dentro
+		if (dir < 0 and wx - level.bounds.x < 120.0) or (dir > 0 and level.bounds.y - wx < 120.0):
+			dir = -dir
 	vx = dir * 380.0
 	if hp <= 0.0:
 		_set_state("dead")
@@ -645,6 +709,8 @@ func _guided(delta: float) -> void:
 			dodge_cd = 0.6
 			stats["dodges"] += 1
 			Sfx.play("whoosh", -2.0, 0.05, 1.3)
+		elif in_jet:
+			pass
 		elif Input.is_action_just_pressed("attack_light") and level.input_enabled():
 			level.spawn_projectile(0, Vector3(wx + 120.0, wz, alt + 110.0), Vector3(2200.0 + speed, 0.0, 0.0), 8.0, {"radius": 13.0, "construct": 3})
 			_spawn_fx("cannon", 0.15, Vector2.ZERO, 1.0, true)

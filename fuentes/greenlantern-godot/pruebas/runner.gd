@@ -2,6 +2,7 @@ extends Node
 ## Ejecutor de pruebas: abre una misión, simula entradas por guion y guarda
 ## capturas. Uso:
 ##   Godot --path . res://pruebas/Runner.tscn -- mision=sim guion=combate shots=DIR
+##   Capítulo 1: escena=cap1 guion=capitulo | guion=prologo
 ## Sin ventana (--headless) solo comprueba que no haya errores de ejecución.
 
 var args := {}
@@ -24,7 +25,8 @@ func _ready() -> void:
 		Game.settings["touch"] = int(args["touch"])
 		Game.settings["touch_tutorial_done"] = true
 	script_name = String(args.get("guion", "combate"))
-	var path: String = "res://scenes/Title.tscn" if args.get("escena", "sim") == "title" else "res://scenes/Sim.tscn"
+	var scenes := {"title": "res://scenes/Title.tscn", "sim": "res://scenes/Sim.tscn", "cap1": "res://scenes/Cap01.tscn"}
+	var path: String = String(scenes.get(String(args.get("escena", "sim")), "res://scenes/Sim.tscn"))
 	_boot.call_deferred(path)
 	plan = _plan(script_name)
 
@@ -51,8 +53,28 @@ func _plan(n: String) -> Array:
 		"fases":
 			return [[0.5, "call:barrier"], [1.0, "shot"], [1.5, "call:arena_b"], [3.0, "shot"], [3.5, "call:guided"], [6.0, "shot"], [10.0, "shot"], [14.0, "shot"],
 				[14.5, "call:boss"], [17.5, "shot"], [21.0, "shot"], [25.0, "shot"], [25.5, "call:win"], [27.0, "shot"], [28.0, "end"]]
+		"capitulo":
+			# Capítulo 1: una captura de cada fase (escena=cap1)
+			return [[1.0, "shot"], [4.0, "shot"], [15.9, "shot"], [16.5, "call:desierto"], [17.2, "call:skip"], [17.6, "shot"],
+				[17.8, "move_right", true], [19.6, "move_right", false], [19.8, "shot"], [20.5, "call:abin"], [23.5, "shot"], [27.0, "shot"],
+				[28.0, "call:prueba"], [28.4, "call:skip"], [30.2, "shot"], [30.3, "attack_light", true], [30.35, "attack_light", false],
+				[30.5, "attack_light", true], [30.55, "attack_light", false], [30.7, "shot"], [32.0, "call:jefe"], [33.5, "shot"],
+				[34.0, "call:skip"], [36.0, "shot"], [37.0, "call:juramento"], [41.0, "shot"], [47.0, "shot"], [51.0, "shot"],
+				[52.0, "call:vuelo"], [52.3, "call:skip"], [52.5, "ascend", true], [53.3, "ascend", false], [53.4, "move_right", true],
+				[54.6, "shot"], [55.0, "move_right", false], [56.0, "call:ascenso"], [59.0, "shot"], [66.0, "shot"], [72.0, "shot"],
+				[77.0, "shot"], [80.0, "end"]]
+		"prologo":
+			# recorrido completo del prólogo hasta el aterrizaje, sin saltos
+			return [[3.0, "ascend", true], [3.5, "ascend", false], [20.0, "shot"], [34.0, "shot"], [40.0, "shot"], [52.0, "shot"],
+				[53.0, "call:skip"], [54.0, "move_right", true], [58.0, "move_right", false], [58.5, "shot"], [60.0, "end"]]
 		"titulo":
 			return [[1.5, "shot"], [2.0, "end"]]
+		"fase":
+			# salta a la fase indicada con fase=NOMBRE y la deja correr unos segundos
+			var fp: Array = [[0.5, "call:" + String(args.get("fase", "desierto"))], [2.0, "shot"], [6.0, "shot"], [12.0, "shot"], [18.0, "shot"], [float(args.get("dur", "8")), "end"]]
+			if String(args.get("saltar", "1")) == "1":
+				fp.insert(1, [1.0, "call:skip"])
+			return fp
 		"tactil":
 			return [[1.5, "shot"], [2.0, "end"]]
 	return [[5.0, "end"]]
@@ -80,21 +102,18 @@ func _process(delta: float) -> void:
 
 
 func _call(what: String) -> void:
-	if level == null or not level.has_method("_start_phase"):
+	if level == null:
 		return
 	match what:
-		"barrier":
-			level._start_phase("barrier")
-			level.hal.wx = 1800.0
-		"arena_b":
-			level._start_phase("arena_b")
-			level.hal.wx = 3300.0
-		"guided":
-			level._start_phase("guided")
-		"boss":
-			level._start_phase("boss")
 		"win":
-			level._finish()
+			if level.has_method("finish"):
+				level.finish()
+		"skip":
+			if level.get("cine") != null:
+				level.cine.skip()
+		_:
+			if level.has_method("debug_phase"):
+				level.debug_phase(what)
 
 
 func _shot() -> void:

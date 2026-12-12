@@ -1,0 +1,871 @@
+extends LevelBase
+## CAPÍTULO 1 · EL ÚLTIMO VUELO (2007, la Tierra).
+##
+## Canon (docs/ y decisiones confirmadas por el autor, ver docs/CAPITULO_01.md):
+##   · Abin Sur, herido de muerte tras una emboscada en el espacio (no se revela
+##     quién lo atacó), se estrella en la Tierra.
+##   · El anillo busca a alguien capaz de superar un gran miedo y elige a Hal
+##     Jordan, piloto de pruebas brillante, temerario y arrogante.
+##   · Personajes terrestres: solo Hal y voces genéricas de la torre de control.
+##   · Combate: «la prueba del anillo», proyecciones de los miedos de Hal en el
+##     lugar del impacto, sin testigos (la humanidad sigue sin saber nada).
+##   · Final: transformación con el juramento, primer vuelo y salida de la
+##     Tierra rumbo a Oa, sin llegar todavía (el Capítulo 2 empieza en Oa).
+##
+## Fases: prologo (vuelo guiado en el caza) → desierto (a pie, de noche) →
+## abin (cinemática) → prueba (oleadas de sombras) → jefe (Gran Sombra) →
+## juramento (cinemática) → vuelo (vuelo libre) → ascenso (vuelo guiado hacia
+## el espacio) → final.
+
+const NIGHT := Color(0.36, 0.4, 0.62)
+const DUSK := Color(1.0, 0.9, 0.85)
+# índices de las capas de fondo (ver _bg_layers)
+const BG_DUSK := 0
+const BG_NIGHT := 1
+const BG_SPACE := 2
+const BG_EARTH := 3
+const BG_FAR := 4
+const BG_NEAR := 5
+
+const WRECK_X := 3900.0
+const ABIN_X := 3640.0
+const ARENA := Vector2(2700, 4500)
+
+var jet: Jet = null
+var abin: Actor = null
+var abin_rig: AbinRig = null
+var wreck: Prop = null
+var test_step: int = 0
+var pois_total: int = 0
+var pois_found: int = 0
+var night: bool = false
+var _discharge_t: float = 0.0
+var _summoned: bool = false
+var _gates: Array = []
+var _streak: Node2D = null
+var _end_card: CanvasLayer = null
+var _checkpoint_x: float = 300.0
+var _boss_down: bool = false
+
+
+func _bg_layers() -> Array:
+	return [
+		["res://assets/art/cielo_ocaso.png", Vector2(0.03, 0.05), Vector2(-300, -780), Vector2(2048, 0), 1.6],
+		["res://assets/art/cielo_noche.png", Vector2(0.03, 0.05), Vector2(-300, -780), Vector2(2048, 0), 1.6],
+		["res://assets/art/espacio.png", Vector2(0.04, 0.05), Vector2(-300, -780), Vector2(2048, 0), 1.6],
+		# la Tierra queda fija en pantalla (sin desplazamiento): se mueve a mano en _ascent_sky
+		["res://assets/art/tierra.png", Vector2(0.0, 0.0), Vector2(1100, 640), Vector2(0, 0), 1.5],
+		["res://assets/art/desierto_lejos.png", Vector2(0.16, 0.25), Vector2(0, 250), Vector2(2400, 0), 1.0],
+		["res://assets/art/desierto_cerca.png", Vector2(0.36, 0.45), Vector2(0, 390), Vector2(2400, 0), 1.0, true],
+	]
+
+
+func _configure_hal(h: Hal) -> void:
+	h.has_ring = false
+	h.can_fly = false
+	h.unlocked = []
+	h.suited = false
+	h.will = h.max_will
+
+
+func _setup() -> void:
+	lines = {
+		"guard": ["ANILLO", "Guardia del miedo. Golpe pesado: MARTILLO.", 2.8],
+		"guard_ok": ["HAL", "¡Eso es!", 1.4],
+		"will_empty": ["ANILLO", "Voluntad agotada. Respira. Concéntrate.", 2.6],
+		"dead": ["ANILLO", "El miedo te ha derribado. Levántate.", 2.4],
+		"reflect": ["ANILLO", "Lo que te lanza el miedo puede volverse contra él.", 3.0],
+		"all_constructs": ["HAL", "Puño, escudo, propulsor... Esto podría acostumbrarme.", 3.0],
+	}
+	_bg_state("dusk")
+	_streak = Streak.new()
+	_streak.z_index = -97
+	add_child(_streak)
+	_start_phase("prologo")
+
+
+func results_info() -> Dictionary:
+	return {"title": "CAPÍTULO 1 COMPLETADO", "sub": "El último vuelo", "key": "cap1", "replay": "res://scenes/Cap01.tscn", "next": ""}
+
+
+# ---------------------------------------------------------------- fondo y suelo
+
+func _bg_state(which: String) -> void:
+	match which:
+		"dusk":
+			night = false
+			set_bg_visible(BG_DUSK, true)
+			set_bg_visible(BG_NIGHT, false)
+			set_bg_visible(BG_SPACE, false)
+			set_bg_visible(BG_EARTH, false)
+			tint_bg(BG_FAR, Color(0.95, 0.82, 0.86))
+			tint_bg(BG_NEAR, Color(0.9, 0.78, 0.78))
+		"night":
+			night = true
+			set_bg_visible(BG_DUSK, false)
+			set_bg_visible(BG_NIGHT, true)
+			set_bg_visible(BG_SPACE, false)
+			set_bg_visible(BG_EARTH, false)
+			set_bg_visible(BG_FAR, true)
+			set_bg_visible(BG_NEAR, true)
+			tint_bg(BG_NIGHT, Color.WHITE)
+			tint_bg(BG_FAR, NIGHT)
+			tint_bg(BG_NEAR, NIGHT.darkened(0.25))
+	RenderingServer.set_default_clear_color(Color(0.02, 0.02, 0.05) if night else Color(0.08, 0.06, 0.1))
+
+
+## En el prólogo el caza vuela bajo sobre el desierto: el suelo se ve también en vuelo guiado.
+func _floor_visible() -> bool:
+	return phase == "prologo" or not hal.guided
+
+
+func _draw_under(x0: float, x1: float, front: float) -> void:
+	_floor.draw_rect(Rect2(x0, front, x1 - x0, 700), Color(0.04, 0.03, 0.03) if not night else Color(0.02, 0.02, 0.03))
+
+
+## Suelo del desierto: arena compacta con grietas y piedras.
+func _draw_ground(a: float, b: float, back: float, front: float) -> void:
+	var base: Color = Color("#5a3e30") if not night else Color("#232634")
+	var dark: Color = base.darkened(0.35)
+	_floor.draw_rect(Rect2(a, back, b - a, front - back), base)
+	for i in 6:
+		var y: float = back + (front - back) * (float(i) / 5.0)
+		_floor.draw_line(Vector2(a, y), Vector2(b, y), Color(dark, 0.18), 2.0)
+	_floor.draw_rect(Rect2(a, back - 6, b - a, 10), base.lightened(0.08))
+	var step: float = 190.0
+	var x: float = floor(a / step) * step
+	while x <= b:
+		var h: float = fmod(absf(sin(x * 12.9898) * 43758.5453), 1.0)
+		var y2: float = back + 20.0 + h * (front - back - 40.0)
+		if x >= a and x <= b:
+			# grieta en zigzag y piedra pequeña
+			_floor.draw_polyline(PackedVector2Array([Vector2(x, y2), Vector2(x + 24, y2 + 6), Vector2(x + 40, y2 - 2), Vector2(x + 70, y2 + 8)]), Color(dark, 0.6), 2.0)
+			_floor.draw_circle(Vector2(x + 110 * h, y2 + 30 * (h - 0.5)), 5.0 + h * 6.0, dark)
+		x += step
+	_floor.draw_rect(Rect2(a, front, b - a, 26), dark)
+	_floor.draw_line(Vector2(a, front), Vector2(b, front), Color(base.lightened(0.2), 0.8), 3.0)
+
+
+func _bounds_color() -> Color:
+	return Color(1.0, 0.6, 0.2) if phase in ["prueba", "jefe"] else Color(0.7, 0.8, 1.0)
+
+
+# ---------------------------------------------------------------- fases
+
+func _start_phase(p: String) -> void:
+	phase = p
+	phase_t = 0.0
+	match p:
+		"prologo":
+			_phase_prologo()
+		"desierto":
+			_phase_desierto()
+		"abin":
+			_phase_abin()
+		"prueba":
+			_phase_prueba()
+		"jefe":
+			_phase_jefe()
+		"juramento":
+			_phase_juramento()
+		"vuelo":
+			_phase_vuelo()
+		"ascenso":
+			_phase_ascenso()
+	_floor.queue_redraw()
+
+
+func _phase_process(delta: float) -> void:
+	if jet != null and is_instance_valid(jet) and jet.pilot == null:
+		jet.sync_pos()
+	match phase:
+		"prologo", "ascenso":
+			run_guided()
+			if phase == "ascenso":
+				_ascent_sky()
+		"desierto":
+			_desert_process(delta)
+		"prueba":
+			if not cine.active and run_waves():
+				_next_test_step()
+		"jefe":
+			if _boss_down and phase_t > 2.0 and not cine.active:
+				_boss_down = false
+				boss = null
+				hud.boss = null
+				_start_phase("juramento")
+		"vuelo":
+			_flight_process()
+
+
+# ---------------------------------------------------------------- 1. prólogo
+
+func _phase_prologo() -> void:
+	clear_enemies()
+	clear_guided_props()
+	_bg_state("dusk")
+	hal.in_jet = true
+	hal.rig.visible = false
+	hal.draw_shadow = false
+	hal.hp = hal.max_hp
+	rings_total = 0
+	rings_taken = 0
+	if jet == null or not is_instance_valid(jet):
+		jet = Jet.new()
+		jet.level = self
+		world.add_child(jet)
+	jet.pilot = hal
+	jet.trouble = 0.0
+	jet.canopy_open = 0.0
+	guided_speed = 950.0
+	var events: Array = []
+	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
+	ev.call(0.4, func() -> void:
+		say("TORRE DE CONTROL", "Torre a Prototipo 7. Inicie la secuencia de pruebas: atraviese las balizas.", 3.6)
+		hud.hint("jet"))
+	for i in 6:
+		var a: float = 300.0 + sin(i * 1.1) * 200.0
+		ev.call(2.0 + i * 1.2, func() -> void: spawn_ring(a))
+	ev.call(9.8, func() -> void: say("HAL", "Torre, esto es un paseo. ¿Puedo apretar un poco más?", 2.8))
+	ev.call(12.6, func() -> void: say("TORRE DE CONTROL", "Negativo, Prototipo 7. Cíñase al plan de vuelo.", 2.6))
+	ev.call(15.0, func() -> void: _streak.call("fire"))
+	ev.call(15.6, func() -> void: say("HAL", "¿Qué demonios ha sido eso...?", 2.2))
+	ev.call(17.6, func() -> void: say("TORRE DE CONTROL", "Prototipo 7, un objeto no identificado ha caído en su sector. Regrese a la base de inmediato.", 3.8))
+	ev.call(21.4, func() -> void: say("HAL", "Lo tengo a la vista. Voy a echar un vistazo.", 2.4))
+	ev.call(23.8, func() -> void: say("TORRE DE CONTROL", "¡Negativo! ¡Regrese a la base, Prototipo 7!", 2.4))
+	ev.call(26.2, func() -> void: say("HAL", "Será solo un minuto, torre.", 2.0))
+	ev.call(28.0, func() -> void:
+		jet.trouble = 0.7
+		shake(10.0)
+		Sfx.play("alarm", -6.0)
+		hud.objective = "Descenso de emergencia: esquiva las rocas del cañón"
+		say("HAL", "¿Qué...? Los instrumentos se han vuelto locos.", 2.4))
+	ev.call(30.4, func() -> void: say("TORRE DE CONTROL", "Prototipo... siete... ¿me rec...?", 2.2))
+	ev.call(32.0, func() -> void: say("HAL", "Algo interfiere con todo el sistema. Tengo que bajarlo ya.", 2.6))
+	var t0: float = 32.0
+	var pattern: Array = [[true, 260.0], [false, 560.0], [true, 340.0], [false, 470.0], [true, 220.0], [true, 380.0],
+		[false, 520.0], [true, 300.0], [false, 430.0], [true, 260.0], [false, 560.0], [true, 360.0]]
+	for i in pattern.size():
+		var pg: Array = pattern[i]
+		ev.call(t0 + i * 1.15, func() -> void: _spawn_rock(float(pg[1]), bool(pg[0])))
+	ev.call(t0 + pattern.size() * 1.15 + 1.5, func() -> void: say("HAL", "Vamos, preciosa... aguanta un poco más.", 2.4))
+	ev.call(t0 + pattern.size() * 1.15 + 4.5, func() -> void: _land())
+	begin_guided(0.0, events, 380.0)
+	hud.objective = "Vuelo de pruebas: atraviesa las balizas"
+	Sfx.music("musica_combate")
+	lock_input(0.4)
+
+
+func _spawn_rock(a: float, ground: bool) -> void:
+	var r := add_prop("rock", hal.guided_cam_x + 1500.0, 130.0, a)
+	r.radius = 110.0
+	r.set_meta("ground", ground)
+	r.z_index = 150
+
+
+func _land() -> void:
+	if phase != "prologo":
+		return
+	Game.flash_fade(1.6)
+	await get_tree().create_timer(0.7).timeout
+	if not is_inside_tree():
+		return
+	_start_phase("desierto")
+
+
+# ---------------------------------------------------------------- 2. desierto
+
+func _phase_desierto() -> void:
+	end_guided()
+	clear_guided_props()
+	clear_enemies()
+	_bg_state("night")
+	hal.in_jet = false
+	hal.rig.visible = true
+	hal.draw_shadow = true
+	hal.set_suited(false)
+	bounds = Vector2(0, 3500)
+	hal.wx = 420.0
+	hal.wz = 150.0
+	hal.alt = 0.0
+	hal.vx = 0.0
+	hal.valt = 0.0
+	hal.facing = 1
+	_checkpoint_x = 420.0
+	cam.position.x = 960.0
+	if jet != null and is_instance_valid(jet):
+		jet.pilot = null
+		jet.wx = 160.0
+		jet.wz = 60.0
+		jet.alt = 0.0
+		jet.trouble = 0.35
+		jet.canopy_open = 1.0
+	# rastro del impacto
+	pois_total = 3
+	pois_found = 0
+	add_poi("rastro", 1000.0, 170.0, "Investigar el rastro").set_meta("look", "trail")
+	add_poi("metal", 1900.0, 90.0, "Examinar el fragmento").set_meta("look", "metal")
+	add_poi("brillo", 2700.0, 210.0, "Acercarse al brillo").set_meta("look", "glow")
+	for i in 7:
+		var d := add_prop("debris", 2200.0 + i * 190.0 + randf_range(-40, 40), randf_range(20, 240), 0.0)
+		d.z_index = int(d.wz) + 5
+	wreck = add_prop("wreck", WRECK_X, 10.0, 0.0)
+	wreck.z_index = 2
+	_spawn_abin()
+	hud.objective = "Sigue el rastro verde hasta el lugar del impacto"
+	Sfx.music("musica_menu")
+	cine.play([
+		["wait", 0.6],
+		["line", "HAL", "Aterrizaje de emergencia en un lago seco. Nada que no haya hecho antes."],
+		["line", "HAL", "Esa luz cayó por allí. Y no se parecía a ningún meteorito."],
+		["call", func() -> void: hud.hint("walk")],
+	])
+
+
+func _desert_process(delta: float) -> void:
+	_checkpoint_x = maxf(_checkpoint_x, minf(hal.wx, 3000.0))
+	# descargas de energía que escapan de la nave: avisan antes de golpear
+	if hal.wx > 2050.0 and hal.wx < 3350.0 and not cine.active:
+		_discharge_t -= delta
+		if _discharge_t <= 0.0:
+			_discharge_t = randf_range(1.1, 1.7) - Game.diff() * 0.1
+			var x: float = hal.wx + randf_range(-60.0, 220.0) * hal.facing
+			var z: float = clampf(hal.wz + randf_range(-70.0, 70.0), 10.0, DEPTH - 10.0)
+			strike_at(x, z, 0.95, 85.0, 9.0, Color(0.4, 1.0, 0.6))
+			say_once("discharge", "HAL", "¡Eh! Esa cosa todavía suelta descargas. Mejor no quedarse quieto.", 3.0)
+	if hal.wx > 3280.0 and not cine.active and phase == "desierto":
+		_start_phase("abin")
+
+
+func on_interact(id: String, p: Prop) -> void:
+	pois_found += 1
+	add_score("explore", 300)
+	burst("ring", p.wx, p.wz, 0.0, Color(0.5, 1.0, 0.7), 0.6)
+	match id:
+		"rastro":
+			say("HAL", "Arena fundida, como cristal. Lo que cayó aquí ardía... y era verde.", 3.4)
+		"metal":
+			say("HAL", "Esto no viene de ningún avión que conozca. Y está caliente.", 3.2)
+		"brillo":
+			say("HAL", "La luz late. Como si algo ahí delante siguiera vivo.", 3.0)
+
+
+func _spawn_abin() -> void:
+	if abin != null and is_instance_valid(abin):
+		return
+	abin = Actor.new()
+	abin.level = self
+	abin.wx = ABIN_X
+	abin.wz = 40.0
+	abin.shadow_r = 70.0
+	world.add_child(abin)
+	abin_rig = AbinRig.new()
+	abin_rig.size_mul = 1.12
+	abin_rig.facing = -1
+	abin.add_child(abin_rig)
+	# sentado contra el casco, con las piernas extendidas
+	abin_rig.set_pose({"lean": -0.38, "head": 0.25, "l_sh": 0.25, "l_el": 0.6, "r_sh": 0.6, "r_el": 1.6, "l_hip": 1.45, "l_knee": 0.15, "r_hip": 1.3, "r_knee": 0.5, "drop": 0.0}, 100.0)
+	abin_rig.snap_pose()
+	abin.sync_pos()
+
+
+# ---------------------------------------------------------------- 3. Abin Sur
+
+func _phase_abin() -> void:
+	hud.objective = ""
+	bounds = Vector2(0, 3500)
+	cine.play([
+		["walk", 3420.0],
+		["cam", 3560.0, 520.0, 1.12, 2.0],
+		["line", "HAL", "Dios mío... ¿Hola? ¿Me oye?"],
+		["line", "ABIN SUR", "No temas... No tenemos mucho tiempo."],
+		["line", "ABIN SUR", "Me llamo Abin Sur. Soy un Green Lantern. Protejo el Sector 2814... y tu mundo forma parte de él."],
+		["line", "HAL", "¿Green... Lantern? Escuche, voy a buscar ayuda."],
+		["line", "ABIN SUR", "No hay ayuda para mí. Me tendieron una emboscada en el espacio. He llegado hasta aquí... y no más lejos."],
+		["line", "ABIN SUR", "Mi anillo buscaba a alguien capaz de superar un gran miedo. Te ha encontrado a ti, Hal Jordan."],
+		["line", "HAL", "¿Cómo sabe mi nombre?"],
+		["line", "ABIN SUR", "El anillo lo sabe. Tómalo. Él te guiará... y te llevará a Oa."],
+		["call", func() -> void: _ring_to_hal()],
+		["wait", 1.4],
+		["line", "ABIN SUR", "Es... un gran honor..."],
+		["call", func() -> void: _abin_dies()],
+		["wait", 1.8],
+		["line", "HAL", "Eh... eh. Aguante..."],
+		["line", "ANILLO", "Abin Sur ha caído. Portador designado: Hal Jordan. Sector 2814."],
+		["line", "HAL", "¿Portador? Un momento... yo no he aceptado nada."],
+		["line", "ANILLO", "Antes de aceptarte, el anillo debe conocer tu miedo. Comienza la prueba."],
+		["cam_free"],
+	], func() -> void: _start_phase("prueba"))
+
+
+func _ring_to_hal() -> void:
+	hal.has_ring = true
+	hal.rig.wears_ring = true
+	hal.rig.ring_glow = 1.0
+	hal.will = hal.max_will
+	burst("ring", hal.wx, hal.wz, 90.0, Color(0.5, 1.0, 0.65), 1.4)
+	burst("spark", ABIN_X, 40.0, 80.0, Color(0.5, 1.0, 0.65), 1.2)
+	Sfx.play("construct", -2.0, 0.0, 0.8)
+
+
+func _abin_dies() -> void:
+	if abin_rig == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(abin_rig, "life", 0.0, 1.6)
+	abin_rig.set_pose({"lean": -0.55, "head": 0.7, "l_sh": 0.05, "l_el": 0.3, "r_sh": 0.2, "r_el": 0.6, "l_hip": 1.45, "l_knee": 0.1, "r_hip": 1.4, "r_knee": 0.2, "drop": 0.0}, 2.0)
+	add_score("objectives", 500)
+
+
+# ---------------------------------------------------------------- 4. la prueba del anillo
+
+func _phase_prueba() -> void:
+	bounds = ARENA
+	hal.max_alt = 520.0
+	_bg_state("night")
+	tint_bg(BG_FAR, NIGHT.lerp(Color(1.0, 0.6, 0.3), 0.15))
+	if abin_rig != null:
+		abin_rig.life = 0.0
+	test_step = 0
+	_next_test_step()
+
+
+func _test_waves(step: int) -> Array:
+	match step:
+		1:
+			return [[["shade", ARENA.x + 1100, 80], ["shade", ARENA.x + 1250, 200], ["shade", ARENA.x + 200, 150]]]
+		2:
+			return [[["shade_brute", ARENA.x + 1200, 130], ["shade", ARENA.x + 1000, 40], ["shade", ARENA.x + 250, 220]]]
+		3:
+			var w: Array = [["shade_caster", ARENA.x + 1300, 60], ["shade_caster", ARENA.x + 1350, 220], ["shade", ARENA.x + 900, 130]]
+			if Game.diff() >= 2:
+				w.append(["shade_caster", ARENA.x + 150, 120])
+			return [w]
+		4:
+			return [[["shade_caster", ARENA.x + 1400, 40], ["shade_brute", ARENA.x + 1100, 160], ["shade", ARENA.x + 200, 80], ["shade", ARENA.x + 1500, 230]]]
+	return []
+
+
+## La prueba avanza paso a paso: cada paso desbloquea una capacidad del anillo
+## y la pone a prueba contra una nueva forma del miedo.
+func _next_test_step() -> void:
+	if test_step > 0:
+		add_score("objectives", 300)
+	test_step += 1
+	_checkpoint_x = clampf(hal.wx, ARENA.x + 150.0, ARENA.y - 150.0)
+	waves = _test_waves(test_step)
+	wave_i = 0
+	phase_t = 0.0
+	match test_step:
+		1:
+			hal.unlock(0)
+			hal.set_construct(0)
+			hal.construct = 0
+			hud.objective = "La prueba del anillo: enfréntate a tus miedos"
+			Sfx.music("musica_combate")
+			cine.play([
+				["line", "ANILLO", "Construcción disponible: PUÑO. El anillo da forma a tu voluntad."],
+				["call", func() -> void: hud.hint("fist")],
+			], Callable(), false)
+		2:
+			cine.play([
+				["line", "HAL", "Esa es más grande. Y no parece que vaya a apartarse."],
+				["line", "ANILLO", "Golpe pesado con el PUÑO: MARTILLO. Rompe su guardia."],
+				["call", func() -> void: hud.hint("heavy")],
+			], Callable(), false)
+		3:
+			hal.unlock(2)
+			cine.play([
+				["line", "ANILLO", "Construcción disponible: ESCUDO. Bloquea... y devuelve lo que te lanzan."],
+				["call", func() -> void:
+					hud.hint("shield")
+					hud.say("ANILLO", "Cambia de construcción con Q / E o tocando su icono.", 3.0)],
+			], Callable(), false)
+		4:
+			hal.can_fly = true
+			cine.play([
+				["line", "ANILLO", "El anillo te sostiene. Vuela."],
+				["line", "HAL", "¿Volar? ¿Así, sin más? ...Vale. Vale. Puedo con esto."],
+				["call", func() -> void: hud.hint("fly")],
+			], Callable(), false)
+		5:
+			_start_phase("jefe")
+
+
+func _on_wave_spawned(_n: int) -> void:
+	pass
+
+
+func _on_enemy_spawned(en: Enemy) -> void:
+	burst("ring", en.wx, en.wz, 0.0, Color(1.0, 0.6, 0.2), 0.7)
+	en.rig.holo = 1.0
+
+
+# ---------------------------------------------------------------- 5. la Gran Sombra
+
+func _phase_jefe() -> void:
+	bounds = ARENA
+	hal.max_alt = 620.0
+	_summoned = false
+	_boss_down = false
+	clear_enemies()
+	var b := Enemy.new()
+	b.kind = "shade_boss"
+	b.level = self
+	b.wx = ARENA.y - 300.0
+	b.wz = 130.0
+	world.add_child(b)
+	enemies.append(b)
+	boss = b
+	hud.boss = b
+	hud.boss_name = "GRAN SOMBRA"
+	hud.objective = ""
+	_on_enemy_spawned(b)
+	Sfx.music("musica_jefe")
+	cine.play([
+		["cam", ARENA.y - 600.0, 470.0, 0.85, 2.0],
+		["wait", 0.8],
+		["line", "HAL", "Así que esto es lo que llevo dentro..."],
+		["line", "ANILLO", "El miedo no se destruye, Hal Jordan. Se supera."],
+		["cam_free"],
+	], func() -> void: hud.hint("heavy"))
+
+
+func on_boss_hit(e: Enemy) -> void:
+	if _summoned or e.hp > e.max_hp * 0.5:
+		return
+	_summoned = true
+	say("ANILLO", "El miedo se multiplica cuando dudas. No dudes.", 3.0)
+	spawn_wave([["shade", ARENA.x + 200, 80], ["shade_caster", ARENA.x + 120, 220]])
+
+
+func on_enemy_down(e: Node, surrendered: bool) -> void:
+	super.on_enemy_down(e, surrendered)
+	if e == boss:
+		add_score("objectives", 1500)
+		lock_input(1.5)
+		_boss_down = true
+		phase_t = 0.0
+		shake(14.0)
+		Game.flash_fade(0.6)
+		# el resto de sombras se desvanece con la grande
+		for o in enemies.duplicate():
+			if is_instance_valid(o) and o != e and not o.dead:
+				o._die({"dir": 1})
+
+
+# ---------------------------------------------------------------- 6. el juramento
+
+func _phase_juramento() -> void:
+	clear_enemies()
+	hud.objective = ""
+	Sfx.music("musica_menu")
+	cine.play([
+		["wait", 1.0],
+		["cam", hal.wx + 120.0, 500.0, 1.15, 2.0],
+		["line", "ANILLO", "Prueba superada. Has vencido un gran miedo, Hal Jordan."],
+		["line", "ANILLO", "El Cuerpo de Green Lanterns te acepta. Pronuncia el juramento."],
+		["call", func() -> void: _transform(0)],
+		["line", "HAL", "En el día más brillante..."],
+		["call", func() -> void: _transform(1)],
+		["line", "HAL", "...en la noche más oscura, ningún mal escapará a mi vista."],
+		["call", func() -> void: _transform(2)],
+		["line", "HAL", "Que aquellos que adoran el poder del mal teman mi poder..."],
+		["call", func() -> void: _transform(3)],
+		["line", "HAL", "...¡la luz de Linterna Verde!", 3.0],
+		["wait", 0.6],
+		["line", "HAL", "...Vale. Esto sí que no lo vi venir."],
+		["line", "ANILLO", "Construcción disponible: PROPULSOR. Vuelo libre autorizado."],
+		["cam_free"],
+	], func() -> void: _start_phase("vuelo"))
+
+
+## Transformación por etapas mientras Hal pronuncia el juramento.
+func _transform(step: int) -> void:
+	match step:
+		0:
+			hal.can_fly = true
+			hal.rig.ring_glow = 1.0
+			hal.valt = 0.0
+			burst("ring", hal.wx, hal.wz, 60.0, Color(0.5, 1.0, 0.65), 1.2)
+			Sfx.play("construct", -4.0, 0.0, 0.7)
+		1:
+			create_tween().tween_property(hal, "alt", 70.0, 1.2).set_trans(Tween.TRANS_SINE)
+			burst("ring", hal.wx, hal.wz, 120.0, Color(0.5, 1.0, 0.65), 1.8)
+			shake(4.0)
+		2:
+			create_tween().tween_property(hal, "alt", 140.0, 1.2).set_trans(Tween.TRANS_SINE)
+			hal.set_suited(true)
+			hal.rig.ring_glow = 1.0
+			Game.flash_fade(0.5)
+			burst("boom", hal.wx, hal.wz, 140.0, Color(0.5, 1.0, 0.65), 1.6)
+			Sfx.play("blast", -2.0, 0.0, 0.8)
+			shake(10.0)
+		3:
+			create_tween().tween_property(hal, "alt", 210.0, 1.4).set_trans(Tween.TRANS_SINE)
+			hal.rig.ring_glow = 1.0
+			burst("ring", hal.wx, hal.wz, 200.0, Color(0.7, 1.0, 0.8), 2.4)
+			Sfx.play("ring", -2.0, 0.0, 0.6)
+
+
+# ---------------------------------------------------------------- 7. primer vuelo
+
+func _phase_vuelo() -> void:
+	hal.unlock(5)
+	hal.can_fly = true
+	hal.max_alt = 700.0
+	hal.heal_full()
+	bounds = Vector2(ARENA.x, 9200)
+	hud.objective = "Primer vuelo: atraviesa los anillos de luz"
+	_gates.clear()
+	var spots: Array = [[5000, 380], [5600, 560], [6250, 300], [7050, 520], [7800, 420], [8500, 600]]
+	for s in spots:
+		var g := add_prop("ring", float(s[0]), 130.0, float(s[1]))
+		g.z_index = 0
+		_gates.append(g)
+		rings_total += 1
+	# rocas que cortan el paso del cañón: solo ceden al martillo o al propulsor
+	var b1 := add_prop("boulder", 6650.0, 130.0, 0.0)
+	b1.hp = 40.0
+	var b2 := add_prop("boulder", 8000.0, 130.0, 0.0)
+	b2.hp = 40.0
+	Sfx.music("musica_combate")
+	hud.hint("fly")
+	say("HAL", "Veamos de qué eres capaz.", 2.2)
+
+
+func _flight_process() -> void:
+	for g in _gates:
+		if not is_instance_valid(g) or g.taken:
+			continue
+		var pr: Prop = g
+		if absf(hal.wx - pr.wx) < 70.0 and absf(hal.alt + 90.0 - pr.alt) < 120.0:
+			pr.taken = true
+			pr.set_meta("tt", pr.t)
+			rings_taken += 1
+			add_score("flight", 200)
+			Sfx.play("ring", -4.0)
+	if hal.wx > 9000.0 and not cine.active:
+		_start_phase("ascenso")
+
+
+func on_boulder_bounce() -> void:
+	say_once("boulder", "ANILLO", "Roca maciza. Golpe pesado: MARTILLO, o embiste con el PROPULSOR.", 3.2)
+	hud.hint("jetpack")
+
+
+func on_boulder_broken(_b: Prop) -> void:
+	add_score("constructs", 200)
+	say_once("boulder_ok", "HAL", "¡Ja! Podría acostumbrarme a esto.", 2.2)
+
+
+# ---------------------------------------------------------------- 8. ascenso
+
+func _phase_ascenso() -> void:
+	clear_enemies()
+	for g in _gates:
+		if is_instance_valid(g):
+			g.queue_free()
+	_gates.clear()
+	guided_speed = 1150.0
+	var events: Array = []
+	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
+	ev.call(0.5, func() -> void: say("ANILLO", "Rumbo fijado: Oa.", 2.2))
+	ev.call(3.0, func() -> void: say("HAL", "¿Oa? ¿Y eso dónde queda?", 2.2))
+	ev.call(5.6, func() -> void: say("ANILLO", "Lejos. Mantén la voluntad firme.", 2.4))
+	for i in 7:
+		var a: float = 320.0 + sin(i * 0.8) * 230.0
+		ev.call(2.0 + i * 1.3, func() -> void: spawn_ring(a))
+	ev.call(12.0, func() -> void: say("HAL", "Ahí abajo está todo lo que conozco...", 2.6))
+	ev.call(15.0, func() -> void: say("HAL", "...y yo me voy a ver lo que hay ahí fuera.", 2.6))
+	ev.call(19.0, func() -> void: _end_chapter())
+	begin_guided(20000.0, events, 420.0)
+	hal.in_jet = false
+	hud.objective = "Rumbo a Oa"
+	hud.hint("guided")
+	set_bg_visible(BG_SPACE, true)
+	set_bg_visible(BG_EARTH, true)
+	tint_bg(BG_SPACE, Color(1, 1, 1, 0))
+	tint_bg(BG_EARTH, Color(1, 1, 1, 0))
+
+
+## Durante el ascenso el cielo nocturno da paso al espacio y aparece la Tierra.
+func _ascent_sky() -> void:
+	var k: float = clampf(phase_t / 16.0, 0.0, 1.0)
+	tint_bg(BG_NIGHT, Color(1, 1, 1, 1.0 - k))
+	tint_bg(BG_FAR, Color(NIGHT, clampf(1.0 - k * 2.5, 0.0, 1.0)))
+	tint_bg(BG_NEAR, Color(NIGHT.darkened(0.25), clampf(1.0 - k * 3.0, 0.0, 1.0)))
+	tint_bg(BG_SPACE, Color(1, 1, 1, k))
+	tint_bg(BG_EARTH, Color(1, 1, 1, clampf((k - 0.15) * 2.0, 0.0, 1.0)))
+	# la Tierra se aleja: asoma abajo a la derecha, se hunde y se hace pequeña
+	if _bg.size() > BG_EARTH:
+		var spr: Sprite2D = (_bg[BG_EARTH] as Node).get_child(0)
+		var e: float = clampf(phase_t / 20.0, 0.0, 1.0)
+		var sc: float = lerpf(1.7, 1.05, e)
+		spr.scale = Vector2(sc, sc)
+		spr.position = Vector2(lerpf(1000.0, 1250.0, e), lerpf(600.0, 760.0, e))
+
+
+func _end_chapter() -> void:
+	if finished:
+		return
+	lock_input(99.0)
+	add_score("objectives", 800)
+	Game.progress["cap1_done"] = true
+	var seen: Array = Game.progress.get("seen_files", [])
+	if not seen.has("abin_sur"):
+		seen.append("abin_sur")
+	Game.progress["seen_files"] = seen
+	Game.save_game()
+	_end_card = CanvasLayer.new()
+	_end_card.layer = 40
+	add_child(_end_card)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_card.add_child(root)
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.02, 0.01, 0.0)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_CENTER)
+	v.position = Vector2(-500, -90)
+	v.custom_minimum_size = Vector2(1000, 0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(v)
+	var t1 := UI.label("FIN DEL CAPÍTULO 1", 64, UI.GREEN)
+	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t1)
+	var t2 := UI.label("EL ÚLTIMO VUELO  ·  Rumbo a Oa", 30, Color(0.85, 1.0, 0.9))
+	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t2)
+	v.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(dim, "color:a", 0.85, 1.2)
+	tw.parallel().tween_property(v, "modulate:a", 1.0, 1.4)
+	tw.tween_interval(2.8)
+	tw.tween_property(v, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(func() -> void:
+		_end_card.queue_free()
+		finish())
+
+
+# ---------------------------------------------------------------- derrota y reintentos
+
+func retry_phase() -> void:
+	super.retry_phase()
+	match phase:
+		"prologo":
+			_start_phase("prologo")
+		"desierto":
+			hal.wx = _checkpoint_x
+			hal.wz = 150.0
+			hal.alt = 0.0
+		"prueba":
+			clear_enemies()
+			hal.wx = _checkpoint_x
+			hal.alt = 0.0
+			waves = _test_waves(test_step)
+			wave_i = 0
+			phase_t = 0.0
+		"jefe":
+			hal.wx = ARENA.x + 300.0
+			hal.alt = 0.0
+			_phase_jefe()
+		"vuelo":
+			hal.wx = maxf(ARENA.x + 200.0, hal.wx - 300.0)
+		"ascenso":
+			_phase_ascenso()
+
+
+## Pruebas automáticas: salta directamente a una fase.
+func debug_phase(p: String) -> void:
+	if cine.active:
+		cine.skip()
+	match p:
+		"desierto", "abin":
+			_start_phase("desierto")
+			if p == "abin":
+				cine.skip()
+				hal.wx = 3300.0
+		"prueba", "jefe", "juramento":
+			_start_phase("desierto")
+			if cine.active:
+				cine.skip()
+			_ring_to_hal()
+			_abin_dies()
+			hal.wx = ARENA.x + 400.0
+			if p == "prueba":
+				_start_phase("prueba")
+			else:
+				hal.unlock(0)
+				hal.unlock(2)
+				hal.can_fly = true
+				_start_phase(p)
+		"vuelo", "ascenso":
+			_start_phase("desierto")
+			if cine.active:
+				cine.skip()
+			_ring_to_hal()
+			hal.unlock(0)
+			hal.unlock(2)
+			hal.set_suited(true)
+			hal.wx = ARENA.y - 200.0
+			_start_phase(p)
+		_:
+			_start_phase(p)
+
+
+# ---------------------------------------------------------------- evaluación
+
+func evaluation() -> Dictionary:
+	var st: Dictionary = hal.stats
+	var used: int = (st["constructs"] as Dictionary).size()
+	var e := {}
+	e["Combate"] = float(score["combat"]) / 3000.0 - float(st["dmg_taken"]) / 500.0
+	e["Construcciones"] = float(used) / 3.0 * 0.7 + float(score["constructs"]) / 2000.0
+	e["Exploración"] = float(pois_found) / maxf(1.0, pois_total)
+	e["Vuelo"] = float(rings_taken) / maxf(1.0, rings_total)
+	e["Objetivos"] = clampf(1.0 - deaths * 0.2, 0.0, 1.0) * (1.0 if time_total < 1200.0 else 0.85)
+	return e
+
+
+# ---------------------------------------------------------------- estela verde
+
+## La nave de Abin Sur cruza el cielo del atardecer y cae tras las mesetas.
+class Streak extends Node2D:
+	var t: float = -1.0
+
+	func fire() -> void:
+		t = 0.0
+		Sfx.play("whoosh", -2.0, 0.0, 0.5)
+
+	func _process(delta: float) -> void:
+		if t < 0.0:
+			return
+		t += delta
+		var cam := get_viewport().get_camera_2d()
+		if cam != null:
+			position = cam.get_screen_center_position() - get_viewport_rect().size * 0.5 / cam.zoom
+		if t > 3.2:
+			t = -1.0
+		queue_redraw()
+
+	func _draw() -> void:
+		if t < 0.0:
+			return
+		var k: float = clampf(t / 1.6, 0.0, 1.0)
+		var a := Vector2(1700, 60)
+		var b := Vector2(560, 560)
+		var head: Vector2 = a.lerp(b, k)
+		var tail: Vector2 = a.lerp(b, maxf(0.0, k - 0.35))
+		if t < 1.6:
+			draw_line(tail, head, Color(0.4, 1.0, 0.55, 0.35), 18.0, true)
+			draw_line(tail, head, Color(0.8, 1.0, 0.85, 0.9), 5.0, true)
+			draw_circle(head, 10.0, Color(0.9, 1.0, 0.9))
+		else:
+			# resplandor del impacto tras las mesetas
+			var f: float = clampf(1.0 - (t - 1.6) / 1.6, 0.0, 1.0)
+			draw_circle(b + Vector2(0, 40), 160.0 * (1.0 + (1.0 - f)), Color(0.4, 1.0, 0.55, 0.25 * f))
+			draw_circle(b + Vector2(0, 40), 60.0, Color(0.8, 1.0, 0.85, 0.5 * f))

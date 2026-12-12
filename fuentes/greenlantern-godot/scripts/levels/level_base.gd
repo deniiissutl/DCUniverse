@@ -1,18 +1,28 @@
+class_name LevelBase
 extends Node2D
-## PRUEBA TÉCNICA — Centro de entrenamiento de Oa (2007).
-## Kilowog somete a Hal a una simulación completa: combate contra varios
-## enemigos a la vez, guardias blindadas, barrera, foso con campo inhibidor,
-## combate aéreo, circuito de vuelo guiado y un Coloso de máquina pesada.
-## Game.mission: "sim" (todo), "vuelo" (solo el circuito), "coloso" (jefe).
+## Base común de todos los niveles jugables (prueba técnica, capítulos y
+## desafíos). Reúne los sistemas compartidos para no duplicarlos:
+##   · mundo 2.5D, fondo con parallax y suelo dibujado (estilo por nivel)
+##   · cámara de combate con encuadre dinámico y zoom, límites suaves
+##   · oleadas de enemigos, proyectiles, objetivos, fichas de ataque
+##   · vuelo guiado por eventos, anillos, minas y formaciones
+##   · puntos de interés (investigar), muros y fosos
+##   · diálogos (HUD) y cinemáticas (Cinematic), puntuación y resultados
+## Cada nivel hereda y rellena las fases, las líneas de diálogo (`lines`) y los
+## «ganchos» on_* que necesite.
 
 const FLOOR_Y := Actor.FLOOR_Y
 const DEPTH := Actor.DEPTH
+## Margen que la cámara puede mostrar más allá del límite de la arena: así Hal
+## nunca queda pegado al borde de la pantalla.
+const CAM_MARGIN := 280.0
 
 var hal: Hal
 var world: Node2D
 var cam: Camera2D
 var hud: Node
 var pause_menu: CanvasLayer
+var cine: Cinematic
 var bounds := Vector2(0, 1900)
 var phase: String = ""
 var phase_t: float = 0.0
@@ -21,26 +31,32 @@ var targets: Array = []          # objetos golpeables además de los enemigos
 var projectiles: Array = []
 var platforms: Array = []
 var tokens: Array = []
-var pits: Array = []             # [x0, x1]
+var pits: Array = []             # Vector2(x0, x1)
+var walls: Array = []            # Prop que bloquean el paso mientras sigan en pie
+var interactables: Array = []    # Prop "poi": se investigan con el botón de golpe
 var field := Vector2(-1, -1)     # campo inhibidor activo [x0, x1]
 var waves: Array = []
 var wave_i: int = 0
 var guided_speed: float = 900.0
-var boss: Coloso = null
-var barrier: Prop = null
+var boss: Node2D = null
 var finished: bool = false
+## Diálogos del nivel: clave -> [quién, texto, duración]. Los ganchos on_*
+## los usan con say_line(); si una clave no existe, no se dice nada.
+var lines: Dictionary = {}
 var _shake: float = 0.0
 var _hitstop: bool = false
 var _input_lock: float = 0.0
 var _cam_y: float = 560.0
+var _cam_zoom: float = 1.0
 var _lines_said: Dictionary = {}
 var _will_line_t: float = 0.0
 var _guided_events: Array = []
 var _guided_i: int = 0
 var _surrenders: int = 0
-var _construct_dmg: Dictionary = {}   # construcción -> daño reciente (para el Coloso)
+var _construct_dmg: Dictionary = {}   # construcción -> daño reciente (adaptación)
 var _floor: Node2D
 var _bg: Array = []
+var _poi_near: Prop = null
 
 ## Puntuación por categorías (evaluación híbrida del capítulo).
 var score := {"combat": 0, "constructs": 0, "explore": 0, "flight": 0, "objectives": 0}
@@ -72,21 +88,19 @@ func _ready() -> void:
 	hal.level = self
 	hal.wx = 300.0
 	hal.wz = 150.0
+	_configure_hal(hal)
 	world.add_child(hal)
 	hud = preload("res://scripts/hud.gd").new()
 	hud.level = self
 	add_child(hud)
+	cine = Cinematic.new()
+	cine.level = self
+	add_child(cine)
 	pause_menu = preload("res://scripts/pause.gd").new()
 	pause_menu.level = self
 	add_child(pause_menu)
 	Controls.set_enabled(true)
-	match Game.mission:
-		"vuelo":
-			_start_phase("guided")
-		"coloso":
-			_start_phase("boss")
-		_:
-			_start_phase("intro")
+	_setup()
 
 
 func _exit_tree() -> void:
@@ -94,24 +108,37 @@ func _exit_tree() -> void:
 	Controls.set_enabled(false)
 
 
+## Para cada nivel: capacidades iniciales de Hal (anillo, vuelo, construcciones).
+func _configure_hal(_h: Hal) -> void:
+	pass
+
+
+## Para cada nivel: arranque (primera fase).
+func _setup() -> void:
+	pass
+
+
 func input_enabled() -> bool:
-	return _input_lock <= 0.0 and not finished
+	return _input_lock <= 0.0 and not finished and not cine.active
+
+
+func lock_input(t: float) -> void:
+	_input_lock = maxf(_input_lock, t)
 
 
 # ---------------------------------------------------------------- fondo
 
+## Capas de parallax: [textura, scroll_scale, posición, tamaño de repetición, escala].
+func _bg_layers() -> Array:
+	return []
+
+
 func _build_background() -> void:
-	var layers := [
-		["res://assets/art/espacio.png", Vector2(0.04, 0.05), Vector2(-300, -560), Vector2(2048, 0), 1.25],
-		["res://assets/art/planeta.png", Vector2(0.07, 0.07), Vector2(1250, -320), Vector2(0, 0), 0.6],
-		["res://assets/art/oa_lejos.png", Vector2(0.18, 0.25), Vector2(0, 40), Vector2(2400, 0), 1.0],
-		["res://assets/art/oa_cerca.png", Vector2(0.38, 0.45), Vector2(0, 230), Vector2(2400, 0), 1.0],
-	]
 	var idx: int = 0
-	for L in layers:
-		if Game.perf() >= 2 and idx == 1:
+	for L in _bg_layers():
+		if Game.perf() >= 2 and L.size() > 5 and bool(L[5]):
 			idx += 1
-			continue
+			continue   # capa opcional: se omite en el perfil bajo
 		var p := Parallax2D.new()
 		p.scroll_scale = L[1]
 		p.scroll_offset = Vector2.ZERO
@@ -130,76 +157,130 @@ func _build_background() -> void:
 		idx += 1
 
 
+func set_bg_visible(i: int, on: bool) -> void:
+	if i >= 0 and i < _bg.size():
+		(_bg[i] as Parallax2D).visible = on
+
+
+## Tiñe una capa del fondo (luz del atardecer, noche...).
+func tint_bg(i: int, col: Color) -> void:
+	if i >= 0 and i < _bg.size():
+		(_bg[i] as Parallax2D).modulate = col
+
+
+## Golpe de área anunciado: aviso en el suelo y, tras `delay`, impacto.
+func strike_at(x: float, z: float, delay: float, r: float, dmg: float, col: Color) -> void:
+	telegraph_world(x, z, 0.0, delay, col)
+	await get_tree().create_timer(delay).timeout
+	if not is_inside_tree() or finished:
+		return
+	burst("boom", x, z, 30.0, col, 0.9)
+	Sfx.play("explode", -10.0, 0.1, 1.4)
+	enemy_attack_box([x - r, x + r, z, r * 0.45, 0.0, 200.0], null, {"dmg": dmg, "dir": 1 if hal.wx > x else -1})
+
+
+# ---------------------------------------------------------------- suelo
+
+## ¿Se dibuja el suelo? (no en vuelo guiado ni en escenas sin suelo).
+func _floor_visible() -> bool:
+	return not hal.guided
+
+
 func _draw_floor() -> void:
-	if phase == "guided" or phase == "guided_end":
+	if not _floor_visible():
 		return
 	var vr: Rect2 = _visible_rect()
 	var x0: float = vr.position.x - 100.0
 	var x1: float = vr.end.x + 100.0
 	var back: float = FLOOR_Y - 18.0
 	var front: float = FLOOR_Y + DEPTH + 70.0
-	# abismo bajo la plataforma
-	_floor.draw_rect(Rect2(x0, front, x1 - x0, 700), Color(0.0, 0.03, 0.02, 1.0))
-	var g: Texture2D = RigBase.sprite("res://assets/art/glow.png")
-	# losa de la plataforma (se corta en los fosos)
+	_draw_under(x0, x1, front)
+	# la losa se corta en los fosos
 	var segs: Array = [[x0, x1]]
 	for p in pits:
 		var nsegs: Array = []
 		for s in segs:
-			if p[1] <= s[0] or p[0] >= s[1]:
+			if p.y <= s[0] or p.x >= s[1]:
 				nsegs.append(s)
 			else:
-				if p[0] > s[0]:
-					nsegs.append([s[0], p[0]])
-				if p[1] < s[1]:
-					nsegs.append([p[1], s[1]])
+				if p.x > s[0]:
+					nsegs.append([s[0], p.x])
+				if p.y < s[1]:
+					nsegs.append([p.y, s[1]])
 		segs = nsegs
 	for s in segs:
-		var a: float = s[0]
-		var b: float = s[1]
-		_floor.draw_rect(Rect2(a, back, b - a, front - back), Color(0.02, 0.09, 0.06))
-		# franjas de profundidad
-		for i in 7:
-			var y: float = back + (front - back) * (float(i) / 6.0)
-			_floor.draw_line(Vector2(a, y), Vector2(b, y), Color(0.2, 0.9, 0.5, 0.06 + i * 0.012), 2.0)
-		# rejilla en perspectiva
-		var step: float = 160.0
-		var cx: float = cam.get_screen_center_position().x
-		var start: float = floor(a / step) * step
-		var x: float = start
-		while x <= b:
-			var dx: float = (x - cx) * 0.22
-			var xa: float = clampf(x, a, b)
-			var xb: float = clampf(x + dx, a, b)
-			_floor.draw_line(Vector2(xa, back), Vector2(xb, front), Color(0.25, 1.0, 0.55, 0.09), 2.0)
-			x += step
-		# borde frontal luminoso y canto
-		_floor.draw_rect(Rect2(a, front, b - a, 26), Color(0.05, 0.22, 0.13))
-		_floor.draw_line(Vector2(a, front), Vector2(b, front), Color(0.45, 1.0, 0.65, 0.9), 4.0)
-		_floor.draw_line(Vector2(a, back), Vector2(b, back), Color(0.45, 1.0, 0.65, 0.5), 3.0)
-		# balizas del borde trasero
-		var bx: float = ceil(a / 240.0) * 240.0
-		while bx < b:
-			_floor.draw_rect(Rect2(bx - 6, back - 34, 12, 34), Color(0.05, 0.16, 0.1))
-			_floor.draw_circle(Vector2(bx, back - 38), 6.0, Color(0.5, 1.0, 0.7, 0.9))
-			bx += 240.0
-	# fosos: vacío con brillo inferior
+		_draw_ground(float(s[0]), float(s[1]), back, front)
 	for p in pits:
-		if p[1] < x0 or p[0] > x1:
+		if p.y < x0 or p.x > x1:
 			continue
-		var r := Rect2(p[0], back, p[1] - p[0], front - back + 26.0)
-		_floor.draw_rect(r, Color(0.0, 0.02, 0.015))
-		if g != null:
-			_floor.draw_texture_rect(g, Rect2(r.position + Vector2(0, r.size.y * 0.3), Vector2(r.size.x, r.size.y)), false, Color(0.2, 1.0, 0.5, 0.15))
-	# campo inhibidor: cortina amarillenta vertical
+		_draw_pit(Rect2(p.x, back, p.y - p.x, front - back + 26.0))
 	if field.x >= 0.0:
-		var t: float = Time.get_ticks_msec() / 1000.0
-		for i in 26:
-			var fx: float = lerpf(field.x, field.y, float(i) / 25.0)
-			var a2: float = 0.05 + 0.04 * sin(t * 3.0 + i)
-			_floor.draw_line(Vector2(fx, front), Vector2(fx, FLOOR_Y - 900.0), Color(1.0, 0.9, 0.3, a2), 6.0)
-		_floor.draw_line(Vector2(field.x, front), Vector2(field.x, FLOOR_Y - 900.0), Color(1.0, 0.9, 0.3, 0.35), 3.0)
-		_floor.draw_line(Vector2(field.y, front), Vector2(field.y, FLOOR_Y - 900.0), Color(1.0, 0.9, 0.3, 0.35), 3.0)
+		_draw_field(front)
+	_draw_bounds(back, front)
+
+
+func _draw_under(x0: float, x1: float, front: float) -> void:
+	_floor.draw_rect(Rect2(x0, front, x1 - x0, 700), Color(0.0, 0.03, 0.02, 1.0))
+
+
+## Estilo por defecto: plataforma de entrenamiento de Oa.
+func _draw_ground(a: float, b: float, back: float, front: float) -> void:
+	_floor.draw_rect(Rect2(a, back, b - a, front - back), Color(0.02, 0.09, 0.06))
+	for i in 7:
+		var y: float = back + (front - back) * (float(i) / 6.0)
+		_floor.draw_line(Vector2(a, y), Vector2(b, y), Color(0.2, 0.9, 0.5, 0.06 + i * 0.012), 2.0)
+	var step: float = 160.0
+	var cx: float = cam.get_screen_center_position().x
+	var x: float = floor(a / step) * step
+	while x <= b:
+		var dx: float = (x - cx) * 0.22
+		_floor.draw_line(Vector2(clampf(x, a, b), back), Vector2(clampf(x + dx, a, b), front), Color(0.25, 1.0, 0.55, 0.09), 2.0)
+		x += step
+	_floor.draw_rect(Rect2(a, front, b - a, 26), Color(0.05, 0.22, 0.13))
+	_floor.draw_line(Vector2(a, front), Vector2(b, front), Color(0.45, 1.0, 0.65, 0.9), 4.0)
+	_floor.draw_line(Vector2(a, back), Vector2(b, back), Color(0.45, 1.0, 0.65, 0.5), 3.0)
+	var bx: float = ceil(a / 240.0) * 240.0
+	while bx < b:
+		_floor.draw_rect(Rect2(bx - 6, back - 34, 12, 34), Color(0.05, 0.16, 0.1))
+		_floor.draw_circle(Vector2(bx, back - 38), 6.0, Color(0.5, 1.0, 0.7, 0.9))
+		bx += 240.0
+
+
+func _draw_pit(r: Rect2) -> void:
+	_floor.draw_rect(r, Color(0.0, 0.02, 0.015))
+	var g: Texture2D = RigBase.sprite("res://assets/art/glow.png")
+	if g != null:
+		_floor.draw_texture_rect(g, Rect2(r.position + Vector2(0, r.size.y * 0.3), Vector2(r.size.x, r.size.y)), false, Color(0.2, 1.0, 0.5, 0.15))
+
+
+func _draw_field(front: float) -> void:
+	var t: float = Time.get_ticks_msec() / 1000.0
+	for i in 26:
+		var fx: float = lerpf(field.x, field.y, float(i) / 25.0)
+		var a2: float = 0.05 + 0.04 * sin(t * 3.0 + i)
+		_floor.draw_line(Vector2(fx, front), Vector2(fx, FLOOR_Y - 900.0), Color(1.0, 0.9, 0.3, a2), 6.0)
+	_floor.draw_line(Vector2(field.x, front), Vector2(field.x, FLOOR_Y - 900.0), Color(1.0, 0.9, 0.3, 0.35), 3.0)
+	_floor.draw_line(Vector2(field.y, front), Vector2(field.y, FLOOR_Y - 900.0), Color(1.0, 0.9, 0.3, 0.35), 3.0)
+
+
+## Los límites de la arena se ven (no son paredes invisibles): una cortina
+## tenue que se intensifica cuando Hal se acerca.
+func _draw_bounds(back: float, front: float) -> void:
+	if is_inf(bounds.x) or is_inf(bounds.y):
+		return
+	for side in [bounds.x, bounds.y]:
+		var d: float = absf(hal.wx - float(side))
+		var k: float = clampf(1.0 - d / 520.0, 0.0, 1.0)
+		if k <= 0.0:
+			continue
+		var col: Color = _bounds_color()
+		for i in 5:
+			var off: float = float(i) * 10.0 * (1.0 if float(side) == bounds.x else -1.0)
+			_floor.draw_line(Vector2(float(side) - off, front + 20.0), Vector2(float(side) - off, back - 700.0), Color(col, (0.28 - i * 0.05) * k), 4.0)
+
+
+func _bounds_color() -> Color:
+	return Color(0.45, 1.0, 0.65)
 
 
 func _visible_rect() -> Rect2:
@@ -208,101 +289,7 @@ func _visible_rect() -> Rect2:
 	return Rect2(c - sz * 0.5, sz)
 
 
-# ---------------------------------------------------------------- fases
-
-func _start_phase(p: String) -> void:
-	phase = p
-	phase_t = 0.0
-	_clear_enemies()
-	waves = []
-	wave_i = 0
-	match p:
-		"intro":
-			bounds = Vector2(0, 1900)
-			hal.wx = 300.0
-			hal.wz = 150.0
-			hal.alt = 0.0
-			hud.objective = "Supera la simulación de Kilowog"
-			_add_crystal(1250.0, 60.0, 560.0)
-			say("KILOWOG", "Bienvenido al centro de entrenamiento, poozer. Aquí no hay atajos.", 4.0)
-			say("KILOWOG", "El anillo responde a tu voluntad. Si dudas, se apaga.", 3.6)
-			hud.hint("move")
-			waves = [[["infantry", 1500, 70], ["infantry", 1600, 200], ["infantry", 1100, 40]],
-				[["infantry", 1550, 80], ["heavy", 1650, 160], ["infantry", 200, 220]]]
-			_input_lock = 0.6
-		"barrier":
-			bounds = Vector2(0, 2300)
-			hud.objective = "Abre paso a través de la barrera"
-			var b := _add_prop("barrier", 2040.0, 130.0, 0.0)
-			b.hp = 50.0
-			barrier = b
-			pits = [Vector2(2320, 2900)]
-			field = Vector2(2160, 3000)
-			var gen := _add_prop("generator", 3120.0, 60.0, 0.0)
-			gen.hp = 40.0
-			_add_crystal(2610.0, 230.0, 40.0)
-			say("KILOWOG", "Esa barrera no cede a puñetazos. Piensa en grande.", 3.6)
-			hud.hint("heavy")
-		"arena_b":
-			bounds = Vector2(3000, 4950)
-			field = Vector2(-1, -1)
-			hud.objective = "Neutraliza el escuadrón mixto"
-			_add_crystal(4700.0, 10.0, 480.0)
-			say("KILOWOG", "Drones en el aire. Una espada corta más rápido que un puño.", 3.6)
-			waves = [[["drone", 4500, 100, 380], ["drone", 4700, 200, 300], ["infantry", 4600, 60], ["infantry", 3200, 220]],
-				[["heavy", 4600, 130], ["infantry", 4700, 40], ["infantry", 3100, 200], ["drone", 4400, 150, 420]]]
-			if Game.diff() >= 2:
-				(waves[1] as Array).append(["drone", 3300, 60, 360])
-			if Game.diff() >= 3:
-				(waves[1] as Array).append(["heavy", 3150, 120])
-		"guided":
-			_setup_guided()
-		"boss":
-			pits = []
-			field = Vector2(-1, -1)
-			hal.guided = false
-			bounds = Vector2(10000, 12600)
-			hal.wx = 10350.0
-			hal.wz = 140.0
-			hal.alt = 380.0
-			hal.valt = 0.0
-			hal.max_alt = 700.0
-			hud.objective = "Derrota al Coloso de entrenamiento"
-			cam.position.x = 10350.0 + 600.0
-			boss = Coloso.new()
-			boss.level = self
-			boss.wx = 12000.0
-			boss.wz = 130.0
-			world.add_child(boss)
-			for prt in boss.parts():
-				targets.append(prt)
-			hud.boss = boss
-			Sfx.music("musica_jefe")
-			say("KILOWOG", "Última prueba: una máquina pesada de antimateria, sacada de los archivos del Cuerpo.", 4.2)
-			say("KILOWOG", "Reactor en el lomo, núcleo en el pecho. Rómpelos y caerá.", 3.6)
-			_input_lock = 0.5
-	if p in ["intro", "barrier", "arena_b"]:
-		Sfx.music("musica_combate")
-	_floor.queue_redraw()
-
-
-func _advance() -> void:
-	match phase:
-		"intro":
-			_start_phase("barrier")
-		"barrier":
-			_start_phase("arena_b")
-		"arena_b":
-			_start_phase("guided")
-		"guided":
-			if Game.mission == "vuelo":
-				_finish()
-			else:
-				Game.flash_fade(0.8)
-				_start_phase("boss")
-		"boss":
-			_finish()
-
+# ---------------------------------------------------------------- bucle
 
 func _process(delta: float) -> void:
 	if not finished:
@@ -315,64 +302,71 @@ func _process(delta: float) -> void:
 		combo = 0
 	_decay_construct_damage(delta)
 	_clean_lists()
-	match phase:
-		"intro", "arena_b":
-			_run_waves()
-		"barrier":
-			if hal.wx > 3020.0 and bounds.y > 3000.0:
-				_advance()
-		"guided":
-			_run_guided(delta)
-	# campo inhibidor
+	_phase_process(delta)
 	hal.flight_disabled = field.x >= 0.0 and hal.wx > field.x and hal.wx < field.y
 	_update_crystals()
+	_update_interactables()
 	_update_camera(delta)
 	_floor.queue_redraw()
 
 
-func _run_waves() -> void:
+## Para cada nivel: lógica de la fase actual.
+func _phase_process(_delta: float) -> void:
+	pass
+
+
+# ---------------------------------------------------------------- oleadas
+
+## Recorre las oleadas de `waves`. Devuelve true cuando ya no quedan.
+func run_waves() -> bool:
 	if enemies.size() > 0:
-		return
+		return false
 	if wave_i < waves.size():
 		if phase_t < 1.2 and wave_i == 0:
-			return
-		_spawn_wave(waves[wave_i])
+			return false
+		spawn_wave(waves[wave_i])
 		wave_i += 1
-		if phase == "intro" and wave_i == 2:
-			say("KILOWOG", "Ahora uno blindado. Su escudo no cede a golpes rápidos: rómpelo con algo pesado.", 4.0)
-			hud.hint("switch")
-		return
-	# oleadas terminadas
-	if phase == "intro":
-		say("KILOWOG", "No está mal, para ser un humano.", 2.6)
-	elif phase == "arena_b":
-		say("KILOWOG", "¡Arriba, Jordan! ¡Al circuito de vuelo!", 3.0)
-	add_score("objectives", 300)
-	_advance()
+		_on_wave_spawned(wave_i)
+		return false
+	return true
 
 
-func _spawn_wave(w: Array) -> void:
+func _on_wave_spawned(_n: int) -> void:
+	pass
+
+
+func spawn_wave(w: Array) -> void:
 	for e in w:
-		var k: String = e[0]
-		var en: Enemy
-		if k == "drone":
-			var d := Drone.new()
-			d.kind = "drone"
-			d.alt = float(e[3]) if e.size() > 3 else 320.0
-			en = d
-		else:
-			en = Enemy.new()
-			en.kind = k
+		var en: Enemy = make_enemy(e)
 		en.level = self
 		en.wx = float(e[1])
 		en.wz = float(e[2])
 		world.add_child(en)
 		enemies.append(en)
-		burst("ring", en.wx, en.wz, 0.0, Color(1.0, 0.85, 0.3), 0.6)
+		_on_enemy_spawned(en)
 	Sfx.play("construct", -10.0, 0.0, 0.6)
 
 
-func _clear_enemies() -> void:
+## Crea un enemigo a partir de [tipo, x, z, (altura)].
+func make_enemy(e: Array) -> Enemy:
+	var k: String = e[0]
+	if k == "drone":
+		var d := Drone.new()
+		d.kind = "drone"
+		d.alt = float(e[3]) if e.size() > 3 else 320.0
+		return d
+	var en := Enemy.new()
+	en.kind = k
+	if e.size() > 3:
+		en.alt = float(e[3])
+	return en
+
+
+func _on_enemy_spawned(en: Enemy) -> void:
+	burst("ring", en.wx, en.wz, 0.0, Color(1.0, 0.85, 0.3), 0.6)
+
+
+func clear_enemies() -> void:
 	for e in enemies:
 		if is_instance_valid(e):
 			e.queue_free()
@@ -390,55 +384,40 @@ func _clean_lists() -> void:
 	platforms = platforms.filter(func(p): return is_instance_valid(p))
 	tokens = tokens.filter(func(e): return is_instance_valid(e) and not e.dead and e.token)
 	targets = targets.filter(func(t): return is_instance_valid(t) if t is Object and not (t is RefCounted) else true)
+	walls = walls.filter(func(w): return is_instance_valid(w) and not w.dead)
+	interactables = interactables.filter(func(p): return is_instance_valid(p) and not p.taken)
 
 
 # ---------------------------------------------------------------- vuelo guiado
 
-func _setup_guided() -> void:
+## Empieza un tramo de vuelo guiado en cam_x con la lista de eventos [t, Callable].
+func begin_guided(cam_x: float, events: Array, alt: float = 380.0) -> void:
 	pits = []
 	field = Vector2(-1, -1)
 	hal.guided = true
 	hal.state = "free"
 	hal.shielding = false
-	hal.guided_cam_x = 6000.0
-	hal.wx = 6000.0 - 450.0
-	hal.alt = 380.0
+	hal.guided_cam_x = cam_x
+	hal.wx = cam_x - 450.0
+	hal.alt = alt
 	hal.vx = 0.0
 	bounds = Vector2(-INF, INF)
-	cam.position = Vector2(6200.0, 400.0)
-	hud.objective = "Circuito de vuelo: atraviesa los anillos"
-	hud.hint("guided")
-	Sfx.music("musica_combate")
-	say("KILOWOG", "¡Circuito de vuelo! Cruza los anillos y no pierdas el ritmo.", 3.6)
-	_guided_events = []
-	var ev := func(t: float, f: Callable) -> void: _guided_events.append([t, f])
-	for i in 6:
-		var a: float = 300.0 + sin(i * 0.9) * 220.0
-		ev.call(1.5 + i * 1.3, func() -> void: _spawn_ring(a))
-	ev.call(9.5, func() -> void: _spawn_formation("persecucion", 4))
-	ev.call(10.0, func() -> void: say("KILOWOG", "¡Interceptores! Dispara con el cañón.", 2.6))
-	for i in 5:
-		var a2: float = 450.0 + cos(i * 1.1) * 260.0
-		ev.call(17.0 + i * 1.2, func() -> void: _spawn_ring(a2))
-		ev.call(17.6 + i * 1.2, func() -> void: _spawn_mine(a2 + (180.0 if i % 2 == 0 else -180.0)))
-	ev.call(24.5, func() -> void: _spawn_formation("cerco", 6))
-	ev.call(25.0, func() -> void: say("KILOWOG", "Te cierran por arriba y por abajo. ¡Muévete!", 2.6))
-	ev.call(32.5, func() -> void: _spawn_formation("dispersion", 5))
-	for i in 6:
-		var a3: float = 200.0 + float(i % 3) * 230.0
-		ev.call(38.5 + i * 1.0, func() -> void: _spawn_ring(a3))
-		ev.call(38.9 + i * 1.0, func() -> void: _spawn_mine(760.0 - a3 + 60.0))
-	ev.call(45.5, func() -> void: _spawn_formation("concentracion", 6))
-	ev.call(55.0, func() -> void: say("KILOWOG", "Circuito completado. Aterriza en la plataforma.", 2.6))
-	ev.call(57.5, func() -> void: _advance())
+	cam.position = Vector2(cam_x + 200.0, 400.0)
+	_guided_events = events
 	_guided_i = 0
+	phase_t = 0.0
 
 
-func _run_guided(_delta: float) -> void:
+func end_guided() -> void:
+	hal.guided = false
+	hal.rig.root_rot = 0.0
+	_guided_events = []
+
+
+func run_guided() -> void:
 	while _guided_i < _guided_events.size() and phase_t >= float(_guided_events[_guided_i][0]):
 		(_guided_events[_guided_i][1] as Callable).call()
 		_guided_i += 1
-	# anillos y minas
 	for t in world.get_children():
 		if t is Prop:
 			var pr: Prop = t
@@ -454,8 +433,15 @@ func _run_guided(_delta: float) -> void:
 						pr.missed = true
 				elif pr.wx < hal.guided_cam_x - 1400.0:
 					pr.queue_free()
-			elif pr.kind == "mine" and not pr.dead:
-				if absf(hal.wx - pr.wx) < 70.0 and absf(hal.alt + 90.0 - pr.alt) < 80.0:
+			elif pr.kind in ["mine", "rock"] and not pr.dead:
+				var rad: float = 70.0 if pr.kind == "mine" else pr.radius
+				var hy: float = hal.alt + 90.0
+				var inside: bool = absf(hy - pr.alt) < rad + 10.0
+				if pr.kind == "rock":
+					# el peñasco ocupa desde su cima hasta el suelo (o hasta el techo)
+					inside = hy < pr.alt + rad * 0.8 if bool(pr.get_meta("ground", true)) else hy > pr.alt - rad * 0.8
+					rad *= 0.75
+				if absf(hal.wx - pr.wx) < rad and inside:
 					pr.dead = true
 					burst("boom", pr.wx, pr.wz, pr.alt, Color(1.0, 0.75, 0.3), 0.8)
 					Sfx.play("explode", -6.0)
@@ -464,19 +450,21 @@ func _run_guided(_delta: float) -> void:
 					pr.queue_free()
 
 
-func _spawn_ring(a: float) -> void:
-	var r := _add_prop("ring", hal.guided_cam_x + 1500.0, 130.0, clampf(a, 140.0, 700.0))
+func spawn_ring(a: float) -> Prop:
+	var r := add_prop("ring", hal.guided_cam_x + 1500.0, 130.0, clampf(a, 140.0, 700.0))
 	r.z_index = 0
 	rings_total += 1
+	return r
 
 
-func _spawn_mine(a: float) -> void:
-	var m := _add_prop("mine", hal.guided_cam_x + 1500.0, 130.0, clampf(a, 120.0, 740.0))
+func spawn_mine(a: float) -> Prop:
+	var m := add_prop("mine", hal.guided_cam_x + 1500.0, 130.0, clampf(a, 120.0, 740.0))
 	m.hp = 8.0
 	targets.append(m)
+	return m
 
 
-func _spawn_formation(pattern: String, n: int) -> void:
+func spawn_formation(pattern: String, n: int) -> void:
 	n += maxi(0, Game.diff() - 1)
 	for i in n:
 		var d := Drone.new()
@@ -501,9 +489,15 @@ func _spawn_formation(pattern: String, n: int) -> void:
 	Sfx.play("alarm", -12.0)
 
 
-# ---------------------------------------------------------------- utilidades
+func clear_guided_props() -> void:
+	for c in world.get_children():
+		if c is Prop and (c as Prop).kind in ["ring", "mine", "rock"]:
+			c.queue_free()
 
-func _add_prop(kind: String, x: float, z: float, a: float) -> Prop:
+
+# ---------------------------------------------------------------- objetos
+
+func add_prop(kind: String, x: float, z: float, a: float) -> Prop:
 	var p := Prop.new()
 	p.kind = kind
 	p.level = self
@@ -511,15 +505,27 @@ func _add_prop(kind: String, x: float, z: float, a: float) -> Prop:
 	p.wz = z
 	p.alt = a
 	world.add_child(p)
-	if kind in ["barrier", "generator"]:
+	if kind in ["barrier", "generator", "boulder"]:
 		targets.append(p)
+	if kind in ["barrier", "boulder"]:
+		walls.append(p)
 	return p
 
 
-func _add_crystal(x: float, z: float, a: float) -> void:
-	var c := _add_prop("crystal", x, z, a)
+func add_crystal(x: float, z: float, a: float) -> Prop:
+	var c := add_prop("crystal", x, z, a)
 	c.z_index = 0
 	crystals_total += 1
+	return c
+
+
+## Punto de interés: Hal se acerca y lo investiga con el botón de golpe.
+func add_poi(id: String, x: float, z: float, label: String) -> Prop:
+	var p := add_prop("poi", x, z, 0.0)
+	p.set_meta("id", id)
+	p.set_meta("label", label)
+	interactables.append(p)
+	return p
 
 
 func _update_crystals() -> void:
@@ -530,10 +536,51 @@ func _update_crystals() -> void:
 				c.taken = true
 				crystals_taken += 1
 				add_score("explore", 400)
-				burst("text", c.wx, c.wz, c.alt + 80.0, Color(0.7, 1.0, 0.8), 1.0, "CRISTAL %d/%d" % [crystals_taken, crystals_total])
+				burst("text", c.wx, c.wz, c.alt + 80.0, Color(0.7, 1.0, 0.8), 1.0, _crystal_label() % [crystals_taken, crystals_total])
 				burst("ring", c.wx, c.wz, c.alt, Color(0.6, 1.0, 0.75), 0.6)
 				Sfx.play("ring", -2.0, 0.0, 0.8)
+				_on_crystal(c)
 				c.queue_free()
+
+
+func _crystal_label() -> String:
+	return "CRISTAL %d/%d"
+
+
+func _on_crystal(_c: Prop) -> void:
+	pass
+
+
+func _update_interactables() -> void:
+	_poi_near = null
+	if cine.active or hal.guided:
+		hud.prompt = ""
+		return
+	var best: float = 170.0
+	for p in interactables:
+		var d: float = absf(p.wx - hal.wx) + absf(p.wz - hal.wz) * 0.8
+		if d < best and hal.alt < 120.0:
+			best = d
+			_poi_near = p
+	hud.prompt = String(_poi_near.get_meta("label")) if _poi_near != null else ""
+
+
+## Llamado por Hal al pulsar golpe: si hay algo que investigar, lo investiga.
+func try_interact() -> bool:
+	if _poi_near == null or not input_enabled():
+		return false
+	var p: Prop = _poi_near
+	p.taken = true
+	interactables.erase(p)
+	_poi_near = null
+	hud.prompt = ""
+	Sfx.play("ui_ok", -6.0)
+	on_interact(String(p.get_meta("id")), p)
+	return true
+
+
+func on_interact(_id: String, _p: Prop) -> void:
+	pass
 
 
 func add_world(n: Node) -> void:
@@ -580,6 +627,17 @@ func say_once(key: String, who: String, text: String, dur: float = 3.0) -> void:
 	say(who, text, dur)
 
 
+## Dice la línea `key` del diccionario `lines` (una sola vez si once).
+func say_line(key: String, once: bool = true) -> void:
+	if not lines.has(key):
+		return
+	var L: Array = lines[key]
+	if once:
+		say_once(key, L[0], L[1], float(L[2]) if L.size() > 2 else 3.0)
+	else:
+		say(L[0], L[1], float(L[2]) if L.size() > 2 else 3.0)
+
+
 func telegraph(e: Node2D, t: float) -> void:
 	var b := Burst.new()
 	b.kind = "text"
@@ -590,7 +648,7 @@ func telegraph(e: Node2D, t: float) -> void:
 	var a: Actor = e as Actor
 	b.wx = a.wx
 	b.wz = a.wz
-	b.alt = a.alt + (300.0 if e is Coloso else 230.0)
+	b.alt = a.alt + (300.0 if e.get("is_big") == true else 230.0)
 	world.add_child(b)
 
 
@@ -606,10 +664,15 @@ func telegraph_world(x: float, z: float, a: float, t: float, col: Color) -> void
 	world.add_child(b)
 
 
-## La barrera viva es un muro: Hal no puede cruzarla (ni volando).
+## Muros en pie (barreras, rocas): Hal no los cruza, ni volando.
 func clamp_walls(x: float) -> float:
-	if barrier != null and is_instance_valid(barrier) and not barrier.dead:
-		return minf(x, barrier.wx - 48.0)
+	for w in walls:
+		if not is_instance_valid(w) or w.dead:
+			continue
+		if hal.wx <= w.wx:
+			x = minf(x, w.wx - 48.0)
+		else:
+			x = maxf(x, w.wx + 48.0)
 	return x
 
 
@@ -635,7 +698,6 @@ func pit_respawn() -> Vector3:
 
 
 func spawn_platform(x: float, z: float) -> void:
-	# como mucho 3 plataformas a la vez: la más antigua se disuelve
 	if platforms.size() >= 3:
 		var old: ConstructFx = platforms.pop_front()
 		if is_instance_valid(old):
@@ -649,7 +711,7 @@ func spawn_platform(x: float, z: float) -> void:
 	world.add_child(fx)
 	platforms.append(fx)
 	if is_pit(x, z):
-		say_once("plat", "KILOWOG", "¡Eso es! Constrúyete el camino.", 2.4)
+		say_line("platform_ok")
 
 
 func spawn_projectile(team: int, from: Vector3, vel: Vector3, dmg: float, opts: Dictionary = {}) -> Projectile:
@@ -685,7 +747,6 @@ func projectile_step(p: Projectile) -> void:
 				_on_player_hit(p.construct_id, p.explode_r > 0.0)
 				_projectile_end(p)
 				return
-		# derribar misiles
 		for q in projectiles:
 			if is_instance_valid(q) and q != p and q.team == 1 and q.hp > 0.0 and Actor.overlap(pb, q.my_box()):
 				q.hp -= p.dmg
@@ -699,7 +760,6 @@ func projectile_step(p: Projectile) -> void:
 	else:
 		if Actor.overlap(pb, hal.box()):
 			if hal.shielding:
-				# el escudo devuelve el disparo
 				p.team = 0
 				p.construct_id = 2
 				p.vel = Vector3(-p.vel.x * 1.3, -p.vel.y, -p.vel.z * 0.5)
@@ -709,6 +769,7 @@ func projectile_step(p: Projectile) -> void:
 				hal.stats["blocks"] += 1
 				Sfx.play("block", -3.0, 0.1, 1.2)
 				burst("guard", p.wx, p.wz, p.alt, Color(0.6, 1.0, 0.7), 0.7)
+				on_projectile_reflected()
 				return
 			if hal.hurt({"dmg": p.dmg, "dir": 1 if p.vel.x > 0.0 else -1}):
 				_projectile_end(p)
@@ -782,7 +843,7 @@ func nearest_target(from: Actor, dir: int, max_x: float, max_z: float) -> Varian
 	for t in _all_targets():
 		if not t.is_target():
 			continue
-		if t is Prop and (t as Prop).kind == "barrier":
+		if t is Prop and (t as Prop).kind in ["barrier", "boulder"]:
 			continue
 		var b: Array = t.box()
 		var tx: float = (float(b[0]) + float(b[1])) * 0.5
@@ -849,18 +910,19 @@ func top_construct_damage() -> int:
 	return best
 
 
-# ---------------------------------------------------------------- avisos
+func clear_construct_damage() -> void:
+	_construct_dmg.clear()
+
+
+# ---------------------------------------------------------------- ganchos
 
 func on_construct_changed(_c: int) -> void:
 	add_score("constructs", 2)
 
 
-func on_construct_used(c: int, heavy: bool) -> void:
-	var used: Dictionary = hal.stats["constructs"]
-	if used.size() == 6:
-		say_once("all6", "KILOWOG", "Las seis construcciones. Ya empiezas a pensar como un Linterna.", 3.2)
-	if c == 4 and not heavy and not is_pit(hal.wx, hal.wz) and phase == "barrier":
-		pass
+func on_construct_used(_c: int, _heavy: bool) -> void:
+	if (hal.stats["constructs"] as Dictionary).size() >= hal.unlocked.size() and hal.unlocked.size() >= 3:
+		say_line("all_constructs")
 
 
 func on_enemy_down(e: Node, surrendered: bool) -> void:
@@ -870,43 +932,43 @@ func on_enemy_down(e: Node, surrendered: bool) -> void:
 	if surrendered:
 		_surrenders += 1
 		add_score("objectives", 150)
-		say_once("surr", "KILOWOG", "Se rinde. Un buen Linterna sabe cuándo dejar de golpear.", 3.0)
+		say_line("surrender")
 
 
 func on_guard_blocked() -> void:
-	say_once("guard", "KILOWOG", "¡Rebota! Rompe la guardia con el MARTILLO o ataca desde arriba.", 3.4)
+	say_line("guard")
 
 
 func on_guard_broken() -> void:
 	add_score("constructs", 80)
-	say_once("guardok", "KILOWOG", "¡Así se hace!", 1.8)
+	say_line("guard_ok")
 
 
 func on_barrier_bounce() -> void:
-	say("KILOWOG", "Puñetazos no. Golpe PESADO con el puño: un martillo.", 3.0)
+	say_line("barrier_bounce", false)
 
 
 func on_barrier_broken(_b: Prop) -> void:
-	bounds = Vector2(0, 3250)
 	add_score("constructs", 200)
 	Sfx.play("explode", -2.0, 0.0, 1.2)
-	say("HAL", "Pensar en grande. Entendido.", 2.2)
-	say("KILOWOG", "Campo inhibidor: aquí no se vuela. Constrúyete un camino... o apaga ese generador.", 4.4)
-	hud.hint("platform")
 
 
 func on_generator_down(_g: Prop) -> void:
 	field = Vector2(-1, -1)
 	add_score("explore", 250)
 	add_score("constructs", 120)
-	say("KILOWOG", "Generador fuera. Ingenioso, poozer.", 2.6)
+	say_line("generator")
+
+
+func on_projectile_reflected() -> void:
+	say_line("reflect")
 
 
 func on_will_empty() -> void:
 	if _will_line_t > 0.0:
 		return
 	_will_line_t = 12.0
-	say("KILOWOG", "Sin voluntad no hay construcción. ¡Concéntrate!", 2.6)
+	say_line("will_empty", false)
 
 
 func on_hal_hurt() -> void:
@@ -915,7 +977,7 @@ func on_hal_hurt() -> void:
 
 func on_hal_dead() -> void:
 	deaths += 1
-	say("KILOWOG", "¡Arriba, poozer! Otra vez.", 2.4)
+	say_line("dead", false)
 	await get_tree().create_timer(1.8).timeout
 	if not is_inside_tree():
 		return
@@ -924,73 +986,20 @@ func on_hal_dead() -> void:
 	retry_phase()
 
 
+## Reinicia la sección actual tras una derrota. Cada nivel la concreta.
 func retry_phase() -> void:
 	hal.heal_full()
-	hal.guided = false
-	hal.rig.root_rot = 0.0
-	var p: String = phase
-	if p == "boss" and boss != null and is_instance_valid(boss):
-		boss.queue_free()
-		for prt in boss.parts():
-			targets.erase(prt)
-		boss = null
-		hud.boss = null
-	if p == "barrier":
-		# la barrera y el generador conservan su estado; Hal vuelve al inicio del tramo
-		hal.wx = 1900.0 if bounds.y < 3000.0 else 2200.0
-		if bounds.y < 3000.0:
-			hal.wx = 1800.0
-		hal.wz = 140.0
-		hal.alt = 0.0
-		_clear_enemies()
-		return
-	for c in world.get_children():
-		if c is Prop and (c as Prop).kind in ["ring", "mine"]:
-			c.queue_free()
-	if p == "guided":
-		rings_total -= rings_taken
-		rings_taken = 0
-		rings_total = 0
-	if p == "intro":
-		hal.wx = 300.0
-	elif p == "arena_b":
-		hal.wx = 3150.0
-		hal.alt = 0.0
-	_start_phase(p)
-
-
-func on_boss_component(id: String) -> void:
-	add_score("objectives", 400)
-	if id == "reactor":
-		say("KILOWOG", "¡Reactor fuera! Ya no puede pisotear.", 2.6)
-	else:
-		say("KILOWOG", "¡Núcleo apagado! Se acabó el rayo.", 2.6)
-	if boss.components_down() >= 2:
-		say("KILOWOG", "¡Está al descubierto! ¡Acaba con él!", 2.6)
-
-
-func on_boss_adapted(c: int) -> void:
-	hud.flash_adapt(c)
-	say("KILOWOG", "¡Está analizando tu %s! Cambia de construcción... y busca la rejilla del lomo." % Hal.CONSTRUCTS[c], 3.8)
-
-
-func on_boss_overload() -> void:
-	say("KILOWOG", "¡Se ha sobrecargado! ¡Ahora!", 2.0)
-	_construct_dmg.clear()
-
-
-func on_boss_defeated() -> void:
-	add_score("objectives", 1500)
-	_input_lock = 99.0
-	say("KILOWOG", "Simulación superada. Puede que al final sirvas para algo, Jordan.", 4.0)
-	await get_tree().create_timer(3.6).timeout
-	if is_inside_tree():
-		_advance()
+	end_guided()
 
 
 # ---------------------------------------------------------------- final
 
-func _finish() -> void:
+## Datos para la pantalla de resultados.
+func results_info() -> Dictionary:
+	return {"title": "MISIÓN COMPLETADA", "sub": "", "key": Game.mission, "replay": "res://scenes/Sim.tscn", "next": ""}
+
+
+func finish() -> void:
 	if finished:
 		return
 	finished = true
@@ -1002,20 +1011,9 @@ func _finish() -> void:
 	add_child(res)
 
 
-## Rango de 0 (D) a 4 (S) por categoría.
+## Evaluación de 0 a 1 por categoría (la pantalla de resultados la convierte en rangos).
 func evaluation() -> Dictionary:
-	var st: Dictionary = hal.stats
-	var used: int = (st["constructs"] as Dictionary).size()
-	var e := {}
-	var sim: bool = Game.mission == "sim"
-	# combate: aciertos, combo y daño recibido
-	var c_score: float = float(score["combat"]) / (3500.0 if sim else 1500.0) - float(st["dmg_taken"]) / 400.0
-	e["Combate"] = c_score
-	e["Construcciones"] = (float(used) / 6.0) * 0.7 + float(score["constructs"]) / 3000.0 if sim else float(used) / 4.0
-	e["Exploración"] = float(crystals_taken) / maxf(1.0, crystals_total) if crystals_total > 0 else 0.6
-	e["Vuelo"] = float(rings_taken) / maxf(1.0, rings_total) if rings_total > 0 else clampf(float(st["air_time"]) / 40.0, 0.0, 1.0)
-	e["Objetivos"] = clampf(1.0 - deaths * 0.2 - float(st["falls"]) * 0.05, 0.0, 1.0) * (1.0 if time_total < 900.0 else 0.8)
-	return e
+	return {}
 
 
 static func rank_of(v: float) -> String:
@@ -1039,23 +1037,56 @@ func total_score() -> int:
 
 # ---------------------------------------------------------------- cámara
 
+## Encuadre de combate: sigue a Hal mirando hacia delante, abre el plano
+## (zoom) para que quepan los enemigos cercanos y puede asomarse más allá del
+## límite de la arena para que Hal nunca quede pegado al borde.
 func _update_camera(delta: float) -> void:
 	var vs: Vector2 = get_viewport_rect().size
 	var target := Vector2.ZERO
-	if hal.guided:
+	var want_zoom: float = 1.0
+	if cine.active and cine.cam_override:
+		target = cine.cam_target
+		want_zoom = cine.cam_zoom
+		cam.position.x = lerpf(cam.position.x, target.x, clampf(delta * cine.cam_speed, 0.0, 1.0))
+	elif hal.guided:
 		target.x = hal.guided_cam_x + 260.0
 		target.y = 560.0 - (hal.alt - 330.0) * 0.55
 		cam.position.x = target.x
 	else:
-		var half: float = vs.x * 0.5
-		target.x = clampf(hal.wx + hal.facing * 120.0, bounds.x + half, maxf(bounds.x + half, bounds.y - half))
+		var focus: float = hal.wx + hal.facing * 120.0
+		var lo: float = hal.wx
+		var hi: float = hal.wx
+		var n: int = 0
+		for e in enemies:
+			if not is_instance_valid(e) or e.dead:
+				continue
+			if absf(e.wx - hal.wx) < 1500.0:
+				lo = minf(lo, e.wx)
+				hi = maxf(hi, e.wx)
+				n += 1
+		if n > 0:
+			var spread: float = hi - lo + 520.0
+			want_zoom = clampf(vs.x / spread, 0.8, 1.0)
+			focus = lerpf(focus, (lo + hi) * 0.5, 0.45)
+		if hal.alt > 380.0:
+			want_zoom = minf(want_zoom, 0.88)
+		var half: float = vs.x * 0.5 / _cam_zoom
+		var lo_c: float = bounds.x + half - CAM_MARGIN
+		var hi_c: float = bounds.y - half + CAM_MARGIN
+		if hi_c < lo_c:
+			target.x = (bounds.x + bounds.y) * 0.5
+		else:
+			target.x = clampf(focus, lo_c, hi_c)
 		target.y = 560.0 - maxf(0.0, hal.alt - 180.0) * 0.8
-		if boss != null and is_instance_valid(boss):
-			target.x = clampf((hal.wx + boss.wx) * 0.5, bounds.x + half, bounds.y - half)
+		if boss != null and is_instance_valid(boss) and boss.get("dead") != true:
+			want_zoom = minf(want_zoom, 0.9)
+			target.x = clampf((hal.wx + boss.wx) * 0.5, lo_c, maxf(lo_c, hi_c))
 			target.y = minf(target.y, 470.0)
-		cam.position.x = lerpf(cam.position.x, target.x, clampf(delta * 5.0, 0.0, 1.0))
-	target.y = clampf(target.y, 60.0, 600.0)
+		cam.position.x = lerpf(cam.position.x, target.x, clampf(delta * 4.5, 0.0, 1.0))
+	target.y = clampf(target.y, 40.0, 640.0)
 	_cam_y = lerpf(_cam_y, target.y, clampf(delta * 4.0, 0.0, 1.0))
+	_cam_zoom = lerpf(_cam_zoom, want_zoom, clampf(delta * 2.5, 0.0, 1.0))
+	cam.zoom = Vector2(_cam_zoom, _cam_zoom)
 	cam.position.y = _cam_y
 	_shake = maxf(0.0, _shake - delta * 40.0)
 	cam.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake)) if _shake > 0.5 else Vector2.ZERO

@@ -14,11 +14,21 @@ const WHITE := Color("#eef3ef")
 const SKIN := Color("#e2a883")
 const HAIR_COL := Color("#7b4826")
 const RING := Color("#7dffa2")
+# mono de piloto de pruebas (antes de la transformación)
+const FLIGHT := Color("#5f6b4c")
+const FLIGHT_DK := Color("#46503a")
+const FLIGHT_HI := Color("#7d8a66")
+const LEATHER := Color("#4a3426")
+const PATCH := Color("#c8792e")
 
 ## 0..1 intensidad del brillo del anillo (construcciones activas).
 var ring_glow: float = 0.0
 ## Hal golpeado: el halo parpadea.
 var aura: float = 1.0
+## false = Hal con su mono de piloto (sin traje ni antifaz).
+var suited: bool = true
+## Lleva el anillo en la mano (aunque aún no se haya transformado).
+var wears_ring: bool = true
 var _t: float = 0.0
 
 
@@ -38,13 +48,16 @@ func _init() -> void:
 func _update_extra(delta: float) -> void:
 	_t += delta
 	ring_glow = maxf(0.0, ring_glow - delta * 2.5)
-	outline.a = (0.16 + 0.06 * sin(_t * 5.0) + ring_glow * 0.2) * aura
+	if suited:
+		outline.a = (0.16 + 0.06 * sin(_t * 5.0) + ring_glow * 0.2) * aura
+	else:
+		outline.a = ring_glow * 0.3 if wears_ring else 0.0
 
 
 func _draw_back_layer() -> void:
 	# halo aditivo detrás del cuerpo
 	var g: Texture2D = RigBase.sprite("res://assets/art/glow.png")
-	if g == null:
+	if g == null or (not suited and ring_glow <= 0.01):
 		return
 	var c: Vector2 = body_xf * (J.get("chest", Vector2(0, -110)) as Vector2)
 	var a: float = (0.16 + ring_glow * 0.25) * aura
@@ -66,6 +79,18 @@ func _c(col: Color, back: bool) -> Color:
 
 
 func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
+	if not suited:
+		cap(P, K, 12.0, 9.5, _c(FLIGHT, back))
+		cap(K, F, 9.5, 7.5, _c(FLIGHT, back))
+		var bt: Vector2 = K.lerp(F, 0.62)
+		cap(bt, F, 8.5, 7.5, _c(LEATHER, back))
+		poly(PackedVector2Array([F + Vector2(-8, -9), F + Vector2(5, -10), F + Vector2(16, -5), F + Vector2(18, 0), F + Vector2(-9, 0)]), _c(LEATHER.darkened(0.3), back))
+		if not outline_pass:
+			# bolsillo del muslo
+			var dd: Vector2 = (K - P).normalized()
+			var nn: Vector2 = dd.orthogonal()
+			line(P.lerp(K, 0.45) + nn * 6.0, P.lerp(K, 0.75) + nn * 6.0, _c(FLIGHT_DK, back), 3.0)
+		return
 	cap(P, K, 11.5, 9.0, _c(BLACK, back))
 	cap(K, F, 9.0, 7.0, _c(BLACK, back))
 	# bota verde desde media pierna
@@ -81,6 +106,20 @@ func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 
 
 func _arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
+	if not suited:
+		cap(S, E, 10.5, 9.0, _c(FLIGHT, back))
+		cap(E, Hd, 9.0, 7.5, _c(FLIGHT, back))
+		var dd: Vector2 = (Hd - E).normalized()
+		var nn: Vector2 = dd.orthogonal()
+		if not back and not outline_pass:
+			# parche naranja del hombro
+			draw_circle(S.lerp(E, 0.3) + nn * 2.0, 5.0, shade(PATCH))
+		draw_hand(Hd, dd, 8.0, _c(SKIN, back))
+		if wears_ring and not back and not outline_pass:
+			var rq: Vector2 = Hd + dd * 6.0 + nn * 3.0
+			draw_circle(rq, 4.2 + ring_glow * 3.0, Color(RING, 0.3 + ring_glow * 0.6))
+			draw_circle(rq, 2.4, shade(Color("#1d7a3c")))
+		return
 	cap(S, E, 10.0, 8.5, _c(BLACK, back))
 	cap(E, Hd, 8.5, 7.0, _c(BLACK, back))
 	# guante blanco con puño acampanado
@@ -108,6 +147,16 @@ func _torso() -> void:
 		P - fw * 13.0 + up * 2.0, P + fw * 12.0 + up * 2.0, P + fw * 13.0 + up * 22.0,
 		C + fw * 17.0 - up * 16.0, C + fw * 15.0 + up * 2.0, C + fw * 8.0 + up * 8.0,
 		C - fw * 10.0 + up * 7.0, C - fw * 16.0 - up * 8.0, P - fw * 14.0 + up * 26.0])
+	if not suited:
+		poly(body, FLIGHT)
+		if outline_pass:
+			return
+		# cremallera, cinturón y bolsillo del pecho del mono de vuelo
+		line(C + fw * 15.0 + up * 4.0, P + fw * 12.0 + up * 8.0, FLIGHT_DK, 2.0)
+		line(P + fw * 13.0 + up * 6.0, P - fw * 13.0 + up * 6.0, LEATHER, 5.0)
+		draw_rect(Rect2(C + fw * 4.0 - up * 8.0, Vector2(9, 7)), shade(FLIGHT_HI))
+		line(C - fw * 14.0 - up * 6.0, C + fw * 10.0 + up * 6.0, FLIGHT_HI, 1.5)
+		return
 	poly(body, BLACK)
 	if outline_pass:
 		return
@@ -143,6 +192,13 @@ func _head() -> void:
 	if outline_pass:
 		return
 	var Pf := func(x: float, y: float) -> Vector2: return H + hf * x * r + hu * y * r
+	if not suited:
+		# rostro sin antifaz: ceja y ojo
+		draw_line(Pf.call(0.55, 0.42), Pf.call(0.92, 0.36), shade(HAIR_COL.darkened(0.3)), 2.2, true)
+		draw_colored_polygon(PackedVector2Array([Pf.call(0.62, 0.24), Pf.call(0.76, 0.3), Pf.call(0.88, 0.24), Pf.call(0.75, 0.18)]), shade(Color(0.97, 0.97, 0.95)))
+		draw_circle(Pf.call(0.8, 0.24), r * 0.08, shade(Color("#3d5a3a")))
+		draw_line(Pf.call(0.86, -0.47), Pf.call(0.99, -0.46), shade(SKIN.darkened(0.45)), 1.2, true)
+		return
 	# antifaz verde
 	var mask := PackedVector2Array([Pf.call(0.12, 0.3), Pf.call(0.5, 0.46), Pf.call(0.98, 0.38), Pf.call(1.08, 0.16),
 		Pf.call(0.98, 0.02), Pf.call(0.7, -0.02), Pf.call(0.42, 0.04), Pf.call(0.16, 0.12)])

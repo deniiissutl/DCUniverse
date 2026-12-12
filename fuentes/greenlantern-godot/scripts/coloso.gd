@@ -42,6 +42,7 @@ class Part:
 
 var facing: int = -1
 var dead: bool = false
+var is_big: bool = true
 var hull: Part
 var reactor: Part
 var core: Part

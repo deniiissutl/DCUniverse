@@ -504,6 +504,10 @@ const CONFIG_PROYECTOS = [
                 subtitulo: 'El Guardián del Sector 2814',
                 estado: 'PRÓXIMAMENTE', // bloqueado: aún no se publica (su prototipo green_lantern_sector_2814_dcu_nv.html no se enlaza)
                 urlArchivo: '',
+                // En desarrollo: jugable SOLO al abrir el Hub en local (DCUNIVERSE.bat → localhost).
+                // En la web publicada sigue «Próximamente» aunque este archivo se publique.
+                urlLocal: 'juegos/greenlantern/index.html',
+                etiquetaLocal: 'En desarrollo · solo en local',
                 imagenPoster: 'Imagenes/Posters/greenlantern_poster.jpg',
                 encuadrePoster: '50% 18%',
                 colorAcento: 'emerald',
@@ -657,7 +661,10 @@ const $ = id => document.getElementById(id);
 const color = p => ACCENTS[p.colorAcento] || ACCENTS.amber;
 const year = p => (p.tituloOficial.match(/\((\d{4})\)/) || [, ''])[1];
 const missing = new Set();
-const playable = p => String(p.estado).toUpperCase() === 'DISPONIBLE' && String(p.urlArchivo || '').trim() !== '' && !missing.has(p.id);
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const localOnly = p => LOCAL && String(p.urlLocal || '').trim() !== '' && String(p.estado).toUpperCase() !== 'DISPONIBLE';
+const playable = p => (String(p.estado).toUpperCase() === 'DISPONIBLE' && String(p.urlArchivo || '').trim() !== '' || localOnly(p)) && !missing.has(p.id);
+const playUrl = p => localOnly(p) ? p.urlLocal + '?v=' + Date.now() : p.urlArchivo;
 const BAT = CONFIG_PROYECTOS.find(p => p.id === 'batman');
 const ini = n => n.replace(/^(The|El|La|Los|Reina)\s+/i, '').split(/[\s\/]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const actorName = a => String(a || '').replace(/\s*\(.*\)\s*$/, '').trim();
@@ -700,8 +707,8 @@ function renderPhase() {
     const img = p.imagenPoster ? `<img src="${esc(p.imagenPoster)}" alt="" loading="lazy" decoding="async" style="object-position:${esc(p.encuadrePoster || '50% 30%')}">` : '';
     if (playable(p)) return `<article class="card live" style="--a:${color(p)}">
         <div class="art">${img}<span class="badge">${PLAY}Jugable</span></div>
-        <div class="body"><span class="yrs">${esc(year(p))} · 8 capítulos + Modo Libre</span><h3>${esc(p.nombre)}</h3>
-          <p class="sub">${esc(p.resumenCorto)}</p><a class="btn btn-gold" href="${esc(p.urlArchivo)}">${PLAY}Jugar ahora</a></div></article>`;
+        <div class="body"><span class="yrs">${esc(year(p))} · ${localOnly(p) ? esc(p.etiquetaLocal || 'En desarrollo') : '8 capítulos + Modo Libre'}</span><h3>${esc(p.nombre)}</h3>
+          <p class="sub">${esc(p.resumenCorto)}</p><a class="btn btn-gold" href="${esc(playUrl(p))}">${PLAY}Jugar ahora</a></div></article>`;
     return `<button type="button" class="card soon" aria-disabled="true" data-soon="${esc(p.nombre)}" style="--a:${color(p)}" aria-label="${esc(p.nombre)}, ${esc(year(p))}: próximamente, aún no disponible">
         <span class="art">${img}<span class="badge">${LOCK}Próximamente</span></span>
         <span class="body"><span class="yrs">${esc(year(p))}</span><h3>${esc(p.nombre)}</h3><span class="sub">${esc(p.subtitulo)}</span>

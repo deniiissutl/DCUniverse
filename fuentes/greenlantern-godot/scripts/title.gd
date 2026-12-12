@@ -4,6 +4,7 @@ extends Node2D
 
 const FILES := [
 	{"name": "Hal Jordan", "sub": "Green Lantern · Sector 2814", "text": "Piloto de pruebas humano elegido por el anillo de Abin Sur. Impulsivo, creativo con el anillo y leal hasta el final. Llega a Oa en 2007 para empezar su formación.\n\nReparto: Chris Pine.", "lock": false},
+	{"name": "Abin Sur", "sub": "Green Lantern · Sector 2814", "text": "Veterano del Cuerpo y guardián del Sector 2814. Herido de muerte en una emboscada en el espacio, se estrelló en la Tierra. Su anillo buscó a alguien capaz de superar un gran miedo y eligió a Hal Jordan.", "lock": true, "req": "cap1_done"},
 	{"name": "Kilowog", "sub": "Instructor del Cuerpo", "text": "Veterano de Bolovax Vik y responsable de convertir reclutas en Linternas. Exigente en el entrenamiento, leal fuera de él. A los novatos los llama «poozer».", "lock": false},
 	{"name": "Sinestro", "sub": "Green Lantern · Korugar", "text": "Disciplinado, perfeccionista y respetado como uno de los mejores Linternas del Cuerpo. Mentor de Hal Jordan en Oa.\n\nReparto: Mark Strong.", "lock": false},
 	{"name": "Tomar-Re", "sub": "Consejero veterano", "text": "Reflexivo y paciente. Prefiere entender un problema antes de golpearlo. Aliado cercano de Hal.", "lock": false},
@@ -161,6 +162,12 @@ func _show_campaign() -> void:
 	_content.add_child(play)
 	_content.add_child(UI.label("Kilowog pone a prueba al recluta Hal Jordan: combate contra varios enemigos, construcciones del anillo, vuelo libre y guiado, y un Coloso de máquina pesada.", 22, UI.DIM))
 	for i in CHAPTERS.size():
+		if i == 0:
+			var b1: Dictionary = (Game.progress["best"] as Dictionary).get("cap1", {})
+			var c1 := UI.button("Capítulo 1  ·  %s%s" % [CHAPTERS[0], ("   [%s]" % b1["rank"]) if not b1.is_empty() else ""], func() -> void: _launch("cap1"), 26)
+			_content.add_child(c1)
+			_content.add_child(UI.label("2007, la Tierra. Un vuelo de pruebas, una nave caída en el desierto y un anillo que elige a Hal Jordan.", 22, UI.DIM))
+			continue
 		var b := UI.button("Capítulo %d  ·  %s" % [i + 1, CHAPTERS[i]], func() -> void: pass, 24)
 		b.disabled = true
 		b.tooltip_text = "En desarrollo"
@@ -204,9 +211,10 @@ func _show_archive(section: String = "files") -> void:
 	_content.add_child(tabs)
 	if section == "files":
 		for f in FILES:
-			var head := UI.label(("■ " if not f["lock"] else "□ ") + f["name"] + "  —  " + f["sub"], 28, UI.TEXT if not f["lock"] else UI.DIM)
+			var locked: bool = bool(f["lock"]) and not (f.has("req") and bool(Game.progress.get(f["req"], false)))
+			var head := UI.label(("■ " if not locked else "□ ") + f["name"] + "  —  " + f["sub"], 28, UI.TEXT if not locked else UI.DIM)
 			_content.add_child(head)
-			if f["lock"]:
+			if locked:
 				_content.add_child(UI.label("Se desbloquea durante la campaña.", 20, UI.DIM, true))
 			else:
 				_content.add_child(UI.label(f["text"], 22, Color(0.8, 0.95, 0.85)))
@@ -275,4 +283,4 @@ func _slider(label: String, key: String, lo: float, hi: float) -> Control:
 
 func _launch(mission: String) -> void:
 	Game.mission = mission
-	Game.go("res://scenes/Sim.tscn")
+	Game.go("res://scenes/Cap01.tscn" if mission == "cap1" else "res://scenes/Sim.tscn")

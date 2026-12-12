@@ -25,9 +25,9 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	pc.add_child(v)
-	var title: String = {"sim": "SIMULACIÓN SUPERADA", "vuelo": "CIRCUITO COMPLETADO", "coloso": "COLOSO DERROTADO"}.get(Game.mission, "MISIÓN COMPLETADA")
-	v.add_child(UI.label(title, 44, UI.GREEN))
-	v.add_child(UI.label("Centro de entrenamiento de Oa · Dificultad: %s" % Game.DIFFICULTIES[Game.diff()], 20, UI.DIM, true))
+	var info_d: Dictionary = level.results_info()
+	v.add_child(UI.label(String(info_d["title"]), 44, UI.GREEN))
+	v.add_child(UI.label("%s · Dificultad: %s" % [String(info_d["sub"]), Game.DIFFICULTIES[Game.diff()]], 20, UI.DIM, true))
 	var ev: Dictionary = level.evaluation()
 	var sum: float = 0.0
 	var i: int = 0
@@ -59,7 +59,7 @@ func _ready() -> void:
 	var avg: float = sum / maxf(1.0, ev.size())
 	var rank: String = level.rank_of(avg)
 	var total: int = level.total_score()
-	var improved: bool = Game.record_result(Game.mission, rank, total)
+	var improved: bool = Game.record_result(String(info_d["key"]), rank, total)
 	if Game.mission == "sim" and not bool(Game.progress.get("proto_done", false)):
 		Game.progress["proto_done"] = true
 		Game.save_game()
@@ -77,11 +77,20 @@ func _ready() -> void:
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 20)
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	var again := UI.button("Repetir", func() -> void: Game.go("res://scenes/Sim.tscn"))
+	var first: Button = null
+	if String(info_d.get("next", "")) != "":
+		var nx := UI.button(String(info_d.get("next_label", "Continuar")), func() -> void: Game.go(String(info_d["next"])))
+		nx.custom_minimum_size.x = 300
+		btns.add_child(nx)
+		first = nx
+	var replay: String = String(info_d["replay"])
+	var again := UI.button("Repetir", func() -> void: Game.go(replay))
 	again.custom_minimum_size.x = 300
 	btns.add_child(again)
+	if first == null:
+		first = again
 	var menu := UI.button("Menú principal", func() -> void: Game.go("res://scenes/Title.tscn"))
 	menu.custom_minimum_size.x = 360
 	btns.add_child(menu)
 	v.add_child(btns)
-	again.grab_focus.call_deferred()
+	first.grab_focus.call_deferred()

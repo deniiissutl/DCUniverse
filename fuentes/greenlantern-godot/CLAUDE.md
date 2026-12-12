@@ -7,8 +7,9 @@ lo que hace falta para trabajar en el código.
 - **Etapa de desarrollo.** Nada de Green Lantern se publica en Cloudflare.
 - Pushear `main` del repo DCUniverse despliega el Hub en Cloudflare Workers, así que
   el trabajo de Green Lantern va **solo a una rama propia** (`desarrollo/greenlantern`),
-  sin fusionarla en `main` y sin tocar la ficha del Hub (`index.html`, sigue en
-  «PRÓXIMAMENTE») hasta que el autor lo decida.
+  sin fusionarla en `main`. La ficha pública del Hub (`index.html`) sigue en
+  «PRÓXIMAMENTE»; solo al abrir el Hub en local (localhost, `DCUNIVERSE.bat`) aparece
+  una tarjeta para jugar la versión en desarrollo.
 - Proyecto fan sin ánimo de lucro.
 
 ## 2. MOTOR
@@ -30,8 +31,15 @@ lo que hace falta para trabajar en el código.
   interceptores), `coloso.gd` (jefe mecánico por componentes que se adapta a la
   construcción que más daño le hace), `prop.gd` (barrera, generador inhibidor, anillos,
   minas, cristales).
-- `level.gd` (escena `Sim.tscn`): fases intro → barrera → arena B → vuelo guiado →
-  Coloso → resultados. Las misiones `vuelo` y `coloso` empiezan en su fase.
+- `levels/level_base.gd` (`LevelBase`): sistemas comunes de las misiones (cámara, límites,
+  oleadas, vuelo guiado, puntuación, reintentos, diálogos `say`/`lines`, `tint_bg`,
+  `strike_at`). Cada misión lo hereda y define `_setup`, fases y `results_info`.
+- `cinematic.gd`: cinemáticas por pasos (line, wait, cam, cam_free, call, fade, letterbox, walk).
+- `levels/sim.gd` (escena `Sim.tscn`): prueba técnica de Oa (intro → barrera → arena B →
+  vuelo guiado → Coloso). Las misiones `vuelo` y `coloso` empiezan en su fase.
+- `levels/cap01.gd` (escena `Cap01.tscn`): Capítulo 1, ver `docs/CAPITULO_01.md`.
+- Rigs: `hal_rig.gd`, `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
+  `jet.gd` es el caza de pruebas del prólogo.
 - Interfaz: `hud.gd`, `pause.gd`, `results.gd`, `title.gd`, estilos en `ui.gd`.
   Interfaz visual con el mínimo texto posible.
 
@@ -46,7 +54,8 @@ lo que hace falta para trabajar en el código.
 ## 5. PRUEBAS
 - Ejecutor: `pruebas/Runner.tscn`.
   `Godot_console.exe --path . res://pruebas/Runner.tscn -- guion=combate shots=DIR`
-  Guiones: `combate`, `fases`, `titulo` (con `escena=title`), `tactil` (con `touch=1`).
+  Guiones: `combate`, `fases`, `titulo` (con `escena=title`), `tactil` (con `touch=1`);
+  Capítulo 1 con `escena=cap1`: `capitulo`, `prologo`, `fase fase=NOMBRE`.
   Opciones: `mision=sim|vuelo|coloso`, `dif=0..4`. Con `--headless` solo comprueba errores.
 - Paridad PC/móvil: cada cambio de control se prueba con teclado, mando y táctil.
   Perfiles de rendimiento para equipos modestos (llvmpipe → Bajo).

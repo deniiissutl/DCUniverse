@@ -9,7 +9,7 @@ var vel := Vector3.ZERO        # (x, z, alt) px/s
 var dmg: float = 8.0
 var radius: float = 14.0
 var life: float = 2.5
-var kind: String = "bolt"      # bolt, blast, missile, anti
+var kind: String = "bolt"      # bolt, blast, missile, anti, fear
 var homing: float = 0.0
 var hp: float = 0.0            # >0: se puede derribar (misiles)
 var construct_id: int = 3
@@ -53,6 +53,8 @@ func color() -> Color:
 		return Color(0.75, 0.45, 1.0)
 	if kind == "missile":
 		return Color(1.0, 0.55, 0.2)
+	if kind == "fear":
+		return Color(1.0, 0.6, 0.15)
 	return Color(1.0, 0.85, 0.25)
 
 

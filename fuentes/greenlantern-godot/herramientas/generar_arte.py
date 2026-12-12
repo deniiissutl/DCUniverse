@@ -23,6 +23,19 @@ rng = np.random.default_rng(2814)
 SS = 3
 
 
+def tileable(arr, band=320):
+    """Funde el borde derecho con el izquierdo para que la imagen se repita sin costura."""
+    import numpy as _np
+    a = arr.astype(_np.float32)
+    w = a.shape[1]
+    out = a.copy()
+    for i in range(band):
+        t = (i + 1) / band
+        t = t * t * (3 - 2 * t)
+        out[:, w - band + i] = a[:, w - band + i] * (1 - t) + a[:, band - 1 - i] * t
+    return out.clip(0, 255).astype(arr.dtype)
+
+
 def save(arr, name, size=None):
     arr = np.clip(arr, 0, 1)
     im = Image.fromarray((arr * 255).astype(np.uint8), "RGBA" if arr.shape[2] == 4 else "RGB")
@@ -126,7 +139,7 @@ def espacio():
     stars = np.clip(stars + big, 0, 1)
     tint = np.dstack([stars * 0.9, stars, stars * 0.95])
     base = 1 - (1 - base) * (1 - tint)
-    save(base, "espacio.png")
+    save(tileable(base), "espacio.png")
 
 
 # ------------------------------------------------------------------ Oa
