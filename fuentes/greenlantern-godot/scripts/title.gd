@@ -3,17 +3,17 @@ extends Node2D
 ## 1. Campaña · 2. Modo libre · 3. Desafíos · 4. Archivo del Cuerpo · 5. Opciones
 
 const FILES := [
-	{"name": "Hal Jordan", "sub": "Green Lantern · Sector 2814", "text": "Piloto de pruebas humano elegido por el anillo de Abin Sur. Impulsivo, creativo con el anillo y leal hasta el final. Llega a Oa en 2007 para empezar su formación.\n\nReparto: Chris Pine.", "lock": false},
-	{"name": "Abin Sur", "sub": "Green Lantern · Sector 2814", "text": "Veterano del Cuerpo y guardián del Sector 2814. Herido de muerte en una emboscada en el espacio, se estrelló en la Tierra. Su anillo buscó a alguien capaz de superar un gran miedo y eligió a Hal Jordan.", "lock": true, "req": "cap1_done"},
-	{"name": "Kilowog", "sub": "Instructor del Cuerpo", "text": "Veterano de Bolovax Vik y responsable de convertir reclutas en Linternas. Exigente en el entrenamiento, leal fuera de él. A los novatos los llama «poozer».", "lock": false},
-	{"name": "Sinestro", "sub": "Green Lantern · Korugar", "text": "Disciplinado, perfeccionista y respetado como uno de los mejores Linternas del Cuerpo. Mentor de Hal Jordan en Oa.\n\nReparto: Mark Strong.", "lock": false},
-	{"name": "Tomar-Re", "sub": "Consejero veterano", "text": "Reflexivo y paciente. Prefiere entender un problema antes de golpearlo. Aliado cercano de Hal.", "lock": false},
-	{"name": "Salaak", "sub": "Coordinación operativa de Oa", "text": "Metódico y fiel al protocolo. Asigna patrullas y operaciones desde Oa, y choca a menudo con la improvisación de Hal.", "lock": false},
-	{"name": "Los Guardianes", "sub": "Guardianes del Universo", "text": "Dirigen el Cuerpo desde la Cámara de los Guardianes, en Oa. Cinco voces destacan entre ellos: Reformista, Tradicionalista, Pragmático, Investigador y Mediador.", "lock": false},
-	{"name": "Arisia Rrab", "sub": "Expediente reservado", "text": "", "lock": true},
-	{"name": "Ch'p", "sub": "Expediente reservado", "text": "", "lock": true},
-	{"name": "Katma Tui", "sub": "Expediente reservado", "text": "", "lock": true},
-	{"name": "G'nort", "sub": "Expediente reservado", "text": "", "lock": true},
+	{"name": "Hal Jordan", "key": "hal", "sub": "Green Lantern · Sector 2814", "text": "Piloto de pruebas humano elegido por el anillo de Abin Sur. Impulsivo, creativo con el anillo y leal hasta el final. Llega a Oa en 2007 para empezar su formación.\n\nReparto: Chris Pine.", "lock": false},
+	{"name": "Abin Sur", "key": "abin_sur", "sub": "Green Lantern · Sector 2814", "text": "Veterano del Cuerpo y guardián del Sector 2814. Herido de muerte en una emboscada en el espacio, se estrelló en la Tierra. Su anillo buscó a alguien capaz de superar un gran miedo y eligió a Hal Jordan.", "lock": true, "req": "cap1_done"},
+	{"name": "Kilowog", "key": "kilowog", "sub": "Instructor del Cuerpo", "text": "Veterano de Bolovax Vik y responsable de convertir reclutas en Linternas. Exigente en el entrenamiento, leal fuera de él. A los novatos los llama «poozer».", "lock": false},
+	{"name": "Sinestro", "key": "sinestro", "sub": "Green Lantern · Korugar", "text": "Disciplinado, perfeccionista y respetado como uno de los mejores Linternas del Cuerpo. Mentor de Hal Jordan en Oa.\n\nReparto: Mark Strong.", "lock": false},
+	{"name": "Tomar-Re", "key": "tomar_re", "sub": "Consejero veterano", "text": "Reflexivo y paciente. Prefiere entender un problema antes de golpearlo. Aliado cercano de Hal.", "lock": false},
+	{"name": "Salaak", "key": "salaak", "sub": "Coordinación operativa de Oa", "text": "Metódico y fiel al protocolo. Asigna patrullas y operaciones desde Oa, y choca a menudo con la improvisación de Hal.", "lock": false},
+	{"name": "Los Guardianes", "key": "guardianes", "sub": "Guardianes del Universo", "text": "Dirigen el Cuerpo desde la Cámara de los Guardianes, en Oa. Cinco voces destacan entre ellos: Reformista, Tradicionalista, Pragmático, Investigador y Mediador.", "lock": false},
+	{"name": "Arisia Rrab", "key": "arisia", "sub": "Expediente reservado", "text": "", "lock": true},
+	{"name": "Ch'p", "key": "chp", "sub": "Expediente reservado", "text": "", "lock": true},
+	{"name": "Katma Tui", "key": "katma_tui", "sub": "Expediente reservado", "text": "", "lock": true},
+	{"name": "G'nort", "key": "gnort", "sub": "Expediente reservado", "text": "", "lock": true},
 ]
 const TECH := [
 	["Voluntad", "La energía del anillo nace de la voluntad de su portador. Cada construcción la consume; se recupera con calma y con cada golpe certero."],
@@ -455,13 +455,23 @@ func _show_archive(section: String = "files") -> void:
 	if section == "files":
 		for f in FILES:
 			var locked: bool = bool(f["lock"]) and not (f.has("req") and bool(Game.progress.get(f["req"], false)))
+			# ficha: retrato enmarcado a la izquierda, nombre y texto a la derecha
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 22)
+			var pf := PortraitFrame.make(String(f.get("key", "")), String(f["name"]), 128.0, locked)
+			pf.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			row.add_child(pf)
+			var col := VBoxContainer.new()
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			col.add_theme_constant_override("separation", 6)
 			var head := UI.label(f["name"] + "  —  " + f["sub"], 26, UI.TEXT if not locked else UI.DIM)
 			head.add_theme_font_override("font", UI.bold())
-			_content.add_child(head)
-			if locked:
-				_body("Se desbloquea durante la campaña.", 20, UI.DIM)
-			else:
-				_body(f["text"])
+			col.add_child(head)
+			var body := _body("Se desbloquea durante la campaña." if locked else String(f["text"]), 20 if locked else 22, UI.DIM if locked else Color(0.8, 0.95, 0.85))
+			_content.remove_child(body)
+			col.add_child(body)
+			row.add_child(col)
+			_content.add_child(row)
 	else:
 		for t in TECH:
 			var hl := UI.label(t[0], 26, UI.GREEN)

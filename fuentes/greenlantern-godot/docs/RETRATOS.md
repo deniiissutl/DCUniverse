@@ -9,12 +9,12 @@ que tocar código. Después, abrir el proyecto en el editor (o
 
 ## 1. Retratos de los diálogos — `assets/art/retratos/`
 
-PNG **512x512 con transparencia y recorte circular**, cara centrada y mirando un poco
-hacia la derecha (el texto queda a su derecha). Se ven a 148 px (cinemáticas) y a
-68 px (radio), así que conviene una cara grande, con buen contraste y fondo sencillo.
+PNG **512x512 cuadrado**, busto centrado sobre fondo oscuro. El juego los muestra en
+un marco cuadrado verde como en Batman (fondo, luz superior, viñeta y esquinas los
+pone el HUD): 152 px en las cinemáticas, 68 px en la radio y 128 px en el Archivo.
 Hecha la ilustración fuera (Leonardo.Ai, Ideogram, etc.), se prepara con:
 
-    python herramientas/preparar_retrato.py ORIGEN.png NOMBRE [--cx 0.5 --cy 0.42 --zoom 1.0 --borde]
+    python herramientas/preparar_retrato.py ORIGEN.png NOMBRE [--cx 0.5 --cy 0.42 --zoom 1.0]
 
 | Archivo | Quién / cuándo | Indicaciones |
 |---|---|---|
@@ -23,8 +23,9 @@ Hecha la ilustración fuera (Leonardo.Ai, Ideogram, etc.), se prepara con:
 | `abin_sur.png` | Abin Sur (cinemática del anillo) | Alienígena de piel magenta, sin pelo, traje del Cuerpo dañado, mirada serena y cansada. Luz verde del anillo desde abajo. |
 | `kilowog.png` | Kilowog (prueba técnica de Oa) | Instructor corpulento, rostro ancho, traje del Cuerpo. Gesto exigente. |
 
-Opcional (no se usa aún; ayudaría en la muerte de Abin Sur): `abin_sur_herido.png`,
-el mismo encuadre con los ojos entornados y más débil.
+Fichas del Archivo del Cuerpo (misma carpeta y formato): `sinestro.png`, `tomar_re.png`,
+`salaak.png`, `guardianes.png`, `arisia.png`, `chp.png`, `katma_tui.png`, `gnort.png`
+(los cuatro últimos solo se ven al desbloquear su expediente).
 
 `torre.png` (icono de radio) y `anillo.png` (el anillo) **no son caras**: los genera
 `herramientas/generar_retratos.py` y pueden quedarse así.

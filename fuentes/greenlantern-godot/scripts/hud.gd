@@ -135,40 +135,68 @@ func portrait(who: String) -> Texture2D:
 	return _portraits[key]
 
 
-## Retrato circular de `who` en `c` (radio `rad`). Si falta su PNG se dibuja un
-## hueco marcado: silueta neutra, iniciales y la etiqueta «RETRATO PENDIENTE».
-## Las caras no se dibujan por código; las definitivas se hacen fuera.
-func _draw_portrait(c: Vector2, rad: float, who: String, a: float = 1.0) -> void:
+## Retrato de `who` en un marco cuadrado (mismo contenedor que en Batman: PNG
+## de 512 px, fondo oscuro, luz marcada y marco integrado), en verde del Cuerpo.
+## `c` es el centro y `half` la mitad del lado. Si falta el PNG se dibuja un
+## hueco marcado «RETRATO PENDIENTE». Las caras no se dibujan por código.
+func _draw_portrait(c: Vector2, half: float, who: String, a: float = 1.0) -> void:
 	var r := _root
+	var rect := Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0)
+	var bw: float = 3.0 if half >= 60.0 else 2.0
+	# sombra y fondo
+	r.draw_rect(rect.grow(6.0), Color(0, 0, 0, 0.5 * a))
+	r.draw_rect(rect, Color(0.008, 0.035, 0.02, a))
+	var inner: Rect2 = rect.grow(-(bw + 2.0))
 	var tex: Texture2D = portrait(who)
 	if tex != null:
-		r.draw_texture_rect(tex, Rect2(c - Vector2(rad - 2.0, rad - 2.0), Vector2(rad - 2.0, rad - 2.0) * 2.0), false, Color(1, 1, 1, a))
-		return
-	var dim := Color(0.35, 1.0, 0.55, 0.22 * a)
-	# silueta de busto (cabeza y hombros), sin rasgos
-	r.draw_circle(c + Vector2(0, -rad * 0.2), rad * 0.3, dim)
+		r.draw_texture_rect(tex, inner, false, Color(1, 1, 1, a))
+		# luz verde marcada desde arriba y viñeta abajo, sobre la imagen
+		var top := Color(0.35, 1.0, 0.55, 0.16 * a)
+		var clear := Color(0.35, 1.0, 0.55, 0.0)
+		var y_mid: float = inner.position.y + inner.size.y * 0.45
+		r.draw_polygon(PackedVector2Array([inner.position, Vector2(inner.end.x, inner.position.y), Vector2(inner.end.x, y_mid), Vector2(inner.position.x, y_mid)]), PackedColorArray([top, top, clear, clear]))
+		var dark := Color(0, 0.02, 0.01, 0.6 * a)
+		var none := Color(0, 0.02, 0.01, 0.0)
+		var y_low: float = inner.position.y + inner.size.y * 0.7
+		r.draw_polygon(PackedVector2Array([Vector2(inner.position.x, y_low), Vector2(inner.end.x, y_low), inner.end, Vector2(inner.position.x, inner.end.y)]), PackedColorArray([none, none, dark, dark]))
+	else:
+		_draw_missing(inner, who, a)
+	# marco: borde, filete interior y esquinas reforzadas
+	r.draw_rect(rect, Color(G, a), false, bw)
+	r.draw_rect(rect.grow(-(bw + 1.0)), Color(0.35, 1.0, 0.55, 0.25 * a), false, 1.0)
+	var k: float = half * 0.28
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			var p0: Vector2 = c + Vector2(sx * (half + 4.0), sy * (half + 4.0))
+			r.draw_line(p0, p0 - Vector2(sx * k, 0), Color(0.75, 1.0, 0.82, a), bw)
+			r.draw_line(p0, p0 - Vector2(0, sy * k), Color(0.75, 1.0, 0.82, a), bw)
+
+
+func _draw_missing(inner: Rect2, who: String, a: float) -> void:
+	var r := _root
+	var c: Vector2 = inner.get_center()
+	var half: float = inner.size.x * 0.5
+	var dim := Color(0.35, 1.0, 0.55, 0.14 * a)
+	# silueta de busto neutra, sin rasgos
+	r.draw_circle(c + Vector2(0, -half * 0.22), half * 0.3, dim)
 	var sh := PackedVector2Array()
 	for i in 17:
 		var t: float = PI + PI * float(i) / 16.0
-		sh.append(c + Vector2(cos(t) * rad * 0.62, rad * 0.78 + sin(t) * rad * 0.5))
+		sh.append(c + Vector2(cos(t) * half * 0.66, half + sin(t) * half * 0.52))
 	r.draw_colored_polygon(sh, dim)
-	# marco discontinuo de «pendiente»
-	for i in 24:
-		var t0: float = TAU * float(i) / 24.0
-		r.draw_arc(c, rad - 5.0, t0, t0 + TAU / 48.0, 4, Color(0.35, 1.0, 0.55, 0.5 * a), 1.5, true)
 	var ini: String = ""
 	for w in who.split(" ", false):
 		if w.length() > 2 or ini == "":
 			ini += w.substr(0, 1)
 	ini = ini.substr(0, 2)
-	var fs: int = int(rad * 0.5)
+	var fs: int = int(half * 0.5)
 	var iw: float = _mono.get_string_size(ini, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	r.draw_string(_mono, c + Vector2(-iw * 0.5, fs * 0.15), ini, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.75, 1.0, 0.82, 0.85 * a))
-	if rad >= 60.0:
+	r.draw_string(_mono, c + Vector2(-iw * 0.5, fs * 0.1), ini, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.75, 1.0, 0.82, 0.8 * a))
+	if half >= 55.0:
 		var tag := "RETRATO PENDIENTE"
 		var tw: float = _mono.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		r.draw_rect(Rect2(c + Vector2(-tw * 0.5 - 6.0, rad * 0.42), Vector2(tw + 12.0, 18.0)), Color(0.0, 0.0, 0.0, 0.7 * a))
-		r.draw_string(_mono, c + Vector2(-tw * 0.5, rad * 0.42 + 13.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.8, 0.35, a))
+		r.draw_rect(Rect2(Vector2(c.x - tw * 0.5 - 6.0, inner.end.y - 24.0), Vector2(tw + 12.0, 18.0)), Color(0, 0, 0, 0.75 * a))
+		r.draw_string(_mono, Vector2(c.x - tw * 0.5, inner.end.y - 11.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.8, 0.35, a))
 
 
 func _draw_hud() -> void:
@@ -343,9 +371,7 @@ func _comms(vp: Vector2) -> void:
 	r.draw_rect(Rect2(p, Vector2(5, h)), Color(G, a))
 	# retrato-emblema
 	var pc: Vector2 = p + Vector2(54, h * 0.5)
-	r.draw_circle(pc, 36.0, Color(0.06, 0.3, 0.15, a))
-	_draw_portrait(pc, 36.0, who, a)
-	r.draw_arc(pc, 36.0, 0, TAU, 32, Color(G, a), 2.5, true)
+	_draw_portrait(pc, 34.0, who, a)
 	r.draw_string(_mono, p + Vector2(104, 34), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(G, a))
 	for i in lines.size():
 		r.draw_string(_font, p + Vector2(104, 66 + i * 30), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.94, 1.0, 0.95, a))
@@ -363,9 +389,7 @@ func _dialog(vp: Vector2, cine: Cinematic) -> void:
 	r.draw_rect(Rect2(x, y, w, h), Color(0.0, 0.05, 0.03, 0.88))
 	r.draw_rect(Rect2(x, y, w, 3), Color(G, 0.8))
 	var pc := Vector2(x + 105, y + h * 0.5)
-	r.draw_circle(pc, 78.0, Color(0.04, 0.2, 0.1))
 	_draw_portrait(pc, 76.0, cine.cur_who)
-	r.draw_arc(pc, 78.0, 0, TAU, 48, G, 3.0, true)
 	r.draw_string(_mono, Vector2(x + 210, y + 44), cine.cur_who, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, G)
 	var total: int = int(cine.cur_text.length() * cine.cur_shown)
 	var used: int = 0
