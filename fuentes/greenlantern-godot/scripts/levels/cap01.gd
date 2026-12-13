@@ -28,6 +28,8 @@ const BG_NEAR := 5
 
 const WRECK_X := 3900.0
 const ABIN_X := 3640.0
+## Profundidad de Hal en la escena de Abin Sur (Abin, en 40; Hal, apenas delante).
+const ABIN_WZ_HAL := 52.0
 const ARENA := Vector2(2700, 4500)
 
 var jet: Jet = null
@@ -273,16 +275,45 @@ func _phase_intro() -> void:
 	jet.wz = 60.0
 	jet.alt = 0.0
 	jet.canopy_open = 1.0
+	jet.ladder = true
+	# aparcado: Hal (que se acerca por el lado cercano) se dibuja delante
+	jet.layer_z = int(jet.wz) + 4
 	jet.sync_pos()
 	cam.position = Vector2(900.0, 470.0)
 	_show_year_card()
+	# plano general con el rótulo; después el jugador cruza la plataforma
 	cine.play([
 		["cam", 900.0, 470.0, 0.82, 1.0],
 		["wait", 3.8],
-		["cam", 1250.0, 520.0, 0.95, 1.1],
-		["walk", INTRO_JET_X - 430.0],
-		["call", func() -> void: _intro_board()],
-		["wait", 1.5],
+		["cam_free"],
+	], func() -> void: _intro_player_turn())
+
+
+## Pie de la escalerilla del caza, respecto a jet.wx (lado cercano, bajo la cabina).
+const BOARD_DX := 64.0
+## Profundidad del pie de la escalerilla: el suelo bajo el ala cercana.
+const BOARD_DZ := 58.0
+var _board_poi: Prop = null
+
+
+## El jugador camina hasta el caza y sube con Interactuar.
+func _intro_player_turn() -> void:
+	if phase != "intro":
+		return
+	hal.state = "free"
+	hud.objective = "Sube al Prototipo 7"
+	hud.hint("walk")
+	if _board_poi != null and is_instance_valid(_board_poi):
+		interactables.erase(_board_poi)
+		_board_poi.queue_free()
+	_board_poi = add_poi("embarque", jet.wx + BOARD_DX, jet.wz + BOARD_DZ, "Subir a la cabina")
+	_board_poi.set_meta("look", "none")
+
+
+## Ya a bordo: comprobación de sistemas con la torre y despegue.
+func _intro_tower() -> void:
+	cine.play([
+		["wait", 0.4],
 		["cam", INTRO_JET_X + 160.0, 560.0, 1.2, 1.4],
 		["call", func() -> void: jet.engine_on = true],
 		["line", "TORRE DE CONTROL", "Jordan, comprobación de sistemas. ¿Me recibes?"],
@@ -332,6 +363,10 @@ func _build_ferris() -> void:
 
 
 func _clear_ferris() -> void:
+	if _board_poi != null and is_instance_valid(_board_poi):
+		interactables.erase(_board_poi)
+		_board_poi.queue_free()
+	_board_poi = null
 	for n in _intro_nodes:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -374,19 +409,65 @@ func _hide_year_card() -> void:
 	_intro_card = null
 
 
-## Hal sube por el costado hasta la cabina y la cabina se cierra.
+## Hal se coloca al pie de la escalerilla, sube peldaño a peldaño, pasa la
+## pierna por el borde de la cabina y se sienta; la cabina se cierra.
 func _intro_board() -> void:
+	hud.objective = ""
+	hud.prompt = ""
+	hal.state = "cutscene"
+	hal.vx = 0.0
+	hal.facing = 1
+	# sube hasta tener el borde de la cabina a la cintura
+	var top: float = Jet.LADDER_H * 0.7
 	var tw := create_tween()
-	tw.tween_property(hal, "wx", jet.wx + 90.0, 0.7).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(hal, "wz", jet.wz + 4.0, 0.7)
-	tw.parallel().tween_property(hal.rig, "modulate:a", 0.0, 0.7)
+	tw.tween_property(hal, "wx", jet.wx + BOARD_DX - 6.0, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(hal, "wz", jet.wz + BOARD_DZ, 0.35)
+	var rungs: int = 4
+	for i in rungs:
+		var k: float = float(i + 1) / rungs
+		tw.tween_callback(func() -> void:
+			hal.rig.set_pose(_climb_pose(i % 2 == 0), 14.0)
+			Sfx.play("ui_move", -14.0, 0.1))
+		tw.tween_property(hal, "alt", top * k, 0.32).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(hal, "wx", jet.wx + BOARD_DX - 6.0 + 14.0 * k, 0.32)
+	# pasa la pierna por el borde y se deja caer en el asiento: el fuselaje
+	# (que ahora se dibuja delante) le tapa las piernas
+	tw.tween_callback(func() -> void:
+		hal.rig.set_pose(Hal.POSES["hover"], 8.0)
+		jet.layer_z = 200)
+	tw.tween_property(hal, "wx", jet.wx + Jet.SEAT_DX, 0.4).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(hal, "alt", top + 14.0, 0.4)
+	tw.tween_property(hal, "alt", top - 50.0, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(hal.rig, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(func() -> void:
 		hal.rig.visible = false
 		hal.rig.modulate.a = 1.0
 		hal.draw_shadow = false
 		hal.in_jet = true
-		jet.seated = true)
+		jet.seated = true
+		jet.ladder = false
+		jet.layer_z = 200
+		hal.alt = 0.0)
 	tw.tween_property(jet, "canopy_open", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func() -> void: _intro_tower())
+
+
+## Postura de subir la escalerilla (alterna brazo y pierna en cada peldaño).
+func _climb_pose(a: bool) -> Dictionary:
+	var p: Dictionary = (Hal.POSES["idle"] as Dictionary).duplicate()
+	var sgn: float = 1.0 if a else -1.0
+	# manos por delante agarrando los largueros (una más alta que la otra)
+	p["lean"] = 0.12
+	p["l_sh"] = 2.0 + 0.35 * sgn
+	p["l_el"] = 0.7
+	p["r_sh"] = 2.0 - 0.35 * sgn
+	p["r_el"] = 0.7
+	# una rodilla sube al peldaño siguiente
+	p["l_hip"] = 0.1 + 0.8 * maxf(sgn, 0.0)
+	p["l_knee"] = 0.2 + 1.1 * maxf(sgn, 0.0)
+	p["r_hip"] = 0.1 + 0.8 * maxf(-sgn, 0.0)
+	p["r_knee"] = 0.2 + 1.1 * maxf(-sgn, 0.0)
+	return p
 
 
 ## Rueda por la pista y despega hacia la derecha, el sentido del vuelo de pruebas.
@@ -408,6 +489,8 @@ func _intro_done() -> void:
 	if jet != null and is_instance_valid(jet):
 		jet.engine_on = false
 		jet.seated = false
+		jet.ladder = false
+		jet.layer_z = 200
 	if phase == "intro":
 		Game.flash_fade(0.5)
 		_start_phase("prologo")
@@ -439,11 +522,17 @@ func _draw_tarmac(a: float, b: float, back: float, front: float) -> void:
 
 # ---------------------------------------------------------------- 1. prólogo
 
+## Inicio del descenso por el cañón (y punto de control si el caza cae).
+const CANYON_T := 28.0
+var _canyon_ck: bool = false
+
+
 func _phase_prologo() -> void:
 	clear_enemies()
 	clear_guided_props()
 	_crash_t = -1.0
 	_from_crash = false
+	_canyon_ck = false
 	_bg_state("dusk")
 	tint_bg(BG_NIGHT, Color.WHITE)
 	hal.state = "free"
@@ -463,16 +552,22 @@ func _phase_prologo() -> void:
 	jet.trouble = 0.0
 	jet.canopy_open = 0.0
 	jet.alt = hal.alt + 70.0
-	guided_speed = 950.0
+	guided_speed = 1250.0
 	ring_scale = Jet.SIZE * 0.8
 	var events: Array = []
 	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
 	ev.call(0.4, func() -> void:
 		say("TORRE DE CONTROL", "Torre a Prototipo 7. Inicie la secuencia de pruebas: atraviese las balizas.", 3.6)
 		hud.hint("jet"))
-	for i in 6:
-		var a: float = 300.0 + sin(i * 1.1) * 200.0
-		ev.call(2.0 + i * 1.2, func() -> void: spawn_ring(a))
+	# balizas alternando muy alto / muy bajo: quedarse quieto no las cruza
+	var ring_alts: Array = [520.0, 200.0, 640.0, 180.0, 560.0, 260.0, 660.0, 220.0]
+	for i in ring_alts.size():
+		var a: float = ring_alts[i]
+		ev.call(1.8 + i * 1.0, func() -> void: spawn_ring(a))
+	# turbulencia: rachas que empujan el caza arriba o abajo
+	for i in 4:
+		var push: float = 1100.0 if i % 2 == 0 else -1100.0
+		ev.call(6.5 + i * 1.6, func() -> void: _gust(push))
 	ev.call(9.8, func() -> void: say("HAL", "Torre, esto es un paseo. ¿Puedo apretar un poco más?", 2.8))
 	ev.call(12.6, func() -> void: say("TORRE DE CONTROL", "Negativo, Prototipo 7. Cíñase al plan de vuelo.", 2.6))
 	ev.call(15.0, func() -> void: _streak.call("fire"))
@@ -481,7 +576,8 @@ func _phase_prologo() -> void:
 	ev.call(21.4, func() -> void: say("HAL", "Lo tengo a la vista. Voy a echar un vistazo.", 2.4))
 	ev.call(23.8, func() -> void: say("TORRE DE CONTROL", "¡Negativo! ¡Regrese a la base, Prototipo 7!", 2.4))
 	ev.call(26.2, func() -> void: say("HAL", "Será solo un minuto, torre.", 2.0))
-	ev.call(28.0, func() -> void:
+	ev.call(CANYON_T, func() -> void:
+		_canyon_ck = true
 		jet.trouble = 0.7
 		shake(10.0)
 		Sfx.play("alarm", -6.0)
@@ -489,20 +585,32 @@ func _phase_prologo() -> void:
 		say("HAL", "¿Qué...? Los instrumentos se han vuelto locos.", 2.4))
 	ev.call(30.4, func() -> void: say("TORRE DE CONTROL", "Prototipo... siete... ¿me rec...?", 2.2))
 	ev.call(32.0, func() -> void: say("HAL", "Algo interfiere con todo el sistema. Tengo que bajarlo ya.", 2.6))
-	var t0: float = 32.0
-	var pattern: Array = [[true, 260.0], [false, 560.0], [true, 340.0], [false, 470.0], [true, 220.0], [true, 380.0],
-		[false, 520.0], [true, 300.0], [false, 430.0], [true, 260.0], [false, 560.0], [true, 360.0]]
+	var t0: float = CANYON_T + 4.0
+	# cañón: rocas del suelo altas y del techo bajas que se alternan, así que
+	# la altura de crucero choca con casi todas y hay que subir y bajar
+	var pattern: Array = [[true, 470.0], [false, 330.0], [true, 520.0], [false, 300.0], [true, 440.0], [false, 360.0],
+		[true, 540.0], [true, 300.0], [false, 300.0], [true, 500.0], [false, 340.0], [true, 480.0], [false, 310.0], [true, 530.0]]
+	var gap: float = 1.0
 	for i in pattern.size():
 		var pg: Array = pattern[i]
-		ev.call(t0 + i * 1.15, func() -> void: _spawn_rock(float(pg[1]), bool(pg[0])))
-	ev.call(t0 + pattern.size() * 1.15 + 1.5, func() -> void: say("HAL", "Vamos, preciosa... aguanta un poco más.", 2.4))
-	ev.call(t0 + pattern.size() * 1.15 + 4.5, func() -> void: _land())
+		ev.call(t0 + i * gap, func() -> void: _spawn_rock(float(pg[1]), bool(pg[0])))
+	ev.call(t0 + pattern.size() * gap + 1.5, func() -> void: say("HAL", "Vamos, preciosa... aguanta un poco más.", 2.4))
+	ev.call(t0 + pattern.size() * gap + 4.5, func() -> void: _land())
 	begin_guided(0.0, events, 380.0)
 	# el caza es grande: empieza algo más adelantado para que no salga cortado
 	hal.wx = hal.guided_cam_x - 250.0
 	hud.objective = "Vuelo de pruebas: atraviesa las balizas"
 	Sfx.music("musica_combate")
 	lock_input(0.4)
+
+
+## Racha de viento: empuja la velocidad vertical del caza (hay que corregir).
+func _gust(push: float) -> void:
+	if phase != "prologo" or not hal.guided:
+		return
+	hal.valt += push
+	shake(4.0)
+	Sfx.play("whoosh", -12.0, 0.1, 0.7)
 
 
 func _spawn_rock(a: float, ground: bool) -> void:
@@ -743,6 +851,10 @@ func _desert_process(delta: float) -> void:
 
 
 func on_interact(id: String, p: Prop) -> void:
+	if id == "embarque":
+		_board_poi = null
+		_intro_board()
+		return
 	pois_found += 1
 	add_score("explore", 300)
 	burst("ring", p.wx, p.wz, 0.0, Color(0.5, 1.0, 0.7), 0.6)
@@ -781,9 +893,13 @@ func _phase_abin() -> void:
 	bounds = Vector2(0, 3500)
 	# plano medio al llegar, primer plano para la pregunta y plano íntimo para
 	# la muerte: la cámara se acerca a los dos y el ritmo se frena
+	# Hal se acerca por la misma franja de profundidad que Abin (que está
+	# sentado contra el casco en wz 40): así quedan a la misma altura en plano
+	var tz := create_tween()
+	tz.tween_property(hal, "wz", ABIN_WZ_HAL, 1.2).set_trans(Tween.TRANS_SINE)
 	cine.play([
-		["walk", 3420.0],
-		["cam", 3560.0, 520.0, 1.12, 2.0],
+		["walk", 3440.0],
+		["cam", 3560.0, 560.0, 1.12, 2.0],
 		["line", "HAL", "Dios mío... ¿Hola? ¿Me oye?"],
 		["line", "ABIN SUR", "No temas... No tenemos mucho tiempo."],
 		["line", "ABIN SUR", "Me llamo Abin Sur. Soy un Green Lantern. Protejo el Sector 2814... y tu mundo forma parte de él."],
@@ -867,7 +983,7 @@ func _hal_kneels() -> void:
 	hal.facing = 1
 	var tw := create_tween()
 	tw.tween_property(hal, "wx", ABIN_X - 150.0, 0.8).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(hal, "wz", 60.0, 0.8)
+	tw.parallel().tween_property(hal, "wz", ABIN_WZ_HAL, 0.8)
 	hal.rig.set_pose(Hal.POSES["kneel"], 3.0)
 
 
@@ -902,12 +1018,12 @@ func _hal_backs_off() -> void:
 	hal.rig.set_pose(Hal.POSES["block"], 8.0)
 	var tw := create_tween()
 	tw.tween_property(hal, "wx", ABIN_X - 420.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(hal, "wz", 90.0, 0.9)
+	tw.parallel().tween_property(hal, "wz", ABIN_WZ_HAL + 24.0, 0.9)
 	if _float_ring != null and is_instance_valid(_float_ring):
 		var tr := create_tween()
 		tr.tween_interval(0.3)
 		tr.tween_property(_float_ring, "wx", ABIN_X - 300.0, 1.0).set_trans(Tween.TRANS_SINE)
-		tr.parallel().tween_property(_float_ring, "wz", 90.0, 1.0)
+		tr.parallel().tween_property(_float_ring, "wz", ABIN_WZ_HAL + 24.0, 1.0)
 		tr.parallel().tween_property(_float_ring, "alt", 150.0, 1.0)
 
 
@@ -1243,9 +1359,12 @@ func _phase_ascenso() -> void:
 	ev.call(0.5, func() -> void: say("ANILLO", "Rumbo fijado: Oa.", 2.2))
 	ev.call(3.0, func() -> void: say("HAL", "¿Oa? ¿Y eso dónde queda?", 2.2))
 	ev.call(5.6, func() -> void: say("ANILLO", "Lejos. Mantén la voluntad firme.", 2.4))
-	for i in 7:
-		var a: float = 320.0 + sin(i * 0.8) * 230.0
-		ev.call(2.0 + i * 1.3, func() -> void: spawn_ring(a))
+	# un aro cada 2 s (unos 2300 px entre aros): como mucho dos en pantalla,
+	# con alturas que suben y bajan en escalera
+	var asc_alts: Array = [420.0, 600.0, 300.0, 520.0, 220.0, 460.0]
+	for i in asc_alts.size():
+		var a: float = asc_alts[i]
+		ev.call(1.6 + i * 2.0, func() -> void: spawn_ring(a))
 	ev.call(12.0, func() -> void: say("HAL", "Ahí abajo está todo lo que conozco...", 2.6))
 	ev.call(15.0, func() -> void: say("HAL", "...y yo me voy a ver lo que hay ahí fuera.", 2.6))
 	ev.call(19.0, func() -> void: _end_chapter())
@@ -1328,7 +1447,20 @@ func retry_phase() -> void:
 	super.retry_phase()
 	match phase:
 		"prologo":
+			# caído en el cañón: vuelve al inicio del descenso, sin repetir el
+			# vuelo de pruebas ni los diálogos (las balizas cuentan igual)
+			var ck: bool = _canyon_ck
+			var rt: int = rings_total
+			var rk: int = rings_taken
 			_start_phase("prologo")
+			if ck:
+				_canyon_ck = true
+				clear_guided_props()
+				rings_total = rt
+				rings_taken = rk
+				phase_t = CANYON_T - 0.6
+				while _guided_i < _guided_events.size() and float(_guided_events[_guided_i][0]) < CANYON_T - 0.01:
+					_guided_i += 1
 		"desierto":
 			hal.wx = _checkpoint_x
 			hal.wz = 150.0
@@ -1352,6 +1484,14 @@ func retry_phase() -> void:
 
 ## Pruebas automáticas: salta directamente a una fase.
 func debug_phase(p: String) -> void:
+	# introducción (ejecutor): caminar hasta la escalerilla y subir
+	if p == "ir_caza":
+		if _board_poi != null and is_instance_valid(_board_poi):
+			hal.auto_x = _board_poi.wx - 20.0
+		return
+	if p == "embarcar":
+		try_interact()
+		return
 	if cine.active:
 		cine.skip()
 	match p:
@@ -1575,19 +1715,20 @@ class Crew extends Actor:
 		var elb_f := sh + Vector2(10, 30)
 		match role:
 			"marshal":
-				# varillas en alto, cruzándose despacio (espera)
-				var w: float = sin(t * 2.6) * 0.5
-				hand_b = sh + Vector2(-40 + w * 30.0, -58)
-				hand_f = sh + Vector2(36 - w * 30.0, -60)
-				elb_b = sh + Vector2(-30, -22)
-				elb_f = sh + Vector2(30, -22)
+				# «atención»: brazos en alto con las varillas casi verticales,
+				# balanceándose un poco (brazo y antebrazo de ~28 px)
+				var w: float = sin(t * 2.6) * 0.35
+				elb_b = sh + Vector2(-20, -16)
+				elb_f = sh + Vector2(22, -16)
+				hand_b = elb_b + Vector2(-4 + w * 10.0, -27)
+				hand_f = elb_f + Vector2(4 - w * 10.0, -27)
 			"go":
-				# salida: brazos que barren hacia la pista
+				# salida: brazo delantero extendido hacia la pista, el otro barre
 				var g: float = sin(t * 5.0)
-				hand_b = sh + Vector2(-58, -10 + g * 30.0)
-				hand_f = sh + Vector2(64, -24 - g * 26.0)
-				elb_b = sh + Vector2(-30, 0)
-				elb_f = sh + Vector2(34, -4)
+				elb_b = sh + Vector2(-20, 12)
+				hand_b = elb_b + Vector2(-14 + g * 6.0, -22 - g * 4.0)
+				elb_f = sh + Vector2(27, -6)
+				hand_f = elb_f + Vector2(27, -4 - g * 6.0)
 			"walker":
 				hand_b = sh + Vector2(-sin(sw) * 30.0, 60)
 				hand_f = sh + Vector2(sin(sw) * 30.0 + 6, 60)
@@ -1596,12 +1737,16 @@ class Crew extends Actor:
 				elb_f = sh + Vector2(14, 34)
 		_limb(sh + Vector2(-4, 4), elb_b, hand_b, dk, 10.0)
 		if role in ["marshal", "go"]:
+			# varillas luminosas cogidas por el puño (mango oscuro + tubo naranja)
 			var dir_b: Vector2 = (hand_b - elb_b).normalized()
 			var dir_f: Vector2 = (hand_f - elb_f).normalized()
-			draw_line(hand_b, hand_b + dir_b * 46.0, Color(1.0, 0.55, 0.15), 7.0, true)
-			draw_line(hand_f, hand_f + dir_f * 46.0, Color(1.0, 0.55, 0.15), 7.0, true)
-			draw_circle(hand_b + dir_b * 46.0, 9.0, Color(1.0, 0.7, 0.3, 0.35))
-			draw_circle(hand_f + dir_f * 46.0, 9.0, Color(1.0, 0.7, 0.3, 0.35))
+			for hd in [[hand_b, dir_b], [hand_f, dir_f]]:
+				var h0: Vector2 = hd[0]
+				var dv: Vector2 = hd[1]
+				draw_line(h0 - dv * 4.0, h0 + dv * 5.0, Color("#2a2a2e"), 6.0, true)
+				draw_line(h0 + dv * 5.0, h0 + dv * 30.0, Color(1.0, 0.55, 0.15), 6.0, true)
+				draw_circle(h0 + dv * 30.0, 7.0, Color(1.0, 0.7, 0.3, 0.3))
+				draw_circle(h0, 5.0, Color("#1f2a36"))
 		if role in ["mechanic", "walker"]:
 			# tablilla de comprobaciones
 			draw_rect(Rect2(hand_f + Vector2(-4, -22), Vector2(22, 28)), Color("#e8e4da"))

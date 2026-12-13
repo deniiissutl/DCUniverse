@@ -38,8 +38,8 @@ Misión `cap1`. Se juega desde Campaña → Capítulo 1.
 ## 5. Fases
 | Fase | Tipo | Qué enseña / qué pasa |
 | :--- | :--- | :--- |
-| `intro` | Cinemática | Ferris Aircraft, 2007 (rótulo): hangares, torre, pista y personal de tierra. Hal cruza la plataforma, sube al Prototipo 7, comprueba sistemas con la torre (arrogante y desafiante) y despega. Se salta con Pausa. |
-| `prologo` | Vuelo guiado en el caza (atardecer) | Altura y tonel. Balizas de prueba, la estela verde cruza el cielo, Hal desobedece a la torre, fallan los instrumentos y desciende por el cañón esquivando rocas. El caza cae a la vista (descenso con humo, impacto, derrape y parada en el lago seco) mientras anochece; Hal abre la cabina y baja, sin fundido. |
+| `intro` | Cinemática | Ferris Aircraft, 2007 (rótulo): hangares, torre, pista y personal de tierra. El jugador lleva a Hal por la plataforma hasta la escalerilla del Prototipo 7 y sube con Interactuar (peldaño a peldaño, entra en la cabina); después comprueba sistemas con la torre (arrogante y desafiante) y despega. Se salta con Pausa. |
+| `prologo` | Vuelo guiado en el caza (atardecer) | Altura y tonel. Más rápido y exigente (revisión GL3): balizas que alternan muy alto y muy bajo, rachas de viento y rocas del cañón que chocan con la altura de crucero (sin tocar nada, el caza cae; si cae en el cañón, reaparece al inicio del descenso). Balizas de prueba, la estela verde cruza el cielo, Hal desobedece a la torre, fallan los instrumentos y desciende por el cañón esquivando rocas. El caza cae a la vista (descenso con humo, impacto, derrape y parada en el lago seco) mientras anochece; Hal abre la cabina y baja, sin fundido. |
 | `desierto` | A pie, de noche, sin anillo | Caminar y rodar. Tres puntos de interés opcionales (rastro, fragmento, brillo) y descargas de energía avisadas que se esquivan. |
 | `abin` | Cinemática | Abin Sur, Green Lantern del Sector 2814, pregunta a Hal «¿tienes miedo?» y muere a su lado (la cámara se acerca en tres planos, baja la música y Hal se arrodilla). El anillo se suelta de su mano y busca a Hal, que no entiende y retrocede; lo alcanza, lo declara digno, se coloca en su dedo y se activa. Anuncia la transformación y, antes, la prueba. |
 | `prueba` | Oleadas | 1: PUÑO contra sombras. 2: MARTILLO (golpe pesado) contra la sombra pesada con guardia. 3: ESCUDO contra lanzadoras (reflejo). 4: VUELO, oleada mixta. |
@@ -75,5 +75,6 @@ Godot_console.exe --path . res://pruebas/Runner.tscn -- escena=cap1 guion=prolog
 Godot_console.exe --path . res://pruebas/Runner.tscn -- escena=cap1 guion=fase fase=jefe shots=DIR
 ```
 `guion=intro` y `guion=juramento` recorren esas cinemáticas sin saltar.
+En `guion=intro` el ejecutor camina hasta el caza (`call:ir_caza`) y sube (`call:embarcar`).
 `fase=` acepta prologo, desierto, abin, prueba, jefe, juramento, vuelo, ascenso
 (`saltar=0` para no saltar la cinemática, `dur=N` segundos).

@@ -72,10 +72,14 @@ func _plan(n: String) -> Array:
 				[77.0, "shot"], [80.0, "end"]]
 		"intro":
 			# introducción del Capítulo 1 (2007, Hal sube al caza) sin saltar
-			var it: Array = []
-			for i in 26:
+			# el jugador camina hasta la escalerilla (auto) y sube con Interactuar
+			var it: Array = [[5.0, "call:ir_caza"], [12.5, "call:embarcar"]]
+			for i in 34:
 				it.append([0.8 + i * 1.0, "shot"])
-			it.append([28.0, "end"])
+			for i in 8:
+				it.append([12.9 + i * 0.35, "shot"])
+			it.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+			it.append([36.0, "end"])
 			return it
 		"juramento":
 			# juramento sin saltar: transformación y retroceso de cámara

@@ -15,6 +15,12 @@ const STRIPE := Color("#c8792e")
 const SIZE := 2.0
 ## Elevación del fuselaje para que el ala no se hunda en el suelo al aparcar.
 const LIFT := -26.0
+## Escalerilla de embarque (aparcado): pie y cima en coordenadas del dibujo
+## (sin escalar). LADDER_H es la altura que sube Hal; SEAT_DX, la x del asiento.
+const LADDER_FOOT := Vector2(30, 42)
+const LADDER_TOP := Vector2(44, -14)
+const LADDER_H := (LADDER_FOOT.y - LADDER_TOP.y) * SIZE
+const SEAT_DX := 56.0 * SIZE
 
 var pilot: Hal = null
 var trouble: float = 0.0
@@ -23,6 +29,8 @@ var canopy_open: float = 0.0
 var engine_on: bool = false
 ## Hal sentado en la cabina aunque el caza no siga su posición.
 var seated: bool = false
+## Escalerilla puesta junto a la cabina (introducción).
+var ladder: bool = false
 ## Orden de dibujo: el caza de Hal va delante de todo; los aparcados de la
 ## base, detrás de los personajes.
 var layer_z: int = 200
@@ -91,6 +99,8 @@ func _draw() -> void:
 	# toma de aire y franja naranja
 	draw_colored_polygon(PackedVector2Array([Vector2(60, -2), Vector2(20, -6), Vector2(20, 10), Vector2(60, 8)]), Color("#3a4248"))
 	draw_line(Vector2(150, 2), Vector2(-140, 0), Color(STRIPE, 0.8), 3.0, true)
+	if ladder and pilot == null and not seated:
+		_draw_ladder()
 	# cabina
 	var lift: float = canopy_open * 24.0
 	draw_colored_polygon(PackedVector2Array([Vector2(110, -12), Vector2(80, -30 - lift), Vector2(40, -32 - lift), Vector2(20, -20), Vector2(40, -18)]), GLASS)
@@ -106,3 +116,18 @@ func _draw() -> void:
 	if trouble > 0.3 and int(t * 12.0) % 3 == 0:
 		draw_circle(Vector2(-120 + randf_range(-20, 20), randf_range(-10, 10)), 6.0, Color(1.0, 0.8, 0.3, 0.9))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Escalerilla amarilla apoyada en el borde de la cabina, con peldaños.
+func _draw_ladder() -> void:
+	var col := Color("#d9b23a")
+	var dk := Color("#8a6d1f")
+	var side := Vector2(7, 0)
+	var a: Vector2 = LADDER_TOP
+	var b: Vector2 = LADDER_FOOT
+	draw_line(a - side, b - side, dk, 2.5, true)
+	for i in range(1, 7):
+		var k: float = float(i) / 7.0
+		draw_line(a.lerp(b, k) - side, a.lerp(b, k) + side, col, 2.0, true)
+	draw_line(a + side, b + side, col, 2.5, true)
+	draw_line(a - side + Vector2(-2, 0), a + side + Vector2(4, 0), dk, 3.0, true)

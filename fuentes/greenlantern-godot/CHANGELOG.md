@@ -1,5 +1,13 @@
 # Changelog — Green Lantern (2012)
 
+## Sin versión — Revisión GL3 (desarrollo)
+- Embarque manual: tras el rótulo, el jugador camina hasta la escalerilla del Prototipo 7 y sube con Interactuar; Hal sube peldaño a peldaño y entra en la cabina (el fuselaje le tapa las piernas). Después, la torre y el despegue.
+- Señalero de pista: brazo y antebrazo con la misma proporción que el resto del personal y varillas cortas cogidas por el puño.
+- Escena de Abin Sur: Hal se acerca por la misma franja de profundidad que Abin y queda alineado con él en el plano.
+- Vuelo del caza: velocidad base 950 → 1250, balizas que alternan muy alto/muy bajo, rachas de viento y rocas del cañón que chocan con la altura de crucero; punto de control al inicio del descenso.
+- «Rumbo a Oa»: un aro cada 2 s (unos 2300 px entre aros) con alturas escalonadas; ya no se ven cuatro juntos.
+- Tests: embarque manual y punto de control del cañón (TESTS OK 130).
+
 ## Sin versión — Revisión GL2 (desarrollo)
 - Derrota y derribos: un enemigo lanzado siempre aterriza tumbado (antes, con caídas suaves, se quedaba congelado en la pose de golpe); en el aire o en el suelo los golpes ya no lo vuelven a elevar; si cae derribado, se deshace en el suelo sin levantarse.
 - Anillos de vuelo: el acierto compara la altura en pantalla y la profundidad (`LevelBase.ring_aligned`), no solo la altitud; los del prólogo crecen con el caza (`ring_scale`).

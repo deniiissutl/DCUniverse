@@ -47,6 +47,7 @@ func _run() -> void:
 	await _test_shift_world()
 	await _test_crash()
 	await _test_intro()
+	await _test_prologue_checkpoint()
 	await _test_launch_no_freeze()
 	await _test_rings_depth()
 	await _test_oath_suit()
@@ -326,6 +327,18 @@ func _test_intro() -> void:
 	_check(lv.phase == "intro" and lv.cine.active, "empieza en la introducción")
 	_check(lv._intro_card != null, "rótulo del año")
 	_check(lv.jet.pilot == null and lv.jet.alt < 1.0, "el caza espera en tierra")
+	# tras el rótulo el control es del jugador: no sube solo
+	await _wait_until(func() -> bool: return not lv.cine.active, 10.0)
+	_check(lv.phase == "intro" and lv.hal.state == "free" and not lv.hal.in_jet, "el jugador camina hasta el caza")
+	_check(lv._board_poi != null and lv.jet.ladder, "escalerilla para subir")
+	await _seconds(1.0)
+	_check(not lv.hal.in_jet, "no embarca sin pulsar Interactuar")
+	lv.hal.wx = lv._board_poi.wx - 20.0
+	lv.hal.wz = lv._board_poi.wz
+	await _frames(3)
+	_check(lv.try_interact(), "Interactuar junto a la escalerilla")
+	await _wait_until(func() -> bool: return lv.hal.alt > 40.0, 3.0)
+	_check(lv.hal.alt > 40.0 and not lv.hal.in_jet, "sube por la escalerilla")
 	await _wait_until(func() -> bool: return lv.phase == "prologo", 30.0)
 	_check(lv.phase == "prologo" and lv.hal.in_jet and lv.jet.pilot == lv.hal, "termina a bordo, en el vuelo")
 	await _unload(lv)
@@ -334,7 +347,12 @@ func _test_intro() -> void:
 	Game.set_meta("gl_sin_intro", true)
 	lv.cine.skip()
 	await _frames(2)
-	_check(lv.phase == "prologo" and not lv.hal.rig.visible, "saltarla lleva al vuelo")
+	_check(lv.phase == "intro" and lv.hal.state == "free", "saltar el rótulo deja al jugador en la plataforma")
+	lv._intro_board()
+	await _wait_until(func() -> bool: return lv.cine.active, 6.0)
+	lv.cine.skip()
+	await _frames(2)
+	_check(lv.phase == "prologo" and not lv.hal.rig.visible, "saltar la torre lleva al vuelo")
 	await _unload(lv)
 
 
@@ -441,4 +459,24 @@ func _test_shade_defeat() -> void:
 		if is_instance_valid(e):
 			left += 1
 	_check(left == 0, "todas desaparecen en menos de 2 s (quedan %d)" % left)
+	await _unload(lv)
+
+
+## Vuelo de pruebas: más rápido y, si el caza cae en el cañón, se reintenta
+## desde el inicio del descenso (no desde el despegue).
+func _test_prologue_checkpoint() -> void:
+	_case = "vuelo del caza"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("prologo")
+	await _frames(2)
+	_check(lv.guided_speed >= 1200.0, "velocidad base del caza subida")
+	lv.phase_t = lv.CANYON_T + 0.5
+	await _frames(3)
+	_check(lv._canyon_ck, "punto de control del cañón")
+	lv.retry_phase()
+	await _frames(2)
+	_check(lv.phase == "prologo" and lv.phase_t >= lv.CANYON_T - 1.0, "reintento al inicio del descenso")
+	lv.retry_phase()
+	await _frames(2)
+	_check(lv.phase_t >= lv.CANYON_T - 1.0, "el punto de control se mantiene en más reintentos")
 	await _unload(lv)
