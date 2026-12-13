@@ -12,7 +12,7 @@ extends LevelBase
 ##   · Final: transformación con el juramento, primer vuelo y salida de la
 ##     Tierra rumbo a Oa, sin llegar todavía (el Capítulo 2 empieza en Oa).
 ##
-## Fases: prologo (vuelo guiado en el caza) → desierto (a pie, de noche) →
+## Fases: intro (2007, Hal sube al caza) → prologo (vuelo guiado en el caza) → desierto (a pie, de noche) →
 ## abin (cinemática) → prueba (oleadas de sombras) → jefe (Gran Sombra) →
 ## juramento (cinemática) → vuelo (vuelo libre) → ascenso (vuelo guiado hacia
 ## el espacio) → final.
@@ -43,6 +43,7 @@ var _summoned: bool = false
 var _gates: Array = []
 var _streak: Node2D = null
 var _end_card: CanvasLayer = null
+var _intro_card: CanvasLayer = null
 var _checkpoint_x: float = 300.0
 var _boss_down: bool = false
 # caída del caza (al final del prólogo, sin cortes)
@@ -94,7 +95,8 @@ func _setup() -> void:
 	_streak = Streak.new()
 	_streak.z_index = -97
 	add_child(_streak)
-	_start_phase("prologo")
+	# el ejecutor de pruebas puede empezar directamente en el vuelo
+	_start_phase("prologo" if Game.get_meta("gl_sin_intro", false) else "intro")
 
 
 func results_info() -> Dictionary:
@@ -180,6 +182,8 @@ func _start_phase(p: String) -> void:
 	phase = p
 	phase_t = 0.0
 	match p:
+		"intro":
+			_phase_intro()
 		"prologo":
 			_phase_prologo()
 		"desierto":
@@ -225,6 +229,124 @@ func _phase_process(delta: float) -> void:
 			_flight_process()
 
 
+# ---------------------------------------------------------------- 0. introducción
+
+const INTRO_JET_X := 1250.0
+
+## 2007, base de pruebas al atardecer: rótulo del año, Hal camina hasta el
+## caza aparcado, sube a la cabina y despega. Enlaza con el vuelo de pruebas.
+func _phase_intro() -> void:
+	_bg_state("dusk")
+	hud.objective = ""
+	bounds = Vector2(0, 2400)
+	hal.in_jet = false
+	hal.guided = false
+	hal.state = "free"
+	hal.rig.visible = true
+	hal.rig.modulate.a = 1.0
+	hal.draw_shadow = true
+	hal.set_suited(false)
+	hal.facing = 1
+	hal.wx = 260.0
+	hal.wz = 150.0
+	hal.alt = 0.0
+	if jet == null or not is_instance_valid(jet):
+		jet = Jet.new()
+		jet.level = self
+		world.add_child(jet)
+	jet.pilot = null
+	jet.engine_on = false
+	jet.trouble = 0.0
+	jet.wx = INTRO_JET_X
+	jet.wz = 60.0
+	jet.alt = 0.0
+	jet.canopy_open = 1.0
+	jet.sync_pos()
+	cam.position = Vector2(700.0, 520.0)
+	_show_year_card()
+	cine.play([
+		["cam", 760.0, 520.0, 1.0, 1.0],
+		["wait", 3.4],
+		["cam", 1050.0, 540.0, 1.05, 1.2],
+		["walk", INTRO_JET_X - 430.0],
+		["line", "TORRE DE CONTROL", "Prototipo 7, pista libre. Puede subir a bordo cuando quiera."],
+		["line", "HAL", "Recibido, torre. Hoy toca volar bajo y rápido."],
+		["call", func() -> void: _intro_board()],
+		["wait", 1.6],
+		["call", func() -> void: _intro_takeoff()],
+		["wait", 2.4],
+	], func() -> void: _intro_done())
+
+
+func _show_year_card() -> void:
+	_hide_year_card()
+	_intro_card = CanvasLayer.new()
+	_intro_card.layer = 40
+	add_child(_intro_card)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_CENTER)
+	v.position = Vector2(-500, -150)
+	v.custom_minimum_size = Vector2(1000, 0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro_card.add_child(v)
+	var y := UI.label("2007", 150, UI.GREEN)
+	y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(y)
+	var sub := UI.label("CAPÍTULO 1  ·  EL ÚLTIMO VUELO", 30, Color(0.92, 1.0, 0.94))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	v.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(v, "modulate:a", 1.0, 0.9)
+	tw.tween_interval(2.2)
+	tw.tween_property(v, "modulate:a", 0.0, 0.9)
+	tw.tween_callback(_hide_year_card)
+
+
+func _hide_year_card() -> void:
+	if _intro_card != null and is_instance_valid(_intro_card):
+		_intro_card.queue_free()
+	_intro_card = null
+
+
+## Hal sube por el costado hasta la cabina y la cabina se cierra.
+func _intro_board() -> void:
+	var tw := create_tween()
+	tw.tween_property(hal, "wx", jet.wx + 90.0, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(hal, "wz", jet.wz + 4.0, 0.7)
+	tw.parallel().tween_property(hal.rig, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(func() -> void:
+		hal.rig.visible = false
+		hal.rig.modulate.a = 1.0
+		hal.draw_shadow = false
+		hal.in_jet = true
+		jet.seated = true)
+	tw.tween_property(jet, "canopy_open", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+
+
+## Rueda por la pista y despega hacia la derecha, el sentido del vuelo de pruebas.
+func _intro_takeoff() -> void:
+	jet.engine_on = true
+	Sfx.play("whoosh", -2.0, 0.0, 0.6)
+	shake(6.0)
+	var tw := create_tween()
+	tw.tween_property(jet, "wx", jet.wx + 900.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(jet, "wx", jet.wx + 2600.0, 1.2)
+	tw.parallel().tween_property(jet, "alt", 520.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(jet, "_pitch", -0.25, 0.5)
+
+
+func _intro_done() -> void:
+	_hide_year_card()
+	if jet != null and is_instance_valid(jet):
+		jet.engine_on = false
+		jet.seated = false
+	if phase == "intro":
+		Game.flash_fade(0.5)
+		_start_phase("prologo")
+
+
 # ---------------------------------------------------------------- 1. prólogo
 
 func _phase_prologo() -> void:
@@ -237,7 +359,9 @@ func _phase_prologo() -> void:
 	hal.state = "free"
 	hal.in_jet = true
 	hal.rig.visible = false
+	hal.rig.modulate.a = 1.0
 	hal.draw_shadow = false
+	hal.wz = 130.0
 	hal.hp = hal.max_hp
 	rings_total = 0
 	rings_taken = 0
@@ -283,6 +407,8 @@ func _phase_prologo() -> void:
 	ev.call(t0 + pattern.size() * 1.15 + 1.5, func() -> void: say("HAL", "Vamos, preciosa... aguanta un poco más.", 2.4))
 	ev.call(t0 + pattern.size() * 1.15 + 4.5, func() -> void: _land())
 	begin_guided(0.0, events, 380.0)
+	# el caza es grande: empieza algo más adelantado para que no salga cortado
+	hal.wx = hal.guided_cam_x - 250.0
 	hud.objective = "Vuelo de pruebas: atraviesa las balizas"
 	Sfx.music("musica_combate")
 	lock_input(0.4)
@@ -353,7 +479,7 @@ func _crash_process(delta: float) -> void:
 			hal.valt = (a - hal.alt) / maxf(delta, 0.001)
 			hal.alt = a
 			if randf() < delta * 6.0:
-				burst("spark", jet.wx - 110.0, jet.wz, jet.alt + 10.0, Color(1.0, 0.75, 0.3), 0.6)
+				burst("spark", jet.wx - 220.0, jet.wz, jet.alt + 10.0, Color(1.0, 0.75, 0.3), 0.6)
 			if k >= 1.0:
 				_crash_touchdown()
 		1:
@@ -369,7 +495,7 @@ func _crash_process(delta: float) -> void:
 				_dust_t = 0.07
 				burst("boom", jet.wx - 40.0 + randf_range(-30, 30), jet.wz, 6.0, Color(0.55, 0.45, 0.4), 0.45)
 				if randf() < 0.5:
-					burst("spark", jet.wx + 60.0, jet.wz, 4.0, Color(1.0, 0.8, 0.4), 0.5)
+					burst("spark", jet.wx + 120.0, jet.wz, 4.0, Color(1.0, 0.8, 0.4), 0.5)
 			if _crash_v <= 0.0 or jet.wx >= JET_REST_X:
 				jet.wx = JET_REST_X
 				jet.alt = 0.0
@@ -420,13 +546,13 @@ func _crash_hal_out() -> void:
 	hal.draw_shadow = true
 	hal.set_suited(false)
 	hal.facing = 1
-	hal.wx = jet.wx + 30.0
+	hal.wx = jet.wx + 100.0
 	hal.wz = 150.0
-	hal.alt = 62.0
+	hal.alt = 90.0
 	hal.rig.set_pose(Hal.POSES["idle"], 100.0)
 	# salta de la cabina al suelo; la cámara pasa a los límites del desierto
 	var tw := create_tween()
-	tw.tween_property(hal, "wx", jet.wx + 120.0, 0.4)
+	tw.tween_property(hal, "wx", jet.wx + 230.0, 0.4)
 	tw.parallel().tween_property(hal, "alt", 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	bounds = Vector2(0, 3500)
 	Sfx.play("stomp", -10.0)
@@ -1113,8 +1239,10 @@ class Streak extends Node2D:
 		if t < 0.0:
 			return
 		var k: float = clampf(t / 1.6, 0.0, 1.0)
-		var a := Vector2(1700, 60)
-		var b := Vector2(560, 560)
+		# cruza en el mismo sentido que vuela Hal (izquierda → derecha) y cae
+		# por delante, hacia donde está la nave estrellada
+		var a := Vector2(-80, 30)
+		var b := Vector2(1360, 560)
 		var head: Vector2 = a.lerp(b, k)
 		var tail: Vector2 = a.lerp(b, maxf(0.0, k - 0.35))
 		if t < 1.6:

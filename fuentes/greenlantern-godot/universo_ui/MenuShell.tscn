@@ -1,0 +1,116 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://universo_ui/u_menu_shell.gd" id="1"]
+[ext_resource type="Script" path="res://universo_ui/u_backdrop.gd" id="2"]
+[ext_resource type="Script" path="res://universo_ui/u_hint_bar.gd" id="3"]
+
+[node name="MenuShell" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Backdrop" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="Brand" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 70.0
+offset_right = 1400.0
+offset_bottom = 250.0
+mouse_filter = 2
+theme_override_constants/separation = 28
+
+[node name="Emblem" type="TextureRect" parent="Brand"]
+custom_minimum_size = Vector2(92, 92)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="VBoxContainer" parent="Brand"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Eyebrow" type="Label" parent="Brand/Text"]
+layout_mode = 2
+text = "DC UNIVERSE"
+
+[node name="Title" type="Label" parent="Brand/Text"]
+layout_mode = 2
+text = "TÍTULO"
+
+[node name="Wordmark" type="TextureRect" parent="Brand/Text"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Sub" type="Label" parent="Brand/Text"]
+layout_mode = 2
+text = "SUBTÍTULO"
+
+[node name="Nav" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 92.0
+offset_top = 330.0
+offset_right = 572.0
+offset_bottom = 940.0
+theme_override_constants/separation = 4
+
+[node name="Content" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 700.0
+offset_top = 318.0
+offset_right = -120.0
+offset_bottom = -140.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Hints" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 120.0
+offset_top = -96.0
+offset_right = 1100.0
+offset_bottom = -56.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="Footer" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -1000.0
+offset_top = -90.0
+offset_right = -120.0
+offset_bottom = -58.0
+grow_horizontal = 0
+grow_vertical = 0
+horizontal_alignment = 2
+vertical_alignment = 1

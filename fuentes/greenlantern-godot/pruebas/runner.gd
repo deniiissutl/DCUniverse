@@ -2,10 +2,11 @@ extends Node
 ## Ejecutor de pruebas: abre una misión, simula entradas por guion y guarda
 ## capturas. Uso:
 ##   Godot --path . res://pruebas/Runner.tscn -- mision=sim guion=combate shots=DIR
-##   Capítulo 1: escena=cap1 guion=capitulo | guion=prologo
+##   Capítulo 1: escena=cap1 guion=capitulo | guion=prologo | guion=intro (los demás empiezan en el vuelo)
 ##   Shaders: escena=cap1 guion=visual fase=jefe (con ventana)
 ##   Retratos del Capítulo 1: escena=cap1 guion=retratos (estado de cada PNG y
 ##   una captura de cada uno en el diálogo y en la radio)
+##   Menú principal (escena=title): guion=menu (teclado/mando) | guion=raton
 ## Sin ventana (--headless) solo comprueba que no haya errores de ejecución.
 
 var args := {}
@@ -28,6 +29,9 @@ func _ready() -> void:
 		Game.settings["touch"] = int(args["touch"])
 		Game.settings["touch_tutorial_done"] = true
 	script_name = String(args.get("guion", "combate"))
+	# el Capítulo 1 empieza en el vuelo salvo en el guion de la introducción
+	if script_name != "intro" and String(args.get("intro", "0")) != "1":
+		Game.set_meta("gl_sin_intro", true)
 	var scenes := {"title": "res://scenes/Title.tscn", "sim": "res://scenes/Sim.tscn", "cap1": "res://scenes/Cap01.tscn"}
 	var path: String = String(scenes.get(String(args.get("escena", "sim")), "res://scenes/Sim.tscn"))
 	_boot.call_deferred(path)
@@ -66,6 +70,14 @@ func _plan(n: String) -> Array:
 				[52.0, "call:vuelo"], [52.3, "call:skip"], [52.5, "ascend", true], [53.3, "ascend", false], [53.4, "move_right", true],
 				[54.6, "shot"], [55.0, "move_right", false], [56.0, "call:ascenso"], [59.0, "shot"], [66.0, "shot"], [72.0, "shot"],
 				[77.0, "shot"], [80.0, "end"]]
+		"intro":
+			# introducción del Capítulo 1 (2007, Hal sube al caza) sin saltar
+			var it: Array = []
+			for i in 14:
+				it.append([0.8 + i * 1.0, "shot"])
+			it.append([18.0, "shot"])
+			it.append([19.0, "end"])
+			return it
 		"prologo":
 			# recorrido completo del prólogo hasta el aterrizaje, sin saltos
 			return [[3.0, "ascend", true], [3.5, "ascend", false], [20.0, "shot"], [34.0, "shot"], [40.0, "shot"], [52.0, "shot"],
@@ -106,9 +118,19 @@ func _plan(n: String) -> Array:
 		"titulo":
 			return [[1.5, "shot"], [2.0, "end"]]
 		"menu":
-			# recorre las secciones del menú principal (con escena=title)
-			return [[1.2, "shot"], [1.4, "call:menu_desafios"], [2.2, "shot"], [2.3, "call:menu_foco"], [3.0, "shot"],
-				[3.1, "call:menu_archivo"], [3.9, "shot"], [4.0, "call:menu_opciones"], [4.8, "shot"], [4.9, "call:menu_libre"], [5.7, "shot"], [6.0, "end"]]
+			# recorre el menú principal (escena=title) con eventos de navegación
+			# reales (ui_*), como un teclado o un mando: secciones, entrar en el
+			# contenido, moverse por él y volver
+			return [[1.2, "shot"], [1.3, "ui:ui_right"], [1.4, "ui:ui_right"], [1.9, "shot"],
+				[2.0, "ui:ui_cancel"], [2.1, "ui:ui_down"], [2.6, "shot"], [2.7, "ui:ui_down"], [2.8, "ui:ui_accept"], [3.3, "shot"],
+				[3.4, "ui:ui_cancel"], [3.5, "ui:ui_down"], [3.6, "ui:ui_accept"], [3.7, "ui:ui_down"], [3.8, "ui:ui_down"], [4.3, "shot"],
+				[4.4, "ui:ui_up"], [4.5, "ui:ui_right"], [4.6, "ui:ui_accept"], [5.1, "shot"],
+				[5.2, "ui:ui_cancel"], [5.3, "ui:ui_down"], [5.4, "ui:ui_accept"], [5.5, "ui:ui_down"], [5.6, "ui:ui_down"], [5.7, "ui:ui_down"], [6.2, "shot"],
+				[6.3, "ui:ui_cancel"], [6.4, "ui:ui_down"], [6.9, "shot"], [7.2, "end"]]
+		"raton":
+			# estados de ratón del menú (escena=title): encima de un elemento del
+			# menú lateral y de una tarjeta de capítulo (el panel la previsualiza)
+			return [[1.0, "mouse:300:503"], [1.6, "shot"], [1.7, "mouse:1067:745"], [2.3, "shot"], [2.6, "end"]]
 		"fase":
 			# salta a la fase indicada con fase=NOMBRE y la deja correr unos segundos
 			var fp: Array = [[0.5, "call:" + String(args.get("fase", "desierto"))], [2.0, "shot"], [6.0, "shot"], [12.0, "shot"], [18.0, "shot"], [float(args.get("dur", "8")), "end"]]
@@ -138,6 +160,20 @@ func _process(delta: float) -> void:
 			get_tree().quit()
 		elif act.begins_with("call:"):
 			_call(act.substr(5))
+		elif act.begins_with("mouse:"):
+			# movimiento del ratón a un punto del lienzo 1920x1080
+			var p: PackedStringArray = act.split(":")
+			var mm := InputEventMouseMotion.new()
+			mm.position = get_viewport().get_final_transform() * Vector2(float(p[1]), float(p[2]))
+			mm.global_position = mm.position
+			Input.parse_input_event(mm)
+		elif act.begins_with("ui:"):
+			# pulsación de navegación de interfaz (llega a la GUI como un mando)
+			for on in [true, false]:
+				var ev := InputEventAction.new()
+				ev.action = act.substr(3)
+				ev.pressed = on
+				Input.parse_input_event(ev)
 		elif step.size() > 2:
 			if step[2]:
 				Input.action_press(act)
@@ -149,16 +185,6 @@ func _call(what: String) -> void:
 	if level == null:
 		return
 	match what:
-		"menu_desafios", "menu_archivo", "menu_opciones", "menu_libre":
-			var k: int = ["menu_campana", "menu_libre", "menu_desafios", "menu_archivo", "menu_opciones"].find(what)
-			(level._section_btns[k] as Button).grab_focus()
-			(level._section_btns[k] as Button).pressed.emit()
-		"menu_foco":
-			# foco en la segunda tarjeta del panel (estado encima/foco)
-			for c in level._content.get_children():
-				if c is PanelContainer and c.focus_mode != Control.FOCUS_NONE:
-					c.grab_focus()
-					break
 		"win":
 			if level.has_method("finish"):
 				level.finish()

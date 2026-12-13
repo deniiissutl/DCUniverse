@@ -1,5 +1,22 @@
 # Changelog — Green Lantern (2012)
 
+## Sin versión — Revisión GL1 (desarrollo)
+- Controles: «bajar» ya no usa Ctrl (Ctrl+W cerraba la pestaña al volar); queda C / LT. La plantilla web bloquea Ctrl+W/Q donde el navegador lo permite y pide confirmación antes de salir con la partida cargada.
+- Interactuar: solo E / LB (el golpe ya no investiga salvo en táctil) y el aviso muestra la tecla real del dispositivo.
+- Menú: quitada la «Prueba técnica» de Campaña; quedan los 12 capítulos (cuadrícula 6×2). Los desafíos del simulador siguen.
+- Capítulo 1: nueva introducción con el rótulo «2007», Hal camina hasta el caza, sube a la cabina y despega (se salta con Pausa).
+- Choque: la estela de Abin Sur cruza hacia la derecha, como vuela Hal, y la nave caída queda con el morro en ese lado.
+- Caza del prólogo al doble de tamaño (`Jet.SIZE`); en vuelo empieza más adelantado para no salir cortado.
+- Pruebas: guion `intro` del ejecutor (los demás empiezan en el vuelo) y test de la introducción.
+
+## Sin versión — Menú principal nuevo y kit `universo_ui` (desarrollo)
+- Menú principal rehecho: sin paneles con borde ni núcleo con líneas; marca arriba a la izquierda, menú lateral de texto (barra de acento y velo al seleccionar, animaciones rápidas), página que responde al elemento activo (panel héroe + cuadrícula de capítulos/desafíos, lista + ficha en el Archivo, ajustes con descripción).
+- Fondo vivo: parallax de Oa y del planeta con el ratón (deriva lenta con mando), luces ambientales verdes, partículas según el perfil de rendimiento y velos que protegen el texto.
+- Navegación: el foco en el menú abre la sección; → / Enter / A entran, Esc / B vuelven; 1–5 y LB / RB cambian de sección; pistas de control al pie según teclado o mando.
+- Nuevo kit reutilizable `universo_ui/` (UKit, UStyle, MenuShell y componentes U*) con la identidad del juego en `ui/estilo.tres`. Ver `universo_ui/README.md`.
+- Eliminado el código del menú antiguo de `ui.gd` y el PNG opcional `gl_ring.png`.
+- Ejecutor: `menu` navega con eventos `ui_*` reales; guion nuevo `raton`.
+
 ## 0.3.2 — Retratos del Capítulo 1 (desarrollo)
 - `herramientas/retratos.py` + `retratos_kit.py` + `retratos_lienzo.py`: generador de retratos como el de Batman (busto esculpido sobre mapa de alturas, PNG de 512 con recortes de habla y parpadeo) con contorno verde del anillo.
 - Retratos de Hal Jordan piloto y con antifaz (rasgos de Chris Pine), Abin Sur (piel magenta, ojos ámbar, herida cristalizada) y Kilowog (bolovaxiano con antifaz).

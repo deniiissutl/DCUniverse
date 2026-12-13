@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UStyle" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://universo_ui/u_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+accent = Color(0.184, 0.749, 0.443, 1)
+accent_bright = Color(0.553, 1, 0.749, 1)
+ink = Color(0.012, 0.067, 0.043, 1)
+text = Color(0.933, 0.969, 0.945, 1)
+text_dim = Color(0.86, 0.95, 0.9, 0.74)
+text_faint = Color(0.8, 0.92, 0.86, 0.46)
+warn = Color(1, 0.784, 0.38, 1)
+font_display = "res://fonts/BarlowCondensed-Bold.ttf"
+font_bold = "res://fonts/Inter-Bold.otf"
+font_body = "res://fonts/Inter-Regular.otf"
+font_mono = "res://fonts/JetBrainsMono.ttf"
+display_tracking = -2
+caps_tracking = 2
+sfx_node = "Sfx"
+sfx_move = "ui_move"
+sfx_ok = "ui_ok"
+sfx_back = "ui_move"

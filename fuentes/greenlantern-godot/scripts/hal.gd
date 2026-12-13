@@ -216,9 +216,10 @@ func _read_actions() -> void:
 	if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0:
 		_start_dodge()
 		return
-	# investigar (E / LB, como interactuar en Batman); el golpe también vale
-	# para el mando táctil y tiene menos prioridad que investigar
-	if (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack_light")) and level.has_method("try_interact") and level.try_interact():
+	# investigar (E / LB, como interactuar en Batman); en táctil no hay botón
+	# propio y vale el de golpe, con menos prioridad que investigar
+	var touch_hit: bool = Game.touch_visible() and Input.is_action_just_pressed("attack_light")
+	if (Input.is_action_just_pressed("interact") or touch_hit) and level.has_method("try_interact") and level.try_interact():
 		return
 	if not has_ring:
 		return

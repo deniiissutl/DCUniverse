@@ -11,10 +11,18 @@ const BODY_DK := Color("#7b858d")
 const BODY_HI := Color("#e8eef2")
 const GLASS := Color("#2a4a5e")
 const STRIPE := Color("#c8792e")
+## Tamaño del dibujo respecto al trazado original (que quedaba enano junto a Hal).
+const SIZE := 2.0
+## Elevación del fuselaje para que el ala no se hunda en el suelo al aparcar.
+const LIFT := -26.0
 
 var pilot: Hal = null
 var trouble: float = 0.0
 var canopy_open: float = 0.0
+## Motor encendido sin piloto que lo guíe (despegue de la introducción).
+var engine_on: bool = false
+## Hal sentado en la cabina aunque el caza no siga su posición.
+var seated: bool = false
 var t: float = 0.0
 var _pitch: float = 0.0
 var _roll: float = 0.0
@@ -22,7 +30,7 @@ var _smoke: Array = []
 
 
 func _ready() -> void:
-	shadow_r = 90.0
+	shadow_r = 90.0 * SIZE
 	shadow_alpha = 0.3
 	z_index = 200
 
@@ -35,15 +43,15 @@ func _process(delta: float) -> void:
 		alt = pilot.alt + 70.0
 		_pitch = lerpf(_pitch, clampf(-pilot.valt / 1400.0, -0.35, 0.35), clampf(delta * 6.0, 0.0, 1.0))
 		_roll = pilot.st_t / 0.4 * TAU if pilot.state == "dodge" else 0.0
-	else:
+	elif not engine_on:
 		_pitch = lerpf(_pitch, 0.0, clampf(delta * 3.0, 0.0, 1.0))
 		_roll = 0.0
 	# humo de avería: puntos que quedan atrás
 	if trouble > 0.05 and Game.perf() < 2:
 		if randf() < trouble * 0.9:
-			_smoke.append([Vector2(-150, -6 + randf_range(-6, 6)), randf_range(14, 26) * (0.6 + trouble), 0.0])
+			_smoke.append([Vector2(-150, -6 + randf_range(-6, 6)) * SIZE + Vector2(0, LIFT), randf_range(14, 26) * SIZE * (0.6 + trouble), 0.0])
 	for s in _smoke:
-		s[0] += Vector2(-900.0 * delta if pilot != null else -40.0 * delta, -30.0 * delta)
+		s[0] += Vector2(-900.0 * delta if (pilot != null or engine_on) else -40.0 * delta, -30.0 * delta)
 		s[2] += delta
 	_smoke = _smoke.filter(func(s): return s[2] < 1.2)
 	sync_pos()
@@ -56,9 +64,9 @@ func _draw() -> void:
 		var k: float = float(s[2]) / 1.2
 		draw_circle(s[0], float(s[1]) * (1.0 + k * 1.5), Color(0.15, 0.14, 0.16, 0.45 * (1.0 - k)))
 	var sy: float = cos(_roll)
-	draw_set_transform(Vector2.ZERO, _pitch, Vector2(1.0, sy if absf(sy) > 0.15 else 0.15 * signf(sy if sy != 0.0 else 1.0)))
+	draw_set_transform(Vector2(0, LIFT), _pitch, Vector2(SIZE, SIZE * (sy if absf(sy) > 0.15 else 0.15 * signf(sy if sy != 0.0 else 1.0))))
 	# llama del motor
-	if pilot != null:
+	if pilot != null or engine_on:
 		var fl: float = 0.8 + 0.2 * sin(t * 40.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(-150, -10), Vector2(-150 - 70 * fl, 0), Vector2(-150, 10)]), Color(1.0, 0.7, 0.3, 0.7))
 		draw_colored_polygon(PackedVector2Array([Vector2(-150, -5), Vector2(-150 - 36 * fl, 0), Vector2(-150, 5)]), Color(1.0, 0.95, 0.8, 0.9))
@@ -84,7 +92,7 @@ func _draw() -> void:
 	var lift: float = canopy_open * 24.0
 	draw_colored_polygon(PackedVector2Array([Vector2(110, -12), Vector2(80, -30 - lift), Vector2(40, -32 - lift), Vector2(20, -20), Vector2(40, -18)]), GLASS)
 	draw_line(Vector2(80, -28 - lift), Vector2(44, -30 - lift), Color(1, 1, 1, 0.5), 2.0, true)
-	if pilot != null:
+	if pilot != null or seated:
 		# casco del piloto dentro de la cabina
 		draw_circle(Vector2(56, -24), 8.0, Color("#d8d8d0"))
 		draw_rect(Rect2(Vector2(58, -27), Vector2(9, 5)), Color("#20303a"))

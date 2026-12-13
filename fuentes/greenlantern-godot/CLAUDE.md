@@ -37,11 +37,17 @@ lo que hace falta para trabajar en el código.
 - `cinematic.gd`: cinemáticas por pasos (line, wait, cam, cam_free, call, fade, letterbox, walk).
 - `levels/sim.gd` (escena `Sim.tscn`): prueba técnica de Oa (intro → barrera → arena B →
   vuelo guiado → Coloso). Las misiones `vuelo` y `coloso` empiezan en su fase.
+  Fuera de Campaña: solo se accede desde Desafíos.
 - `levels/cap01.gd` (escena `Cap01.tscn`): Capítulo 1, ver `docs/CAPITULO_01.md`.
+  Empieza con la fase `intro` (rótulo 2007 y Hal subiendo al caza); el ejecutor y los
+  tests la saltan con `Game.set_meta("gl_sin_intro", true)` salvo `guion=intro`.
 - Rigs: `hal_rig.gd`, `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
   `jet.gd` es el caza de pruebas del prólogo.
-- Interfaz: `hud.gd`, `pause.gd`, `results.gd`, `title.gd`, estilos en `ui.gd`.
-  Interfaz visual con el mínimo texto posible.
+- Interfaz: `hud.gd`, `pause.gd`, `results.gd` (estilos en `ui.gd`) y el menú principal
+  `title.gd` + `scenes/Title.tscn`, hecho con el kit **`universo_ui/`** (estándar de menús
+  del universo, reutilizable en Batman y futuros juegos; ver `universo_ui/README.md`).
+  Identidad del proyecto en `ui/estilo.tres` (acento #2fbf71). Interfaz visual con el
+  mínimo texto posible.
 
 ## 4. CANON (no romper)
 - Hal Jordan no vuelve físicamente a la Tierra durante la campaña.
@@ -55,7 +61,7 @@ lo que hace falta para trabajar en el código.
 - Ejecutor: `pruebas/Runner.tscn`.
   `Godot_console.exe --path . res://pruebas/Runner.tscn -- guion=combate shots=DIR`
   Guiones: `combate`, `fases`, `titulo` (con `escena=title`), `tactil` (con `touch=1`);
-  Capítulo 1 con `escena=cap1`: `capitulo`, `prologo`, `fase fase=NOMBRE`.
+  Capítulo 1 con `escena=cap1`: `intro`, `capitulo`, `prologo`, `fase fase=NOMBRE`.
   Opciones: `mision=sim|vuelo|coloso`, `dif=0..4`. Con `--headless` solo comprueba errores.
   Shaders (con ventana; en headless no se compilan): `escena=cap1 guion=visual fase=jefe shots=DIR`.
 - Tests de lógica: `Godot_console.exe --headless --path . res://pruebas/Tests.tscn`
@@ -64,8 +70,10 @@ lo que hace falta para trabajar en el código.
   leer la pantalla; los costosos se omiten con `Game.perf() >= 2`.
 - PNG del menú en `assets/ui/` con respaldo dibujado. Lista: `docs/IMAGENES_MENU.md`.
 - Más guiones del ejecutor: `prologo_fotos`, `abin`, `poses`, `derrota fase=prueba|jefe`
-  (con `escena=cap1`) y `menu` (con `escena=title`). `--resolution 1200x1000` prueba otras
+  (con `escena=cap1`), `menu` y `raton` (con `escena=title`; `menu` navega con eventos
+  `ui_*` reales como un mando). `--resolution 1200x1000` prueba otras
   proporciones de ventana.
+- Sin Ctrl en el mapa de teclas (Ctrl+W cierra la pestaña del navegador).
 - Controles: mismo esquema que Batman (`autoload/Controls.gd`, `label_for(acción)` da el
   nombre de la tecla o botón según el dispositivo en uso).
 - Paridad PC/móvil: cada cambio de control se prueba con teclado, mando y táctil.

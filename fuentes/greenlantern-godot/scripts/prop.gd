@@ -274,7 +274,9 @@ func _draw_wreck(g: Texture2D) -> void:
 	# nave alienígena clavada en el suelo, con el casco abierto
 	draw_set_transform(Vector2(0, 10), 0.0, Vector2(1.0, 0.22))
 	draw_circle(Vector2.ZERO, 360.0, Color(0.05, 0.03, 0.02, 0.85))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# espejada: llegó volando hacia la derecha, como el caza de Hal, y el
+	# morro quedó clavado en ese lado
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
 	var hull := PackedVector2Array([Vector2(-300, 10), Vector2(-250, -90), Vector2(-80, -170), Vector2(120, -190), Vector2(260, -120),
 		Vector2(320, -30), Vector2(300, 14)])
 	draw_colored_polygon(hull, Color("#1d2328"))
@@ -293,6 +295,7 @@ func _draw_wreck(g: Texture2D) -> void:
 	for i in 5:
 		var k: float = fmod(t * 0.25 + i * 0.2, 1.0)
 		draw_circle(Vector2(140 + i * 12.0, -200 - k * 380.0), 30.0 + k * 60.0, Color(0.12, 0.12, 0.14, 0.4 * (1.0 - k)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_boulder() -> void:

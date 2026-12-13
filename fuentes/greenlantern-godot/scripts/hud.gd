@@ -439,9 +439,7 @@ func _draw_civil(vp: Vector2) -> void:
 ## Aviso de interacción: icono del botón + acción.
 func _draw_prompt(vp: Vector2) -> void:
 	var r := _root
-	var touch: bool = Game.touch_visible()
-	var pad: bool = Input.get_connected_joypads().size() > 0 and not touch
-	var key: String = "GOLPE" if touch else ("X" if pad else "J")
+	var key: String = Controls.label_for("interact")
 	var w: float = _font.get_string_size(prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	var c := Vector2(vp.x * 0.5, vp.y * 0.62)
 	var kw: float = maxf(44.0, _mono.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 20.0)

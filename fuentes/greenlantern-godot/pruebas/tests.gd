@@ -30,6 +30,8 @@ class ErrorCounter:
 func _ready() -> void:
 	OS.add_logger(_log)
 	Game.settings["difficulty"] = 1
+	# el Capítulo 1 empieza en el vuelo (la introducción tiene su propia prueba)
+	Game.set_meta("gl_sin_intro", true)
 	_run.call_deferred()
 
 
@@ -44,6 +46,7 @@ func _run() -> void:
 	await _test_bounds()
 	await _test_shift_world()
 	await _test_crash()
+	await _test_intro()
 	await _test_shade_defeat()
 	_case = "errores de script"
 	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
@@ -308,6 +311,27 @@ func _test_crash() -> void:
 	_check(absf(lv.jet.wx - lv.JET_REST_X) < 2.0 and lv.jet.alt < 1.0, "el caza queda posado en su sitio")
 	_check(not lv.hal.in_jet and lv.hal.rig.visible, "Hal ha salido del caza")
 	_check(lv.input_enabled() or lv.cine.active, "el control vuelve al jugador")
+	await _unload(lv)
+
+
+## La introducción (2007) enlaza con el vuelo de pruebas, también al saltarla.
+func _test_intro() -> void:
+	_case = "introducción"
+	Game.set_meta("gl_sin_intro", false)
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	Game.set_meta("gl_sin_intro", true)
+	_check(lv.phase == "intro" and lv.cine.active, "empieza en la introducción")
+	_check(lv._intro_card != null, "rótulo del año")
+	_check(lv.jet.pilot == null and lv.jet.alt < 1.0, "el caza espera en tierra")
+	await _wait_until(func() -> bool: return lv.phase == "prologo", 30.0)
+	_check(lv.phase == "prologo" and lv.hal.in_jet and lv.jet.pilot == lv.hal, "termina a bordo, en el vuelo")
+	await _unload(lv)
+	Game.set_meta("gl_sin_intro", false)
+	lv = await _load("res://scenes/Cap01.tscn", "cap1")
+	Game.set_meta("gl_sin_intro", true)
+	lv.cine.skip()
+	await _frames(2)
+	_check(lv.phase == "prologo" and not lv.hal.rig.visible, "saltarla lleva al vuelo")
 	await _unload(lv)
 
 

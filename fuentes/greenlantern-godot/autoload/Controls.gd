@@ -18,7 +18,7 @@ const ACTIONS := {
 	"move_up": [KEY_W, KEY_UP, "jaxis:1:-1"],
 	"move_down": [KEY_S, KEY_DOWN, "jaxis:1:1"],
 	"ascend": [KEY_SPACE, "jbtn:0"],
-	"descend": [KEY_C, KEY_CTRL, "jaxis:4:1"],
+	"descend": [KEY_C, "jaxis:4:1"],  # sin Ctrl: Ctrl+W cierra la pestaña del navegador
 	"attack_light": [KEY_J, "mouse:1", "jbtn:2"],
 	"attack_heavy": [KEY_K, "mouse:2", "jbtn:10"],
 	"shield": [KEY_L, "jbtn:3"],
