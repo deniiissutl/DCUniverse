@@ -73,11 +73,17 @@ func _plan(n: String) -> Array:
 		"intro":
 			# introducción del Capítulo 1 (2007, Hal sube al caza) sin saltar
 			var it: Array = []
-			for i in 14:
+			for i in 26:
 				it.append([0.8 + i * 1.0, "shot"])
-			it.append([18.0, "shot"])
-			it.append([19.0, "end"])
+			it.append([28.0, "end"])
 			return it
+		"juramento":
+			# juramento sin saltar: transformación y retroceso de cámara
+			var jp: Array = [[0.5, "call:juramento"]]
+			for i in 30:
+				jp.append([1.5 + i * 1.0, "shot"])
+			jp.append([32.0, "end"])
+			return jp
 		"prologo":
 			# recorrido completo del prólogo hasta el aterrizaje, sin saltos
 			return [[3.0, "ascend", true], [3.5, "ascend", false], [20.0, "shot"], [34.0, "shot"], [40.0, "shot"], [52.0, "shot"],

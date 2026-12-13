@@ -47,6 +47,9 @@ func _run() -> void:
 	await _test_shift_world()
 	await _test_crash()
 	await _test_intro()
+	await _test_launch_no_freeze()
+	await _test_rings_depth()
+	await _test_oath_suit()
 	await _test_shade_defeat()
 	_case = "errores de script"
 	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
@@ -332,6 +335,88 @@ func _test_intro() -> void:
 	lv.cine.skip()
 	await _frames(2)
 	_check(lv.phase == "prologo" and not lv.hal.rig.visible, "saltarla lleva al vuelo")
+	await _unload(lv)
+
+
+## Un enemigo lanzado con poca fuerza acaba en el suelo (no congelado en la
+## pose de golpe), no rebota con más golpes y, si cae derribado, no se levanta.
+func _test_launch_no_freeze() -> void:
+	_case = "derribo y derrota"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("prueba")
+	if lv.cine.active:
+		lv.cine.skip()
+	await _wait_until(func() -> bool: return lv.enemies.any(func(e: Variant) -> bool: return is_instance_valid(e)), 6.0)
+	await _seconds(0.8)
+	var e: Enemy = null
+	for c in lv.enemies:
+		if is_instance_valid(c) and not c.is_big:
+			e = c
+			break
+	_check(e != null, "hay una sombra")
+	if e == null:
+		await _unload(lv)
+		return
+	e.hp = 999.0
+	e.take_hit({"dmg": 1.0, "dir": 1, "knock": 100.0, "lift": 150.0})
+	_check(e.state == "launched", "sale despedida")
+	var peak: float = 0.0
+	await _seconds(0.12)
+	e.take_hit({"dmg": 1.0, "dir": 1, "knock": 100.0, "lift": 260.0})
+	for i in 30:
+		peak = maxf(peak, e.alt)
+		await _frames(1)
+	_check(peak < 60.0, "un segundo golpe no la vuelve a elevar (%.0f)" % peak)
+	await _wait_until(func() -> bool: return e.alt <= 0.0, 2.0)
+	await _frames(2)
+	_check(e.state == "down", "aterriza tumbada, no congelada (%s)" % e.state)
+	e.hp = 1.0
+	e.take_hit({"dmg": 5.0, "dir": 1, "knock": 100.0})
+	_check(e.dead and e._died_lying, "derrotada en el suelo")
+	await _seconds(0.3)
+	_check(not is_instance_valid(e) or absf(e.rig.root_rot) > 1.0, "no se levanta al deshacerse")
+	await _seconds(1.6)
+	_check(not is_instance_valid(e), "desaparece")
+	await _unload(lv)
+
+
+## Los anillos cuentan lo que se ve: misma línea en pantalla aunque cambie la
+## profundidad, y los del prólogo crecen con el caza.
+func _test_rings_depth() -> void:
+	_case = "anillos 2.5D"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	_check(lv.ring_scale > 1.4, "anillos del prólogo al tamaño del caza")
+	var r: Prop = lv.spawn_ring(400.0)
+	_check(float(r.get_meta("size", 1.0)) > 1.4, "el anillo guarda su tamaño")
+	r.set_meta("size", 1.0)
+	r.wz = 130.0
+	var hal: Hal = lv.hal
+	hal.wz = 130.0
+	hal.alt = 310.0
+	_check(lv.ring_aligned(r), "alineado a la misma profundidad")
+	hal.wz = 20.0
+	hal.alt = 310.0
+	_check(not lv.ring_aligned(r), "a otra profundidad y misma altitud ya no cuenta")
+	hal.alt = 200.0
+	_check(lv.ring_aligned(r), "alineado en pantalla a otra profundidad")
+	await _unload(lv)
+
+
+## Al saltar el juramento el traje queda completo y Hal recupera el control.
+func _test_oath_suit() -> void:
+	_case = "juramento"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("juramento")
+	await _frames(3)
+	_check(lv.phase == "juramento" and lv.cine.active, "empieza el juramento")
+	await _wait_until(func() -> bool: return lv.hal.rig.suit_k < 0.5, 14.0)
+	await _seconds(1.5)
+	_check(lv.hal.rig.suited and lv.hal.rig.suit_k > 0.05 and lv.hal.rig.suit_k < 1.0, "el traje se forma poco a poco (%.2f)" % lv.hal.rig.suit_k)
+	lv.cine.skip()
+	await _frames(3)
+	_check(lv.phase == "vuelo", "pasa al primer vuelo")
+	_check(is_equal_approx(lv.hal.rig.suit_k, 1.0) and lv.hal.state == "free", "traje completo y control")
+	_check(lv.hal.unlocked.size() <= 3 and not lv.hal.unlocked.has(1) and not lv.hal.unlocked.has(3), "sin el arsenal completo")
 	await _unload(lv)
 
 

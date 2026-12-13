@@ -164,6 +164,7 @@ func _draw() -> void:
 				col = Color(1.0, 0.4, 0.35)
 				a2 = 0.5
 			var s2: float = 1.0 + (0.4 * (t - float(get_meta("tt", t))) if taken else 0.0)
+			s2 *= float(get_meta("size", 1.0))
 			if g != null and Game.perf() < 2:
 				draw_texture_rect(g, Rect2(Vector2(-160, -160) * s2, Vector2(320, 320) * s2), false, Color(col, 0.25 * a2))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.4 * s2, 1.0 * s2))

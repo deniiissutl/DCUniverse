@@ -142,6 +142,9 @@ func _draw_under(x0: float, x1: float, front: float) -> void:
 
 ## Suelo del desierto: arena compacta con grietas y piedras.
 func _draw_ground(a: float, b: float, back: float, front: float) -> void:
+	if phase == "intro":
+		_draw_tarmac(a, b, back, front)
+		return
 	var base: Color = Color("#5a3e30").lerp(Color("#232634"), _night_k)
 	var dark: Color = base.darkened(0.35)
 	_floor.draw_rect(Rect2(a, back, b - a, front - back), base)
@@ -181,6 +184,11 @@ func _draw_bounds(back: float, front: float) -> void:
 func _start_phase(p: String) -> void:
 	phase = p
 	phase_t = 0.0
+	if p != "intro":
+		_clear_ferris()
+		_hide_year_card()
+	if p != "abin":
+		_free_float_ring()
 	match p:
 		"intro":
 			_phase_intro()
@@ -231,14 +239,17 @@ func _phase_process(delta: float) -> void:
 
 # ---------------------------------------------------------------- 0. introducción
 
-const INTRO_JET_X := 1250.0
+const INTRO_JET_X := 1550.0
+var _intro_nodes: Array = []
+var _marshal: Node2D = null
 
-## 2007, base de pruebas al atardecer: rótulo del año, Hal camina hasta el
-## caza aparcado, sube a la cabina y despega. Enlaza con el vuelo de pruebas.
+## Ferris Aircraft, 2007: hangares, torre, pista de pruebas y personal de
+## tierra. Hal cruza la plataforma hasta el prototipo, sube, comprueba sistemas
+## con la torre (y deja claro qué clase de piloto es) y despega.
 func _phase_intro() -> void:
 	_bg_state("dusk")
 	hud.objective = ""
-	bounds = Vector2(0, 2400)
+	bounds = Vector2(-200, 3200)
 	hal.in_jet = false
 	hal.guided = false
 	hal.state = "free"
@@ -247,9 +258,10 @@ func _phase_intro() -> void:
 	hal.draw_shadow = true
 	hal.set_suited(false)
 	hal.facing = 1
-	hal.wx = 260.0
+	hal.wx = 200.0
 	hal.wz = 150.0
 	hal.alt = 0.0
+	_build_ferris()
 	if jet == null or not is_instance_valid(jet):
 		jet = Jet.new()
 		jet.level = self
@@ -262,20 +274,69 @@ func _phase_intro() -> void:
 	jet.alt = 0.0
 	jet.canopy_open = 1.0
 	jet.sync_pos()
-	cam.position = Vector2(700.0, 520.0)
+	cam.position = Vector2(900.0, 470.0)
 	_show_year_card()
 	cine.play([
-		["cam", 760.0, 520.0, 1.0, 1.0],
-		["wait", 3.4],
-		["cam", 1050.0, 540.0, 1.05, 1.2],
+		["cam", 900.0, 470.0, 0.82, 1.0],
+		["wait", 3.8],
+		["cam", 1250.0, 520.0, 0.95, 1.1],
 		["walk", INTRO_JET_X - 430.0],
-		["line", "TORRE DE CONTROL", "Prototipo 7, pista libre. Puede subir a bordo cuando quiera."],
-		["line", "HAL", "Recibido, torre. Hoy toca volar bajo y rápido."],
 		["call", func() -> void: _intro_board()],
-		["wait", 1.6],
+		["wait", 1.5],
+		["cam", INTRO_JET_X + 160.0, 560.0, 1.2, 1.4],
+		["call", func() -> void: jet.engine_on = true],
+		["line", "TORRE DE CONTROL", "Jordan, comprobación de sistemas. ¿Me recibes?"],
+		["line", "HAL", "Alto y claro. ¿Podemos dejar de hablar y empezar a volar?"],
+		["line", "TORRE DE CONTROL", "Recuerda que esto es una prueba, no una competición."],
+		["line", "HAL", "Entonces no deberíais haberme puesto a mí al mando."],
+		["call", func() -> void: _marshal.set("role", "go")],
+		["wait", 0.8],
 		["call", func() -> void: _intro_takeoff()],
-		["wait", 2.4],
+		["cam", INTRO_JET_X + 700.0, 470.0, 0.9, 1.6],
+		["wait", 2.6],
 	], func() -> void: _intro_done())
+
+
+## Decorado de Ferris Aircraft: base dibujada, aviones aparcados y personal.
+func _build_ferris() -> void:
+	_clear_ferris()
+	var base := FerrisBase.new()
+	base.z_index = -45
+	world.add_child(base)
+	_intro_nodes.append(base)
+	for spec in [[260.0, 6.0], [2950.0, 4.0]]:
+		var pj := Jet.new()
+		pj.level = self
+		pj.layer_z = 12
+		pj.wx = float(spec[0])
+		pj.wz = float(spec[1])
+		pj.canopy_open = 0.0
+		world.add_child(pj)
+		pj.sync_pos()
+		_intro_nodes.append(pj)
+	# [papel, x, z, orientación]: mecánico junto al caza, señalero delante del
+	# morro y un técnico que cruza la plataforma al fondo
+	for spec in [["mechanic", INTRO_JET_X + 430.0, 175.0, -1], ["marshal", INTRO_JET_X + 620.0, 70.0, -1],
+			["walker", 620.0, 18.0, 1], ["mechanic", 2780.0, 30.0, 1]]:
+		var c := Crew.new()
+		c.level = self
+		c.role = String(spec[0])
+		c.wx = float(spec[1])
+		c.wz = float(spec[2])
+		c.facing = int(spec[3])
+		world.add_child(c)
+		c.sync_pos()
+		_intro_nodes.append(c)
+		if c.role == "marshal":
+			_marshal = c
+
+
+func _clear_ferris() -> void:
+	for n in _intro_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_intro_nodes.clear()
+	_marshal = null
 
 
 func _show_year_card() -> void:
@@ -285,7 +346,7 @@ func _show_year_card() -> void:
 	add_child(_intro_card)
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_CENTER)
-	v.position = Vector2(-500, -150)
+	v.position = Vector2(-500, -170)
 	v.custom_minimum_size = Vector2(1000, 0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -293,13 +354,16 @@ func _show_year_card() -> void:
 	var y := UI.label("2007", 150, UI.GREEN)
 	y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(y)
-	var sub := UI.label("CAPÍTULO 1  ·  EL ÚLTIMO VUELO", 30, Color(0.92, 1.0, 0.94))
+	var place := UI.label("FERRIS AIRCRAFT", 40, Color(1.0, 0.97, 0.92))
+	place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(place)
+	var sub := UI.label("CAPÍTULO 1  ·  EL ÚLTIMO VUELO", 26, Color(0.85, 1.0, 0.9))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	v.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(v, "modulate:a", 1.0, 0.9)
-	tw.tween_interval(2.2)
+	tw.tween_interval(2.4)
 	tw.tween_property(v, "modulate:a", 0.0, 0.9)
 	tw.tween_callback(_hide_year_card)
 
@@ -330,21 +394,47 @@ func _intro_takeoff() -> void:
 	jet.engine_on = true
 	Sfx.play("whoosh", -2.0, 0.0, 0.6)
 	shake(6.0)
+	var x0: float = jet.wx
 	var tw := create_tween()
-	tw.tween_property(jet, "wx", jet.wx + 900.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(jet, "wx", jet.wx + 2600.0, 1.2)
+	tw.tween_property(jet, "wx", x0 + 900.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(jet, "wx", x0 + 2600.0, 1.2)
 	tw.parallel().tween_property(jet, "alt", 520.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(jet, "_pitch", -0.25, 0.5)
 
 
 func _intro_done() -> void:
 	_hide_year_card()
+	_clear_ferris()
 	if jet != null and is_instance_valid(jet):
 		jet.engine_on = false
 		jet.seated = false
 	if phase == "intro":
 		Game.flash_fade(0.5)
 		_start_phase("prologo")
+
+
+## Plataforma y pista de Ferris Aircraft (asfalto con marcas), solo en la intro.
+func _draw_tarmac(a: float, b: float, back: float, front: float) -> void:
+	var base := Color("#4a4547")
+	_floor.draw_rect(Rect2(a, back, b - a, front - back), base)
+	_floor.draw_rect(Rect2(a, back - 6, b - a, 10), base.lightened(0.12))
+	# pista de pruebas (franja más oscura) con bordes blancos y eje discontinuo
+	var r0: float = back + 18.0
+	var r1: float = back + 108.0
+	_floor.draw_rect(Rect2(a, r0, b - a, r1 - r0), Color("#38353a"))
+	_floor.draw_line(Vector2(a, r0), Vector2(b, r0), Color(0.92, 0.9, 0.86, 0.75), 3.0)
+	_floor.draw_line(Vector2(a, r1), Vector2(b, r1), Color(0.92, 0.9, 0.86, 0.75), 3.0)
+	var x: float = floor(a / 160.0) * 160.0
+	while x <= b:
+		_floor.draw_rect(Rect2(x, (r0 + r1) * 0.5 - 3.0, 80.0, 6.0), Color(0.95, 0.93, 0.88, 0.8))
+		# balizas del borde de pista
+		_floor.draw_circle(Vector2(x + 40.0, r0 - 5.0), 4.0, Color(1.0, 0.75, 0.35, 0.9))
+		_floor.draw_circle(Vector2(x + 120.0, r1 + 5.0), 4.0, Color(0.5, 0.75, 1.0, 0.9))
+		x += 160.0
+	# línea amarilla de rodaje en la plataforma
+	_floor.draw_line(Vector2(a, back + 175.0), Vector2(b, back + 175.0), Color(0.95, 0.78, 0.2, 0.7), 4.0)
+	_floor.draw_rect(Rect2(a, front, b - a, 26), base.darkened(0.4))
+	_floor.draw_line(Vector2(a, front), Vector2(b, front), Color(base.lightened(0.25), 0.8), 3.0)
 
 
 # ---------------------------------------------------------------- 1. prólogo
@@ -374,6 +464,7 @@ func _phase_prologo() -> void:
 	jet.canopy_open = 0.0
 	jet.alt = hal.alt + 70.0
 	guided_speed = 950.0
+	ring_scale = Jet.SIZE * 0.8
 	var events: Array = []
 	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
 	ev.call(0.4, func() -> void:
@@ -711,9 +802,7 @@ func _phase_abin() -> void:
 		["line", "HAL", "...No. No tengo miedo.", 2.6],
 		["wait", 0.9],
 		["line", "ABIN SUR", "Todos lo tenemos. El anillo no elige a quien no siente miedo... sino a quien es capaz de superarlo."],
-		["line", "ABIN SUR", "Tómalo. Él te guiará... y te llevará a Oa."],
-		["call", func() -> void: _ring_to_hal()],
-		["wait", 1.4],
+		["line", "ABIN SUR", "Él te guiará... y te llevará a Oa."],
 		# la despedida: Hal se arrodilla junto a él, plano muy cerrado
 		["call", func() -> void: _hal_kneels()],
 		["cam", 3600.0, 630.0, 1.75, 1.0],
@@ -724,12 +813,27 @@ func _phase_abin() -> void:
 		["line", "HAL", "Eh... eh. Aguante...", 2.8],
 		["wait", 1.6],
 		["call", func() -> void: _close_moment(false)],
-		# el anillo habla: la cámara se abre poco a poco
-		["cam", 3560.0, 520.0, 1.12, 0.8],
-		["line", "ANILLO", "Abin Sur ha caído. Portador designado: Hal Jordan. Sector 2814."],
+		# el anillo elige: se suelta de la mano de Abin y busca a Hal, que no
+		# entiende qué pasa e intenta apartarse
+		["call", func() -> void: _ring_rises()],
+		["cam", 3520.0, 540.0, 1.25, 1.2],
+		["wait", 1.6],
+		["line", "HAL", "¿Qué...? ¿Qué es esto?", 2.2],
+		["call", func() -> void: _hal_backs_off()],
+		["cam", 3420.0, 520.0, 1.15, 1.4],
+		["wait", 1.0],
+		["line", "HAL", "¡Eh, eh! ¡Quieto! ¡Apártate de mí!", 2.4],
+		["call", func() -> void: _ring_follows()],
+		["wait", 1.3],
+		["line", "ANILLO", "Hal Jordan. Tienes la capacidad de superar un gran miedo. Eres digno."],
+		["call", func() -> void: _ring_to_hal()],
+		["wait", 1.0],
+		["line", "ANILLO", "Abin Sur ha caído. Portador designado: Hal Jordan. Sector 2814. Iniciando la transformación."],
+		["call", func() -> void: _ring_activation()],
+		["wait", 1.2],
+		["line", "HAL", "¿Transformación? Un momento... yo no he aceptado nada."],
+		["line", "ANILLO", "Dices que no tienes miedo. Antes, el anillo debe comprobarlo. Comienza la prueba."],
 		["call", func() -> void: _hal_stands()],
-		["line", "HAL", "¿Portador? Un momento... yo no he aceptado nada."],
-		["line", "ANILLO", "Dices que no tienes miedo. El anillo debe comprobarlo. Comienza la prueba."],
 		["cam_free"],
 	], func() -> void: _start_phase("prueba"))
 
@@ -769,9 +873,73 @@ func _hal_kneels() -> void:
 
 func _hal_stands() -> void:
 	hal.state = "free"
+	hal.rig.set_pose(Hal.POSES["idle"], 6.0)
+
+
+var _float_ring: Actor = null
+
+
+## El anillo sale de la mano de Abin Sur y queda flotando, latiendo.
+func _ring_rises() -> void:
+	_free_float_ring()
+	_float_ring = FloatRing.new()
+	_float_ring.level = self
+	_float_ring.wx = ABIN_X - 55.0
+	_float_ring.wz = 42.0
+	_float_ring.alt = 60.0
+	world.add_child(_float_ring)
+	_float_ring.sync_pos()
+	var tw := create_tween()
+	tw.tween_property(_float_ring, "alt", 170.0, 1.4).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(_float_ring, "wx", ABIN_X - 120.0, 1.4).set_trans(Tween.TRANS_SINE)
+	Sfx.play("ring", -6.0, 0.0, 0.8)
+
+
+## Hal se levanta y retrocede con el brazo delante; el anillo lo sigue.
+func _hal_backs_off() -> void:
+	hal.state = "cutscene"
+	hal.facing = 1
+	hal.rig.set_pose(Hal.POSES["block"], 8.0)
+	var tw := create_tween()
+	tw.tween_property(hal, "wx", ABIN_X - 420.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(hal, "wz", 90.0, 0.9)
+	if _float_ring != null and is_instance_valid(_float_ring):
+		var tr := create_tween()
+		tr.tween_interval(0.3)
+		tr.tween_property(_float_ring, "wx", ABIN_X - 300.0, 1.0).set_trans(Tween.TRANS_SINE)
+		tr.parallel().tween_property(_float_ring, "wz", 90.0, 1.0)
+		tr.parallel().tween_property(_float_ring, "alt", 150.0, 1.0)
+
+
+## El anillo lo alcanza y se coloca a la altura de su mano.
+func _ring_follows() -> void:
+	if _float_ring == null or not is_instance_valid(_float_ring):
+		return
+	var tw := create_tween()
+	tw.tween_property(_float_ring, "wx", hal.wx + 34.0, 1.0).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(_float_ring, "wz", hal.wz, 1.0)
+	tw.parallel().tween_property(_float_ring, "alt", 98.0, 1.0)
+	Sfx.play("ring", -8.0, 0.0, 1.1)
+
+
+func _free_float_ring() -> void:
+	if _float_ring != null and is_instance_valid(_float_ring):
+		_float_ring.queue_free()
+	_float_ring = null
+
+
+## Activación del anillo: la energía recorre a Hal un instante (el traje
+## empieza a formarse y se completa con el juramento).
+func _ring_activation() -> void:
+	hal.rig.ring_glow = 1.0
+	burst("ring", hal.wx, hal.wz, 100.0, Color(0.5, 1.0, 0.65), 1.6)
+	burst("spark", hal.wx, hal.wz, 110.0, Color(0.6, 1.0, 0.7), 1.0)
+	Sfx.play("construct", -3.0, 0.0, 0.7)
+	shake(4.0)
 
 
 func _ring_to_hal() -> void:
+	_free_float_ring()
 	hal.has_ring = true
 	hal.rig.wears_ring = true
 	hal.rig.ring_glow = 1.0
@@ -938,57 +1106,80 @@ func _phase_juramento() -> void:
 	clear_enemies()
 	hud.objective = ""
 	Sfx.music("musica_menu")
+	var hy: float = Actor.FLOOR_Y + hal.wz
+	# primer plano de Hal y, mientras se forma el traje, la cámara se aleja
+	# despacio hasta enseñarlo entero flotando sobre el desierto
 	cine.play([
-		["wait", 1.0],
-		["cam", hal.wx + 120.0, 500.0, 1.15, 2.0],
+		["wait", 0.8],
+		["cam", hal.wx + 40.0, hy - 120.0, 1.55, 2.0],
 		["line", "ANILLO", "Prueba superada. Has vencido un gran miedo, Hal Jordan."],
-		["line", "ANILLO", "El Cuerpo de Green Lanterns te acepta. Pronuncia el juramento."],
+		["line", "ANILLO", "Eres digno. La transformación debe completarse. Pronuncia el juramento."],
 		["call", func() -> void: _transform(0)],
-		["line", "HAL", "En el día más brillante..."],
+		["cam", hal.wx + 40.0, hy - 300.0, 0.82, 0.32],
+		["line", "HAL", "En el día más brillante, en la noche más oscura,", 3.4],
 		["call", func() -> void: _transform(1)],
-		["line", "HAL", "...en la noche más oscura, ningún mal escapará a mi vista."],
+		["line", "HAL", "ningún mal escapará de mi vista.", 3.0],
 		["call", func() -> void: _transform(2)],
-		["line", "HAL", "Que aquellos que adoran el poder del mal teman mi poder..."],
+		["line", "HAL", "Que aquellos que adoran el poder del mal, teman mi poder:", 3.8],
 		["call", func() -> void: _transform(3)],
-		["line", "HAL", "...¡la luz de Linterna Verde!", 3.0],
-		["wait", 0.6],
+		["line", "HAL", "¡la luz de Green Lantern!", 3.2],
+		["wait", 0.8],
 		["line", "HAL", "...Vale. Esto sí que no lo vi venir."],
-		["line", "ANILLO", "Construcción disponible: PROPULSOR. Vuelo libre autorizado."],
+		["line", "ANILLO", "Manipulación básica de energía: PROPULSOR. Vuelo libre autorizado."],
+		["line", "ANILLO", "El resto de construcciones llegará con tu entrenamiento en Oa."],
 		["cam_free"],
 	], func() -> void: _start_phase("vuelo"))
 
 
-## Transformación por etapas mientras Hal pronuncia el juramento.
+var _suit_tw: Tween = null
+
+
+## Transformación por etapas mientras Hal pronuncia el juramento: la luz
+## construye el traje desde la mano del anillo (guante, brazos, pecho,
+## piernas) y el antifaz cierra la última frase.
 func _transform(step: int) -> void:
+	var goals: Array = [0.2, 0.5, 0.78, 1.0]
+	if step == 0:
+		hal.can_fly = true
+		hal.valt = 0.0
+		hal.state = "cutscene"
+		hal.set_suited(true)
+		hal.rig.suit_k = 0.0
+		Sfx.play("construct", -4.0, 0.0, 0.7)
+		hal.rig.root_rot = 0.0
+		hal.rig.set_pose(Hal.POSES["hover"], 4.0)
+	if _suit_tw != null and _suit_tw.is_valid():
+		_suit_tw.kill()
+	_suit_tw = create_tween()
+	_suit_tw.tween_property(hal.rig, "suit_k", float(goals[step]), 2.6 if step < 3 else 1.6).set_trans(Tween.TRANS_SINE)
+	hal.rig.ring_glow = 1.0
+	create_tween().tween_property(hal, "alt", 40.0 + step * 60.0, 1.4).set_trans(Tween.TRANS_SINE)
+	burst("ring", hal.wx, hal.wz, 60.0 + step * 50.0, Color(0.5, 1.0, 0.65), 1.2 + step * 0.4)
+	burst("spark", hal.wx, hal.wz, 100.0 + step * 50.0, Color(0.6, 1.0, 0.7), 0.8)
+	shake(3.0 + step * 2.0)
 	match step:
-		0:
-			hal.can_fly = true
-			hal.rig.ring_glow = 1.0
-			hal.valt = 0.0
-			burst("ring", hal.wx, hal.wz, 60.0, Color(0.5, 1.0, 0.65), 1.2)
-			Sfx.play("construct", -4.0, 0.0, 0.7)
-		1:
-			create_tween().tween_property(hal, "alt", 70.0, 1.2).set_trans(Tween.TRANS_SINE)
-			burst("ring", hal.wx, hal.wz, 120.0, Color(0.5, 1.0, 0.65), 1.8)
-			shake(4.0)
 		2:
-			create_tween().tween_property(hal, "alt", 140.0, 1.2).set_trans(Tween.TRANS_SINE)
-			hal.set_suited(true)
-			hal.rig.ring_glow = 1.0
-			Game.flash_fade(0.5)
-			burst("boom", hal.wx, hal.wz, 140.0, Color(0.5, 1.0, 0.65), 1.6)
-			Sfx.play("blast", -2.0, 0.0, 0.8)
-			shake(10.0)
+			Sfx.play("blast", -4.0, 0.0, 0.8)
 		3:
-			create_tween().tween_property(hal, "alt", 210.0, 1.4).set_trans(Tween.TRANS_SINE)
-			hal.rig.ring_glow = 1.0
-			burst("ring", hal.wx, hal.wz, 200.0, Color(0.7, 1.0, 0.8), 2.4)
+			# última frase: el puño del anillo en alto
+			hal.rig.set_pose(Hal.POSES["raise"], 6.0)
+			Game.flash_fade(0.5)
+			burst("boom", hal.wx, hal.wz, 200.0, Color(0.6, 1.0, 0.75), 2.2)
 			Sfx.play("ring", -2.0, 0.0, 0.6)
+
+
+func _finish_suit() -> void:
+	if _suit_tw != null and _suit_tw.is_valid():
+		_suit_tw.kill()
+	hal.rig.suit_k = 1.0
+	if hal.state == "cutscene":
+		hal.state = "free"
 
 
 # ---------------------------------------------------------------- 7. primer vuelo
 
 func _phase_vuelo() -> void:
+	_finish_suit()
 	hal.unlock(5)
 	hal.can_fly = true
 	hal.max_alt = 700.0
@@ -1017,7 +1208,7 @@ func _flight_process() -> void:
 		if not is_instance_valid(g) or g.taken:
 			continue
 		var pr: Prop = g
-		if absf(hal.wx - pr.wx) < 70.0 and absf(hal.alt + 90.0 - pr.alt) < 120.0:
+		if absf(hal.wx - pr.wx) < 70.0 and ring_aligned(pr):
 			pr.taken = true
 			pr.set_meta("tt", pr.t)
 			rings_taken += 1
@@ -1046,6 +1237,7 @@ func _phase_ascenso() -> void:
 			g.queue_free()
 	_gates.clear()
 	guided_speed = 1150.0
+	ring_scale = 1.0
 	var events: Array = []
 	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
 	ev.call(0.5, func() -> void: say("ANILLO", "Rumbo fijado: Oa.", 2.2))
@@ -1075,13 +1267,14 @@ func _ascent_sky() -> void:
 	tint_bg(BG_NEAR, Color(NIGHT.darkened(0.25), clampf(1.0 - k * 3.0, 0.0, 1.0)))
 	tint_bg(BG_SPACE, Color(1, 1, 1, k))
 	tint_bg(BG_EARTH, Color(1, 1, 1, clampf((k - 0.15) * 2.0, 0.0, 1.0)))
-	# la Tierra se aleja: asoma abajo a la derecha, se hunde y se hace pequeña
+	# la Tierra queda atrás: Hal vuela hacia la derecha, así que la Tierra está
+	# a la izquierda y abajo, y se hunde y se hace pequeña mientras se aleja
 	if _bg.size() > BG_EARTH:
 		var spr: Sprite2D = (_bg[BG_EARTH] as Node).get_child(0)
 		var e: float = clampf(phase_t / 20.0, 0.0, 1.0)
 		var sc: float = lerpf(1.7, 1.05, e)
 		spr.scale = Vector2(sc, sc)
-		spr.position = Vector2(lerpf(1000.0, 1250.0, e), lerpf(600.0, 760.0, e))
+		spr.position = Vector2(lerpf(80.0, -300.0, e), lerpf(660.0, 840.0, e))
 
 
 func _end_chapter() -> void:
@@ -1254,3 +1447,197 @@ class Streak extends Node2D:
 			var f: float = clampf(1.0 - (t - 1.6) / 1.6, 0.0, 1.0)
 			draw_circle(b + Vector2(0, 40), 160.0 * (1.0 + (1.0 - f)), Color(0.4, 1.0, 0.55, 0.25 * f))
 			draw_circle(b + Vector2(0, 40), 60.0, Color(0.8, 1.0, 0.85, 0.5 * f))
+
+
+## Base de Ferris Aircraft (2007) en vectores 2D: hangares, torre de control,
+## focos y manga de viento, apoyados en el borde del fondo de la plataforma.
+class FerrisBase extends Node2D:
+	const Y0 := Actor.FLOOR_Y
+	var t: float = 0.0
+	var _font: Font = load("res://fonts/Inter-Bold.otf")
+
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+
+	func _arch_hangar(x0: float, x1: float, wall: float, rise: float, col: Color) -> void:
+		var pts := PackedVector2Array([Vector2(x0, Y0)])
+		for i in 17:
+			var k: float = float(i) / 16.0
+			pts.append(Vector2(lerpf(x0, x1, k), Y0 - wall - sin(PI * k) * rise))
+		pts.append(Vector2(x1, Y0))
+		draw_colored_polygon(pts, col)
+		# nervios de la chapa
+		var x: float = x0 + 50.0
+		while x < x1 - 20.0:
+			var k2: float = (x - x0) / (x1 - x0)
+			draw_line(Vector2(x, Y0), Vector2(x, Y0 - wall - sin(PI * k2) * rise), col.darkened(0.18), 2.0)
+			x += 56.0
+		draw_polyline(pts.slice(1, pts.size() - 1), col.lightened(0.25), 3.0, true)
+
+	func _draw() -> void:
+		var wall := Color("#6f6762")
+		# hangar 1: puertas abiertas, un caza dentro y el rótulo de la empresa
+		_arch_hangar(-200.0, 660.0, 290.0, 110.0, wall)
+		draw_rect(Rect2(-10, Y0 - 245, 540, 245), Color("#17181d"))
+		draw_rect(Rect2(-10, Y0 - 245, 540, 10), Color(1.0, 0.92, 0.7, 0.35))
+		for lx in [60.0, 260.0, 460.0]:
+			draw_colored_polygon(PackedVector2Array([Vector2(lx - 14, Y0 - 235), Vector2(lx + 14, Y0 - 235), Vector2(lx + 70, Y0), Vector2(lx - 70, Y0)]), Color(1.0, 0.9, 0.65, 0.06))
+		var jp := PackedVector2Array([Vector2(420, Y0 - 70), Vector2(330, Y0 - 92), Vector2(170, Y0 - 96), Vector2(70, Y0 - 150), Vector2(50, Y0 - 150),
+			Vector2(70, Y0 - 90), Vector2(60, Y0 - 66), Vector2(230, Y0 - 60)])
+		draw_colored_polygon(jp, Color("#2b2e35"))
+		draw_rect(Rect2(-10, Y0 - 275, 540, 8), Color("#c8792e"))
+		var sign := "FERRIS AIRCRAFT"
+		var sw: float = _font.get_string_size(sign, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
+		draw_string(_font, Vector2(260 - sw * 0.5, Y0 - 284), sign, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color("#f1ece4"))
+		# torre de control con la cabina acristalada encendida
+		draw_rect(Rect2(770, Y0 - 360, 64, 360), Color("#5e5955"))
+		for i in 6:
+			draw_line(Vector2(770, Y0 - 50 - i * 52), Vector2(834, Y0 - 50 - i * 52), Color("#4c4845"), 2.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(720, Y0 - 360), Vector2(884, Y0 - 360), Vector2(904, Y0 - 440), Vector2(700, Y0 - 440)]), Color("#2d4354"))
+		for i in 5:
+			draw_rect(Rect2(716 + i * 36, Y0 - 428, 26, 52), Color(1.0, 0.82, 0.5, 0.55))
+		draw_rect(Rect2(690, Y0 - 456, 224, 18), Color("#3b3836"))
+		draw_line(Vector2(802, Y0 - 456), Vector2(802, Y0 - 540), Color("#3b3836"), 4.0)
+		var blink: float = 1.0 if int(t * 1.6) % 2 == 0 else 0.2
+		draw_circle(Vector2(802, Y0 - 544), 6.0, Color(1.0, 0.25, 0.2, blink))
+		# hangar 2 de prototipos, puertas cerradas
+		draw_rect(Rect2(1000, Y0 - 280, 720, 280), Color("#665f5b"))
+		draw_colored_polygon(PackedVector2Array([Vector2(985, Y0 - 280), Vector2(1735, Y0 - 280), Vector2(1700, Y0 - 315), Vector2(1020, Y0 - 315)]), Color("#4d4744"))
+		for i in 6:
+			draw_rect(Rect2(1040 + i * 108, Y0 - 230, 100, 230), Color("#5a5450"))
+			draw_line(Vector2(1090 + i * 108, Y0 - 230), Vector2(1090 + i * 108, Y0), Color("#4a4441"), 2.0)
+		draw_string(_font, Vector2(1290, Y0 - 245), "HANGAR 2", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#e6dfd5"))
+		# hangar 3 al fondo de la pista
+		_arch_hangar(2550.0, 3300.0, 250.0, 90.0, wall.darkened(0.08))
+		draw_rect(Rect2(2700, Y0 - 210, 450, 210), Color("#55504c"))
+		# focos de la plataforma
+		for px in [920.0, 1880.0]:
+			draw_line(Vector2(px, Y0), Vector2(px, Y0 - 330), Color("#3e3b39"), 5.0)
+			draw_rect(Rect2(px - 26, Y0 - 346, 52, 18), Color("#2f2d2c"))
+			draw_circle(Vector2(px, Y0 - 330), 36.0, Color(1.0, 0.9, 0.65, 0.12))
+			draw_rect(Rect2(px - 22, Y0 - 332, 44, 6), Color(1.0, 0.94, 0.78, 0.9))
+		# manga de viento
+		draw_line(Vector2(2420, Y0), Vector2(2420, Y0 - 210), Color("#8a8580"), 4.0)
+		var sway: float = sin(t * 1.3) * 6.0
+		for i in 4:
+			var c := Color("#e2792e") if i % 2 == 0 else Color("#f1ece4")
+			var x0: float = 2422 + i * 26.0
+			draw_colored_polygon(PackedVector2Array([Vector2(x0, Y0 - 222 + i * 2.0), Vector2(x0 + 26, Y0 - 220 + (i + 1) * 2.0 + sway * 0.25 * i),
+				Vector2(x0 + 26, Y0 - 196 - (i + 1) * 2.0 + sway * 0.25 * i), Vector2(x0, Y0 - 198 - i * 2.0)]), c)
+
+
+## Personal de tierra de Ferris (sin rasgos: casco y protectores auditivos,
+## de perfil). Papeles: mecánico con tablilla, señalero con varillas (marshal,
+## «go» cuando da la salida) y técnico que cruza la plataforma (walker).
+class Crew extends Actor:
+	var role: String = "mechanic"
+	var facing: int = 1
+	var t: float = 0.0
+
+	func _ready() -> void:
+		shadow_r = 30.0
+		z_index = clampi(int(wz) + 10, -100, 4000)
+
+	func _process(delta: float) -> void:
+		t += delta
+		if role == "walker":
+			wx += 70.0 * delta * float(facing)
+		sync_pos()
+
+	func _limb(a: Vector2, b: Vector2, c: Vector2, col: Color, w: float) -> void:
+		draw_line(a, b, col, w, true)
+		draw_line(b, c, col, w * 0.9, true)
+		draw_circle(b, w * 0.5, col)
+
+	func _draw() -> void:
+		super()
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(facing), 1.0))
+		var suit := Color("#35557c")
+		var dk := suit.darkened(0.3)
+		var hip := Vector2(0, -78)
+		var sh := Vector2(2, -138)
+		var sw: float = sin(t * 7.0) * 0.45 if role == "walker" else 0.0
+		# piernas
+		_limb(hip, hip + Vector2(sin(-sw) * 40.0 + 2, 38), Vector2(sin(-sw) * 70.0, 0), dk, 13.0)
+		_limb(hip, hip + Vector2(sin(sw) * 40.0 + 4, 38), Vector2(sin(sw) * 70.0 + 6, 0), suit, 13.0)
+		draw_rect(Rect2(Vector2(sin(sw) * 70.0 - 6, -8), Vector2(24, 8)), Color("#1c1c1f"))
+		# torso (mono azul o chaleco reflectante del señalero)
+		var body := PackedVector2Array([hip + Vector2(-15, 4), hip + Vector2(15, 4), sh + Vector2(17, 4), sh + Vector2(-15, 4)])
+		draw_colored_polygon(body, suit)
+		if role in ["marshal", "go"]:
+			draw_colored_polygon(PackedVector2Array([hip + Vector2(-14, -6), hip + Vector2(14, -6), sh + Vector2(15, 12), sh + Vector2(-13, 12)]), Color("#e9a23a"))
+			draw_line(hip + Vector2(-14, -26), hip + Vector2(14, -26), Color(0.95, 0.95, 0.85), 4.0)
+		# brazos
+		var hand_b := sh + Vector2(-6, 62)
+		var hand_f := sh + Vector2(10, 60)
+		var elb_b := sh + Vector2(-6, 30)
+		var elb_f := sh + Vector2(10, 30)
+		match role:
+			"marshal":
+				# varillas en alto, cruzándose despacio (espera)
+				var w: float = sin(t * 2.6) * 0.5
+				hand_b = sh + Vector2(-40 + w * 30.0, -58)
+				hand_f = sh + Vector2(36 - w * 30.0, -60)
+				elb_b = sh + Vector2(-30, -22)
+				elb_f = sh + Vector2(30, -22)
+			"go":
+				# salida: brazos que barren hacia la pista
+				var g: float = sin(t * 5.0)
+				hand_b = sh + Vector2(-58, -10 + g * 30.0)
+				hand_f = sh + Vector2(64, -24 - g * 26.0)
+				elb_b = sh + Vector2(-30, 0)
+				elb_f = sh + Vector2(34, -4)
+			"walker":
+				hand_b = sh + Vector2(-sin(sw) * 30.0, 60)
+				hand_f = sh + Vector2(sin(sw) * 30.0 + 6, 60)
+			"mechanic":
+				hand_f = sh + Vector2(34, 34)
+				elb_f = sh + Vector2(14, 34)
+		_limb(sh + Vector2(-4, 4), elb_b, hand_b, dk, 10.0)
+		if role in ["marshal", "go"]:
+			var dir_b: Vector2 = (hand_b - elb_b).normalized()
+			var dir_f: Vector2 = (hand_f - elb_f).normalized()
+			draw_line(hand_b, hand_b + dir_b * 46.0, Color(1.0, 0.55, 0.15), 7.0, true)
+			draw_line(hand_f, hand_f + dir_f * 46.0, Color(1.0, 0.55, 0.15), 7.0, true)
+			draw_circle(hand_b + dir_b * 46.0, 9.0, Color(1.0, 0.7, 0.3, 0.35))
+			draw_circle(hand_f + dir_f * 46.0, 9.0, Color(1.0, 0.7, 0.3, 0.35))
+		if role in ["mechanic", "walker"]:
+			# tablilla de comprobaciones
+			draw_rect(Rect2(hand_f + Vector2(-4, -22), Vector2(22, 28)), Color("#e8e4da"))
+			draw_rect(Rect2(hand_f + Vector2(2, -24), Vector2(10, 4)), Color("#6d6a64"))
+		# cabeza de perfil, sin rasgos: casco y protector auditivo
+		var hc := sh + Vector2(4, -18)
+		draw_line(sh, hc + Vector2(0, 8), Color("#c98f6e"), 9.0, true)
+		draw_circle(hc, 13.0, Color("#d39a78"))
+		var hat := Color("#f2f0ea") if role in ["marshal", "go"] else Color("#24313f")
+		draw_colored_polygon(PackedVector2Array([hc + Vector2(-15, -1), hc + Vector2(-12, -12), hc + Vector2(0, -17), hc + Vector2(12, -12), hc + Vector2(18, -3)]), hat)
+		draw_circle(hc + Vector2(-2, 1), 6.5, Color("#1d1f22"))
+		_limb(sh + Vector2(6, 4), elb_f, hand_f, suit, 10.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Anillo de poder suelto (escena de Abin Sur): flota, late y busca a Hal.
+class FloatRing extends Actor:
+	var t: float = 0.0
+	var glow: float = 1.0
+
+	func _ready() -> void:
+		draw_shadow = false
+		z_index = 300
+
+	func _process(delta: float) -> void:
+		t += delta
+		sync_pos()
+		z_index = 300
+
+	func _draw() -> void:
+		var g: Texture2D = RigBase.sprite("res://assets/art/glow.png")
+		var p: float = 0.75 + 0.25 * sin(t * 6.0)
+		if g != null:
+			draw_texture_rect(g, Rect2(Vector2(-110, -110), Vector2(220, 220)), false, Color(0.35, 1.0, 0.55, 0.6 * p * glow))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.6))
+		draw_arc(Vector2.ZERO, 17.0, 0, TAU, 28, Color(0.45, 1.0, 0.6, glow), 7.0, true)
+		draw_arc(Vector2.ZERO, 17.0, 0, TAU, 28, Color(0.9, 1.0, 0.92, glow), 2.4, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_rect(Rect2(Vector2(-7, -19), Vector2(14, 9)), Color(0.6, 1.0, 0.75, glow))

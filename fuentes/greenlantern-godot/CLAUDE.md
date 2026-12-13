@@ -39,7 +39,8 @@ lo que hace falta para trabajar en el código.
   vuelo guiado → Coloso). Las misiones `vuelo` y `coloso` empiezan en su fase.
   Fuera de Campaña: solo se accede desde Desafíos.
 - `levels/cap01.gd` (escena `Cap01.tscn`): Capítulo 1, ver `docs/CAPITULO_01.md`.
-  Empieza con la fase `intro` (rótulo 2007 y Hal subiendo al caza); el ejecutor y los
+  Empieza con la fase `intro` (Ferris Aircraft, 2007: `FerrisBase` y `Crew`, personal sin
+  rasgos ni diálogo); el ejecutor y los
   tests la saltan con `Game.set_meta("gl_sin_intro", true)` salvo `guion=intro`.
 - Rigs: `hal_rig.gd`, `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
   `jet.gd` es el caza de pruebas del prólogo.
@@ -61,7 +62,7 @@ lo que hace falta para trabajar en el código.
 - Ejecutor: `pruebas/Runner.tscn`.
   `Godot_console.exe --path . res://pruebas/Runner.tscn -- guion=combate shots=DIR`
   Guiones: `combate`, `fases`, `titulo` (con `escena=title`), `tactil` (con `touch=1`);
-  Capítulo 1 con `escena=cap1`: `intro`, `capitulo`, `prologo`, `fase fase=NOMBRE`.
+  Capítulo 1 con `escena=cap1`: `intro`, `juramento`, `capitulo`, `prologo`, `fase fase=NOMBRE`.
   Opciones: `mision=sim|vuelo|coloso`, `dif=0..4`. Con `--headless` solo comprueba errores.
   Shaders (con ventana; en headless no se compilan): `escena=cap1 guion=visual fase=jefe shots=DIR`.
 - Tests de lógica: `Godot_console.exe --headless --path . res://pruebas/Tests.tscn`

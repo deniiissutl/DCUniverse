@@ -53,6 +53,7 @@ var depth_off: float = 0.0
 var flash: float = 0.0
 var dissolve: float = 0.0
 var dead: bool = false
+var _died_lying: bool = false
 var surrendered: bool = false
 var points: int = 100
 var _walk: float = 0.0
@@ -156,9 +157,11 @@ func _gravity(delta: float) -> void:
 		alt += valt * delta
 		if alt <= 0.0:
 			alt = 0.0
-			if valt < -500.0 and state == "launched":
+			if state == "launched":
+				# siempre acaba tumbado: antes, con caídas suaves, se quedaba
+				# congelado en la pose de golpe
 				_set_state("down")
-				if level != null:
+				if level != null and valt < -500.0:
 					level.burst("ring", wx, wz, 0.0, Color(1.0, 0.85, 0.3), 0.4)
 			valt = 0.0
 	wx += vx * delta
@@ -214,14 +217,19 @@ func _death_step(delta: float) -> void:
 func _shade_death_step(delta: float) -> void:
 	var dur: float = 1.9 if is_big else 1.15
 	var k: float = clampf(st_t / dur, 0.0, 1.0)
-	rig.root_rot = lerpf(rig.root_rot, 0.0, clampf(delta * 10.0, 0.0, 1.0))
-	if st_t < 0.18:
-		rig.set_pose(POSES["recoil"], 22.0)
+	if _died_lying:
+		# derribado: termina de tumbarse y se deshace en el suelo, sin levantarse
+		rig.set_pose(POSES["down"], 14.0)
+		_lie(delta, true, 9.0)
 	else:
-		rig.set_pose(POSES["collapse"], 7.0)
+		rig.root_rot = lerpf(rig.root_rot, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+		rig.root_offset = Vector2.ZERO
+		if st_t < 0.18:
+			rig.set_pose(POSES["recoil"], 22.0)
+		else:
+			rig.set_pose(POSES["collapse"], 7.0)
 	# se funde con el suelo (aplastándose hacia los pies) y se apaga
 	var m: float = smoothstep(0.25, 1.0, k)
-	rig.root_offset = Vector2.ZERO
 	rig.scale = Vector2(1.0 + 0.35 * m, maxf(0.05, 1.0 - 0.9 * m))
 	rig.holo = 0.35 + 0.65 * k
 	rig.modulate.a = clampf(1.0 - smoothstep(0.35, 1.0, k), 0.0, 1.0)
@@ -511,6 +519,12 @@ func take_hit(info: Dictionary) -> bool:
 			stun = 0.25
 			_set_state("hurt")
 		return true
+	if state in ["launched", "down"]:
+		# ya está en el aire o en el suelo: el golpe no lo vuelve a elevar
+		# ni lo levanta; solo alarga un poco el derribo
+		if state == "down":
+			st_t = minf(st_t, 0.3)
+		return true
 	if lift > 0.0 and role != "heavy":
 		valt = lift
 		alt = maxf(alt, 2.0)
@@ -531,6 +545,8 @@ func pulled(by: Actor) -> void:
 
 
 func _die(info: Dictionary) -> void:
+	# si cae estando tumbado o en el aire, la derrota sigue desde ahí
+	_died_lying = state in ["launched", "down"] or alt > 2.0
 	dead = true
 	_release_token()
 	_set_state("dead")

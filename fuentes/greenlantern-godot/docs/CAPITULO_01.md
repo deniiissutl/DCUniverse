@@ -14,6 +14,8 @@ Misión `cap1`. Se juega desde Campaña → Capítulo 1.
 - **No se revela quién hirió a Abin Sur.** Solo dice que le tendieron una emboscada en el espacio.
 - **Personajes terrestres:** solo Hal Jordan y voces genéricas de la torre de control.
   Ni Carol Ferris ni Tom Kalmaku, ni otros secundarios ni relaciones nuevas.
+  La intro en **Ferris Aircraft** (revisión GL2) solo muestra personal de tierra genérico,
+  sin nombre, sin rasgos y sin diálogo.
 - **Final:** transformación con el juramento tradicional en español, primer vuelo y salida
   de la Tierra **rumbo a Oa, sin llegar**. El Capítulo 2 empieza con la llegada a Oa
   (entrenamiento, Sinestro). En el Capítulo 1 no aparecen Sinestro, los Guardianes ni Kilowog.
@@ -25,10 +27,10 @@ Misión `cap1`. Se juega desde Campaña → Capítulo 1.
   Conviene actualizar la tabla de capítulos del GDD.
 
 ## 4. Decisiones menores tomadas en el desarrollo (revisables)
-- Indicativo del caza de pruebas: **«Prototipo 7»** (sin empresa ni personas con nombre).
-- Texto del juramento usado (traducción española habitual):
-  «En el día más brillante, en la noche más oscura, ningún mal escapará a mi vista.
-  Que aquellos que adoran el poder del mal teman mi poder... ¡la luz de Linterna Verde!»
+- Indicativo del caza de pruebas: **«Prototipo 7»**, de Ferris Aircraft (revisión GL2).
+- Texto del juramento (revisión GL2, del autor):
+  «En el día más brillante, en la noche más oscura, ningún mal escapará de mi vista.
+  Que aquellos que adoran el poder del mal, teman mi poder: ¡la luz de Green Lantern!»
 - Forma de los miedos: sombras humanoides genéricas (sin rostro de nadie concreto). Qué miedo
   personal representa cada una queda **pendiente** para el autor.
 - El anillo habla con frases cortas de sistema («Portador designado: Hal Jordan»).
@@ -36,14 +38,15 @@ Misión `cap1`. Se juega desde Campaña → Capítulo 1.
 ## 5. Fases
 | Fase | Tipo | Qué enseña / qué pasa |
 | :--- | :--- | :--- |
+| `intro` | Cinemática | Ferris Aircraft, 2007 (rótulo): hangares, torre, pista y personal de tierra. Hal cruza la plataforma, sube al Prototipo 7, comprueba sistemas con la torre (arrogante y desafiante) y despega. Se salta con Pausa. |
 | `prologo` | Vuelo guiado en el caza (atardecer) | Altura y tonel. Balizas de prueba, la estela verde cruza el cielo, Hal desobedece a la torre, fallan los instrumentos y desciende por el cañón esquivando rocas. El caza cae a la vista (descenso con humo, impacto, derrape y parada en el lago seco) mientras anochece; Hal abre la cabina y baja, sin fundido. |
 | `desierto` | A pie, de noche, sin anillo | Caminar y rodar. Tres puntos de interés opcionales (rastro, fragmento, brillo) y descargas de energía avisadas que se esquivan. |
-| `abin` | Cinemática | Abin Sur, Green Lantern del Sector 2814, pregunta a Hal «¿tienes miedo?», le entrega el anillo y muere a su lado (la cámara se acerca en tres planos, baja la música y Hal se arrodilla). El anillo anuncia la prueba. |
+| `abin` | Cinemática | Abin Sur, Green Lantern del Sector 2814, pregunta a Hal «¿tienes miedo?» y muere a su lado (la cámara se acerca en tres planos, baja la música y Hal se arrodilla). El anillo se suelta de su mano y busca a Hal, que no entiende y retrocede; lo alcanza, lo declara digno, se coloca en su dedo y se activa. Anuncia la transformación y, antes, la prueba. |
 | `prueba` | Oleadas | 1: PUÑO contra sombras. 2: MARTILLO (golpe pesado) contra la sombra pesada con guardia. 3: ESCUDO contra lanzadoras (reflejo). 4: VUELO, oleada mixta. |
 | `jefe` | Jefe | GRAN SOMBRA: zarpazo de área, ráfaga de 3 proyectiles, invoca sombras a mitad de vida. |
-| `juramento` | Cinemática | Transformación por etapas (traje verde) mientras Hal pronuncia el juramento. |
+| `juramento` | Cinemática | El anillo lo declara digno y completa la transformación: el traje se forma desde el guante del anillo (brazos, pecho, piernas, antifaz) mientras Hal pronuncia el juramento y la cámara se aleja despacio desde un primer plano. Solo se suma el PROPULSOR; el resto de construcciones llega en Oa. |
 | `vuelo` | Vuelo libre | Anillos de luz y dos rocas que cortan el paso (MARTILLO o PROPULSOR). |
-| `ascenso` | Vuelo guiado | El cielo nocturno da paso al espacio y la Tierra se aleja. «Rumbo fijado: Oa». Cartel de fin y resultados. |
+| `ascenso` | Vuelo guiado | El cielo nocturno da paso al espacio y la Tierra queda atrás (abajo a la izquierda) y se aleja. «Rumbo fijado: Oa». Cartel de fin y resultados. |
 
 Puntos de control: cada fase (y cada paso de la prueba) reaparece en su sitio al caer.
 Evaluación: Combate, Construcciones, Exploración (puntos de interés), Vuelo (anillos) y
@@ -71,5 +74,6 @@ Godot_console.exe --path . res://pruebas/Runner.tscn -- escena=cap1 guion=capitu
 Godot_console.exe --path . res://pruebas/Runner.tscn -- escena=cap1 guion=prologo shots=DIR
 Godot_console.exe --path . res://pruebas/Runner.tscn -- escena=cap1 guion=fase fase=jefe shots=DIR
 ```
+`guion=intro` y `guion=juramento` recorren esas cinemáticas sin saltar.
 `fase=` acepta prologo, desierto, abin, prueba, jefe, juramento, vuelo, ascenso
 (`saltar=0` para no saltar la cinemática, `dur=N` segundos).

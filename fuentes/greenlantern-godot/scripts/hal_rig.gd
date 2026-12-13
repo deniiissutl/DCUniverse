@@ -28,6 +28,9 @@ var aura: float = 1.0
 var suited: bool = true
 ## Lleva el anillo en la mano (aunque aún no se haya transformado).
 var wears_ring: bool = true
+## 0..1 cuánto del traje se ha formado (transformación del juramento): la
+## luz lo construye desde la mano del anillo hacia el resto del cuerpo.
+var suit_k: float = 1.0
 var _t: float = 0.0
 
 
@@ -73,12 +76,17 @@ func _draw_body() -> void:
 	_arm(J["shoulder"], J["r_elbow"], J["r_hand"], false)
 
 
+## ¿Esta parte del cuerpo lleva ya el traje? (umbral de formación 0..1)
+func _ps(th: float) -> bool:
+	return suited and suit_k >= th
+
+
 func _c(col: Color, back: bool) -> Color:
 	return col.darkened(0.32) if back else col
 
 
 func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
-	if not suited:
+	if not _ps(0.68 if back else 0.58):
 		cap(P, K, 12.0, 9.5, _c(FLIGHT, back))
 		cap(K, F, 9.5, 7.5, _c(FLIGHT, back))
 		var bt: Vector2 = K.lerp(F, 0.62)
@@ -105,7 +113,7 @@ func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 
 
 func _arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
-	if not suited:
+	if not _ps(0.3 if back else 0.12):
 		cap(S, E, 10.5, 9.0, _c(FLIGHT, back))
 		cap(E, Hd, 9.0, 7.5, _c(FLIGHT, back))
 		var dd: Vector2 = (Hd - E).normalized()
@@ -146,7 +154,7 @@ func _torso() -> void:
 		P - fw * 13.0 + up * 2.0, P + fw * 12.0 + up * 2.0, P + fw * 13.0 + up * 22.0,
 		C + fw * 17.0 - up * 16.0, C + fw * 15.0 + up * 2.0, C + fw * 8.0 + up * 8.0,
 		C - fw * 10.0 + up * 7.0, C - fw * 16.0 - up * 8.0, P - fw * 14.0 + up * 26.0])
-	if not suited:
+	if not _ps(0.42):
 		poly(body, FLIGHT)
 		if outline_pass:
 			return
@@ -191,7 +199,7 @@ func _head() -> void:
 	if outline_pass:
 		return
 	var Pf := func(x: float, y: float) -> Vector2: return H + hf * x * r + hu * y * r
-	if not suited:
+	if not _ps(0.86):
 		# rostro sin antifaz: ceja y ojo
 		draw_line(Pf.call(0.55, 0.42), Pf.call(0.92, 0.36), shade(HAIR_COL.darkened(0.3)), 2.2, true)
 		draw_colored_polygon(PackedVector2Array([Pf.call(0.62, 0.24), Pf.call(0.76, 0.3), Pf.call(0.88, 0.24), Pf.call(0.75, 0.18)]), shade(Color(0.97, 0.97, 0.95)))

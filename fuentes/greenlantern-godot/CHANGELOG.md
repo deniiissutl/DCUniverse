@@ -1,5 +1,14 @@
 # Changelog — Green Lantern (2012)
 
+## Sin versión — Revisión GL2 (desarrollo)
+- Derrota y derribos: un enemigo lanzado siempre aterriza tumbado (antes, con caídas suaves, se quedaba congelado en la pose de golpe); en el aire o en el suelo los golpes ya no lo vuelven a elevar; si cae derribado, se deshace en el suelo sin levantarse.
+- Anillos de vuelo: el acierto compara la altura en pantalla y la profundidad (`LevelBase.ring_aligned`), no solo la altitud; los del prólogo crecen con el caza (`ring_scale`).
+- «Rumbo a Oa»: la Tierra queda detrás de Hal (abajo a la izquierda) y se aleja.
+- Intro en Ferris Aircraft (2007): hangares, torre, focos, manga de viento, aviones aparcados y personal de tierra sin rasgos (mecánicos, señalero, técnico); diálogo de comprobación de sistemas con la torre.
+- El anillo elige a Hal: se suelta de la mano de Abin Sur, Hal retrocede, lo alcanza, lo declara digno y se activa.
+- Juramento con el texto nuevo; el traje se forma por partes (`HalRig.suit_k`) mientras la cámara se aleja despacio (los planos lentos de las cinemáticas también acercan y alejan despacio).
+- Pruebas: guion `juramento` y tests de derribo, anillos en 2.5D y traje (TESTS OK 120).
+
 ## Sin versión — Revisión GL1 (desarrollo)
 - Controles: «bajar» ya no usa Ctrl (Ctrl+W cerraba la pestaña al volar); queda C / LT. La plantilla web bloquea Ctrl+W/Q donde el navegador lo permite y pide confirmación antes de salir con la partida cargada.
 - Interactuar: solo E / LB (el golpe ya no investiga salvo en táctil) y el aviso muestra la tecla real del dispositivo.

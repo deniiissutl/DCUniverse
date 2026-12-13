@@ -23,6 +23,9 @@ var canopy_open: float = 0.0
 var engine_on: bool = false
 ## Hal sentado en la cabina aunque el caza no siga su posición.
 var seated: bool = false
+## Orden de dibujo: el caza de Hal va delante de todo; los aparcados de la
+## base, detrás de los personajes.
+var layer_z: int = 200
 var t: float = 0.0
 var _pitch: float = 0.0
 var _roll: float = 0.0
@@ -32,7 +35,7 @@ var _smoke: Array = []
 func _ready() -> void:
 	shadow_r = 90.0 * SIZE
 	shadow_alpha = 0.3
-	z_index = 200
+	z_index = layer_z
 
 
 func _process(delta: float) -> void:
@@ -55,7 +58,7 @@ func _process(delta: float) -> void:
 		s[2] += delta
 	_smoke = _smoke.filter(func(s): return s[2] < 1.2)
 	sync_pos()
-	z_index = 200
+	z_index = layer_z
 
 
 func _draw() -> void:

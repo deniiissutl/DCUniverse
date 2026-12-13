@@ -461,7 +461,7 @@ func run_guided() -> void:
 			var pr: Prop = t
 			if pr.kind == "ring" and not pr.taken and not pr.missed:
 				if hal.wx >= pr.wx:
-					if absf(hal.alt + 90.0 - pr.alt) < 120.0:
+					if ring_aligned(pr):
 						pr.taken = true
 						pr.set_meta("tt", pr.t)
 						rings_taken += 1
@@ -488,8 +488,25 @@ func run_guided() -> void:
 					pr.queue_free()
 
 
+## Tamaño de los anillos de vuelo (el caza del prólogo es más grande que Hal).
+var ring_scale: float = 1.0
+
+
+## ¿Pasa Hal por el anillo? Se compara la altura en pantalla (y = wz - alt),
+## no solo la altitud: así cuenta lo que se ve aunque Hal vuele a otra
+## profundidad que el anillo. La tolerancia crece con el tamaño del anillo.
+func ring_aligned(pr: Prop) -> bool:
+	var size: float = float(pr.get_meta("size", 1.0))
+	var body: float = 90.0 * (1.0 + (size - 1.0) * 0.3)
+	var hal_y: float = hal.wz - (hal.alt + body)
+	var ring_y: float = pr.wz - pr.alt
+	var dz: float = absf(hal.wz - pr.wz)
+	return absf(hal_y - ring_y) < 110.0 * size and dz < 160.0 * size
+
+
 func spawn_ring(a: float) -> Prop:
 	var r := add_prop("ring", hal.guided_cam_x + 1500.0, 130.0, clampf(a, 140.0, 700.0))
+	r.set_meta("size", ring_scale)
 	r.z_index = 0
 	rings_total += 1
 	return r
@@ -1125,8 +1142,15 @@ func _update_camera(delta: float) -> void:
 			target.y = minf(target.y, 470.0)
 		cam.position.x = lerpf(cam.position.x, target.x, clampf(delta * 4.5, 0.0, 1.0))
 	target.y = clampf(target.y, 40.0, 640.0)
-	_cam_y = lerpf(_cam_y, target.y, clampf(delta * 4.0, 0.0, 1.0))
-	_cam_zoom = lerpf(_cam_zoom, want_zoom, clampf(delta * 2.5, 0.0, 1.0))
+	# en cinemáticas, un plano lento (velocidad < 2,5) también acerca o aleja
+	# despacio: retroceso suave de cámara, p. ej. en el juramento
+	var zoom_rate: float = 2.5
+	var y_rate: float = 4.0
+	if cine.active and cine.cam_override and cine.cam_speed < 2.5:
+		zoom_rate = cine.cam_speed
+		y_rate = cine.cam_speed * 1.6
+	_cam_y = lerpf(_cam_y, target.y, clampf(delta * y_rate, 0.0, 1.0))
+	_cam_zoom = lerpf(_cam_zoom, want_zoom, clampf(delta * zoom_rate, 0.0, 1.0))
 	cam.zoom = Vector2(_cam_zoom, _cam_zoom)
 	cam.position.y = _cam_y
 	_shake = maxf(0.0, _shake - delta * 40.0)
