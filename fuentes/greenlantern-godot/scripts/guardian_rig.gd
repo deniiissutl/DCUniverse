@@ -1,15 +1,23 @@
 class_name GuardianRig
 extends RigBase
-## Guardián del Universo (Cámara de los Guardianes, Oa): figura pequeña de piel
-## azul, pelo blanco a los lados del cráneo y túnica roja larga con el emblema
-## del Cuerpo. Flota sobre su podio; las manos asoman de las mangas.
+## Guardián del Universo (Cámara de los Guardianes, Oa) en vista FRONTAL: mira
+## a la cámara desde su podio, no de perfil. Figura pequeña de piel azul y
+## cráneo grande y calvo; túnica roja con pechera blanca y el emblema verde del
+## Cuerpo, cuello rojo alto y las manos juntas ante el vientre. El anciano
+## (`elder`) lleva melena blanca larga a los lados. Flota sobre su podio.
+## Es simétrico: `facing` no cambia el dibujo.
 
-const SKIN := Color("#5f86b8")
-const SKIN_DK := Color("#35517a")
+const SKIN := Color("#5f86c4")
+const SKIN_DK := Color("#33508a")
+const SKIN_HI := Color("#9cc0ee")
 const ROBE := Color("#a3242c")
 const ROBE_DK := Color("#6d151c")
+const TABARD := Color("#e8ece6")
+const EMBLEM := Color("#1d9a48")
 const WHITE_HAIR := Color("#e9ecef")
 
+## Guardián anciano del centro, con melena blanca (como en la referencia).
+var elder: bool = false
 var _t: float = 0.0
 
 
@@ -40,44 +48,105 @@ func _draw_back_layer() -> void:
 	draw_texture_rect(g, Rect2(c - Vector2(90, 100), Vector2(180, 200)), false, Color(0.45, 0.75, 1.0, 0.12))
 
 
+## Espejo horizontal de una lista de puntos (mitad derecha → figura completa).
+static func _sym(half: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in half:
+		out.append(p)
+	for i in range(half.size() - 1, -1, -1):
+		var q: Vector2 = half[i]
+		if absf(q.x) > 0.01:
+			out.append(Vector2(-q.x, q.y))
+	return out
+
+
 func _draw_body() -> void:
-	var P: Vector2 = J["pelvis"]
-	var C: Vector2 = J["chest"]
-	var up: Vector2 = J["up"]
-	var fw: Vector2 = J["fwd"]
-	# túnica: de los hombros al suelo, con vuelo hacia atrás
-	var hem: float = 0.0
-	var robe := PackedVector2Array([C - fw * 13.0 + up * 4.0, C + fw * 13.0 + up * 2.0, P + fw * 18.0,
-		Vector2(fw.x * 24.0, hem), Vector2(-fw.x * 30.0, hem), P - fw * 20.0])
-	poly(robe, ROBE)
-	if not outline_pass:
-		line(C + fw * 12.0, Vector2(fw.x * 22.0, hem - 2.0), ROBE_DK, 3.0)
-		draw_circle(C + fw * 8.0 - up * 14.0, 6.0, shade(Color(0.95, 0.95, 0.9)))
-		draw_circle(C + fw * 8.0 - up * 14.0, 3.2, shade(Color("#1d8a45")))
-	_sleeve(J["shoulder"], J["l_elbow"], J["l_hand"], true)
-	_head()
-	_sleeve(J["shoulder"], J["r_elbow"], J["r_hand"], false)
-
-
-func _sleeve(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
-	var col: Color = ROBE.darkened(0.3) if back else ROBE
-	cap(S, E, 7.5, 8.5, col)
-	cap(E, E.lerp(Hd, 0.7), 8.5, 10.0, col)
-	draw_hand(Hd, (Hd - E).normalized(), 5.5, SKIN.darkened(0.25) if back else SKIN)
-
-
-func _head() -> void:
-	var C: Vector2 = J["chest"]
-	var H: Vector2 = J["head"]
-	var hu: Vector2 = J["head_up"]
-	var hf := Vector2(-hu.y, hu.x)
+	# vista frontal: solo se usan las alturas del esqueleto, centrado en x = 0
+	var cy: float = (J["chest"] as Vector2).y
+	var hy: float = (J["head"] as Vector2).y
 	var r: float = head_r
-	cap(C + J["up"] * 2.0, H - hu * r * 0.6, 5.0, 4.5, SKIN)
-	draw_profile_head(H, hu, hf, r, SKIN, WHITE_HAIR, 0.92)
+	if elder:
+		_long_hair(hy, r, true)
+	# túnica roja de los hombros al suelo, con vuelo en el bajo
+	poly(_sym([Vector2(0, cy - 3), Vector2(14, cy - 2), Vector2(19, cy + 6), Vector2(22, cy + 40),
+		Vector2(28, -8), Vector2(31, 0), Vector2(0, 2)]), ROBE)
+	if not outline_pass:
+		# pechera blanca y pliegues
+		flat(_sym([Vector2(0, cy + 2), Vector2(8, cy + 2), Vector2(11, cy + 40), Vector2(14, -1), Vector2(0, 1)]), TABARD)
+		for s in [-1.0, 1.0]:
+			line(Vector2(s * 20.0, cy + 44), Vector2(s * 25.0, -4), ROBE_DK, 2.0)
+			line(Vector2(s * 9.0, cy + 6), Vector2(s * 12.5, -2), Color(0.75, 0.78, 0.74), 1.2)
+		# emblema del Cuerpo en la pechera
+		var ec := Vector2(0, cy + 17)
+		draw_circle(ec, 5.6, shade(TABARD.darkened(0.08)))
+		draw_arc(ec, 3.2, 0, TAU, 16, shade(EMBLEM), 1.8, true)
+		draw_line(ec + Vector2(-4.2, -4.4), ec + Vector2(4.2, -4.4), shade(EMBLEM), 1.4)
+		draw_line(ec + Vector2(-4.2, 4.4), ec + Vector2(4.2, 4.4), shade(EMBLEM), 1.4)
+	# mangas que bajan y se juntan ante el vientre; manos unidas
+	for s in [-1.0, 1.0]:
+		cap(Vector2(s * 16.0, cy + 2), Vector2(s * 14.0, cy + 28), 5.5, 7.0, ROBE.darkened(0.08))
+		cap(Vector2(s * 14.0, cy + 28), Vector2(s * 4.5, cy + 36), 7.0, 6.5, ROBE)
+	circ(Vector2(-2.5, cy + 37), 4.6, SKIN)
+	circ(Vector2(2.5, cy + 37.5), 4.6, SKIN)
+	# cuello rojo alto que enmarca la cabeza
+	poly(_sym([Vector2(0, cy + 4), Vector2(8, cy + 1), Vector2(13, cy - 6), Vector2(12, cy - 14), Vector2(7, cy - 6), Vector2(0, cy - 2)]), ROBE.darkened(0.12))
+	_head(hy, r)
+
+
+## Cabeza frontal: cúpula craneal ancha, rostro estrecho y serio, orejas
+## pequeñas, cejas y ojos hundidos.
+func _head(hy: float, r: float) -> void:
+	var cy: float = (J["chest"] as Vector2).y
+	cap(Vector2(0, cy + 1), Vector2(0, hy + r * 0.7), 5.0, 4.5, SKIN)
+	var pts := PackedVector2Array()
+	for i in 13:
+		var a: float = PI + PI * float(i) / 12.0
+		pts.append(Vector2(cos(a) * r * 1.08, hy - r * 0.15 + sin(a) * r * 1.2))
+	pts.append(Vector2(r * 0.98, hy + r * 0.25))
+	pts.append(Vector2(r * 0.78, hy + r * 0.68))
+	pts.append(Vector2(r * 0.42, hy + r * 0.98))
+	pts.append(Vector2(0, hy + r * 1.08))
+	pts.append(Vector2(-r * 0.42, hy + r * 0.98))
+	pts.append(Vector2(-r * 0.78, hy + r * 0.68))
+	pts.append(Vector2(-r * 0.98, hy + r * 0.25))
+	for s in [-1.0, 1.0]:
+		circ(Vector2(s * r * 1.02, hy + r * 0.2), r * 0.2, SKIN_DK)
+	poly(pts, SKIN)
 	if outline_pass:
 		return
-	var Pf := func(x: float, y: float) -> Vector2: return H + hf * x * r + hu * y * r
-	# mechones blancos sobre la oreja y la nuca; cráneo despejado
-	draw_colored_polygon(PackedVector2Array([Pf.call(-0.98, 0.1), Pf.call(-0.9, 0.62), Pf.call(-0.5, 0.74), Pf.call(-0.2, 0.42),
-		Pf.call(-0.36, 0.06), Pf.call(-0.7, -0.18)]), shade(WHITE_HAIR))
-	draw_polyline(PackedVector2Array([Pf.call(-0.5, 0.9), Pf.call(0.0, 1.03), Pf.call(0.4, 0.96)]), Color(shade(SKIN_DK), 0.8), 1.6, true)
+	# volumen de la cúpula (luz arriba a la izquierda) y sombra bajo los pómulos
+	draw_circle(Vector2(-r * 0.32, hy - r * 0.62), r * 0.42, Color(shade(SKIN_HI), 0.35))
+	draw_circle(Vector2(-r * 0.4, hy - r * 0.72), r * 0.18, Color(shade(Color.WHITE), 0.18))
+	for s in [-1.0, 1.0]:
+		draw_line(Vector2(s * r * 0.62, hy + r * 0.45), Vector2(s * r * 0.4, hy + r * 0.8), Color(shade(SKIN_DK), 0.6), 1.4, true)
+		# ceja gruesa y ojo hundido
+		draw_line(Vector2(s * r * 0.12, hy + r * 0.02), Vector2(s * r * 0.62, hy - r * 0.08), shade(SKIN_DK), 2.2, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(s * r * 0.16, hy + r * 0.16), Vector2(s * r * 0.36, hy + r * 0.1),
+			Vector2(s * r * 0.56, hy + r * 0.15), Vector2(s * r * 0.36, hy + r * 0.24)]), shade(Color("#e6f0ff")))
+		draw_circle(Vector2(s * r * 0.34, hy + r * 0.17), r * 0.07, shade(Color("#13203a")))
+	# ceño, nariz y boca firme
+	draw_line(Vector2(0, hy - r * 0.02), Vector2(0, hy - r * 0.3), Color(shade(SKIN_DK), 0.7), 1.2, true)
+	draw_line(Vector2(0, hy + r * 0.2), Vector2(-r * 0.06, hy + r * 0.48), shade(SKIN_DK), 1.4, true)
+	draw_line(Vector2(-r * 0.13, hy + r * 0.53), Vector2(r * 0.1, hy + r * 0.53), Color(shade(SKIN_DK), 0.9), 1.3, true)
+	draw_line(Vector2(-r * 0.26, hy + r * 0.73), Vector2(r * 0.26, hy + r * 0.73), shade(SKIN_DK.darkened(0.2)), 1.6, true)
+	# arrugas de la frente
+	for k in 2:
+		var y: float = hy - r * (0.42 + 0.16 * k)
+		draw_line(Vector2(-r * 0.4, y), Vector2(r * 0.4, y), Color(shade(SKIN_DK), 0.35), 1.0, true)
+	if elder:
+		_long_hair(hy, r, false)
+
+
+## Melena blanca larga del anciano: detrás de los hombros (back) y mechones
+## que caen junto a las mejillas (delante).
+func _long_hair(hy: float, r: float, back: bool) -> void:
+	if back:
+		poly(_sym([Vector2(0, hy - r * 0.6), Vector2(r * 1.1, hy - r * 0.5), Vector2(r * 1.5, hy + r * 0.6),
+			Vector2(r * 1.55, hy + r * 2.6), Vector2(r * 0.9, hy + r * 2.3), Vector2(0, hy + r * 1.2)]), WHITE_HAIR.darkened(0.15))
+		return
+	for s in [-1.0, 1.0]:
+		flat(PackedVector2Array([Vector2(s * r * 0.98, hy - r * 0.35), Vector2(s * r * 1.22, hy + r * 0.2),
+			Vector2(s * r * 1.3, hy + r * 1.6), Vector2(s * r * 1.02, hy + r * 1.9), Vector2(s * r * 0.9, hy + r * 0.8)]), WHITE_HAIR)
+		for k in 3:
+			var x: float = s * r * (1.0 + 0.1 * k)
+			draw_line(Vector2(x, hy), Vector2(x + s * 2.0, hy + r * (1.3 + 0.15 * k)), Color(shade(Color("#aeb6bd")), 0.7), 1.0, true)

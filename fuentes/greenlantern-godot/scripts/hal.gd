@@ -87,7 +87,9 @@ var stats := {"hits": 0, "light": 0, "heavy": 0, "constructs": {}, "dmg_taken": 
 func _ready() -> void:
 	shadow_r = 40.0
 	rig = HalRig.new()
-	rig.size_mul = 1.14
+	# escala humana de referencia (~184 px de pie): la misma que el personal de
+	# Ferris y los Linternas de fondo; Sinestro algo más alto y Kilowog enorme
+	rig.size_mul = 1.0
 	rig.suited = suited
 	rig.wears_ring = has_ring
 	add_child(rig)

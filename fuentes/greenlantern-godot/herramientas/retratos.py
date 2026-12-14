@@ -307,6 +307,134 @@ def kilowog(expr, frame):
     return cv
 
 
+# ================================================================== SINESTRO
+# Korugariano (como en la película de 2011): piel magenta rojiza, pelo negro
+# corto peinado hacia atrás con entradas profundas y un pico de viuda marcado,
+# orejas largas en punta, cejas negras arqueadas y afiladas, ojos amarillo
+# verdoso hundidos, pómulos altos y mejillas chupadas, nariz larga y bigote
+# fino. Gesto severo de mentor exigente. Uniforme del Cuerpo, sin antifaz.
+
+SIN_F = face(skin=hexc("#b4505c"), sss=hexc("#6a1a2a"), head_rx=31.0, temple_w=30.0, cheek_w=28.5, cheek_y=99, jaw_w=23.5, jaw_y=122,
+             chin_w=10.5, chin_y=141, top=34, cran_cy=72, cran_ry=39, eye_y=86, eye_dx=13.8, eye_rx=5.8, eye_ry=2.4,
+             iris=hexc("#c8c046"), iris_r=2.4, brow_y=77, brow_w=2.6, brow_col=hexc("#140a0c"), brow_arch=2.2, brow_len=15.5,
+             brow_ridge=1.9, nose_top=85, nose_y=107, nose_w=6.0, nose_tip=4.2, nose_h=5.8, nose_bridge=3.2, nose_hook=0.5,
+             mouth_y=121, mouth_w=9.2, lip_up=1.4, lip_low=2.2, lip_col=hexc("#7a2a34"), age=0.35, hollow=0.5, bags=0.35,
+             cheekbone=1.7, chin_h=1.2, neck_w=15.5, ears=False, skin_rough=0.016)
+SIN_E = {"neutral": dict(lid=0.28, bl_in=2.8, br_in=2.8, bl_out=0.9, br_out=0.9, curve=-0.5, squint=0.25, frown_lines=0.7, gaze=(0.1, 0.1))}
+SIN_HAIR = hexc("#141014")
+
+
+def pointed_ears(cv, F, tip_up=13.0):
+    """Orejas korugarianas: de forma humana, a la altura normal (entre ojos y
+    nariz) y pegadas al cráneo, con el borde superior estirado en una punta
+    que sube hacia arriba y algo hacia atrás (como en la referencia)."""
+    cx, tw, ey = F["cx"], F["temple_w"], F["ear_y"]
+    for s in (-1, 1):
+        ex = cx + s * (tw - 0.5)
+        top = ey - 10 - tip_up
+        pts = [(ex - s * 0.5, ey + 10), (ex + s * 2.4, ey + 12.5), (ex + s * 4.6, ey + 8), (ex + s * 5.4, ey + 1), (ex + s * 5.8, ey - 7),
+               (ex + s * 6.4, top + 7), (ex + s * 6.6, top), (ex + s * 3.6, top + 6), (ex + s * 1.0, ey - 9), (ex - s * 0.5, ey - 4)]
+        m = poly(cv, pts)
+        # pabellón: hélice con relieve y concha hundida
+        hgt = pillow(cv, m, 1.4, 2.8) - line_mask(cv, [(ex + s * 2.6, ey + 6), (ex + s * 3.4, ey - 2), (ex + s * 3.6, ey - 9), (ex + s * 4.6, top + 9)], 1.1, 0.7) * 1.4
+        shade_h(cv, m, hgt, F["skin"] * np.array([1.02, 0.9, 0.9]), amb=0.16, key=0.9, sss=F["sss"], rim=0.9, gold=0.45)
+        tint(cv, blur(cv, ellipse(cv, (ex + s * 2.2, ey + 1), 1.6, 4.0), 0.8) * m, F["skin"] * 0.45, 0.55)
+
+
+def sinestro(expr, frame):
+    F, E = SIN_F, SIN_E[expr]
+    cv = K.Cv(seed=63)
+    cx = F["cx"]
+    K.draw_neck(cv, F, bottom=156)
+    gl_uniform(cv, F, 63)
+    head, _ = K.draw_face(cv, F, E, frame)
+    # pelo corto y pegado hacia atrás, con entradas hondas
+    hm = K.hair_back(cv, F, SIN_HAIR, hairline=49.0, recede=9.0, volume=1.6, seed=631, sheen=0.55, flyaway=0.2, side_len=80.0, contrast=0.6)
+    # pico de viuda: punta de pelo que baja hasta el centro de la frente
+    peak = poly(cv, [(cx - 11, 47), (cx - 4, 50.5), (cx, 56.5), (cx + 4, 50.5), (cx + 11, 47), (cx, 44)])
+    K.hair_mass(cv, peak, SIN_HAIR * 1.05, [[(cx, 56), (cx, 48), (cx, 40)], [(cx - 8, 48), (cx - 6, 42)], [(cx + 8, 48), (cx + 6, 42)]], 260, 637,
+                width=0.3, depth=1.2, bevel=1.0, sheen=0.5, extra_h=cv.hgt, soft_edge=0.6)
+    pointed_ears(cv, F)
+    # pliegues duros de la boca y surco de las mejillas
+    for s in (-1, 1):
+        tint(cv, line_mask(cv, [(cx + s * 9.5, 108), (cx + s * 13, 118), (cx + s * 12, 128)], 0.9, 0.7) * head, F["skin"] * 0.5, 0.5)
+        tint(cv, line_mask(cv, [(cx + s * 24, 98), (cx + s * 22, 112)], 1.2, 1.0) * head, F["skin"] * 0.55, 0.3)
+    K.mustache(cv, F, SIN_HAIR, 639, style="thin")
+    # brillo amarillo verdoso en los ojos
+    for s in (-1, 1):
+        K.g.glow(cv, (cx + s * F["eye_dx"], F["eye_y"]), 5.0, (0.85, 0.95, 0.35), 0.12 if frame != "blink" else 0.0)
+    ring_light_below(cv, head, 0.16)
+    K.finish(cv, grain_seed=63)
+    return cv
+
+
+# ================================================================== GUARDIANES
+# El Guardián anciano que habla por todos: piel azul, cráneo enorme, alto y
+# calvo, melena blanca larga que cae desde las sienes sobre los hombros, cejas
+# pobladas, ojos pequeños y hundidos, rostro muy arrugado y gesto grave.
+# Túnica roja con cuello alto rojo y pechera blanca con el emblema del Cuerpo.
+
+GUA_F = face(skin=hexc("#4f7cc0"), sss=hexc("#22346a"), head_rx=36.0, temple_w=33.5, cheek_w=29.0, cheek_y=101, jaw_w=23.0, jaw_y=124,
+             chin_w=10.0, chin_y=141, top=14, cran_cy=66, cran_ry=52, eye_y=90, eye_dx=13.6, eye_rx=5.0, eye_ry=2.0,
+             iris=hexc("#0f1830"), iris_r=2.2, brow_y=81, brow_w=3.4, brow_col=hexc("#dfe6ec"), brow_arch=0.6, brow_len=16.0,
+             brow_ridge=2.4, nose_top=89, nose_y=109, nose_w=6.8, nose_tip=4.4, nose_h=5.4, nose_bridge=3.0,
+             mouth_y=123, mouth_w=10.0, lip_up=1.3, lip_low=2.0, lip_col=hexc("#304a80"), age=0.95, hollow=0.35, bags=0.9, jowl=0.4,
+             cheekbone=1.4, chin_h=1.2, neck_w=14.5, ears=True, ear_y=94, skin_rough=0.03,
+             sclera=np.array([0.82, 0.84, 0.88]))
+GUA_E = {"neutral": dict(lid=0.38, bl_in=2.4, br_in=2.4, curve=-0.6, squint=0.2, frown_lines=1.0, gaze=(0.0, 0.25))}
+GUA_ROBE = hexc("#a3242c")
+GUA_WHITE = hexc("#e8ece6")
+GUA_HAIR = hexc("#e6eaee")
+
+
+def guardianes(expr, frame):
+    F, E = GUA_F, GUA_E[expr]
+    cv = K.Cv(seed=72)
+    cx = F["cx"]
+    rng_seed = 72
+    # melena larga detrás de los hombros
+    # melena detrás de la cabeza: nace bajo la cúpula y cae por detrás de los
+    # hombros (la túnica tapa la parte de abajo)
+    for s in (-1, 1):
+        back = poly(cv, [(cx + s * 30, 84), (cx + s * 40, 96), (cx + s * 48, 130), (cx + s * 56, 176), (cx + s * 50, 196), (cx + s * 34, 190), (cx + s * 28, 130)])
+        K.hair_mass(cv, back, GUA_HAIR * 0.78, [[(cx + s * 32, 88), (cx + s * 44, 130), (cx + s * 52, 190)], [(cx + s * 30, 100), (cx + s * 36, 150), (cx + s * 40, 192)]],
+                    1200, rng_seed + s, width=0.3, depth=1.6, bevel=2.0, sheen=0.35, contrast=0.7, flyaway=1.0, soft_edge=1.4)
+    K.draw_neck(cv, F, bottom=156)
+    tex = cloth(cv, 1.2, 0.06)
+    # túnica roja
+    garment(cv, K.SHOULDERS, GUA_ROBE, bevel=9, depth=8, tex=tex, spec=0.08, rim=0.8, gold=0.4,
+            folds=[([(40, 168), (34, 200)], 2.2, -1.6), ([(160, 168), (166, 200)], 2.2, -1.6), ([(70, 160), (66, 200)], 1.6, 1.2), ([(130, 160), (134, 200)], 1.6, 1.2)])
+    # pechera blanca en V con el emblema
+    garment(cv, [(cx - 16, 150), (cx, 158), (cx + 16, 150), (cx + 30, 200), (cx - 30, 200)], GUA_WHITE, bevel=3, depth=3, tex=tex, spec=0.1, rim=0.5, gold=0.3)
+    ec = (cx, 184)
+    disc = ellipse(cv, ec, 9.5, 9.5)
+    ring = line_mask(cv, [(ec[0] + math.cos(a) * 4.6, ec[1] + math.sin(a) * 4.6) for a in np.linspace(0, 2 * math.pi, 40)], 2.0, 0.15, curve=False)
+    bars = poly(cv, [(ec[0] - 6.5, ec[1] - 7.6), (ec[0] + 6.5, ec[1] - 7.6), (ec[0] + 6.5, ec[1] - 5.8), (ec[0] - 6.5, ec[1] - 5.8)], curve=False)
+    bars = np.maximum(bars, poly(cv, [(ec[0] - 6.5, ec[1] + 5.8), (ec[0] + 6.5, ec[1] + 5.8), (ec[0] + 6.5, ec[1] + 7.6), (ec[0] - 6.5, ec[1] + 7.6)], curve=False))
+    sym = np.clip(ring + bars, 0, 1) * disc
+    shade_h(cv, sym, pillow(cv, sym, 0.4, 1.0), GL_GREEN * 1.1, amb=0.35, key=0.9, spec=0.5, spec_pow=26, rim=0.4)
+    # cuello rojo alto y rígido que enmarca la barbilla
+    for s in (-1, 1):
+        col = [(cx + s * 13, 154), (cx + s * 17, 128), (cx + s * 24, 112), (cx + s * 36, 118), (cx + s * 38, 140), (cx + s * 28, 152)]
+        garment(cv, col, GUA_ROBE * 1.1, bevel=2.5, depth=3.5, tex=tex, spec=0.12, rim=0.9, gold=0.45)
+    head, _ = K.draw_face(cv, F, E, frame)
+    # arrugas profundas de la frente alta y del entrecejo
+    for i, y in enumerate((48, 56, 64, 72)):
+        w = 18 - i * 1.5
+        tint(cv, line_mask(cv, [(cx - w, y + 2), (cx, y - 0.5), (cx + w, y + 2)], 0.8, 0.7) * head, F["skin"] * 0.5, 0.42)
+    for s in (-1, 1):
+        tint(cv, line_mask(cv, [(cx + s * 3.5, 80), (cx + s * 2.5, 86)], 0.7, 0.5) * head, F["skin"] * 0.45, 0.5)
+        tint(cv, line_mask(cv, [(cx + s * 11, 110), (cx + s * 15, 122), (cx + s * 14, 134)], 1.0, 0.8) * head, F["skin"] * 0.5, 0.5)
+    # melena blanca que nace en las sienes y cae junto a las mejillas
+    # pelo de las sienes pegado al cráneo, que baja junto a las mejillas
+    K.hair_sides(cv, F, GUA_HAIR, 721, top_y=70.0, bottom=148.0, width_out=8.0, sheen=0.45)
+    # resplandor del anillo de la Batería sobre la cúpula
+    K.g.glow(cv, (cx - 16, 36), 18, (0.75, 1.0, 0.85), 0.12)
+    ring_light_below(cv, head, 0.22)
+    K.finish(cv, grain_seed=72)
+    return cv
+
+
 # ================================================================== registro
 
 CHARS = {
@@ -314,6 +442,8 @@ CHARS = {
     "hal": hal,
     "abin_sur": abin_sur,
     "kilowog": kilowog,
+    "sinestro": sinestro,
+    "guardianes": guardianes,
 }
 
 

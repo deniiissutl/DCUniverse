@@ -1,5 +1,12 @@
 # Changelog — Green Lantern (2012)
 
+## Sin versión — Bloque 2: escala, Guardianes, Kilowog y retratos (desarrollo)
+- Hal Jordan: escala 1,14 → 1,0; misma altura que el resto de humanos y Linternas (Sinestro algo más alto, Kilowog enorme).
+- Guardianes (`guardian_rig.gd`): vista frontal mirando a cámara: cúpula craneal azul, túnica roja con cuello alto, pechera blanca con el emblema y manos juntas; el del centro, con melena blanca.
+- Kilowog (`lantern_rig.gd`): cuerpo propio: torso en barril verde con chepa y trapecios, piernas cortas y gruesas, hombros y guantes enormes; cabeza de bulldog adelantada sobre el pecho, sin boca humana, con orejas cortas en punta.
+- Sinestro: oreja korugariana en punta, pegada al cráneo, tanto en el sprite como en el retrato.
+- Retratos nuevos `sinestro` (piel magenta, pico de viuda, bigote fino, ojos amarillo verdoso) y `guardianes` (anciano azul de cráneo alto con melena blanca, túnica roja y pechera blanca), con sus variantes de hablar y parpadear; ya no sale «RETRATO PENDIENTE».
+
 ## Sin versión — Bloque 1: interfaz, aros y suelo de Oa (desarrollo)
 - Web: fuera el aviso de confirmación al salir y el bloqueo de Ctrl+W/Q de la plantilla (los controles ya no usan Ctrl).
 - Vuelo guiado: los eventos se ordenan por tiempo al empezar (`begin_guided`). Antes, un diálogo tardío añadido antes que los aros los retenía y salían todos a la vez (los 7 del viaje a Oa; 3 en el ascenso). Viaje a Oa: un aro cada 2,8 s en una franja media que no tapa el diálogo.

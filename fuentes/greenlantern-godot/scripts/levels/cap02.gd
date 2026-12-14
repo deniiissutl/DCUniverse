@@ -370,11 +370,13 @@ func _phase_camara() -> void:
 	for i in 5:
 		var g := Npc.new()
 		g.level = self
-		g.rig = GuardianRig.new()
+		var gr := GuardianRig.new()
+		gr.elder = i == 2
+		g.rig = gr
 		g.wx = Chamber.PODIUMS[i]
 		g.wz = 4.0
 		g.alt = Chamber.PODIUM_H
-		g.facing = -1 if i >= 3 else 1
+		g.facing = 1    # vista frontal: miran todos a la cámara
 		g.draw_shadow = false
 		g.pose = {"lean": -0.05, "head": 0.05, "l_sh": 0.35, "l_el": 1.3, "r_sh": 0.4, "r_el": 1.35, "l_hip": 0.0, "l_knee": 0.0, "r_hip": 0.0, "r_knee": 0.0, "drop": 0.0}
 		world.add_child(g)
