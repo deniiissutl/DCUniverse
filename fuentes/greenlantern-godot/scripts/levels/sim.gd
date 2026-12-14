@@ -174,19 +174,19 @@ func _setup_guided() -> void:
 	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
 	for i in 6:
 		var a: float = 300.0 + sin(i * 0.9) * 220.0
-		ev.call(1.5 + i * 1.3, func() -> void: spawn_ring(a))
+		ev.call(1.5 + i * 1.3, spawn_ring.bind(a))
 	ev.call(9.5, func() -> void: spawn_formation("persecucion", 4))
 	ev.call(10.0, func() -> void: say("KILOWOG", "¡Interceptores! Dispara con el cañón.", 2.6))
 	for i in 5:
 		var a2: float = 450.0 + cos(i * 1.1) * 260.0
-		ev.call(17.0 + i * 1.2, func() -> void: spawn_ring(a2))
+		ev.call(17.0 + i * 1.2, spawn_ring.bind(a2))
 		ev.call(17.6 + i * 1.2, func() -> void: spawn_mine(a2 + (180.0 if i % 2 == 0 else -180.0)))
 	ev.call(24.5, func() -> void: spawn_formation("cerco", 6))
 	ev.call(25.0, func() -> void: say("KILOWOG", "Te cierran por arriba y por abajo. ¡Muévete!", 2.6))
 	ev.call(32.5, func() -> void: spawn_formation("dispersion", 5))
 	for i in 6:
 		var a3: float = 200.0 + float(i % 3) * 230.0
-		ev.call(38.5 + i * 1.0, func() -> void: spawn_ring(a3))
+		ev.call(38.5 + i * 1.0, spawn_ring.bind(a3))
 		ev.call(38.9 + i * 1.0, func() -> void: spawn_mine(760.0 - a3 + 60.0))
 	ev.call(45.5, func() -> void: spawn_formation("concentracion", 6))
 	ev.call(55.0, func() -> void: say("KILOWOG", "Circuito completado. Aterriza en la plataforma.", 2.6))

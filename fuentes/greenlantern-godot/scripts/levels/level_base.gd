@@ -260,27 +260,73 @@ func _draw_under(x0: float, x1: float, front: float) -> void:
 	_floor.draw_rect(Rect2(x0, front, x1 - x0, 700), Color(0.0, 0.03, 0.02, 1.0))
 
 
-## Estilo por defecto: plataforma de entrenamiento de Oa.
+## Estilo por defecto: plataforma de piedra y metal de Oa. Grandes losas con
+## juntas biseladas (no una malla), un canal de energía incrustado, bordillo
+## al fondo y un frente macizo con paneles; los pilones marcan las juntas.
+const SLAB := 480.0
+
+
 func _draw_ground(a: float, b: float, back: float, front: float) -> void:
-	_floor.draw_rect(Rect2(a, back, b - a, front - back), Color(0.02, 0.09, 0.06))
-	for i in 7:
-		var y: float = back + (front - back) * (float(i) / 6.0)
-		_floor.draw_line(Vector2(a, y), Vector2(b, y), Color(0.2, 0.9, 0.5, 0.06 + i * 0.012), 2.0)
-	var step: float = 160.0
 	var cx: float = cam.get_screen_center_position().x
-	var x: float = floor(a / step) * step
+	var skew := func(x: float) -> float: return x + (x - cx) * 0.22
+	# losa: degradado del fondo (en sombra) al frente (más luz)
+	var c_back := Color(0.030, 0.068, 0.058)
+	var c_front := Color(0.075, 0.140, 0.118)
+	_floor.draw_primitive(PackedVector2Array([Vector2(a, back), Vector2(b, back), Vector2(b, front), Vector2(a, front)]),
+		PackedColorArray([c_back, c_back, c_front, c_front]), PackedVector2Array())
+	# losas alternas un punto más claras y juntas biseladas en perspectiva
+	var x: float = floor(a / SLAB) * SLAB
 	while x <= b:
-		var dx: float = (x - cx) * 0.22
-		_floor.draw_line(Vector2(clampf(x, a, b), back), Vector2(clampf(x + dx, a, b), front), Color(0.25, 1.0, 0.55, 0.09), 2.0)
-		x += step
-	_floor.draw_rect(Rect2(a, front, b - a, 26), Color(0.05, 0.22, 0.13))
-	_floor.draw_line(Vector2(a, front), Vector2(b, front), Color(0.45, 1.0, 0.65, 0.9), 4.0)
-	_floor.draw_line(Vector2(a, back), Vector2(b, back), Color(0.45, 1.0, 0.65, 0.5), 3.0)
-	var bx: float = ceil(a / 240.0) * 240.0
+		var x2: float = x + SLAB
+		if int(round(x / SLAB)) % 2 == 0:
+			var q := PackedVector2Array([Vector2(clampf(x, a, b), back), Vector2(clampf(x2, a, b), back),
+				Vector2(clampf(skew.call(x2), a, b), front), Vector2(clampf(skew.call(x), a, b), front)])
+			_floor.draw_primitive(q, PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.0), Color(0.8, 1, 0.9, 0.035), Color(0.8, 1, 0.9, 0.035)]), PackedVector2Array())
+		if x >= a and x <= b:
+			var fx: float = clampf(skew.call(x), a, b)
+			_floor.draw_line(Vector2(x, back), Vector2(fx, front), Color(0.0, 0.02, 0.015, 0.6), 4.0)
+			_floor.draw_line(Vector2(x + 3.0, back), Vector2(fx + 4.0, front), Color(0.55, 1.0, 0.78, 0.08), 1.5)
+		x = x2
+	# canal de energía incrustado a media profundidad
+	var my: float = back + (front - back) * 0.56
+	var mh: float = (front - back) * 0.09
+	_floor.draw_rect(Rect2(a, my, b - a, mh), Color(0.008, 0.035, 0.026, 0.85))
+	_floor.draw_line(Vector2(a, my), Vector2(b, my), Color(0.0, 0.0, 0.0, 0.5), 2.0)
+	_floor.draw_line(Vector2(a, my + mh), Vector2(b, my + mh), Color(0.55, 1.0, 0.75, 0.18), 1.5)
+	_floor.draw_line(Vector2(a, my + mh * 0.5), Vector2(b, my + mh * 0.5), Color(0.3, 1.0, 0.6, 0.22), 2.0)
+	var mx: float = floor(a / SLAB) * SLAB + SLAB * 0.5
+	while mx <= b + SLAB:
+		var px: float = lerpf(mx, skew.call(mx), 0.56)
+		if px > a + 30.0 and px < b - 30.0:
+			_floor.draw_rect(Rect2(px - 28.0, my + mh * 0.5 - 3.0, 56.0, 6.0), Color(0.5, 1.0, 0.7, 0.55))
+		mx += SLAB
+	# bordillo del fondo
+	_floor.draw_rect(Rect2(a, back - 12.0, b - a, 12.0), Color(0.045, 0.105, 0.085))
+	_floor.draw_line(Vector2(a, back - 12.0), Vector2(b, back - 12.0), Color(0.5, 1.0, 0.7, 0.3), 2.0)
+	_floor.draw_line(Vector2(a, back), Vector2(b, back), Color(0.0, 0.02, 0.015, 0.7), 3.0)
+	# frente macizo: cara en sombra con paneles y arista iluminada
+	var lip: float = 30.0
+	var f_top := Color(0.06, 0.17, 0.12)
+	var f_bot := Color(0.015, 0.05, 0.035)
+	_floor.draw_primitive(PackedVector2Array([Vector2(a, front), Vector2(b, front), Vector2(b, front + lip), Vector2(a, front + lip)]),
+		PackedColorArray([f_top, f_top, f_bot, f_bot]), PackedVector2Array())
+	var px2: float = floor(a / (SLAB * 0.5)) * SLAB * 0.5
+	while px2 <= b:
+		var sx: float = skew.call(px2)
+		if sx >= a and sx <= b:
+			_floor.draw_line(Vector2(sx, front + 3.0), Vector2(sx, front + lip), Color(0.0, 0.02, 0.01, 0.8), 3.0)
+			if sx + 120.0 < b:
+				_floor.draw_rect(Rect2(sx + 90.0, front + 12.0, 60.0, 4.0), Color(0.35, 1.0, 0.6, 0.22))
+		px2 += SLAB * 0.5
+	_floor.draw_line(Vector2(a, front), Vector2(b, front), Color(0.5, 1.0, 0.7, 0.85), 3.0)
+	# pilones en las juntas del fondo
+	var bx: float = ceil(a / SLAB) * SLAB
 	while bx < b:
-		_floor.draw_rect(Rect2(bx - 6, back - 34, 12, 34), Color(0.05, 0.16, 0.1))
-		_floor.draw_circle(Vector2(bx, back - 38), 6.0, Color(0.5, 1.0, 0.7, 0.9))
-		bx += 240.0
+		_floor.draw_primitive(PackedVector2Array([Vector2(bx - 11, back - 12), Vector2(bx + 11, back - 12), Vector2(bx + 6, back - 58), Vector2(bx - 6, back - 58)]),
+			PackedColorArray([Color(0.04, 0.12, 0.085), Color(0.04, 0.12, 0.085), Color(0.07, 0.19, 0.13), Color(0.07, 0.19, 0.13)]), PackedVector2Array())
+		_floor.draw_rect(Rect2(bx - 8, back - 64, 16, 6), Color(0.08, 0.22, 0.15))
+		_floor.draw_circle(Vector2(bx, back - 70), 5.0, Color(0.55, 1.0, 0.75, 0.9))
+		bx += SLAB
 
 
 func _draw_pit(r: Rect2) -> void:
@@ -441,9 +487,24 @@ func begin_guided(cam_x: float, events: Array, alt: float = 380.0) -> void:
 	hal.vx = 0.0
 	bounds = Vector2(-INF, INF)
 	cam.position = Vector2(cam_x + 200.0, 400.0)
-	_guided_events = events
+	# run_guided avanza en orden y se para en el primer evento futuro: si la
+	# lista no está ordenada por tiempo, un diálogo tardío retiene los anillos
+	# anteriores y luego salen todos a la vez. Orden estable por tiempo.
+	var order: Array = []
+	for i in events.size():
+		order.append([float(events[i][0]), i, events[i][1]])
+	order.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0] or (x[0] == y[0] and x[1] < y[1]))
+	_guided_events = order.map(func(e: Array) -> Array: return [e[0], e[2]])
 	_guided_i = 0
 	phase_t = 0.0
+	# el contador del tramo muestra el total real desde el primer fotograma
+	guided_rings_total = 0
+	for e in _guided_events:
+		if (e[1] as Callable).get_method() in RING_SPAWNERS:
+			guided_rings_total += 1
+	guided_rings_base = rings_taken
+	rings_total += guided_rings_total
+	_rings_planned = guided_rings_total
 
 
 func end_guided() -> void:
@@ -490,6 +551,14 @@ func run_guided() -> void:
 
 ## Tamaño de los anillos de vuelo (el caza del prólogo es más grande que Hal).
 var ring_scale: float = 1.0
+## Métodos que crean anillos en la lista del vuelo guiado: añádelos como
+## `spawn_ring.bind(altura)` (no como lambda) para que se cuenten al empezar.
+const RING_SPAWNERS := ["spawn_ring", "_speed_ring"]
+## Contador del tramo guiado actual (HUD): total previsto y anillos que ya
+## llevaba Hal al empezarlo.
+var guided_rings_total: int = 0
+var guided_rings_base: int = 0
+var _rings_planned: int = 0
 
 
 ## ¿Pasa Hal por el anillo? Se compara la altura en pantalla (y = wz - alt),
@@ -508,7 +577,11 @@ func spawn_ring(a: float) -> Prop:
 	var r := add_prop("ring", hal.guided_cam_x + 1500.0, 130.0, clampf(a, 140.0, 700.0))
 	r.set_meta("size", ring_scale)
 	r.z_index = 0
-	rings_total += 1
+	# los anillos de la lista del tramo ya se contaron en begin_guided
+	if _rings_planned > 0:
+		_rings_planned -= 1
+	else:
+		rings_total += 1
 	return r
 
 

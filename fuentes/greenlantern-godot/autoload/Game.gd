@@ -32,6 +32,7 @@ var settings := {
 var progress := {
 	"proto_done": false,
 	"cap1_done": false,
+	"cap2_done": false,
 	"best": {},               # misión -> {"rank": "A", "score": 12345}
 	"seen_files": [],
 }

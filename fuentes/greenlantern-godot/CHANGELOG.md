@@ -1,5 +1,19 @@
 # Changelog — Green Lantern (2012)
 
+## Sin versión — Bloque 1: interfaz, aros y suelo de Oa (desarrollo)
+- Web: fuera el aviso de confirmación al salir y el bloqueo de Ctrl+W/Q de la plantilla (los controles ya no usan Ctrl).
+- Vuelo guiado: los eventos se ordenan por tiempo al empezar (`begin_guided`). Antes, un diálogo tardío añadido antes que los aros los retenía y salían todos a la vez (los 7 del viaje a Oa; 3 en el ascenso). Viaje a Oa: un aro cada 2,8 s en una franja media que no tapa el diálogo.
+- Contador de aros: muestra el total del tramo desde el primer fotograma (los aros se añaden como `spawn_ring.bind(altura)` y se cuentan al empezar).
+- Suelo de Oa: losas de piedra y metal con juntas biseladas, canal de energía incrustado, bordillo, frente macizo con paneles y pilones; sin la malla de líneas.
+- Tests: orden de eventos y total del tramo (TESTS OK 177).
+
+## Sin versión — Capítulo 2 y ataques con ratón (desarrollo)
+- Ratón: los clics de ataque se leen en `Hal._unhandled_input` (no en el mapa de entradas), así que un clic sobre un botón de la interfaz o del mando táctil no ataca; un clic vale un fotograma, nada se acumula en el búfer con la entrada bloqueada (cinemáticas, menús, secuencias) y la esquiva respeta lo mismo. Los toques que emulan clics no atacan.
+- Capítulo 2 «Voluntad es poder» (Oa, 2007): viaje a Oa, plataforma de recepción, Cámara de los Guardianes, pruebas de Kilowog (construcciones, circuito de vuelo, combate), duelo con Sinestro, descanso y escena final. Ver `docs/CAPITULO_02.md`.
+- Batería Central rediseñada como el farol clásico del Cuerpo a escala de monumento: zócalo escalonado, cuerpo con volumen, lente con núcleo verde/blanco, asas unidas al cuerpo, emblema con brillo propio, haz al cielo, parallax, torres delante y Linternas en órbita. Fondo `oa_ciudad.png` (Oa sin Batería) para el Capítulo 2.
+- Menú: el Capítulo 2 se juega al completar el 1; los resultados del 1 llevan al 2.
+- Tests: fases del Capítulo 2, duelo y clics (TESTS OK 174).
+
 ## Sin versión — Revisión GL3 (desarrollo)
 - Embarque manual: tras el rótulo, el jugador camina hasta la escalerilla del Prototipo 7 y sube con Interactuar; Hal sube peldaño a peldaño y entra en la cabina (el fuselaje le tapa las piernas). Después, la torre y el despegue.
 - Señalero de pista: brazo y antebrazo con la misma proporción que el resto del personal y varillas cortas cogidas por el puño.

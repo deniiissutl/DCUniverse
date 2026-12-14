@@ -6,6 +6,8 @@ extends Node
 ##   Shaders: escena=cap1 guion=visual fase=jefe (con ventana)
 ##   Retratos del Capítulo 1: escena=cap1 guion=retratos (estado de cada PNG y
 ##   una captura de cada uno en el diálogo y en la radio)
+##   Capítulo 2: escena=cap2 guion=fase fase=llegada|camara|construcciones|circuito|combate|duelo|descanso|noche
+##   o guion=capitulo2 (todas las fases seguidas, con capturas)
 ##   Menú principal (escena=title): guion=menu (teclado/mando) | guion=raton
 ## Sin ventana (--headless) solo comprueba que no haya errores de ejecución.
 
@@ -32,7 +34,7 @@ func _ready() -> void:
 	# el Capítulo 1 empieza en el vuelo salvo en el guion de la introducción
 	if script_name != "intro" and String(args.get("intro", "0")) != "1":
 		Game.set_meta("gl_sin_intro", true)
-	var scenes := {"title": "res://scenes/Title.tscn", "sim": "res://scenes/Sim.tscn", "cap1": "res://scenes/Cap01.tscn"}
+	var scenes := {"title": "res://scenes/Title.tscn", "sim": "res://scenes/Sim.tscn", "cap1": "res://scenes/Cap01.tscn", "cap2": "res://scenes/Cap02.tscn"}
 	var path: String = String(scenes.get(String(args.get("escena", "sim")), "res://scenes/Sim.tscn"))
 	_boot.call_deferred(path)
 	plan = _plan(script_name)
@@ -141,6 +143,21 @@ func _plan(n: String) -> Array:
 			# estados de ratón del menú (escena=title): encima de un elemento del
 			# menú lateral y de una tarjeta de capítulo (el panel la previsualiza)
 			return [[1.0, "mouse:300:503"], [1.6, "shot"], [1.7, "mouse:1067:745"], [2.3, "shot"], [2.6, "end"]]
+		"capitulo2":
+			# Capítulo 2: cada fase con su captura; el duelo acaba con Sinestro rindiendo a Hal (escena=cap2)
+			var c2: Array = [[1.0, "shot"], [5.0, "shot"]]
+			var tt: float = 6.0
+			for f in ["llegada", "camara", "construcciones", "circuito", "combate", "duelo", "descanso", "noche"]:
+				c2.append([tt, "call:" + f])
+				c2.append([tt + 0.4, "call:skip"])
+				c2.append([tt + 2.5, "shot"])
+				if f == "duelo":
+					c2.append([tt + 3.0, "call:rendir"])
+					c2.append([tt + 3.5, "shot"])
+				tt += 5.0
+			c2.append([tt + 4.0, "shot"])
+			c2.append([tt + 6.0, "end"])
+			return c2
 		"fase":
 			# salta a la fase indicada con fase=NOMBRE y la deja correr unos segundos
 			var fp: Array = [[0.5, "call:" + String(args.get("fase", "desierto"))], [2.0, "shot"], [6.0, "shot"], [12.0, "shot"], [18.0, "shot"], [float(args.get("dur", "8")), "end"]]

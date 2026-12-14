@@ -12,6 +12,8 @@ signal touch_used
 ##   subir = saltar (Espacio / A) · bajar = agacharse (C / LT) · golpe J / X ·
 ##   golpe fuerte K / RB · escudo rápido = contraataque (L / Y) · esquiva Q / B ·
 ##   investigar = interactuar (E / LB) · construcción = gadget (Tab / cruceta).
+## Clic izquierdo / derecho = golpe / fuerte: no van en este mapa, los lee
+## Hal en _unhandled_input para que un clic sobre la interfaz no ataque.
 const ACTIONS := {
 	"move_left": [KEY_A, KEY_LEFT, "jaxis:0:-1"],
 	"move_right": [KEY_D, KEY_RIGHT, "jaxis:0:1"],
@@ -19,8 +21,8 @@ const ACTIONS := {
 	"move_down": [KEY_S, KEY_DOWN, "jaxis:1:1"],
 	"ascend": [KEY_SPACE, "jbtn:0"],
 	"descend": [KEY_C, "jaxis:4:1"],  # sin Ctrl: Ctrl+W cierra la pestaña del navegador
-	"attack_light": [KEY_J, "mouse:1", "jbtn:2"],
-	"attack_heavy": [KEY_K, "mouse:2", "jbtn:10"],
+	"attack_light": [KEY_J, "jbtn:2"],
+	"attack_heavy": [KEY_K, "jbtn:10"],
 	"shield": [KEY_L, "jbtn:3"],
 	"dodge": [KEY_Q, KEY_SHIFT, "jbtn:1"],
 	"interact": [KEY_E, "jbtn:9"],
@@ -113,17 +115,35 @@ func _make_event(spec: Variant) -> InputEvent:
 	return null
 
 
-var _mouse_stripped: bool = false
+## ¿Hubo un toque hace poco? Los toques emulan clics de ratón y esos clics
+## no deben atacar además del botón táctil.
+func touch_recent() -> bool:
+	return Time.get_ticks_msec() - _last_touch_ms < 600
 
 
-## En pantallas táctiles cada toque emula un clic: se quitan los clics de
-## ratón de los ataques para que tocar un botón o el stick no golpee.
-func _strip_mouse_attacks() -> void:
-	_mouse_stripped = true
-	for action in ["attack_light", "attack_heavy"]:
-		for ev in InputMap.action_get_events(action):
-			if ev is InputEventMouseButton:
-				InputMap.action_erase_event(action, ev)
+## Clic de ratón sobre un botón táctil visible (PC con el mando en pantalla):
+## pulsa esa acción y se consume, así no se suma el ataque del clic.
+const MOUSE_TOUCH := -100
+
+
+func _mouse_on_buttons(mb: InputEventMouseButton) -> bool:
+	if mb.button_index != MOUSE_BUTTON_LEFT or mb.device == InputEvent.DEVICE_ID_EMULATION:
+		return false
+	if not mb.pressed:
+		var held: Variant = _touches.get(MOUSE_TOUCH, "")
+		if held == "":
+			return false
+		_press(String(held), false)
+		_touches.erase(MOUSE_TOUCH)
+		_root.queue_redraw()
+		return true
+	var a: String = _button_at(_to_canvas(mb.position), _root.get_viewport_rect().size)
+	if a == "":
+		return false
+	_touches[MOUSE_TOUCH] = a
+	_press(a, true)
+	_root.queue_redraw()
+	return true
 
 
 ## Visible solo durante el juego y si el ajuste (o la detección) lo pide.
@@ -156,8 +176,6 @@ func label_for(action: String) -> String:
 			if ev is InputEventKey:
 				var txt: String = OS.get_keycode_string((ev as InputEventKey).physical_keycode)
 				return String(KEY_NAMES.get(txt, txt.to_upper()))
-			if ev is InputEventMouseButton:
-				return "clic" if (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT else "clic der."
 	return "?"
 
 
@@ -178,10 +196,11 @@ func _input(event: InputEvent) -> void:
 	_track_device(event)
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_last_touch_ms = Time.get_ticks_msec()
-		if not _mouse_stripped:
-			_strip_mouse_attacks()
 		touch_used.emit()
 	if not active():
+		return
+	if event is InputEventMouseButton and _mouse_on_buttons(event as InputEventMouseButton):
+		get_viewport().set_input_as_handled()
 		return
 	var vp: Vector2 = _root.get_viewport_rect().size
 	if event is InputEventScreenTouch:

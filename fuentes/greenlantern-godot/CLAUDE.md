@@ -34,6 +34,9 @@ lo que hace falta para trabajar en el código.
 - `levels/level_base.gd` (`LevelBase`): sistemas comunes de las misiones (cámara, límites,
   oleadas, vuelo guiado, puntuación, reintentos, diálogos `say`/`lines`, `tint_bg`,
   `strike_at`). Cada misión lo hereda y define `_setup`, fases y `results_info`.
+  Vuelo guiado: `begin_guided` ordena los eventos por tiempo; los aros se añaden como
+  `spawn_ring.bind(altura)` (o `_speed_ring.bind`), no como lambda, para que el HUD
+  cuente el total del tramo desde el inicio.
 - `cinematic.gd`: cinemáticas por pasos (line, wait, cam, cam_free, call, fade, letterbox, walk).
 - `levels/sim.gd` (escena `Sim.tscn`): prueba técnica de Oa (intro → barrera → arena B →
   vuelo guiado → Coloso). Las misiones `vuelo` y `coloso` empiezan en su fase.
@@ -42,6 +45,11 @@ lo que hace falta para trabajar en el código.
   Empieza con la fase `intro` (Ferris Aircraft, 2007: `FerrisBase` y `Crew`, personal sin
   rasgos ni diálogo); el ejecutor y los
   tests la saltan con `Game.set_meta("gl_sin_intro", true)` salvo `guion=intro`.
+- `levels/cap02.gd` (escena `Cap02.tscn`): Capítulo 2, ver `docs/CAPITULO_02.md`
+  (Oa; `sinestro_boss.gd` es el duelo; `lantern_rig.gd` Sinestro/Kilowog/Linternas;
+  `guardian_rig.gd` Guardianes).
+- Ratón: los clics de ataque los lee `Hal._unhandled_input` (no están en el mapa de
+  entradas); un clic sobre la interfaz no ataca.
 - Rigs: `hal_rig.gd`, `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
   `jet.gd` es el caza de pruebas del prólogo.
 - Interfaz: `hud.gd`, `pause.gd`, `results.gd` (estilos en `ui.gd`) y el menú principal
@@ -63,6 +71,7 @@ lo que hace falta para trabajar en el código.
   `Godot_console.exe --path . res://pruebas/Runner.tscn -- guion=combate shots=DIR`
   Guiones: `combate`, `fases`, `titulo` (con `escena=title`), `tactil` (con `touch=1`);
   Capítulo 1 con `escena=cap1`: `intro`, `juramento`, `capitulo`, `prologo`, `fase fase=NOMBRE`.
+  Capítulo 2 con `escena=cap2`: `capitulo2`, `fase fase=NOMBRE`.
   Opciones: `mision=sim|vuelo|coloso`, `dif=0..4`. Con `--headless` solo comprueba errores.
   Shaders (con ventana; en headless no se compilan): `escena=cap1 guion=visual fase=jefe shots=DIR`.
 - Tests de lógica: `Godot_console.exe --headless --path . res://pruebas/Tests.tscn`

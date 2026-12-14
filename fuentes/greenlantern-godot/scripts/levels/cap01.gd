@@ -102,7 +102,7 @@ func _setup() -> void:
 
 
 func results_info() -> Dictionary:
-	return {"title": "CAPÍTULO 1 COMPLETADO", "sub": "El último vuelo", "key": "cap1", "replay": "res://scenes/Cap01.tscn", "next": ""}
+	return {"title": "CAPÍTULO 1 COMPLETADO", "sub": "El último vuelo", "key": "cap1", "replay": "res://scenes/Cap01.tscn", "next": "res://scenes/Cap02.tscn", "next_label": "Capítulo 2"}
 
 
 # ---------------------------------------------------------------- fondo y suelo
@@ -563,7 +563,7 @@ func _phase_prologo() -> void:
 	var ring_alts: Array = [520.0, 200.0, 640.0, 180.0, 560.0, 260.0, 660.0, 220.0]
 	for i in ring_alts.size():
 		var a: float = ring_alts[i]
-		ev.call(1.8 + i * 1.0, func() -> void: spawn_ring(a))
+		ev.call(1.8 + i * 1.0, spawn_ring.bind(a))
 	# turbulencia: rachas que empujan el caza arriba o abajo
 	for i in 4:
 		var push: float = 1100.0 if i % 2 == 0 else -1100.0
@@ -1364,7 +1364,7 @@ func _phase_ascenso() -> void:
 	var asc_alts: Array = [420.0, 600.0, 300.0, 520.0, 220.0, 460.0]
 	for i in asc_alts.size():
 		var a: float = asc_alts[i]
-		ev.call(1.6 + i * 2.0, func() -> void: spawn_ring(a))
+		ev.call(1.6 + i * 2.0, spawn_ring.bind(a))
 	ev.call(12.0, func() -> void: say("HAL", "Ahí abajo está todo lo que conozco...", 2.6))
 	ev.call(15.0, func() -> void: say("HAL", "...y yo me voy a ver lo que hay ahí fuera.", 2.6))
 	ev.call(19.0, func() -> void: _end_chapter())

@@ -64,6 +64,12 @@ var fizzle_t: float = 0.0
 var _time: float = 0.0
 var _hit_once: Dictionary = {}
 var _walk_ph: float = 0.0
+## Ataques con ratón (clic izq. = golpe, clic der. = fuerte). No están en el
+## InputMap: llegan por _unhandled_input, así que un clic que recoge la
+## interfaz (pausa, resultados, botones táctiles, diálogos) nunca golpea.
+const MOUSE_ATTACKS := {MOUSE_BUTTON_LEFT: "attack_light", MOUSE_BUTTON_RIGHT: "attack_heavy"}
+var _click: Dictionary = {}         # acción -> clic de juego en este fotograma
+var _click_held: Dictionary = {}    # acción -> botón mantenido desde un clic de juego
 ## Capacidades desbloqueadas (los capítulos las conceden poco a poco).
 var has_ring: bool = true
 var can_fly: bool = true
@@ -75,7 +81,7 @@ var auto_x: float = INF
 var in_jet: bool = false
 
 ## Estadísticas para la evaluación del capítulo.
-var stats := {"hits": 0, "light": 0, "heavy": 0, "constructs": {}, "dmg_taken": 0.0, "air_time": 0.0, "combo_max": 0, "blocks": 0, "dodges": 0, "falls": 0}
+var stats := {"hits": 0, "light": 0, "heavy": 0, "constructs": {}, "dmg_taken": 0.0, "air_time": 0.0, "combo_max": 0, "blocks": 0, "dodges": 0, "falls": 0, "counters": 0}
 
 
 func _ready() -> void:
@@ -132,6 +138,9 @@ func _process(delta: float) -> void:
 	if combo_t <= 0.0 and state != "attack":
 		combo = 0
 	_regen(delta)
+	for a in _click_held.keys():
+		if not Input.is_mouse_button_pressed(int(_click_held[a]) as MouseButton):
+			_click_held.erase(a)
 	if is_air():
 		stats["air_time"] += delta
 	if guided:
@@ -159,6 +168,19 @@ func _process(delta: float) -> void:
 	rig.facing = facing
 	rig.aura = 0.4 + 0.6 * float(int(_time * 20.0) % 2) if invuln > 0.0 and state == "hurt" else 1.0
 	sync_pos()
+	# un clic vale solo para el fotograma en que llega: no se guarda para
+	# cuando acabe una escena, un bloqueo o una pausa
+	_click.clear()
+
+
+## Acción pulsada en este fotograma: teclado / mando / táctil o clic de juego.
+func pressed_now(a: String) -> bool:
+	return Input.is_action_just_pressed(a) or _click.has(a)
+
+
+## Acción mantenida (escudo con clic derecho).
+func held(a: String) -> bool:
+	return Input.is_action_pressed(a) or _click_held.has(a)
 
 
 func _regen(delta: float) -> void:
@@ -230,19 +252,37 @@ func _read_actions() -> void:
 		construct = 2
 		_start_attack(true)
 		return
-	if Input.is_action_just_pressed("attack_light") or (buffer == "L" and buffer_t > 0.0 and state == "free"):
+	if state != "free":
+		return
+	# un solo ataque por fotograma: si llegan los dos clics, manda el golpe
+	if pressed_now("attack_light") or (buffer == "L" and buffer_t > 0.0):
 		buffer = ""
 		_start_attack(false)
-	elif Input.is_action_just_pressed("attack_heavy") or (buffer == "H" and buffer_t > 0.0 and state == "free"):
+	elif pressed_now("attack_heavy") or (buffer == "H" and buffer_t > 0.0):
 		buffer = ""
 		_start_attack(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton:
+		return
+	var mb := event as InputEventMouseButton
+	if MOUSE_ATTACKS.has(mb.button_index):
+		var a: String = MOUSE_ATTACKS[mb.button_index]
+		if not mb.pressed:
+			_click_held.erase(a)
+			return
+		# los toques emulan clics: en táctil atacan los botones en pantalla
+		if mb.device == InputEvent.DEVICE_ID_EMULATION or Controls.touch_recent():
+			return
+		if state == "dead" or level == null or not level.input_enabled():
+			return
+		_click[a] = true
+		_click_held[a] = mb.button_index
+		return
 	if guided or state == "dead" or level == null or not level.input_enabled():
 		return
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		var mb := event as InputEventMouseButton
+	if mb.pressed:
 		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			cycle_construct(1)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -439,21 +479,24 @@ func _attack_step(delta: float) -> void:
 		_physics(delta, 0.0, iv.y * 0.4, false, false)
 	# escudo mantenido
 	if atk.get("hold", false):
-		if not (Input.is_action_pressed("attack_heavy") or Input.is_action_pressed("shield")) or will <= 0.0:
+		if not (held("attack_heavy") or held("shield")) or will <= 0.0:
 			_release_shield()
 		return
 	if not atk["hit_done"] and st_t >= float(atk["hit"]):
 		atk["hit_done"] = true
 		_apply_hit()
-	# entrada en cola para encadenar
-	if st_t > dur * 0.35:
-		if Input.is_action_just_pressed("attack_light"):
+	# entrada en cola para encadenar (no durante escenas ni bloqueos)
+	var can_act: bool = level != null and level.input_enabled()
+	if not can_act:
+		buffer = ""
+	elif st_t > dur * 0.35:
+		if pressed_now("attack_light"):
 			buffer = "L"
 			buffer_t = 0.3
-		elif Input.is_action_just_pressed("attack_heavy"):
+		elif pressed_now("attack_heavy"):
 			buffer = "H"
 			buffer_t = 0.3
-	if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0 and st_t > dur * 0.5:
+	if can_act and Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0 and st_t > dur * 0.5:
 		_start_dodge()
 		return
 	if st_t >= dur:
@@ -625,6 +668,7 @@ func _release_shield() -> void:
 		level.player_attack([wx - 220.0, wx + 220.0, wz, 120.0, alt - 120.0, alt + 260.0], {"dmg": 18.0, "c": 2, "heavy": true, "knock": 420.0, "lift": 120.0, "dir": facing, "stun": 0.8, "radial": true, "x": wx})
 		level.burst("ring", wx, wz, alt, Color(0.6, 1.0, 0.7), 1.0)
 		level.burst("text", wx, wz, alt + 240.0, Color(0.8, 1.0, 0.85), 0.9, "¡CONTRA!")
+		stats["counters"] = int(stats.get("counters", 0)) + 1
 		Sfx.play("hammer", -4.0, 0.05, 1.3)
 	_set_state("free")
 
@@ -743,12 +787,12 @@ func _guided(delta: float) -> void:
 			Sfx.play("whoosh", -2.0, 0.05, 1.3)
 		elif in_jet:
 			pass
-		elif Input.is_action_just_pressed("attack_light") and level.input_enabled():
+		elif pressed_now("attack_light") and level.input_enabled():
 			level.spawn_projectile(0, Vector3(wx + 120.0, wz, alt + 110.0), Vector3(2200.0 + speed, 0.0, 0.0), 8.0, {"radius": 13.0, "construct": 3})
 			_spawn_fx("cannon", 0.15, Vector2.ZERO, 1.0, true)
 			Sfx.play("shot", -5.0)
 			stats["light"] += 1
-		elif Input.is_action_just_pressed("attack_heavy") and will >= 20.0 and level.input_enabled():
+		elif pressed_now("attack_heavy") and will >= 20.0 and level.input_enabled():
 			will -= 20.0
 			will_delay = 0.8
 			level.spawn_projectile(0, Vector3(wx + 120.0, wz, alt + 110.0), Vector3(1700.0 + speed, 0.0, 0.0), 26.0, {"radius": 30.0, "kind": "blast", "explode_r": 220.0, "construct": 3})

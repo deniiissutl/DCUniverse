@@ -52,6 +52,9 @@ func _run() -> void:
 	await _test_rings_depth()
 	await _test_oath_suit()
 	await _test_shade_defeat()
+	await _test_cap2_phases()
+	await _test_cap2_duel()
+	await _test_mouse_attacks()
 	_case = "errores de script"
 	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
 	OS.remove_logger(_log)
@@ -417,6 +420,20 @@ func _test_rings_depth() -> void:
 	_check(not lv.ring_aligned(r), "a otra profundidad y misma altitud ya no cuenta")
 	hal.alt = 200.0
 	_check(lv.ring_aligned(r), "alineado en pantalla a otra profundidad")
+	# tramo guiado con un diálogo tardío añadido antes que los anillos: el
+	# total se conoce al empezar y los anillos salen uno a uno, no de golpe
+	lv.rings_total = 0
+	lv.rings_taken = 0
+	var evs: Array = [[9.0, func() -> void: pass]]
+	for i in 3:
+		evs.append([1.0 + i * 2.0, lv.spawn_ring.bind(400.0)])
+	lv.begin_guided(50000.0, evs)
+	_check(lv.guided_rings_total == 3 and lv.rings_total == 3, "total del tramo desde el inicio (3, es %d)" % lv.guided_rings_total)
+	lv.phase_t = 1.05
+	lv.run_guided()
+	_check(lv._guided_i == 1, "a t=1 solo sale el primer anillo (salieron %d)" % lv._guided_i)
+	_check(lv.rings_total == 3, "aparecer no cambia el total")
+	lv.end_guided()
 	await _unload(lv)
 
 
@@ -479,4 +496,82 @@ func _test_prologue_checkpoint() -> void:
 	lv.retry_phase()
 	await _frames(2)
 	_check(lv.phase_t >= lv.CANYON_T - 1.0, "el punto de control se mantiene en más reintentos")
+	await _unload(lv)
+
+
+## Capítulo 2: cada fase arranca con anillo, vuelo y límites válidos.
+func _test_cap2_phases() -> void:
+	# fase pedida: fases aceptables tras saltar su cinemática
+	var expect := {
+		"viaje": ["viaje"], "llegada": ["llegada"], "camara": ["camara", "kilowog", "construcciones"],
+		"construcciones": ["construcciones"], "circuito": ["circuito"], "combate": ["combate"],
+		"duelo": ["duelo"], "descanso": ["descanso"],
+	}
+	for p in expect.keys():
+		_case = "cap2 " + p
+		var lv: Node = await _load("res://scenes/Cap02.tscn", "cap2")
+		lv.debug_phase(p)
+		if lv.cine.active:
+			lv.cine.skip()
+		await _frames(5)
+		var hal: Hal = lv.hal
+		_check((expect[p] as Array).has(String(lv.phase)), "fase activa = %s (es %s)" % [p, lv.phase])
+		_check(hal.has_ring and hal.can_fly, "anillo y vuelo")
+		_check(lv.bounds.x < lv.bounds.y, "límites válidos")
+		if not hal.guided:
+			_check(hal.wx >= lv.bounds.x - 1.0 and hal.wx <= lv.bounds.y + 1.0, "Hal dentro de los límites (%.0f en %s)" % [hal.wx, lv.bounds])
+		_check(lv.enemies.all(func(x: Variant) -> bool: return is_instance_valid(x)), "sin enemigos liberados en la lista")
+		await _unload(lv)
+
+
+## Capítulo 2: Sinestro gana el duelo y el capítulo sigue con el descanso.
+func _test_cap2_duel() -> void:
+	_case = "cap2 duelo"
+	var lv: Node = await _load("res://scenes/Cap02.tscn", "cap2")
+	lv.debug_phase("duelo")
+	if lv.cine.active:
+		lv.cine.skip()
+	await _frames(5)
+	_check(lv.sinestro != null and is_instance_valid(lv.sinestro), "Sinestro en escena")
+	lv.debug_phase("rendir")
+	await _wait_until(func() -> bool:
+		if lv.cine.active:
+			lv.cine.skip()
+		return String(lv.phase) == "descanso", 20.0)
+	_check(String(lv.phase) == "descanso", "tras el duelo llega el descanso (es %s)" % lv.phase)
+	_check(lv.hal.state != "dead", "Hal no queda muerto tras el duelo")
+	await _unload(lv)
+
+
+## Clic izquierdo: un ataque por pulsación y ninguno con la entrada bloqueada.
+func _test_mouse_attacks() -> void:
+	_case = "ratón"
+	var lv: Node = await _load("res://scenes/Cap02.tscn", "cap2")
+	lv.debug_phase("llegada")
+	if lv.cine.active:
+		lv.cine.skip()
+	await _wait_until(func() -> bool:
+		if lv.cine.active:
+			lv.cine.skip()
+		return lv.input_enabled(), 6.0)
+	var hal: Hal = lv.hal
+	hal.state = "free"
+	var click := func(down: bool) -> void:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = down
+		ev.position = Vector2(960, 540)
+		ev.global_position = ev.position
+		Input.parse_input_event(ev)
+	click.call(true)
+	await _frames(2)
+	_check(hal.state == "attack", "el clic izquierdo ataca (estado %s)" % hal.state)
+	_check(hal._click.is_empty(), "el clic dura un solo fotograma")
+	click.call(false)
+	await _wait_until(func() -> bool: return hal.state == "free", 2.0)
+	lv.lock_input(1.0)
+	click.call(true)
+	await _frames(2)
+	_check(hal.state != "attack", "sin ataque con la entrada bloqueada")
+	click.call(false)
 	await _unload(lv)

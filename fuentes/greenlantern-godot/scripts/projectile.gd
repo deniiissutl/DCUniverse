@@ -55,6 +55,9 @@ func color() -> Color:
 		return Color(1.0, 0.55, 0.2)
 	if kind == "fear":
 		return Color(1.0, 0.6, 0.15)
+	if kind == "lantern":
+		# disparos del anillo verde de otro Linterna (duelo con Sinestro)
+		return Color(0.7, 1.0, 0.35)
 	return Color(1.0, 0.85, 0.25)
 
 

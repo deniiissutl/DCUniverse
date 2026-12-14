@@ -30,7 +30,7 @@ const TECH := [
 ## [título, año, lugar, adelanto sin destripes]
 const CHAPTERS := [
 	["El último vuelo", "2007", "La Tierra", "Un vuelo de pruebas, una nave caída en el desierto y un anillo que elige a Hal Jordan."],
-	["Voluntad es poder", "2007", "Rumbo a Oa", "Los primeros poderes del anillo y el viaje al centro del universo."],
+	["Voluntad es poder", "2007", "Oa", "El viaje al centro del universo, los Guardianes, el entrenamiento con Kilowog y un duelo con Sinestro."],
 	["Bienvenido a Oa", "2007", "Oa", "El planeta de los Guardianes y un Cuerpo que no espera a un humano."],
 	["El maestro y el alumno", "2007", "Oa", "Entrenamiento bajo la tutela de Sinestro, el Linterna más respetado del Cuerpo."],
 	["El guardián del sector", "2012", "Sector 2814", "Cinco años después, Hal patrulla su sector junto a un reparto que ha crecido."],
@@ -130,12 +130,14 @@ func _build_campaign(page: VBoxContainer) -> Control:
 	var items: Array = []
 	for i in CHAPTERS.size():
 		var c: Array = CHAPTERS[i]
-		var playable: bool = i == 0
+		# jugables: el 1 y, con el 1 completado, el 2
+		var playable: bool = i == 0 or (i == 1 and bool(Game.progress.get("cap1_done", false)))
+		var key: String = "cap%d" % (i + 1)
 		var hero := {"eyebrow": "Capítulo %d  ·  %s  ·  %s" % [i + 1, c[1], c[2]], "title": c[0], "body": c[3], "watermark": "%02d" % (i + 1),
-			"chips": _rank_chips("cap1") if playable else [c[1], c[2]],
+			"chips": _rank_chips(key) if playable else [c[1], c[2]],
 			"lock_text": "Completa el capítulo %d" % i}
-		items.append({"number": "%02d" % (i + 1), "title": c[0], "locked": not playable, "tag": _rank_tag("cap1") if playable else "",
-			"action": _launch.bind("cap1") if playable else Callable(), "hero": hero})
+		items.append({"number": "%02d" % (i + 1), "title": c[0], "locked": not playable, "tag": _rank_tag(key) if playable else "",
+			"action": _launch.bind(key) if playable else Callable(), "hero": hero})
 	var sc := UShowcase.new()
 	page.add_child(sc)
 	sc.setup(items, 6, "Capítulos  ·  2007 → 2012", 322.0, 118.0, 0)
@@ -290,4 +292,5 @@ func _slider_row(label: String, key: String, lo: float, hi: float, desc: String)
 
 func _launch(mission: String) -> void:
 	Game.mission = mission
-	Game.go("res://scenes/Cap01.tscn" if mission == "cap1" else "res://scenes/Sim.tscn")
+	var scenes := {"cap1": "res://scenes/Cap01.tscn", "cap2": "res://scenes/Cap02.tscn"}
+	Game.go(scenes.get(mission, "res://scenes/Sim.tscn"))

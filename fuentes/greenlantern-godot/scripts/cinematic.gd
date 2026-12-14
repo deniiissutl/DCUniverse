@@ -3,7 +3,7 @@ extends Node
 ## Cinemáticas dentro del motor: una lista de pasos que se ejecutan en orden.
 ## Bloquean el control de Hal, muestran franjas de cine y un cuadro de diálogo
 ## con retrato, y pueden mover la cámara. Se puede avanzar cada línea con
-## golpe / aceptar / toque y saltar la escena entera con ESQUIVA.
+## golpe / clic / aceptar / toque y saltar la escena entera con ESQUIVA.
 ## Las líneas también avanzan solas tras su tiempo de lectura.
 ##
 ## Pasos:
@@ -160,6 +160,10 @@ func _input(event: InputEvent) -> void:
 	var adv: bool = false
 	# avanzar: GOLPE, SUBIR (= saltar en Batman), ENTER o tocar
 	if event.is_action_pressed("attack_light") or event.is_action_pressed("accept") or event.is_action_pressed("ascend"):
+		adv = true
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+			and (event as InputEventMouseButton).device != InputEvent.DEVICE_ID_EMULATION:
 		adv = true
 	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		adv = true

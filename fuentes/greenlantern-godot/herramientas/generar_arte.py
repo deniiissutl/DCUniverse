@@ -6,6 +6,7 @@ Salida: assets/art/
   glow.png         halo radial suave para brillos aditivos
   espacio.png      fondo del Sector 2814: estrellas y nebulosa verde-turquesa
   oa_lejos.png     siluetas monumentales de Oa con la Batería Central
+  oa_ciudad.png    las mismas siluetas sin la Batería (Capítulo 2)
   oa_cerca.png     torres cercanas con ventanales verdes (parallax)
   planeta.png      luna/planeta lejano para el circuito de vuelo
 Todo se pinta con supermuestreo x3 y se reduce con LANCZOS.
@@ -193,23 +194,37 @@ def oa(name, W, H, seed, n, hmin, hmax, col, light_alpha, battery=False):
     # base continua (plataforma de la ciudad)
     d.rectangle([0, (H - 30) * k, W * k, H * k], fill=col)
     if battery:
-        # Batería Central: linterna gigante sobre un pedestal escalonado
+        # Batería Central: el farol clásico del Cuerpo, mismo perfil que la
+        # clase Battery de cap02.gd. Zócalo escalonado, pedestal, cuerpo redondo
+        # con una gran lente, asas, cuello con bandas y el emblema arriba.
         cx = W * 0.5
-        P = lambda pts: [(p[0] * k, p[1] * k) for p in pts]
-        ped = H - 70
-        d.polygon(P([(cx - 260, H), (cx - 190, ped), (cx + 190, ped), (cx + 260, H)]), fill=col)
-        d.polygon(P([(cx - 150, ped), (cx - 120, ped - 50), (cx + 120, ped - 50), (cx + 150, ped)]), fill=col)
-        b0, b1 = ped - 50, ped - 50 - 420
-        # cuerpo: base, columnas laterales, cúpula y asa
-        d.polygon(P([(cx - 115, b0), (cx - 95, b0 - 40), (cx + 95, b0 - 40), (cx + 115, b0)]), fill=col)
+        b0 = H - 30
+        bs = 0.84  # escala del perfil para que el emblema quepa en la imagen
+        P = lambda pts: [((cx + p[0] * bs) * k, (b0 + p[1] * bs) * k) for p in pts]
+        E = lambda x, y, r: [(cx + (x - r) * bs) * k, (b0 + (y - r) * bs) * k, (cx + (x + r) * bs) * k, (b0 + (y + r) * bs) * k]
+        tp = lambda y0, y1, w0, w1: d.polygon(P([(-w1, y1), (-w0, y0), (w0, y0), (w1, y1)]), fill=col)
+        tp(-40, 0, 300, 330)
+        tp(-80, -40, 250, 275)
+        tp(-115, -80, 200, 215)
+        tp(-165, -115, 140, 190)
+        tp(-215, -165, 110, 110)
+        tp(-245, -215, 150, 150)
+        cy, rb = -385, 150
+        d.ellipse(E(0, cy, rb), fill=col)
         for s_ in (-1, 1):
-            d.polygon(P([(cx + s_ * 100, b0 - 40), (cx + s_ * 112, b1 + 70), (cx + s_ * 78, b1 + 70), (cx + s_ * 70, b0 - 40)]), fill=col)
-        d.polygon(P([(cx - 118, b1 + 70), (cx - 80, b1 + 20), (cx + 80, b1 + 20), (cx + 118, b1 + 70)]), fill=col)
-        d.polygon(P([(cx - 40, b1 + 20), (cx - 22, b1), (cx + 22, b1), (cx + 40, b1 + 20)]), fill=col)
-        d.ellipse(P([(cx - 55, b1 - 60), (cx + 55, b1 + 10)]), outline=col, width=12 * k)
-        # cristal: ventana luminosa entre las columnas
-        d.rectangle(P([(cx - 74, b1 + 72), (cx + 74, b0 - 42)]), fill=(20, 120, 70, 255))
-        lights.append((cx - 66, b1 + 80, cx + 66, b0 - 50))
+            d.line(P([(s_ * 100, cy - 100), (s_ * 200, cy - 100), (s_ * 200, cy + 80), (s_ * 100, cy + 80)]), fill=col, width=int(20 * bs * k), joint="curve")
+        tp(cy - rb - 10, cy - rb + 20, 150, 150)
+        tp(cy - rb - 60, cy - rb - 10, 105, 105)
+        tp(cy - rb - 78, cy - rb - 60, 125, 125)
+        top = cy - rb - 78
+        tp(top - 36, top, 70, 118)
+        tp(top - 52, top - 36, 22, 22)
+        tp(top - 70, top - 52, 82, 82)
+        ey = top - 70 - 48
+        tp(ey - 66, ey - 48, 82, 82)
+        d.ellipse(E(0, ey, 52), outline=col, width=int(16 * bs * k))
+        # lente: disco luminoso en el centro del cuerpo
+        d.ellipse(E(0, cy, 112), fill=(20, 120, 70, 255))
     arr = np.asarray(im).astype(float) / 255
     a = arr[..., 3].copy()
     rgb = arr[..., :3].copy()
@@ -230,9 +245,9 @@ def oa(name, W, H, seed, n, hmin, hmax, col, light_alpha, battery=False):
     lg = ndimage.gaussian_filter(lm, 4 * k)
     rgb += lm[..., None] * hexc("#9dffc4") * light_alpha + lg[..., None] * hexc("#2cff7a") * light_alpha * 2.2
     if battery:
-        cx, cy = W * 0.5 * k, (H - 70 - 50 - 230) * k
+        cx, cy = W * 0.5 * k, (H - 30 - 385 * 0.84) * k
         yy2, xx2 = np.mgrid[0:H * k, 0:W * k]
-        rr = np.hypot((xx2 - cx) / (85 * k), (yy2 - cy) / (190 * k))
+        rr = np.hypot((xx2 - cx) / (94 * k), (yy2 - cy) / (94 * k))
         core = np.clip(1.2 - rr, 0, 1) ** 1.4
         rgb += core[..., None] * hexc("#c9ffd9") * 1.2
         halo = np.exp(-(rr / 1.6) ** 2)
@@ -271,5 +286,7 @@ if __name__ == "__main__":
     glow()
     espacio()
     oa("oa_lejos.png", 2400, 760, 1, 26, 260, 640, (8, 34, 26, 255), 0.2, battery=True)
+    # mismo horizonte sin la Batería (Capítulo 2: allí es un objeto del nivel)
+    oa("oa_ciudad.png", 2400, 760, 1, 26, 260, 640, (8, 34, 26, 255), 0.2)
     oa("oa_cerca.png", 2400, 620, 2, 12, 300, 560, (4, 16, 12, 255), 0.75)
     planeta()

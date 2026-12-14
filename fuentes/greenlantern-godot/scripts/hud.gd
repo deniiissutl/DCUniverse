@@ -230,7 +230,9 @@ func _draw_hud() -> void:
 			_simple_boss_bar(vp)
 	# ---- circuito: anillos
 	if hal.guided:
-		var txt: String = "%d / %d" % [level.rings_taken, level.rings_total]
+		# total del tramo fijado al empezar (no crece a medida que aparecen)
+		var seg: int = level.guided_rings_total
+		var txt: String = "%d / %d" % [level.rings_taken - level.guided_rings_base, seg] if seg > 0 else "%d / %d" % [level.rings_taken, level.rings_total]
 		r.draw_arc(Vector2(vp.x - 230, 64), 22.0, 0, TAU, 24, G, 6.0, true)
 		r.draw_string(_font, Vector2(vp.x - 196, 76), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.9, 1.0, 0.93))
 	# ---- combo
@@ -510,6 +512,15 @@ func _draw_hint(vp: Vector2) -> void:
 			txt = "%s: subir · %s: bajar" % [K.call("ascend"), K.call("descend")]
 		"jetpack":
 			txt = "PROPULSOR: %s acelerón · %s embestida" % [K.call("attack_light"), K.call("attack_heavy")]
+		"cannon":
+			txt = "CAÑÓN: %s disparo · %s ráfaga" % [K.call("attack_light"), K.call("attack_heavy")]
+		"dodge":
+			txt = "%s: esquiva" % K.call("dodge")
+		"counter":
+			txt = "Mantén %s y suelta tras bloquear: contraataque" % K.call("shield")
+		"speed":
+			var lr: String = "Stick ← →" if (touch or Controls.using_gamepad) else "%s / %s" % [K.call("move_left"), K.call("move_right")]
+			txt = "%s: frenar / acelerar · %s: altura · %s: disparar" % [lr, alt_keys, K.call("attack_light")]
 	if txt == "":
 		return
 	var a: float = clampf(_hint_t, 0.0, 1.0)

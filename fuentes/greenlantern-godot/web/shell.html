@@ -216,17 +216,6 @@ const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
 		}, fail);
 	}
 
-	// Ctrl+W (y otros atajos de cierre) no se pueden bloquear en todos los
-	// navegadores: con la partida en marcha se pide confirmación antes de salir.
-	window.addEventListener('keydown', (e) => {
-		if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyW' || e.code === 'KeyQ')) { e.preventDefault(); }
-	}, true);
-	window.addEventListener('beforeunload', (e) => {
-		if (!done) { return; }
-		e.preventDefault();
-		e.returnValue = '';
-	});
-
 	// Móvil / tablet: al primer toque, pantalla completa y bloqueo en
 	// horizontal (donde el navegador lo permite; iOS lo ignora sin error).
 	const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
