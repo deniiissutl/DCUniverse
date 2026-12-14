@@ -263,3 +263,5 @@ Anuncia la salida **a finales de diciembre** (sin fecha exacta hasta que esté c
 > Hal Jordan nunca ha tenido miedo… hasta ahora. Green Lantern (2012), el capítulo 2 del universo DC fan que estamos haciendo, llega a finales de diciembre. Gratis, en el navegador, en PC y en el móvil. Mientras tanto, Batman: Begins ya se puede jugar → dcuniverse.esteveabietardenis.workers.dev
 > Proyecto fan sin ánimo de lucro · Personajes © DC Comics / Warner Bros. Discovery
 > #greenlantern #halJordan #juegosindie #godot #dccomics #gamedev
+
+**Publicado el 14 dic 2026:** en YouTube, versión horizontal pública (https://youtu.be/GZgCl-3H7Fk). En TikTok, versión vertical pública. Copias comprimidas para subir (HEVC, < 10 MB) en `difusion/videos/trailer_gl/subida/`. En Instagram no se publica desde aquí.
