@@ -201,3 +201,65 @@ https://dcuniverse.esteveabietardenis.workers.dev/
 - **Bing, Yandex y otros**: se les avisa automáticamente con IndexNow (clave en `79df7e4ef71f8b29afe2e7de418a09bd.txt`). Para volver a avisar tras cambiar páginas:
   `curl "https://api.indexnow.org/indexnow?url=https://dcuniverse.esteveabietardenis.workers.dev/&key=79df7e4ef71f8b29afe2e7de418a09bd"`
 - **Google**: entra en Google Search Console con tu cuenta, añade la propiedad *Prefijo de URL* `https://dcuniverse.esteveabietardenis.workers.dev/`, verifícala con la etiqueta HTML (pégala en el `<head>` de `index.html`) y envía `sitemap.xml` en *Sitemaps*.
+
+---
+
+## Tanda 4 · Vídeos con gancho (14 dic 2026)
+
+**Por qué no funcionaban las tandas 1–3** (revisión fotograma a fotograma):
+- El juego ocupaba una franja 16:9 pequeña y oscura en el centro del vertical; en el móvil, Batman medía un dedo.
+- Los textos describían funciones («Contraataca en el momento justo») en vez de plantear una tensión o un dato que haga quedarse.
+- Los últimos 3,2 s eran una tarjeta estática con el enlace (el 20 % del vídeo), justo cuando TikTok e Instagram miden si lo ves hasta el final.
+
+**Qué cambia** (`python scripts/montar_ganchos.py`, salida en `difusion/videos/gancho/`):
+- Juego reencuadrado a 4:5 sobre el 70 % de la pantalla, más claro y nítido.
+- Gancho grande en el primer fotograma, una sola idea por vídeo.
+- Sin tarjeta final: termina en acción y vuelve a empezar. El enlace va en el perfil y en el texto.
+
+**Antes de publicar:** pon `dcuniverse.esteveabietardenis.workers.dev` en el enlace de la biografía de Instagram (y en TikTok si la cuenta ya lo permite), porque los vídeos dicen «enlace en el perfil». Publica primero `g1`: es el ángulo con más potencial y el más arriesgado (atrae comentarios a favor y en contra de la IA; responde con datos, sin discutir).
+
+**g1_ia_batman.mp4** · TikTok / Reels
+```text
+Le pedí a una IA que programara un juego de Batman entero. Yo escribí la historia, dirigí cada escena y probé cada capítulo; Claude escribió el código y dibujó el arte. Resultado: 8 capítulos que se juegan gratis en el navegador. Enlace en el perfil.
+Juego fan sin ánimo de lucro · Batman © DC Comics / Warner Bros. Discovery
+#batman #ia #gamedev #godot #indiegame #juegosgratis #claude
+```
+
+**g2_pinguino_seda.mp4** · TikTok / Reels
+```text
+«¡Ja! Seda blindada.» El Pingüino se cubre con el paraguas y los golpes rebotan. La única salida: arrancárselo con la Batgarra. Jefe del capítulo 4 de mi juego fan de Batman, gratis en el navegador. Enlace en el perfil.
+#batman #pinguino #penguin #jefefinal #gamedev #indiegame #juegosgratis
+```
+
+**g3_pc_instituto.mp4** · TikTok / Reels
+```text
+Tiene un modo gráfico pensado para los ordenadores del instituto: sin tarjeta gráfica y sin instalar nada. Abres el navegador y estás en los tejados de Gotham. Juego fan de Batman, gratis. Enlace en el perfil.
+#batman #juegosgratis #juegosnavegador #instituto #gamedev #godot #indiegame
+```
+
+**YouTube Shorts** (aquí el enlace sí se pulsa; fíjalo también como primer comentario)
+
+| Vídeo | Título | Descripción |
+|---|---|---|
+| g1 | Una IA programó este juego de Batman #shorts | Código y arte con Claude; historia y dirección mías. 8 capítulos, gratis en el navegador: https://dcuniverse.esteveabietardenis.workers.dev/ · Juego fan sin ánimo de lucro. Batman © DC Comics / Warner Bros. Discovery. |
+| g2 | El paraguas blindado del Pingüino #shorts | Jefe del capítulo 4: arráncale el paraguas con la Batgarra. Gratis: https://dcuniverse.esteveabietardenis.workers.dev/ · Juego fan sin ánimo de lucro. |
+| g3 | Un juego de Batman que va en el PC del instituto #shorts | Sin instalar nada ni tarjeta gráfica. https://dcuniverse.esteveabietardenis.workers.dev/ · Juego fan sin ánimo de lucro. |
+
+**Orden:** g1 → g2 (2 días después) → g3. Mira a las 48 h la retención a los 3 s de cada uno; el ángulo que gane (IA, jefe o instituto) es el que repites en la tanda siguiente con otro clip.
+
+## Tráiler de lanzamiento · Green Lantern (2012)
+
+Anuncia la salida **a finales de diciembre** (sin fecha exacta hasta que esté cerrada). Dura 72 s y hay dos versiones: horizontal 1920×1080 para YouTube y vertical 1080×1920 para TikTok, Reels y Shorts.
+
+- **Material:** solo del propio juego. Clips grabados con el Movie Maker de Godot, el emblema propio (`assets/art/simbolo.png`) y la música y los efectos del juego (`musica_menu` en el primer acto, `musica_jefe` desde Oa). No lleva pósteres, logotipos oficiales ni música de terceros.
+- **Estructura:**
+  1. Ferris Aircraft en 2007 («¿Podemos dejar de hablar y empezar a volar?»), el vuelo de pruebas y el Mayday.
+  2. Abin Sur («Hal Jordan… ¿tienes miedo?»), el anillo y el juramento.
+  3. Oa, el rótulo «3.600 sectores · un solo cuerpo», el circuito y la esquiva de Kilowog, el jefe del capítulo 1, el rótulo «Su mentor será su prueba» y el duelo con Sinestro.
+  4. El título GREEN LANTERN, la frase «…Vale. Esto sí que no lo vi venir.» y el cierre: «Finales de diciembre · gratis en el navegador · juega a Batman: Begins» con la web y el aviso legal.
+- **Cómo se regenera:** se graban los clips con los guiones de `CLIPS_GUIONES` y luego se ejecuta `python scripts/montar_trailer_gl.py CARPETA_CLIPS [h] [v]`. Sale a `difusion/videos/trailer_gl/`.
+
+**Texto para publicar** (TikTok, Reels o Shorts):
+> Hal Jordan nunca ha tenido miedo… hasta ahora. Green Lantern (2012), el capítulo 2 del universo DC fan que estamos haciendo, llega a finales de diciembre. Gratis, en el navegador, en PC y en el móvil. Mientras tanto, Batman: Begins ya se puede jugar → dcuniverse.esteveabietardenis.workers.dev
+> Proyecto fan sin ánimo de lucro · Personajes © DC Comics / Warner Bros. Discovery
+> #greenlantern #halJordan #juegosindie #godot #dccomics #gamedev
