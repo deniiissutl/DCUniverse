@@ -1,5 +1,12 @@
 # Changelog — Green Lantern (2012)
 
+## Sin versión — Remate de Kilowog y prueba de esquiva (desarrollo)
+- Kilowog, cabeza y cuello: el cuello alto del uniforme pasa al mismo verde que los trapecios, más ancho y metido bajo la nuca, con la nuca en piel; fuera el ribete negro que hacía un escalón oscuro detrás de la mandíbula.
+- Kilowog, brazo trasero: hombro algo más atrás, brazo un poco más adelantado que el delantero (el guante asoma por delante), negro azulado y filo de luz verde por el lado de la espalda; ya no se funde con el delantero dentro del halo.
+- Kilowog, botas: la caña termina sobre el tobillo y la suela es plana, acaba justo en la línea del suelo y lleva un canto oscuro de pisada; el halo no se perfila por debajo de la suela.
+- Prueba de esquiva (Capítulo 2, combate, paso 1): Kilowog despega, forma un cañón de luz con las dos manos y vuela a distancia de tiro apuntando a Hal; cada disparo sale de la boca del cañón (fogonazo y proyectil con estela) y llega al aviso del suelo justo cuando estalla. Al pasar a los bloqueos aterriza y disuelve el cañón.
+- Tests: Kilowog en vuelo con cañón, disparo visible y aterrizaje (TESTS OK 199).
+
 ## Sin versión — Ajustes finos: escenas, Kilowog y combate (desarrollo)
 - Espacio: la capa `espacio.png` terminaba hacia y≈880 y dejaba abajo una franja del color de fondo; ahora va a escala 1,9 desde y=−900 y cubre la pantalla entera, también con la cámara alejada (Capítulos 1 y 2 y prueba de Oa).
 - Kilowog: el cuello era una cápsula de piel que asomaba sobre el hombro; ahora es el cuello alto del uniforme (verde con ribete negro). La cabeza no cambia.

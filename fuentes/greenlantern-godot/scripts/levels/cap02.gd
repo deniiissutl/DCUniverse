@@ -730,10 +730,12 @@ func _next_combat_step() -> void:
 	match step:
 		1:
 			cine.play([
+				["call", _kw_takeoff],
 				["line", "KILOWOG", "Primero, esquivar. Mis cañones van a por ti. Rueda a tiempo... tres veces."],
 				["call", func() -> void: hud.hint("dodge")],
 			], Callable(), false)
 		2:
+			_kw_land()
 			spawn_wave([["infantry", 2100, 60], ["infantry", 2250, 200], ["infantry", 1900, 130]])
 			cine.play([
 				["line", "KILOWOG", "Ahora bloquea. Un buen escudo vale más que diez puñetazos."],
@@ -769,11 +771,13 @@ func _combat_process(delta: float) -> void:
 	var st: Dictionary = hal.stats
 	match step:
 		1:
-			# disparos de práctica anunciados en el suelo, junto a Hal
+			# Kilowog vuela con su cañón de luz y dispara a Hal; cada disparo
+			# se anuncia en el suelo y estalla cuando llega el proyectil
+			_kw_aim(delta)
 			_goal["strike_t"] = float(_goal["strike_t"]) - delta
 			if float(_goal["strike_t"]) <= 0.0:
 				_goal["strike_t"] = 1.5 - Game.diff() * 0.1
-				strike_at(hal.wx + hal.vx * 0.3, hal.wz, 0.75, 90.0, 7.0, Color(0.5, 1.0, 0.7))
+				_kw_fire()
 			var n: int = int(st["dodges"]) - int(_goal["dodges0"])
 			hud.objective = "Prueba 3 · Esquiva  %d/3" % mini(n, 3)
 			if n >= 3 or phase_t > 16.0:
@@ -794,6 +798,77 @@ func _combat_process(delta: float) -> void:
 				_next_combat_step()
 
 
+## Prueba de esquiva: Kilowog despega, forma un cañón de luz con las dos manos
+## y dispara desde el aire; al terminar la prueba aterriza y lo disuelve.
+const KW_FLY_ALT := 280.0
+const KW_AIM_POSE := {"lean": 0.14, "head": -0.04, "l_sh": 1.0, "l_el": 0.3, "r_sh": 1.1, "r_el": 0.12,
+	"l_hip": -0.3, "l_knee": 0.75, "r_hip": 0.12, "r_knee": 0.5, "drop": 0.0}
+
+
+func _kw_ok() -> bool:
+	return kilowog != null and is_instance_valid(kilowog)
+
+
+func _kw_takeoff() -> void:
+	if not _kw_ok():
+		return
+	var r := kilowog.rig as LanternRig
+	kilowog.hover = true
+	kilowog.facing = 1 if hal.wx > kilowog.wx else -1
+	r.set_pose(KW_AIM_POSE, 6.0)
+	var tw := kilowog.create_tween().set_parallel(true)
+	tw.tween_property(kilowog, "alt", KW_FLY_ALT, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(r, "cannon_k", 1.0, 0.45).set_delay(0.35)
+	Sfx.play("whoosh", -6.0, 0.05, 0.8)
+	get_tree().create_timer(0.35).timeout.connect(func() -> void: Sfx.play("construct", -6.0, 0.05, 0.7))
+
+
+func _kw_land() -> void:
+	if not _kw_ok() or not kilowog.hover:
+		return
+	var r := kilowog.rig as LanternRig
+	kilowog.hover = false
+	r.set_pose(Hal.POSES["idle"], 6.0)
+	var tw := kilowog.create_tween().set_parallel(true)
+	tw.tween_property(r, "cannon_k", 0.0, 0.3)
+	tw.tween_property(kilowog, "alt", 0.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+## En el aire, a distancia de tiro a un lado de Hal y con el cañón hacia él.
+func _kw_aim(delta: float) -> void:
+	if not _kw_ok() or not kilowog.hover:
+		return
+	var side: float = -1.0 if hal.wx >= kilowog.wx else 1.0
+	var tx: float = clampf(hal.wx + side * 520.0, bounds.x + 140.0, bounds.y - 140.0)
+	kilowog.wx = lerpf(kilowog.wx, tx, clampf(delta * 0.8, 0.0, 1.0))
+	kilowog.facing = 1 if hal.wx > kilowog.wx else -1
+	var from: Vector2 = kilowog.position + Vector2(0.0, -150.0 * kilowog.scale.y)
+	var dv: Vector2 = hal.position + Vector2(0.0, -60.0) - from
+	var ang: float = atan2(absf(dv.x), dv.y)
+	var p: Dictionary = KW_AIM_POSE.duplicate()
+	p["r_sh"] = ang - float(p["lean"])
+	p["l_sh"] = ang - float(p["lean"]) - 0.12
+	kilowog.rig.set_pose(p, 10.0)
+
+
+## Disparo: fogonazo en la boca del cañón, proyectil hasta el aviso del suelo
+## y estallido (el daño lo hace strike_at al llegar).
+func _kw_fire() -> void:
+	var x: float = hal.wx + hal.vx * 0.3
+	var z: float = hal.wz
+	var delay: float = 0.75
+	if _kw_ok() and kilowog.hover:
+		var r := kilowog.rig as LanternRig
+		r.cannon_flash = 1.0
+		var b := KwBolt.new()
+		b.from = world.to_local(r.muzzle_global())
+		b.to = Vector2(x, Actor.screen_y(z, 0.0))
+		b.dur = delay
+		add_world(b)
+		Sfx.play("shot", -6.0, 0.08, 0.8)
+	strike_at(x, z, delay, 90.0, 7.0, Color(0.5, 1.0, 0.7))
+
+
 # ---------------------------------------------------------------- IV. duelo contra Sinestro
 
 func _phase_duelo() -> void:
@@ -808,6 +883,7 @@ func _phase_duelo() -> void:
 	bounds = Vector2(0, 2700)
 	hal.unlock_all()
 	hal.heal_full()
+	_kw_land()
 	_move_kilowog(260.0, 1)
 	sinestro = SinestroBoss.new()
 	sinestro.level = self
@@ -1262,6 +1338,7 @@ class Npc extends Actor:
 	var rig: RigBase
 	var facing: int = 1
 	var pose: Dictionary = {}
+	var hover: bool = false     # en vuelo: el nivel le pone la pose; aquí solo flota
 	var _walk_t: float = 0.0
 	var _t: float = 0.0
 	var _ph: float = 0.0
@@ -1297,10 +1374,41 @@ class Npc extends Actor:
 				"l_hip": s * 0.45, "l_knee": maxf(0.0, -s) * 0.7 + 0.1, "r_hip": -s * 0.45, "r_knee": maxf(0.0, s) * 0.7 + 0.1, "drop": 0.0}, 14.0)
 			if _walk_t <= 0.0:
 				rig.set_pose(pose if not pose.is_empty() else Hal.POSES["idle"], 6.0)
+		elif hover or alt > 1.0:
+			# flotando: vaivén suave del cuerpo
+			rig.root_offset = Vector2(0.0, sin(_t * 2.2 + _ph) * 5.0)
 		else:
 			# respiración: el cuerpo sube y baja muy poco
 			rig.root_offset = Vector2(0.0, sin(_t * 1.6 + _ph) * 0.8)
 		sync_pos()
+
+
+## Disparo del cañón de Kilowog: bola de energía con estela, de la boca del
+## cañón al punto marcado en el suelo; llega justo cuando estalla el aviso.
+class KwBolt extends Node2D:
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+	var dur: float = 0.75
+	var t: float = 0.0
+
+	func _ready() -> void:
+		z_index = 3500
+		position = from
+
+	func _process(delta: float) -> void:
+		t += delta
+		if t >= dur:
+			queue_free()
+			return
+		position = from.lerp(to, t / dur)
+		queue_redraw()
+
+	func _draw() -> void:
+		var tail: Vector2 = (from - position).limit_length(130.0)
+		draw_line(tail, Vector2.ZERO, Color(0.35, 1.0, 0.55, 0.3), 16.0, true)
+		draw_line(tail * 0.6, Vector2.ZERO, Color(0.8, 1.0, 0.86, 0.75), 5.0, true)
+		draw_circle(Vector2.ZERO, 17.0, Color(0.35, 1.0, 0.55, 0.4))
+		draw_circle(Vector2.ZERO, 8.0, Color(0.94, 1.0, 0.95, 0.95))
 
 
 ## Cámara de los Guardianes: muros curvos, arcos de luz y cinco podios altos.

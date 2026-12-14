@@ -53,6 +53,7 @@ func _run() -> void:
 	await _test_oath_suit()
 	await _test_shade_defeat()
 	await _test_cap2_phases()
+	await _test_cap2_dodge_cannon()
 	await _test_cap2_duel()
 	await _test_mouse_attacks()
 	_case = "errores de script"
@@ -522,6 +523,35 @@ func _test_cap2_phases() -> void:
 			_check(hal.wx >= lv.bounds.x - 1.0 and hal.wx <= lv.bounds.y + 1.0, "Hal dentro de los límites (%.0f en %s)" % [hal.wx, lv.bounds])
 		_check(lv.enemies.all(func(x: Variant) -> bool: return is_instance_valid(x)), "sin enemigos liberados en la lista")
 		await _unload(lv)
+
+
+## Capítulo 2, prueba de esquiva: Kilowog vuela con su cañón de luz, dispara
+## desde la boca del cañón y aterriza sin él al pasar a los bloqueos.
+func _test_cap2_dodge_cannon() -> void:
+	_case = "cap2 esquiva con cañón"
+	var lv: Node = await _load("res://scenes/Cap02.tscn", "cap2")
+	lv.debug_phase("combate")
+	if lv.cine.active:
+		lv.cine.skip()
+	await _seconds(1.2)
+	var kw: Node = lv.kilowog
+	var r: LanternRig = kw.rig
+	_check(int(lv.step) == 1, "empieza la prueba de esquiva (paso %d)" % int(lv.step))
+	_check(kw.hover and kw.alt > 150.0, "Kilowog vuela (altura %.0f)" % kw.alt)
+	_check(r.cannon_k > 0.9, "Kilowog empuña el cañón (%.2f)" % r.cannon_k)
+	_check(r.muzzle_global().distance_to(r.joint_global("r_hand")) > 40.0, "la boca del cañón está por delante de la mano")
+	lv._kw_fire()
+	await _frames(2)
+	var bolts: int = lv.world.get_children().filter(func(n: Node) -> bool: return "dur" in n and "from" in n and "to" in n).size()
+	_check(bolts >= 1, "el disparo sale como proyectil visible")
+	_check(r.cannon_flash > 0.5, "fogonazo en la boca del cañón")
+	lv._next_combat_step()
+	if lv.cine.active:
+		lv.cine.skip()
+	await _seconds(1.0)
+	_check(not kw.hover and kw.alt < 5.0, "Kilowog aterriza al pasar a los bloqueos (altura %.0f)" % kw.alt)
+	_check(r.cannon_k < 0.05, "el cañón se disuelve")
+	await _unload(lv)
 
 
 ## Capítulo 2: Sinestro gana el duelo y el capítulo sigue con el descanso.

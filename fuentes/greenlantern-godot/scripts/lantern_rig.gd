@@ -14,6 +14,14 @@ var skin_dk := Color("#4d6a80")
 var hair := Color("#121215")
 var masked: bool = true
 var crest: bool = false
+## Cañón de luz empuñado con las dos manos (Kilowog en la prueba de esquiva):
+## 0 = sin cañón, 1 = formado. `cannon_flash` es el fogonazo de cada disparo.
+var cannon_k: float = 0.0
+var cannon_flash: float = 0.0
+
+const CANNON_FILL := Color(0.25, 1.0, 0.45, 0.34)
+const CANNON_EDGE := Color(0.62, 1.0, 0.74, 0.95)
+const CANNON_LEN := 78.0
 
 
 func _init() -> void:
@@ -66,6 +74,29 @@ func _compute_joints() -> void:
 	var dsh: Vector2 = fw * 8.0
 	for k in ["shoulder", "l_elbow", "l_hand", "r_elbow", "r_hand"]:
 		J[k] = (J[k] as Vector2) + dsh
+	# brazo trasero: hombro un poco más atrás y el brazo algo más adelantado
+	# que el delantero, para que su guante asome por delante y no se funda con
+	# él dentro del halo (con el cañón, sujeta el cañón bajo la culata)
+	var S: Vector2 = J["shoulder"]
+	var Sb: Vector2 = S - fw * 5.0 + up * 3.0
+	var swing: float = -0.34 * (1.0 - clampf(cannon_k, 0.0, 1.0))
+	J["l_shoulder"] = Sb
+	J["l_elbow"] = Sb + ((J["l_elbow"] as Vector2) - S).rotated(swing)
+	J["l_hand"] = Sb + ((J["l_hand"] as Vector2) - S).rotated(swing)
+	if cannon_k > 0.01:
+		var Hd: Vector2 = J["r_hand"]
+		var d: Vector2 = (Hd - (J["r_elbow"] as Vector2)).normalized()
+		J["muzzle"] = Hd + d * CANNON_LEN * cannon_k
+
+
+func _update_extra(delta: float) -> void:
+	super._update_extra(delta)
+	cannon_flash = maxf(0.0, cannon_flash - delta * 5.0)
+
+
+## Boca del cañón en coordenadas globales (o la mano si no hay cañón).
+func muzzle_global() -> Vector2:
+	return joint_global("muzzle" if J.has("muzzle") and cannon_k > 0.01 else "r_hand")
 
 
 func _draw_body() -> void:
@@ -74,30 +105,43 @@ func _draw_body() -> void:
 		return
 	var P: Vector2 = J["pelvis"]
 	_kw_leg(P, J["l_knee"], J["l_foot"], true)
-	_kw_arm(J["shoulder"], J["l_elbow"], J["l_hand"], true)
+	_kw_arm(J["l_shoulder"], J["l_elbow"], J["l_hand"], true)
 	_kw_torso()
 	_kw_leg(P, J["r_knee"], J["r_foot"], false)
 	_kw_arm(J["shoulder"], J["r_elbow"], J["r_hand"], false)
 	_head()
+	if cannon_k > 0.01 and not outline_pass:
+		_kw_cannon()
 
 
+## Bota apoyada: la caña termina por encima del tobillo y la suela es plana y
+## acaba justo en la línea del suelo (y = 0), sin extremos redondos que la
+## atraviesen. En el halo, la suela no se perfila por debajo.
 func _kw_leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
+	var ankle: Vector2 = F + Vector2(0.0, -17.0)
 	cap(P, K, 19.0, 16.0, _c(BLACK, back))
-	cap(K, F, 16.0, 12.5, _c(BLACK, back))
+	cap(K, ankle, 16.0, 13.0, _c(BLACK, back))
 	var b0: Vector2 = K.lerp(F, 0.35)
-	cap(b0, F, 15.0, 12.5, _c(GREEN, back))
-	var sole := PackedVector2Array([F + Vector2(-13, -13), F + Vector2(8, -15), F + Vector2(24, -8), F + Vector2(27, 0), F + Vector2(-14, 0)])
-	poly(sole, _c(GREEN_DK, back))
-	if not outline_pass:
+	cap(b0, ankle, 15.0, 13.5, _c(GREEN, back))
+	var sole := PackedVector2Array([F + Vector2(-15, 0), F + Vector2(-16, -15), F + Vector2(-2, -21), F + Vector2(12, -17),
+		F + Vector2(25, -9), F + Vector2(28, 0)])
+	if outline_pass:
+		draw_polyline(sole, outline, 7.0, true)
+	else:
+		poly(sole, _c(GREEN_DK, back))
+		# pisada: canto oscuro de la suela pegado al suelo
+		line(F + Vector2(-15, -1.5), F + Vector2(28, -1.5), _c(Color("#0b3d1c"), back), 3.0)
 		var n: Vector2 = (F - K).normalized().orthogonal()
 		line(b0 + n * 15.0, b0 - n * 15.0, _c(GREEN_HI, back), 2.5)
 
 
 func _kw_arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
-	# hombro como una bola de músculo y brazo de gorila
-	circ(S, 21.0, _c(BLACK, back))
-	cap(S, E, 19.0, 16.0, _c(BLACK, back))
-	cap(E, Hd, 16.5, 13.0, _c(BLACK, back))
+	# hombro como una bola de músculo y brazo de gorila; el trasero en un negro
+	# algo más azulado y con un filo de luz verde para separarlo del delantero
+	var skin_c: Color = Color("#262c35") if back else BLACK
+	circ(S, 21.0, skin_c if back else BLACK)
+	cap(S, E, 19.0, 16.0, skin_c)
+	cap(E, Hd, 16.5, 13.0, skin_c)
 	var g0: Vector2 = E.lerp(Hd, 0.42)
 	var d: Vector2 = (Hd - E).normalized()
 	var n: Vector2 = d.orthogonal()
@@ -105,11 +149,53 @@ func _kw_arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
 	if not outline_pass:
 		poly(PackedVector2Array([g0 + n * 19.0, g0 - n * 19.0, g0 + d * 10.0 - n * 15.0, g0 + d * 10.0 + n * 15.0]), _c(WHITE, back))
 	draw_hand(Hd, d, 14.0, _c(WHITE, back))
+	if back and not outline_pass:
+		# filo de luz por el lado de la espalda (el contrario al delantero)
+		var fw: Vector2 = J["fwd"]
+		var su: Vector2 = (E - S).normalized().orthogonal()
+		var s1: float = -1.0 if su.dot(fw) > 0.0 else 1.0
+		var s2: float = -1.0 if n.dot(fw) > 0.0 else 1.0
+		var rim := Color(GREEN_HI, 0.55)
+		line(S + su * s1 * 19.5, E + su * s1 * 16.5, rim, 2.0)
+		line(E + n * s2 * 16.5, g0 + n * s2 * 16.0, rim, 2.0)
 	if not back and not outline_pass:
 		var rp: Vector2 = Hd + d * 10.0 + n * 5.0
 		draw_circle(rp, 5.5 + ring_glow * 2.0, Color(RING, 0.35 + ring_glow * 0.5))
 		draw_circle(rp, 3.4, shade(Color("#1d7a3c")))
 		draw_circle(rp, 2.0, shade(RING))
+
+
+## Cañón de luz de Kilowog: cañón grueso sobre el antebrazo delantero, con
+## culata junto al codo, anillas de energía y boca brillante. Translúcido como
+## las construcciones de Hal, para que se lean las manos que lo sujetan.
+func _kw_cannon() -> void:
+	var E: Vector2 = J["r_elbow"]
+	var Hd: Vector2 = J["r_hand"]
+	var d: Vector2 = (Hd - E).normalized()
+	var n: Vector2 = d.orthogonal()
+	var k: float = cannon_k
+	var a0: Vector2 = Hd - d * 34.0 * k
+	var a1: Vector2 = Hd + d * (CANNON_LEN - 6.0) * k
+	var mz: Vector2 = Hd + d * CANNON_LEN * k
+	var fill := Color(CANNON_FILL, CANNON_FILL.a * k)
+	var edge := Color(CANNON_EDGE, CANNON_EDGE.a * k)
+	# culata y cuerpo
+	var body := PackedVector2Array([a0 + n * 15.0, a1 + n * 12.0, mz + n * 15.0, mz - n * 15.0, a1 - n * 12.0, a0 - n * 15.0,
+		a0 - d * 12.0 - n * 9.0, a0 - d * 12.0 + n * 9.0])
+	draw_colored_polygon(body, fill)
+	var closed: PackedVector2Array = body.duplicate()
+	closed.append(body[0])
+	draw_polyline(closed, edge, 3.0, true)
+	# anillas de energía a lo largo del cañón
+	for i in 3:
+		var p: Vector2 = a0.lerp(a1, 0.3 + 0.25 * float(i))
+		draw_line(p + n * 13.0, p - n * 13.0, Color(CANNON_EDGE, 0.55 * k), 2.0, true)
+	# boca: anillo brillante y fogonazo al disparar
+	draw_circle(mz, 10.0, Color(0.85, 1.0, 0.9, (0.35 + 0.5 * cannon_flash) * k))
+	draw_arc(mz, 15.0, 0.0, TAU, 20, edge, 2.5, true)
+	if cannon_flash > 0.01:
+		draw_circle(mz + d * 10.0, 18.0 + 26.0 * cannon_flash, Color(0.5, 1.0, 0.65, 0.45 * cannon_flash))
+		draw_circle(mz + d * 8.0, 9.0 + 10.0 * cannon_flash, Color(0.95, 1.0, 0.95, 0.8 * cannon_flash))
 
 
 ## Torso de barril: pecho y vientre muy adelantados, espalda curvada y
@@ -191,11 +277,17 @@ func _head() -> void:
 	var big: bool = look == "kilowog"
 	var jaw: float = {"sinestro": 1.0, "kilowog": 1.4}.get(look, 1.08)
 	if big:
-		# Kilowog: cuello alto del uniforme (verde con ribete negro) en vez de
-		# piel, para que no asome carne entre el hombro y la cabeza adelantada
-		cap(C + J["up"] * 4.0, H - hu * r * 0.45, 15.0, 13.0, GREEN_DK)
+		# Kilowog: cuello alto del uniforme en el mismo verde que los trapecios
+		# y metido bajo la cabeza (hasta la mitad de la nuca), para que entre la
+		# mandíbula y el traje no quede un hueco ni un escalón oscuro
+		cap(C + J["up"] * 6.0 - hf * 4.0, H - hu * r * 0.2 - hf * r * 0.25, 17.0, r * 0.82, GREEN)
 		if not outline_pass:
-			line(H - hu * r * 0.62 - hf * r * 0.5, H - hu * r * 0.7 + hf * r * 0.55, BLACK, 4.0)
+			# nuca en piel, cubriendo el borde trasero del cuello: la cabeza
+			# asienta sobre el traje sin línea de corte
+			draw_colored_polygon(PackedVector2Array([H - hf * r * 0.98 + hu * r * 0.05, H - hf * r * 0.86 - hu * r * 0.46,
+				H - hf * r * 0.3 - hu * r * 0.78, H + hf * r * 0.1 - hu * r * 0.5, H - hf * r * 0.2]), shade(skin.darkened(0.12)))
+			# pliegue del cuello del traje, verde claro (sin ribete negro)
+			line(H - hu * r * 0.86 - hf * r * 0.62, H - hu * r * 0.96 + hf * r * 0.2, Color(GREEN_HI, 0.45), 2.0)
 	else:
 		cap(C + J["up"] * 2.0, H - hu * r * 0.6, 6.5, 6.0, skin)
 	if big:
