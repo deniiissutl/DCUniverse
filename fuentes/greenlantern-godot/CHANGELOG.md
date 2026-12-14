@@ -1,5 +1,12 @@
 # Changelog — Green Lantern (2012)
 
+## Sin versión — Bloque 3: duelo con Sinestro y desbloqueo (desarrollo)
+- Duelo con Sinestro: aterrizaje con impacto de luz; aura verde pulsante con motas; nuevos constructos `SinestroFx` (maza gigante que cae del cielo, jaula de barrotes que se cierra sobre Hal); abanico de cinco hojas que salen tras sus hombros; destello (si Hal se le pega, reaparece al otro lado con estela y ataca sin pausa).
+- Segunda fase «dominio» al 75 % de vida: se eleva, suelta una onda que aparta a Hal («Basta de tantear. Esto es control.») y encadena los ataques más deprisa, con más maza y doble jaula.
+- Final del duelo: Hal queda encerrado en una jaula de luz mientras Sinestro habla.
+- Desbloqueo: el final del duelo bloqueaba la entrada con `lock_input(99)` y el descanso empezaba sin movimiento. `LevelBase.unlock_input()` y cada fase del Capítulo 2 empieza con el control libre.
+- Tests: fase de dominio, constructos y control tras el duelo (TESTS OK 183).
+
 ## Sin versión — Bloque 2: escala, Guardianes, Kilowog y retratos (desarrollo)
 - Hal Jordan: escala 1,14 → 1,0; misma altura que el resto de humanos y Linternas (Sinestro algo más alto, Kilowog enorme).
 - Guardianes (`guardian_rig.gd`): vista frontal mirando a cámara: cúpula craneal azul, túnica roja con cuello alto, pechera blanca con el emblema y manos juntas; el del centro, con melena blanca.

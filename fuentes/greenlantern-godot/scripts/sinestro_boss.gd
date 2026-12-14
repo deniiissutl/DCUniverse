@@ -9,8 +9,18 @@ extends Actor
 ##   cerco:    constructos que golpean donde está Hal (hay que esquivar)
 ##   desvío:   detiene los golpes rápidos de frente y contraataca; el golpe
 ##             pesado (martillo, embestida) rompe su guardia
+##   abanico:  cinco hojas de luz aparecen tras él y salen una a una
+##   maza:     un martillo de luz gigante cae del cielo sobre Hal (SinestroFx)
+##   jaula:    barrotes de luz se cierran alrededor de Hal (SinestroFx)
+##   destello: si Hal se le pega, reaparece al otro lado y ataca sin pausa
+## Con DOMINIO_K de vida pasa a la segunda fase: se eleva, suelta una onda y
+## encadena los ataques más deprisa (más maza y jaula).
 
 const SURRENDER_K := 0.45
+const DOMINIO_K := 0.75
+const GREEN := Color(0.45, 1.0, 0.6)
+const CORE := Color(0.88, 1.0, 0.92)
+const FAN := 5
 const POSES := Hal.POSES
 
 var rig: LanternRig
@@ -33,6 +43,10 @@ var _parry_cd: float = 0.0
 var _t: float = 0.0
 var _blade: float = 0.0          # 0..1 hoja de luz visible
 var yielded: bool = false
+var dominio: bool = false        # segunda fase
+var _aura: float = 0.4           # intensidad del aura de energía
+var _trail: Array = []           # estelas: [posición global, vida]
+var _blink_cd: float = 2.0
 
 
 func _ready() -> void:
@@ -51,7 +65,7 @@ func box() -> Array:
 
 
 func is_target() -> bool:
-	return not dead and not yielded and state != "intro"
+	return not dead and not yielded and state not in ["intro", "dominio"]
 
 
 func _process(delta: float) -> void:
@@ -59,8 +73,16 @@ func _process(delta: float) -> void:
 	st_t += delta
 	stun = maxf(0.0, stun - delta)
 	_parry_cd = maxf(0.0, _parry_cd - delta)
+	_blink_cd = maxf(0.0, _blink_cd - delta)
 	_blade = move_toward(_blade, 1.0 if atk == "espada" and state in ["windup", "attack"] else 0.0, delta * 6.0)
 	rig.ring_glow = maxf(rig.ring_glow, _blade * 0.6)
+	var aura_to: float = 1.0 if state in ["windup", "attack", "dominio"] else (0.75 if dominio else 0.5)
+	_aura = move_toward(_aura, aura_to, delta * 3.0)
+	for tr in _trail:
+		tr[1] -= delta * 3.0
+	_trail = _trail.filter(func(tr: Array) -> bool: return tr[1] > 0.0)
+	if absf(vx) > 800.0 and Engine.get_process_frames() % 2 == 0:
+		_trail.append([global_position, 1.0])
 	if level == null or level.hal == null:
 		return
 	var hal: Hal = level.hal
@@ -78,6 +100,8 @@ func _process(delta: float) -> void:
 			_windup(hal)
 		"attack":
 			_attack(delta, hal)
+		"dominio":
+			_dominio_tick(delta, hal)
 		"recover":
 			vx = move_toward(vx, 0.0, 2400.0 * delta)
 			wx += vx * delta
@@ -127,16 +151,50 @@ func _approach(delta: float, hal: Hal) -> void:
 	var ta: float = maxf(0.0, hal.alt - 10.0) if hal.alt > 60.0 else 0.0
 	alt = move_toward(alt, ta, 420.0 * delta)
 	rig.set_pose(POSES["hover"] if alt > 2.0 else POSES["ready"], 10.0)
+	# si Hal se le pega, desaparece y reaparece al otro lado
+	if dist < 170.0 and _blink_cd <= 0.0:
+		_blink(hal)
+		return
 	cd -= delta
 	if cd > 0.0:
 		return
 	var r: float = randf()
-	if dist < 480.0 and r < 0.5:
+	var heavy_k: float = 0.32 if dominio else 0.16
+	if r < heavy_k:
+		if randf() < 0.55:
+			_begin("maza", 0.55)
+		else:
+			_begin("jaula", 0.4)
+	elif dist < 480.0 and r < 0.55:
 		_begin("espada", Game.ai("reaction") * 0.9 + 0.25)
-	elif r < 0.8:
+	elif r < 0.75:
+		_begin("abanico", Game.ai("reaction") + 0.45)
+	elif r < 0.9:
 		_begin("rafaga", Game.ai("reaction") + 0.3)
 	else:
 		_begin("cerco", 0.35)
+
+
+## Destello: deja una estela, reaparece al otro lado de Hal y ataca al
+## instante con la hoja.
+func _blink(hal: Hal) -> void:
+	_blink_cd = 3.2 if not dominio else 2.2
+	var side: float = signf(wx - hal.wx)
+	if side == 0.0:
+		side = 1.0
+	var nx: float = clampf(hal.wx - side * 300.0, level.bounds.x + 80.0, level.bounds.y - 80.0)
+	level.burst("ring", wx, wz, alt, GREEN, 0.7)
+	level.burst("spark", wx, wz, alt + 110.0, GREEN, 1.2)
+	for i in 6:
+		var p: Vector2 = Vector2(lerpf(wx, nx, float(i) / 5.0), Actor.screen_y(wz, alt))
+		_trail.append([get_parent().to_global(p), 0.6 + float(i) * 0.08])
+	wx = nx
+	vx = 0.0
+	facing = 1 if hal.wx > wx else -1
+	sync_pos()
+	level.burst("ring", wx, wz, alt, CORE, 0.9)
+	Sfx.play("whoosh", -3.0, 0.05, 1.2)
+	_begin("espada", 0.22)
 
 
 func _begin(k: String, windup: float) -> void:
@@ -155,17 +213,42 @@ func _windup(hal: Hal) -> void:
 	match atk:
 		"espada":
 			rig.set_pose(POSES["slash_a"], 14.0)
+		"maza", "jaula":
+			rig.set_pose(POSES["raise"], 12.0)
+			alt = move_toward(alt, 60.0, 300.0 * get_process_delta_time())
 		_:
 			rig.set_pose(POSES["cast"], 14.0)
 	if st_t >= float(get_meta("windup", 0.4)):
 		_set_state("attack")
-		if atk == "espada":
-			vx = facing * 1500.0
-			Sfx.play("slash", -4.0, 0.05, 0.9)
-		elif atk == "cerco":
-			# tres impactos seguidos que persiguen la posición de Hal
-			for i in 3:
-				_cerco_strike(i * 0.45)
+		match atk:
+			"espada":
+				vx = facing * 1500.0
+				Sfx.play("slash", -4.0, 0.05, 0.9)
+			"cerco":
+				# tres impactos seguidos que persiguen la posición de Hal
+				for i in 3:
+					_cerco_strike(i * 0.45)
+			"maza":
+				_spawn_fx("maza", hal.wx + hal.vx * 0.3, hal.wz, 0.85, 1.4, 14.0, 125.0)
+			"jaula":
+				_spawn_fx("jaula", hal.wx + hal.vx * 0.2, hal.wz, 0.7, 1.3, 10.0, 105.0)
+				if dominio:
+					# segunda jaula donde Hal suele escapar
+					_spawn_fx("jaula", hal.wx + signf(hal.wx - wx) * 260.0, hal.wz, 1.0, 1.6, 10.0, 105.0)
+
+
+func _spawn_fx(k: String, x: float, z: float, delay: float, life: float, dmg: float, r: float) -> SinestroFx:
+	var fx := SinestroFx.new()
+	fx.kind = k
+	fx.level = level
+	fx.wx = clampf(x, level.bounds.x + 80.0, level.bounds.y - 80.0)
+	fx.wz = clampf(z, 10.0, Actor.DEPTH - 10.0)
+	fx.delay = delay
+	fx.life = life
+	fx.dmg = dmg
+	fx.radius = r
+	level.world.add_child(fx)
+	return fx
 
 
 func _cerco_strike(delay: float) -> void:
@@ -201,6 +284,34 @@ func _attack(delta: float, hal: Hal) -> void:
 			rig.set_pose(POSES["raise"], 10.0)
 			if st_t > 1.3:
 				_end_attack()
+		"abanico":
+			rig.set_pose(POSES["cast"], 18.0)
+			if _shots < FAN and st_t >= _shots * 0.11:
+				_fire_blade(hal, _shots)
+				_shots += 1
+			if st_t > 0.75:
+				_end_attack()
+		"maza", "jaula":
+			rig.set_pose(POSES["cast"], 10.0)
+			if st_t > 0.9:
+				_end_attack()
+
+
+## Posición (local) de la hoja i del abanico, en arco tras los hombros.
+func _fan_pos(i: int) -> Vector2:
+	var ang: float = lerpf(-2.6, -0.55, float(i) / float(FAN - 1))
+	return Vector2(-facing * 20.0, -150.0) + Vector2(cos(ang) * facing, sin(ang)) * 125.0
+
+
+func _fire_blade(hal: Hal, i: int) -> void:
+	var lp: Vector2 = _fan_pos(i)
+	var from := Vector3(wx + lp.x, wz, alt - lp.y)
+	var spread: float = (float(i) - 2.0) * 18.0
+	var target := Vector3(hal.wx + hal.vx * 0.25 + spread, hal.wz, hal.alt + 100.0)
+	var dir: Vector3 = (target - from).normalized()
+	level.spawn_projectile(1, from, dir * 1250.0, 6.0, {"radius": 12.0, "kind": "lantern"})
+	level.burst("spark", from.x, from.y, from.z, GREEN, 0.6)
+	Sfx.play("shot", -7.0, 0.08, 1.1)
 
 
 ## Disparo certero: apunta adonde va a estar Hal.
@@ -215,8 +326,36 @@ func _shoot(hal: Hal) -> void:
 
 func _end_attack() -> void:
 	atk = ""
-	cd = Game.ai("cooldown") * randf_range(0.7, 1.1)
+	cd = Game.ai("cooldown") * randf_range(0.7, 1.1) * (0.65 if dominio else 1.0)
 	_set_state("recover")
+
+
+## Segunda fase: se eleva, suelta una onda de dominio que aparta a Hal y
+## vuelve al combate más rápido.
+func _start_dominio() -> void:
+	dominio = true
+	atk = ""
+	stun = 0.0
+	_set_state("dominio")
+	rig.ring_glow = 1.0
+	var w := _spawn_fx("onda", wx, wz, 0.0, 1.2, 0.0, 0.0)
+	w.z_index = z_index - 1
+	if level.has_method("on_sinestro_dominio"):
+		level.on_sinestro_dominio()
+
+
+func _dominio_tick(delta: float, hal: Hal) -> void:
+	facing = 1 if hal.wx > wx else -1
+	vx = move_toward(vx, 0.0, 2000.0 * delta)
+	alt = move_toward(alt, 190.0 if st_t < 1.4 else 0.0, 380.0 * delta)
+	rig.set_pose(POSES["raise"] if st_t < 1.4 else POSES["hover"], 8.0)
+	rig.ring_glow = 1.0
+	if st_t < 0.2:
+		# la onda empuja a Hal
+		hal.vx = signf(hal.wx - wx) * 900.0
+	if st_t > 1.9:
+		cd = 0.3
+		_set_state("idle")
 
 
 ## Golpe de Hal. Desvía los golpes rápidos de frente (con contraataque); el
@@ -247,6 +386,9 @@ func take_hit(info: Dictionary) -> bool:
 		vx = dir * (360.0 if heavy else 120.0)
 		atk = ""
 		_set_state("hurt")
+	if not dominio and hp <= max_hp * DOMINIO_K and hp > max_hp * SURRENDER_K:
+		_start_dominio()
+		return true
 	if hp <= max_hp * SURRENDER_K and not yielded:
 		yielded = true
 		atk = ""
@@ -264,6 +406,10 @@ func pulled(by: Actor) -> void:
 
 func _draw() -> void:
 	super()
+	_draw_aura()
+	_draw_trail()
+	if atk == "abanico" and state in ["windup", "attack"]:
+		_draw_fan()
 	if _blade <= 0.02 or rig == null or rig.J.is_empty():
 		return
 	# hoja de luz desde la mano delantera
@@ -277,3 +423,50 @@ func _draw() -> void:
 	var col := Color(0.45, 1.0, 0.6, 0.85 * _blade)
 	draw_colored_polygon(PackedVector2Array([h + n * 5.0, h + d * L + n * 2.0, h + d * (L + 16.0), h + d * L - n * 2.0, h - n * 5.0]), col)
 	draw_line(h, h + d * L, Color(0.9, 1.0, 0.92, _blade), 2.0, true)
+
+
+## Aura de energía: halo verde pulsante, aro en el suelo y motas que suben.
+func _draw_aura() -> void:
+	var a: float = _aura
+	if a <= 0.02:
+		return
+	var pulse: float = 0.5 + 0.5 * sin(_t * 6.0)
+	var g: Texture2D = RigBase.sprite("res://assets/art/glow.png")
+	if g != null:
+		var s: float = (230.0 + 40.0 * pulse) * (0.8 + a * 0.5)
+		draw_texture_rect(g, Rect2(Vector2(-s * 0.5, -100.0 - s * 0.5), Vector2(s, s * 1.15)), false, Color(GREEN, 0.48 * a))
+	var foot: float = alt / maxf(depth_scale(), 0.01)
+	draw_set_transform(Vector2(0, foot), 0.0, Vector2(1.0, 0.3))
+	draw_arc(Vector2.ZERO, 62.0 + 12.0 * pulse, 0, TAU, 36, Color(GREEN, 0.55 * a), 3.0, true)
+	draw_arc(Vector2.ZERO, 90.0 + 20.0 * pulse, 0, TAU, 36, Color(GREEN, 0.22 * a), 2.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var n: int = int(12 * Game.fx_mul())
+	for i in n:
+		var ph: float = fmod(_t * 0.8 + float(i) * 0.137, 1.0)
+		var x: float = sin(float(i) * 12.9 + _t * 1.3) * 55.0
+		draw_circle(Vector2(x, -10.0 - ph * 240.0), 3.2 * (1.0 - ph) + 0.6, Color(CORE if i % 3 == 0 else GREEN, a * (1.0 - ph)))
+
+
+## Estelas del destello y de la embestida: siluetas de luz que se apagan.
+func _draw_trail() -> void:
+	for tr in _trail:
+		var p: Vector2 = to_local(tr[0])
+		var k: float = clampf(tr[1], 0.0, 1.0)
+		draw_line(p + Vector2(0, -25), p + Vector2(0, -150), Color(GREEN, 0.28 * k), 34.0, true)
+		draw_circle(p + Vector2(0, -170), 17.0, Color(GREEN, 0.28 * k))
+		draw_line(p + Vector2(0, -30), p + Vector2(0, -145), Color(CORE, 0.35 * k), 4.0, true)
+
+
+## Hojas del abanico: aparecen durante el aviso y se van lanzando.
+func _draw_fan() -> void:
+	var grow: float = clampf(st_t / maxf(0.05, float(get_meta("windup", 0.4))), 0.0, 1.0) if state == "windup" else 1.0
+	for i in FAN:
+		if state == "attack" and i < _shots:
+			continue
+		var c: Vector2 = _fan_pos(i)
+		var d := Vector2(facing, 0.12 * (float(i) - 2.0)).normalized()
+		var n: Vector2 = d.orthogonal()
+		var L: float = 54.0 * grow
+		var pts := PackedVector2Array([c - d * L * 0.4, c + n * 7.0 * grow, c + d * L, c - n * 7.0 * grow])
+		draw_colored_polygon(pts, Color(GREEN, 0.7 * grow))
+		draw_line(c - d * L * 0.4, c + d * L, Color(CORE, grow), 2.0, true)

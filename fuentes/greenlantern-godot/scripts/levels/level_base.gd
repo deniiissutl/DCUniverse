@@ -129,6 +129,12 @@ func lock_input(t: float) -> void:
 	_input_lock = maxf(_input_lock, t)
 
 
+## Quita cualquier bloqueo pendiente: al empezar una fase nueva, el bloqueo
+## largo de la escena anterior (lock_input(99)) no debe sobrevivir.
+func unlock_input() -> void:
+	_input_lock = 0.0
+
+
 # ---------------------------------------------------------------- fondo
 
 ## Cielos con estrellas que centellean (shader), salvo en el perfil bajo.

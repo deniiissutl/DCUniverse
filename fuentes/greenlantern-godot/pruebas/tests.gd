@@ -533,6 +533,17 @@ func _test_cap2_duel() -> void:
 		lv.cine.skip()
 	await _frames(5)
 	_check(lv.sinestro != null and is_instance_valid(lv.sinestro), "Sinestro en escena")
+	# segunda fase: al bajar de DOMINIO_K se eleva y no recibe golpes un momento
+	var sb: SinestroBoss = lv.sinestro
+	sb.state = "idle"
+	sb.hp = sb.max_hp * (SinestroBoss.DOMINIO_K + 0.02)
+	sb.take_hit({"dmg": sb.max_hp * 0.05, "dir": -sb.facing, "heavy": true})
+	_check(sb.dominio and sb.state == "dominio", "Sinestro entra en su fase de dominio")
+	_check(not sb.is_target(), "durante el dominio no se le puede golpear")
+	for k in ["maza", "jaula"]:
+		var fx: SinestroFx = sb._spawn_fx(k, lv.hal.wx, lv.hal.wz, 0.1, 0.3, 0.0, 100.0)
+		_check(is_instance_valid(fx), "constructo %s creado" % k)
+	await _frames(30)
 	lv.debug_phase("rendir")
 	await _wait_until(func() -> bool:
 		if lv.cine.active:
@@ -540,6 +551,12 @@ func _test_cap2_duel() -> void:
 		return String(lv.phase) == "descanso", 20.0)
 	_check(String(lv.phase) == "descanso", "tras el duelo llega el descanso (es %s)" % lv.phase)
 	_check(lv.hal.state != "dead", "Hal no queda muerto tras el duelo")
+	await _wait_until(func() -> bool:
+		if lv.cine.active:
+			lv.cine.skip()
+		return lv.input_enabled(), 4.0)
+	_check(lv.input_enabled(), "tras el duelo el jugador recupera el control")
+	_check(lv.hal.state == "free", "Hal puede moverse en el descanso (estado %s)" % lv.hal.state)
 	await _unload(lv)
 
 

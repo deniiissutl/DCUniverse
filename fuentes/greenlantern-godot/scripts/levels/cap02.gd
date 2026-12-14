@@ -150,6 +150,9 @@ func _start_phase(p: String) -> void:
 	phase_t = 0.0
 	hud.objective = ""
 	hud.prompt = ""
+	# cada fase empieza con el control libre (el final del duelo bloqueaba con
+	# lock_input(99) y el descanso arrancaba sin movimiento)
+	unlock_input()
 	match p:
 		"viaje":
 			_phase_viaje()
@@ -760,6 +763,7 @@ func _phase_duelo() -> void:
 	var tw := create_tween()
 	tw.tween_property(sinestro, "alt", 0.0, 1.4).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(sinestro, "wx", 1700.0, 1.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(_sinestro_lands)
 	cine.play([
 		["cam", 1350.0, 470.0, 0.9, 1.6],
 		["wait", 1.4],
@@ -771,6 +775,31 @@ func _phase_duelo() -> void:
 			if sinestro != null and not sinestro.yielded:
 				sinestro.state = "idle"],
 	], func() -> void: hud.hint("move"))
+
+
+## Entrada del duelo: Sinestro aterriza con un impacto de luz y despliega
+## un cerco de hojas que gira a su alrededor.
+func _sinestro_lands() -> void:
+	if sinestro == null or not is_instance_valid(sinestro):
+		return
+	var g := Color(0.45, 1.0, 0.6)
+	burst("boom", sinestro.wx, sinestro.wz, 10.0, g, 1.0)
+	burst("ring", sinestro.wx, sinestro.wz, 0.0, g, 1.6)
+	burst("ring", sinestro.wx, sinestro.wz, 0.0, Color(0.88, 1.0, 0.92), 0.9)
+	sinestro.rig.ring_glow = 1.0
+	sinestro._aura = 1.0
+	shake(11.0)
+	Sfx.play("stomp", -1.0, 0.0, 0.8)
+	Sfx.play("construct", -6.0, 0.0, 0.7)
+
+
+## Segunda fase del duelo: Sinestro deja de medir y muestra su dominio.
+func on_sinestro_dominio() -> void:
+	for pr in projectiles.duplicate():
+		if is_instance_valid(pr) and pr.team == 1:
+			pr.queue_free()
+	say("SINESTRO", "Basta de tantear. Esto es control.", 2.6)
+	hitstop(0.12)
 
 
 func on_sinestro_parry() -> void:
@@ -814,6 +843,9 @@ func _end_duel() -> void:
 
 ## La escena: Sinestro lo inmoviliza con sus constructos.
 func _sinestro_strikes(sx: float) -> void:
+	for c in world.get_children():
+		if c is SinestroFx:
+			c.queue_free()
 	clear_enemies()
 	hal.state = "cutscene"
 	hal.invuln = 9.0
@@ -832,6 +864,17 @@ func _sinestro_strikes(sx: float) -> void:
 		sinestro.rig.ring_glow = 1.0
 	for i in 4:
 		burst("ring", hal.wx + (i - 1.5) * 40.0, hal.wz, 20.0 + i * 10.0, Color(0.45, 1.0, 0.6), 1.0 + i * 0.2)
+	# jaula de luz que lo encierra mientras Sinestro habla
+	var cage := SinestroFx.new()
+	cage.kind = "jaula"
+	cage.level = self
+	cage.wx = hal.wx
+	cage.wz = hal.wz
+	cage.delay = 0.35
+	cage.life = 5.0
+	cage.dmg = 0.0
+	cage.radius = 95.0
+	world.add_child(cage)
 	burst("guard", hal.wx, hal.wz, 60.0, Color(0.5, 1.0, 0.65), 1.6)
 	Sfx.play("hammer", -2.0, 0.0, 0.8)
 	shake(12.0)
