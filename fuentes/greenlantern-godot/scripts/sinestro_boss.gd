@@ -47,6 +47,7 @@ var dominio: bool = false        # segunda fase
 var _aura: float = 0.4           # intensidad del aura de energía
 var _trail: Array = []           # estelas: [posición global, vida]
 var _blink_cd: float = 2.0
+var _walk_ph: float = 0.0
 
 
 func _ready() -> void:
@@ -105,7 +106,7 @@ func _process(delta: float) -> void:
 		"recover":
 			vx = move_toward(vx, 0.0, 2400.0 * delta)
 			wx += vx * delta
-			rig.set_pose(POSES["ready"], 10.0)
+			_move_pose("ready", absf(vx), delta)
 			if st_t > 0.42:
 				_set_state("idle")
 		"parry":
@@ -132,6 +133,29 @@ func _settle(delta: float) -> void:
 	wx += vx * delta
 
 
+## En el suelo camina (ciclo de piernas y brazos, como Hal) en vez de
+## deslizarse; en el aire flota. `base` es la postura en reposo.
+func _move_pose(base: String, speed: float, delta: float) -> void:
+	if alt > 2.0:
+		rig.set_pose(POSES["hover"], 10.0)
+		return
+	if speed < 35.0:
+		rig.set_pose(POSES[base], 10.0)
+		return
+	# hacia atrás (retrocede para guardar distancia) el paso se invierte
+	var back: bool = signf(vx) != float(facing) and absf(vx) > 35.0
+	_walk_ph += delta * (6.0 + speed / 60.0) * (-1.0 if back else 1.0)
+	var s: float = sin(_walk_ph)
+	var p: Dictionary = (POSES[base] as Dictionary).duplicate()
+	p["l_hip"] = -s * 0.55
+	p["r_hip"] = s * 0.55
+	p["l_knee"] = 0.25 + maxf(0.0, s) * 0.9
+	p["r_knee"] = 0.25 + maxf(0.0, -s) * 0.9
+	p["lean"] = 0.16 if not back else 0.0
+	p["drop"] = absf(cos(_walk_ph)) * -4.0
+	rig.set_pose(p, 18.0)
+
+
 func _set_state(s: String) -> void:
 	state = s
 	st_t = 0.0
@@ -147,10 +171,11 @@ func _approach(delta: float, hal: Hal) -> void:
 	var target_x: float = hal.wx - dir * want
 	vx = move_toward(vx, clampf((target_x - wx) * 3.0, -520.0, 520.0), 2600.0 * delta)
 	wx += vx * delta
+	var z0: float = wz
 	wz = move_toward(wz, hal.wz, 220.0 * delta)
 	var ta: float = maxf(0.0, hal.alt - 10.0) if hal.alt > 60.0 else 0.0
 	alt = move_toward(alt, ta, 420.0 * delta)
-	rig.set_pose(POSES["hover"] if alt > 2.0 else POSES["ready"], 10.0)
+	_move_pose("ready", Vector2(vx, (wz - z0) / maxf(delta, 0.001)).length(), delta)
 	# si Hal se le pega, desaparece y reaparece al otro lado
 	if dist < 170.0 and _blink_cd <= 0.0:
 		_blink(hal)

@@ -190,7 +190,14 @@ func _head() -> void:
 	var r: float = head_r
 	var big: bool = look == "kilowog"
 	var jaw: float = {"sinestro": 1.0, "kilowog": 1.4}.get(look, 1.08)
-	cap(C + J["up"] * 2.0, H - hu * r * 0.6, 10.0 if big else 6.5, 9.0 if big else 6.0, skin)
+	if big:
+		# Kilowog: cuello alto del uniforme (verde con ribete negro) en vez de
+		# piel, para que no asome carne entre el hombro y la cabeza adelantada
+		cap(C + J["up"] * 4.0, H - hu * r * 0.45, 15.0, 13.0, GREEN_DK)
+		if not outline_pass:
+			line(H - hu * r * 0.62 - hf * r * 0.5, H - hu * r * 0.7 + hf * r * 0.55, BLACK, 4.0)
+	else:
+		cap(C + J["up"] * 2.0, H - hu * r * 0.6, 6.5, 6.0, skin)
 	if big:
 		_kw_head(H, hu, hf, r)
 	else:

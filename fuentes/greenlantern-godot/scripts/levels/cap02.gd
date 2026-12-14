@@ -51,7 +51,9 @@ var _creative: int = -1         # construcción con la que Hal rompe la barrera
 
 func _bg_layers() -> Array:
 	return [
-		["res://assets/art/espacio.png", Vector2(0.04, 0.05), Vector2(-300, -560), Vector2(2048, 0), 1.25],
+		# espacio: 2048x1152 a escala 1.9 cubre de y=-900 a y=1290 (pantalla entera
+		# también con la cámara alejada; antes quedaba una franja vacía abajo)
+		["res://assets/art/espacio.png", Vector2(0.04, 0.05), Vector2(-400, -900), Vector2(2048, 0), 1.9],
 		# Oa a lo lejos: fija en pantalla, crece durante el viaje (ver _approach_oa)
 		["res://assets/art/planeta.png", Vector2(0.0, 0.0), Vector2(1300, 160), Vector2(0, 0), 0.4],
 		["res://assets/art/oa_ciudad.png", Vector2(0.18, 0.25), Vector2(0, 40), Vector2(2400, 0), 1.0],
@@ -67,6 +69,9 @@ func _configure_hal(h: Hal) -> void:
 	h.construct = 0
 	h.set_suited(true)
 	h.max_alt = 700.0
+
+
+var _land_tw: Tween = null      # planeo del aterrizaje (se corta si se salta)
 
 
 func _setup() -> void:
@@ -153,6 +158,8 @@ func _start_phase(p: String) -> void:
 	# cada fase empieza con el control libre (el final del duelo bloqueaba con
 	# lock_input(99) y el descanso arrancaba sin movimiento)
 	unlock_input()
+	if _land_tw != null and _land_tw.is_valid():
+		_land_tw.kill()
 	match p:
 		"viaje":
 			_phase_viaje()
@@ -166,6 +173,8 @@ func _start_phase(p: String) -> void:
 			_phase_construcciones()
 		"circuito":
 			_phase_circuito()
+		"aterrizaje":
+			_phase_aterrizaje()
 		"combate":
 			_phase_combate()
 		"duelo":
@@ -473,7 +482,8 @@ func _next_construct_step() -> void:
 					w.queue_free()
 			walls.clear()
 			var b := add_prop("barrier", WALL_X, 130.0, 0.0)
-			b.hp = 50.0
+			# cae al primer golpe válido (martillo o caza pesado): sin golpes extra
+			b.hp = 1.0
 			_move_kilowog(1150.0, -1)
 			cine.play([
 				["line", "KILOWOG", "Construcción nueva: PLATAFORMA. Ahí delante el campo te corta el vuelo. Constrúyete el camino."],
@@ -560,6 +570,11 @@ func on_projectile_reflected() -> void:
 
 func on_barrier_broken(b: Prop) -> void:
 	super.on_barrier_broken(b)
+	# rotura clara al primer golpe: estallido, onda y pausa breve
+	burst("boom", b.wx, b.wz, 200.0, Color(0.5, 1.0, 0.7), 1.6)
+	burst("ring", b.wx, b.wz, 0.0, Color(0.5, 1.0, 0.7), 1.4)
+	shake(14.0)
+	hitstop(0.08)
 	_creative = hal.construct
 	add_score("constructs", 300)
 
@@ -642,7 +657,53 @@ func _circuit_done() -> void:
 		return
 	add_score("objectives", 600)
 	Game.flash_fade(0.9)
-	_start_phase("combate")
+	_start_phase("aterrizaje")
+
+
+## Fin del circuito: Hal baja en planeo hasta la plataforma de Kilowog,
+## frena, toca suelo con una onda del anillo y se incorpora.
+func _phase_aterrizaje() -> void:
+	_clear_stage()
+	_sky("oa")
+	bounds = Vector2(0, 2700)
+	_build_oa_decor(false)
+	kilowog = _add_npc("kilowog", 1250.0, 40.0, -1)
+	_place_hal(150.0, 150.0, 560.0)
+	hal.state = "cutscene"
+	hal.facing = 1
+	hal.rig.set_pose(Hal.POSES["hover"], 100.0)
+	hal.rig.snap_pose()
+	Sfx.music("musica_combate")
+	var tw := create_tween()
+	_land_tw = tw
+	# planeo: avanza y desciende; al final frena y se pone de pie
+	tw.tween_property(hal, "wx", 760.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(hal, "alt", 70.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(hal, "alt", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(_hal_touchdown)
+	cine.play([
+		["cam", 700.0, 470.0, 0.9, 1.4],
+		["wait", 3.2],
+		["line", "KILOWOG", "Aterrizaje limpio. Para ser un poozer."],
+		["line", "HAL", "Te lo dije: si sé hacer algo, es volar."],
+		["line", "KILOWOG", "Volar sabe cualquiera con un anillo. Ahora veamos si sabes pelear."],
+		["fade", 0.8],
+	], func() -> void: _start_phase("combate"))
+
+
+func _hal_touchdown() -> void:
+	if phase != "aterrizaje":
+		return
+	hal.rig.set_pose(Hal.POSES["slam"], 14.0)
+	burst("ring", hal.wx, hal.wz, 0.0, Color(0.5, 1.0, 0.7), 1.0)
+	burst("spark", hal.wx, hal.wz, 10.0, Color(0.6, 1.0, 0.75), 1.0)
+	shake(5.0)
+	Sfx.play("stomp", -4.0, 0.05, 1.1)
+	get_tree().create_timer(0.35).timeout.connect(func() -> void:
+		if phase == "aterrizaje":
+			hal.rig.set_pose(Hal.POSES["idle"], 5.0)
+			if kilowog != null and is_instance_valid(kilowog):
+				kilowog.facing = -1)
 
 
 ## Prueba c) combate: esquivas, bloqueos, contraataques, gestión de la
@@ -846,6 +907,10 @@ func _sinestro_strikes(sx: float) -> void:
 	for c in world.get_children():
 		if c is SinestroFx:
 			c.queue_free()
+	# Sinestro sigue en escena: se saca de la lista antes de limpiar enemigos
+	# (antes clear_enemies lo borraba y desaparecía en plena conversación)
+	enemies.erase(sinestro)
+	boss = null
 	clear_enemies()
 	hal.state = "cutscene"
 	hal.invuln = 9.0
@@ -910,14 +975,16 @@ func _phase_descanso() -> void:
 	lodge.z_index = -55
 	world.add_child(lodge)
 	_decor.append(lodge)
-	_add_npc("alien", 1150.0, 60.0, -1, {"skin": Color("#d07a3a"), "skin_dk": Color("#7a4020"), "crest": true})
-	_add_npc("alien", 1700.0, 210.0, 1, {"skin": Color("#9a8fc8"), "skin_dk": Color("#564c86")})
-	_add_npc("alien", 1820.0, 200.0, -1, {"skin": Color("#7fb6a0"), "skin_dk": Color("#3f6a58"), "masked": false})
-	kilowog = _add_npc("kilowog", 2500.0, 90.0, -1)
-	sinestro_npc = _add_npc("sinestro", 3450.0, 30.0, 1)
+	# Kilowog y Sinestro siguen junto a Hal tras el duelo (a la vista desde el
+	# primer fotograma); los demás Linternas, más adelante en la plataforma
+	kilowog = _add_npc("kilowog", 1000.0, 90.0, -1)
+	sinestro_npc = _add_npc("sinestro", 1450.0, 40.0, -1)
+	_add_npc("alien", 2150.0, 60.0, -1, {"skin": Color("#d07a3a"), "skin_dk": Color("#7a4020"), "crest": true})
+	_add_npc("alien", 2700.0, 210.0, 1, {"skin": Color("#9a8fc8"), "skin_dk": Color("#564c86")})
+	_add_npc("alien", 2820.0, 200.0, -1, {"skin": Color("#7fb6a0"), "skin_dk": Color("#3f6a58"), "masked": false})
 	_talked = {}
-	add_poi("hablar_kilowog", 2400.0, 130.0, "Hablar con Kilowog").set_meta("look", "none")
-	add_poi("hablar_sinestro", 3350.0, 80.0, "Hablar con Sinestro").set_meta("look", "none")
+	add_poi("hablar_kilowog", 900.0, 130.0, "Hablar con Kilowog").set_meta("look", "none")
+	add_poi("hablar_sinestro", 1350.0, 80.0, "Hablar con Sinestro").set_meta("look", "none")
 	_fliers.active = true
 	Sfx.music("musica_menu")
 	hud.objective = "Habla con Kilowog y con Sinestro"
@@ -932,9 +999,9 @@ func _rest_process() -> void:
 	if cine.active:
 		return
 	# diálogos ambientales al pasar junto a otros Linternas
-	if absf(hal.wx - 1150.0) < 200.0:
+	if absf(hal.wx - 2150.0) < 200.0:
 		say_once("amb1", "LINTERNA", "¿Ese es el humano? Dicen que el anillo de Abin Sur lo buscó a él.", 3.2)
-	if absf(hal.wx - 1760.0) < 220.0:
+	if absf(hal.wx - 2760.0) < 220.0:
 		say_once("amb2", "LINTERNA", "Ha aguantado a Sinestro más que la mayoría de reclutas.", 3.0)
 		say_once("amb3", "LINTERNA", "Más que la mayoría... no es lo mismo que ganar.", 2.8)
 
@@ -1165,7 +1232,7 @@ func debug_phase(p: String) -> void:
 			sinestro.state = "idle"
 			sinestro.take_hit({"dmg": sinestro.hp, "dir": 1, "heavy": true})
 		return
-	if p in ["construcciones", "circuito", "combate", "duelo", "descanso", "noche"]:
+	if p in ["construcciones", "circuito", "aterrizaje", "combate", "duelo", "descanso", "noche"]:
 		hal.unlock_all()
 	if p == "construcciones":
 		_start_phase("kilowog")

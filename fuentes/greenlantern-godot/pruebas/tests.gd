@@ -504,7 +504,7 @@ func _test_cap2_phases() -> void:
 	# fase pedida: fases aceptables tras saltar su cinemática
 	var expect := {
 		"viaje": ["viaje"], "llegada": ["llegada"], "camara": ["camara", "kilowog", "construcciones"],
-		"construcciones": ["construcciones"], "circuito": ["circuito"], "combate": ["combate"],
+		"construcciones": ["construcciones"], "circuito": ["circuito"], "aterrizaje": ["aterrizaje", "combate"], "combate": ["combate"],
 		"duelo": ["duelo"], "descanso": ["descanso"],
 	}
 	for p in expect.keys():
@@ -545,6 +545,8 @@ func _test_cap2_duel() -> void:
 		_check(is_instance_valid(fx), "constructo %s creado" % k)
 	await _frames(30)
 	lv.debug_phase("rendir")
+	await _frames(20)
+	_check(lv.sinestro != null and is_instance_valid(lv.sinestro), "Sinestro sigue en escena tras ganar el duelo")
 	await _wait_until(func() -> bool:
 		if lv.cine.active:
 			lv.cine.skip()
@@ -557,6 +559,8 @@ func _test_cap2_duel() -> void:
 		return lv.input_enabled(), 4.0)
 	_check(lv.input_enabled(), "tras el duelo el jugador recupera el control")
 	_check(lv.hal.state == "free", "Hal puede moverse en el descanso (estado %s)" % lv.hal.state)
+	for npc in [lv.kilowog, lv.sinestro_npc]:
+		_check(npc != null and is_instance_valid(npc) and absf(npc.wx - lv.hal.wx) < 1200.0, "Kilowog y Sinestro a la vista en el descanso")
 	await _unload(lv)
 
 

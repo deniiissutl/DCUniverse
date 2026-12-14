@@ -10,7 +10,9 @@ var barrier: Prop = null
 
 func _bg_layers() -> Array:
 	return [
-		["res://assets/art/espacio.png", Vector2(0.04, 0.05), Vector2(-300, -560), Vector2(2048, 0), 1.25],
+		# espacio: 2048x1152 a escala 1.9 cubre de y=-900 a y=1290 (pantalla entera
+		# también con la cámara alejada; antes quedaba una franja vacía abajo)
+		["res://assets/art/espacio.png", Vector2(0.04, 0.05), Vector2(-400, -900), Vector2(2048, 0), 1.9],
 		["res://assets/art/planeta.png", Vector2(0.07, 0.07), Vector2(1250, -320), Vector2(0, 0), 0.6, true],
 		["res://assets/art/oa_lejos.png", Vector2(0.18, 0.25), Vector2(0, 40), Vector2(2400, 0), 1.0],
 		["res://assets/art/oa_cerca.png", Vector2(0.38, 0.45), Vector2(0, 230), Vector2(2400, 0), 1.0],

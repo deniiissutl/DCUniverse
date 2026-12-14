@@ -68,7 +68,8 @@ func _bg_layers() -> Array:
 	return [
 		["res://assets/art/cielo_ocaso.png", Vector2(0.03, 0.05), Vector2(-300, -780), Vector2(2048, 0), 1.6],
 		["res://assets/art/cielo_noche.png", Vector2(0.03, 0.05), Vector2(-300, -780), Vector2(2048, 0), 1.6],
-		["res://assets/art/espacio.png", Vector2(0.04, 0.05), Vector2(-300, -780), Vector2(2048, 0), 1.6],
+		# espacio: a escala 1.9 cubre la pantalla entera (antes, franja vacía abajo)
+		["res://assets/art/espacio.png", Vector2(0.04, 0.05), Vector2(-400, -900), Vector2(2048, 0), 1.9],
 		# la Tierra queda fija en pantalla (sin desplazamiento): se mueve a mano en _ascent_sky
 		["res://assets/art/tierra.png", Vector2(0.0, 0.0), Vector2(1100, 640), Vector2(0, 0), 1.5],
 		["res://assets/art/desierto_lejos.png", Vector2(0.16, 0.25), Vector2(0, 250), Vector2(2400, 0), 1.0],

@@ -1,5 +1,14 @@
 # Changelog — Green Lantern (2012)
 
+## Sin versión — Ajustes finos: escenas, Kilowog y combate (desarrollo)
+- Espacio: la capa `espacio.png` terminaba hacia y≈880 y dejaba abajo una franja del color de fondo; ahora va a escala 1,9 desde y=−900 y cubre la pantalla entera, también con la cámara alejada (Capítulos 1 y 2 y prueba de Oa).
+- Kilowog: el cuello era una cápsula de piel que asomaba sobre el hombro; ahora es el cuello alto del uniforme (verde con ribete negro). La cabeza no cambia.
+- Barrera de la prueba de construcciones: cae al primer golpe válido (martillo o caza pesado), con estallido, onda y una pausa breve.
+- Nueva fase `aterrizaje` tras el circuito de vuelo: Hal baja planeando hasta la plataforma de Kilowog, toca suelo con una onda del anillo, se incorpora y hablan antes del combate. Si se salta la escena, el planeo se corta.
+- Sinestro camina en el duelo (ciclo de piernas y brazos, también al retroceder) en lugar de deslizarse; en el aire flota.
+- Tras el duelo, Sinestro ya no desaparece (`clear_enemies` lo borraba en plena conversación). En el descanso, Kilowog y Sinestro están junto a Hal desde el primer fotograma; los demás Linternas, más adelante.
+- Tests: fase de aterrizaje y presencia de Sinestro y Kilowog tras el duelo (TESTS OK 191).
+
 ## Sin versión — Bloque 3: duelo con Sinestro y desbloqueo (desarrollo)
 - Duelo con Sinestro: aterrizaje con impacto de luz; aura verde pulsante con motas; nuevos constructos `SinestroFx` (maza gigante que cae del cielo, jaula de barrotes que se cierra sobre Hal); abanico de cinco hojas que salen tras sus hombros; destello (si Hal se le pega, reaparece al otro lado con estela y ataca sin pausa).
 - Segunda fase «dominio» al 75 % de vida: se eleva, suelta una onda que aparta a Hal («Basta de tantear. Esto es control.») y encadena los ataques más deprisa, con más maza y doble jaula.
