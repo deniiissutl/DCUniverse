@@ -12,10 +12,10 @@ const FILES := [
 	{"name": "Tomar-Re", "key": "tomar_re", "sub": "Consejero veterano", "text": "Reflexivo y paciente. Prefiere entender un problema antes de golpearlo. Aliado cercano de Hal.", "lock": false},
 	{"name": "Salaak", "key": "salaak", "sub": "Coordinación operativa de Oa", "text": "Metódico y fiel al protocolo. Asigna patrullas y operaciones desde Oa, y choca a menudo con la improvisación de Hal.", "lock": false},
 	{"name": "Los Guardianes", "key": "guardianes", "sub": "Guardianes del Universo", "text": "Dirigen el Cuerpo desde la Cámara de los Guardianes, en Oa. Cinco voces destacan entre ellos: Reformista, Tradicionalista, Pragmático, Investigador y Mediador.", "lock": false},
-	{"name": "Arisia Rrab", "key": "arisia", "sub": "Expediente reservado", "text": "", "lock": true},
-	{"name": "Ch'p", "key": "chp", "sub": "Expediente reservado", "text": "", "lock": true},
-	{"name": "Katma Tui", "key": "katma_tui", "sub": "Expediente reservado", "text": "", "lock": true},
-	{"name": "G'nort", "key": "gnort", "sub": "Expediente reservado", "text": "", "lock": true},
+	{"name": "Arisia Rrab", "key": "arisia", "sub": "Green Lantern · Sector 2815", "text": "Joven, brillante y decidida a hacerse un nombre propio en el Cuerpo, lejos de la sombra de su familia. Se une a la historia en 2012.", "lock": true, "req": "cap5_done"},
+	{"name": "Ch'p", "key": "chp", "sub": "Green Lantern · H'lven", "text": "Pequeño, ágil y con un humor a prueba de crisis. Se cuela donde nadie más cabe y nunca deja atrás a los más vulnerables.", "lock": true, "req": "cap5_done"},
+	{"name": "Katma Tui", "key": "katma_tui", "sub": "Green Lantern · Korugar", "text": "Korugariana como Sinestro, pero con otra idea de su mundo. Ayuda a Hal a ver lo que la calma de Korugar esconde. Ayuda, pero no gobierna.", "lock": true, "req": "cap5_done"},
+	{"name": "G'nort", "key": "gnort", "sub": "Green Lantern", "text": "Torpe, entusiasta y de buen corazón. Sueña con su gran misión y, cuando llega el momento, no falla.", "lock": true, "req": "cap5_done"},
 ]
 const TECH := [
 	["Voluntad", "El anillo", "La energía del anillo nace de la voluntad de su portador. Cada construcción la consume; se recupera con calma y con cada golpe certero."],
@@ -27,6 +27,8 @@ const TECH := [
 	["Propulsor", "Construcción", "Construcción de vehículo: embestida rápida y un avión de luz que arrasa en línea recta."],
 	["Batería Central", "Oa", "El corazón de Oa. Recarga los anillos del Cuerpo y domina el horizonte del planeta."],
 ]
+## Capítulos implementados (1..PLAYABLE); el resto se ve bloqueado.
+const PLAYABLE := 8
 ## [título, año, lugar, adelanto sin destripes]
 const CHAPTERS := [
 	["El último vuelo", "2007", "La Tierra", "Un vuelo de pruebas, una nave caída en el desierto y un anillo que elige a Hal Jordan."],
@@ -35,8 +37,8 @@ const CHAPTERS := [
 	["El maestro y el alumno", "2007", "Oa", "Entrenamiento bajo la tutela de Sinestro, el Linterna más respetado del Cuerpo."],
 	["El guardián del sector", "2012", "Sector 2814", "Cinco años después, Hal patrulla su sector junto a un reparto que ha crecido."],
 	["El mundo de Sinestro", "2012", "Korugar", "Un viaje a Korugar, el planeta que Sinestro protege."],
-	["Orden absoluto", "2012", "Korugar", "Una investigación de campo que nadie en Oa ha pedido."],
-	["La traición", "2012", "Oa", "Los Guardianes se reúnen. Nada volverá a ser igual."],
+	["Orden absoluto", "2012", "Oa", "Las pruebas de Korugar llegan a Oa, y con ellas preguntas que nadie quiere responder."],
+	["La caída del orden", "2012", "Korugar", "El Cuerpo se divide. Nada volverá a ser igual."],
 	["La caída de Oa", "2012", "Oa", "El Cuerpo, frente a su hora más frágil."],
 	["El universo de antimateria", "2012", "Qward", "Más allá de la frontera, donde se forja el miedo."],
 	["La luz contra el miedo", "2012", "Oa", "La batalla por el corazón del Cuerpo."],
@@ -130,8 +132,8 @@ func _build_campaign(page: VBoxContainer) -> Control:
 	var items: Array = []
 	for i in CHAPTERS.size():
 		var c: Array = CHAPTERS[i]
-		# jugables: el 1 y, con el 1 completado, el 2
-		var playable: bool = i == 0 or (i == 1 and bool(Game.progress.get("cap1_done", false)))
+		# jugables: el 1 y cada capítulo implementado con el anterior completado
+		var playable: bool = i == 0 or (i < PLAYABLE and bool(Game.progress.get("cap%d_done" % i, false)))
 		var key: String = "cap%d" % (i + 1)
 		var hero := {"eyebrow": "Capítulo %d  ·  %s  ·  %s" % [i + 1, c[1], c[2]], "title": c[0], "body": c[3], "watermark": "%02d" % (i + 1),
 			"chips": _rank_chips(key) if playable else [c[1], c[2]],
@@ -292,5 +294,7 @@ func _slider_row(label: String, key: String, lo: float, hi: float, desc: String)
 
 func _launch(mission: String) -> void:
 	Game.mission = mission
-	var scenes := {"cap1": "res://scenes/Cap01.tscn", "cap2": "res://scenes/Cap02.tscn"}
+	var scenes := {}
+	for n in range(1, PLAYABLE + 1):
+		scenes["cap%d" % n] = "res://scenes/Cap%02d.tscn" % n
 	Game.go(scenes.get(mission, "res://scenes/Sim.tscn"))

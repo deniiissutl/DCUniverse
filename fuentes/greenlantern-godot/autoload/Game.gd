@@ -33,6 +33,13 @@ var progress := {
 	"proto_done": false,
 	"cap1_done": false,
 	"cap2_done": false,
+	"cap3_done": false,
+	"cap4_done": false,
+	"cap5_done": false,
+	"cap6_done": false,
+	"cap7_done": false,
+	"cap8_done": false,
+	"cap5_side": [],          # historias opcionales completadas en el Capítulo 5
 	"best": {},               # misión -> {"rank": "A", "score": 12345}
 	"seen_files": [],
 }

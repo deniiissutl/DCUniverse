@@ -31,6 +31,14 @@ var wears_ring: bool = true
 ## 0..1 cuánto del traje se ha formado (transformación del juramento): la
 ## luz lo construye desde la mano del anillo hacia el resto del cuerpo.
 var suit_k: float = 1.0
+## Ropa sin traje: por defecto, el mono de piloto de Hal; los civiles cambian
+## estos colores (y `hand_col`, el color de las manos) para vestir distinto.
+var cloth := FLIGHT
+var cloth_dk := FLIGHT_DK
+var cloth_hi := FLIGHT_HI
+var belt := LEATHER
+var patch_on: bool = true
+var hand_col := SKIN
 var _t: float = 0.0
 
 
@@ -87,16 +95,16 @@ func _c(col: Color, back: bool) -> Color:
 
 func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 	if not _ps(0.68 if back else 0.58):
-		cap(P, K, 12.0, 9.5, _c(FLIGHT, back))
-		cap(K, F, 9.5, 7.5, _c(FLIGHT, back))
+		cap(P, K, 12.0, 9.5, _c(cloth, back))
+		cap(K, F, 9.5, 7.5, _c(cloth, back))
 		var bt: Vector2 = K.lerp(F, 0.62)
-		cap(bt, F, 8.5, 7.5, _c(LEATHER, back))
-		poly(PackedVector2Array([F + Vector2(-8, -9), F + Vector2(5, -10), F + Vector2(16, -5), F + Vector2(18, 0), F + Vector2(-9, 0)]), _c(LEATHER.darkened(0.3), back))
+		cap(bt, F, 8.5, 7.5, _c(belt, back))
+		poly(PackedVector2Array([F + Vector2(-8, -9), F + Vector2(5, -10), F + Vector2(16, -5), F + Vector2(18, 0), F + Vector2(-9, 0)]), _c(belt.darkened(0.3), back))
 		if not outline_pass:
 			# bolsillo del muslo
 			var dd: Vector2 = (K - P).normalized()
 			var nn: Vector2 = dd.orthogonal()
-			line(P.lerp(K, 0.45) + nn * 6.0, P.lerp(K, 0.75) + nn * 6.0, _c(FLIGHT_DK, back), 3.0)
+			line(P.lerp(K, 0.45) + nn * 6.0, P.lerp(K, 0.75) + nn * 6.0, _c(cloth_dk, back), 3.0)
 		return
 	cap(P, K, 11.5, 9.0, _c(BLACK, back))
 	cap(K, F, 9.0, 7.0, _c(BLACK, back))
@@ -114,14 +122,14 @@ func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 
 func _arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
 	if not _ps(0.3 if back else 0.12):
-		cap(S, E, 10.5, 9.0, _c(FLIGHT, back))
-		cap(E, Hd, 9.0, 7.5, _c(FLIGHT, back))
+		cap(S, E, 10.5, 9.0, _c(cloth, back))
+		cap(E, Hd, 9.0, 7.5, _c(cloth, back))
 		var dd: Vector2 = (Hd - E).normalized()
 		var nn: Vector2 = dd.orthogonal()
-		if not back and not outline_pass:
+		if patch_on and not back and not outline_pass:
 			# parche naranja del hombro
 			draw_circle(S.lerp(E, 0.3) + nn * 2.0, 5.0, shade(PATCH))
-		draw_hand(Hd, dd, 8.0, _c(SKIN, back))
+		draw_hand(Hd, dd, 8.0, _c(hand_col, back))
 		if wears_ring and not back and not outline_pass:
 			var rq: Vector2 = Hd + dd * 6.0 + nn * 3.0
 			draw_circle(rq, 4.2 + ring_glow * 3.0, Color(RING, 0.3 + ring_glow * 0.6))
@@ -155,14 +163,14 @@ func _torso() -> void:
 		C + fw * 17.0 - up * 16.0, C + fw * 15.0 + up * 2.0, C + fw * 8.0 + up * 8.0,
 		C - fw * 10.0 + up * 7.0, C - fw * 16.0 - up * 8.0, P - fw * 14.0 + up * 26.0])
 	if not _ps(0.42):
-		poly(body, FLIGHT)
+		poly(body, cloth)
 		if outline_pass:
 			return
 		# cremallera, cinturón y bolsillo del pecho del mono de vuelo
-		line(C + fw * 15.0 + up * 4.0, P + fw * 12.0 + up * 8.0, FLIGHT_DK, 2.0)
-		line(P + fw * 13.0 + up * 6.0, P - fw * 13.0 + up * 6.0, LEATHER, 5.0)
-		draw_rect(Rect2(C + fw * 4.0 - up * 8.0, Vector2(9, 7)), shade(FLIGHT_HI))
-		line(C - fw * 14.0 - up * 6.0, C + fw * 10.0 + up * 6.0, FLIGHT_HI, 1.5)
+		line(C + fw * 15.0 + up * 4.0, P + fw * 12.0 + up * 8.0, cloth_dk, 2.0)
+		line(P + fw * 13.0 + up * 6.0, P - fw * 13.0 + up * 6.0, belt, 5.0)
+		draw_rect(Rect2(C + fw * 4.0 - up * 8.0, Vector2(9, 7)), shade(cloth_hi))
+		line(C - fw * 14.0 - up * 6.0, C + fw * 10.0 + up * 6.0, cloth_hi, 1.5)
 		return
 	poly(body, BLACK)
 	if outline_pass:

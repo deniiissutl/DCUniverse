@@ -79,7 +79,10 @@ func _ready() -> void:
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	var first: Button = null
 	if String(info_d.get("next", "")) != "":
-		var nx := UI.button(String(info_d.get("next_label", "Continuar")), func() -> void: Game.go(String(info_d["next"])))
+		var nx := UI.button(String(info_d.get("next_label", "Continuar")), func() -> void:
+			if info_d.has("next_mission"):
+				Game.mission = String(info_d["next_mission"])
+			Game.go(String(info_d["next"])))
 		nx.custom_minimum_size.x = 300
 		btns.add_child(nx)
 		first = nx

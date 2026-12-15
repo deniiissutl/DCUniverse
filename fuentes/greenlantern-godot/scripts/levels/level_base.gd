@@ -473,7 +473,9 @@ func _clean_lists() -> void:
 	projectiles = projectiles.filter(func(p): return is_instance_valid(p))
 	platforms = platforms.filter(func(p): return is_instance_valid(p))
 	tokens = tokens.filter(func(e): return is_instance_valid(e) and not e.dead and e.token)
-	targets = targets.filter(func(t): return is_instance_valid(t) if t is Object and not (t is RefCounted) else true)
+	# is_instance_valid antes que «is»: un objetivo ya liberado (mina del vuelo
+	# guiado) no se puede comprobar con «is»
+	targets = targets.filter(func(t): return is_instance_valid(t))
 	walls = walls.filter(func(w): return is_instance_valid(w) and not w.dead)
 	interactables = interactables.filter(func(p): return is_instance_valid(p) and not p.taken)
 

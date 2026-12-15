@@ -56,6 +56,10 @@ func _run() -> void:
 	await _test_cap2_dodge_cannon()
 	await _test_cap2_duel()
 	await _test_mouse_attacks()
+	await _test_chapters_3_8()
+	await _test_rival_containment()
+	await _test_cap3_training()
+	await _test_sistemas()
 	_case = "errores de script"
 	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
 	OS.remove_logger(_log)
@@ -594,6 +598,54 @@ func _test_cap2_duel() -> void:
 	await _unload(lv)
 
 
+## Capítulos 3 a 8: cada fase arranca (saltando su cinemática) con anillo,
+## límites válidos, Hal dentro de ellos y sin enemigos liberados en la lista.
+func _test_chapters_3_8() -> void:
+	for n in range(3, 9):
+		var path: String = "res://scenes/Cap%02d.tscn" % n
+		var lv: Node = await _load(path, "cap%d" % n)
+		var phases: Array = lv.phases()
+		await _unload(lv)
+		for p in phases:
+			_case = "cap%d %s" % [n, p]
+			lv = await _load(path, "cap%d" % n)
+			lv.debug_phase(p)
+			for i in 3:
+				if lv.cine.active:
+					lv.cine.skip()
+				await _frames(3)
+			var hal: Hal = lv.hal
+			_check(phases.has(String(lv.phase)), "fase conocida (es %s)" % lv.phase)
+			_check(hal.has_ring, "Hal lleva el anillo")
+			_check(lv.bounds.x < lv.bounds.y, "límites válidos")
+			if not hal.guided and hal.rig.visible:
+				_check(hal.wx >= lv.bounds.x - 1.0 and hal.wx <= lv.bounds.y + 1.0, "Hal dentro de los límites (%.0f en %s)" % [hal.wx, lv.bounds])
+			_check(lv.enemies.all(func(x: Variant) -> bool: return is_instance_valid(x)), "sin enemigos liberados en la lista")
+			await _unload(lv)
+
+
+## Contención no letal (Capítulo 7): un golpe fuerte a un compañero debilitado
+## cuenta como grave, y al agotar su resistencia queda en una burbuja.
+func _test_rival_containment() -> void:
+	_case = "cap7 contención"
+	var lv: Node = await _load("res://scenes/Cap07.tscn", "cap7")
+	lv.debug_phase("patrulla")
+	await _wait_until(func() -> bool:
+		if lv.cine.active:
+			lv.cine.skip()
+		return lv.rivals_left() == 3, 6.0)
+	_check(lv.rivals_left() == 3, "tres Linternas que contener (%d)" % lv.rivals_left())
+	var r: Node = lv.rivals[0]
+	r.take_hit({"dmg": 10.0, "dir": 1})
+	_check(lv.harsh_hits == 0, "un golpe normal no es grave")
+	r.hp = r.max_hp * 0.3
+	r.take_hit({"dmg": 30.0, "dir": 1})
+	_check(lv.harsh_hits == 1, "golpe fuerte a un compañero debilitado = grave")
+	_check(r.contained and not r.is_target(), "contenido en una burbuja y fuera de los objetivos")
+	_check(lv.rivals_left() == 2, "quedan dos")
+	await _unload(lv)
+
+
 ## Clic izquierdo: un ataque por pulsación y ninguno con la entrada bloqueada.
 func _test_mouse_attacks() -> void:
 	_case = "ratón"
@@ -625,4 +677,227 @@ func _test_mouse_attacks() -> void:
 	await _frames(2)
 	_check(hal.state != "attack", "sin ataque con la entrada bloqueada")
 	click.call(false)
+	await _unload(lv)
+
+
+## Capítulo 3: el Gran Archivo proyecta recuerdos, Kilowog supervisa volando y
+## cada sección del entrenamiento se resuelve con una construcción distinta.
+func _test_cap3_training() -> void:
+	var skip := func(lv: Node) -> bool:
+		if lv.cine.active:
+			lv.cine.skip()
+		return false
+	var lv: Node
+	# archivo: la archivera lleva a la primera parada y aparece el recuerdo
+	_case = "cap3 archivo"
+	lv = await _load("res://scenes/Cap03.tscn", "cap3")
+	lv.debug_phase("historia")
+	await _wait_until(func() -> bool: skip.call(lv); return lv._goal_done.is_valid(), 4.0)
+	lv._talked["guia"] = true
+	await _wait_until(func() -> bool: skip.call(lv); return lv._tour_i == 0, 4.0)
+	lv.hal.wx = float(lv._tour[0][0]) - 150.0
+	await _wait_until(func() -> bool: return is_instance_valid(lv._holo), 6.0)
+	_check(is_instance_valid(lv._holo) and lv._holo.kind == "fundadores", "recuerdo de la primera parada proyectado")
+	await _unload(lv)
+	# Kilowog despega y sigue a Hal desde el aire
+	_case = "cap3 Kilowog supervisa"
+	lv = await _load("res://scenes/Cap03.tscn", "cap3")
+	lv.debug_phase("rescate")
+	await _wait_until(func() -> bool: skip.call(lv); return not lv.cine.active and lv._watchers.size() > 0, 5.0)
+	var kw: Node = lv._kw()
+	lv.hal.wx = 2200.0
+	await _seconds(2.5)
+	_check(kw != null and kw.hover and kw.alt > 200.0, "Kilowog vuela (alt %.0f)" % (kw.alt if kw else 0.0))
+	_check(kw != null and absf(kw.wx - lv.hal.wx) < 700.0, "Kilowog sigue a Hal (%.0f px)" % (absf(kw.wx - lv.hal.wx) if kw else 0.0))
+	_check(kw != null and kw.facing == (1 if lv.hal.wx > kw.wx else -1), "Kilowog mira a Hal")
+	# puente: una plataforma sobre el hueco hace cruzar a los atrapados
+	_case = "cap3 puente"
+	lv._rescate_puente()
+	await _wait_until(func() -> bool: skip.call(lv); return lv.drill == "puente" and not lv.cine.active, 5.0)
+	_check(lv.pits.size() == 1, "hay un abismo")
+	await _seconds(0.5)
+	_check(lv._crossed == 0, "sin puente nadie cruza")
+	lv.spawn_platform(1610.0, 150.0)
+	await _seconds(1.6)
+	_check(lv._crossed >= 1, "con puente cruza el primero (%d)" % lv._crossed)
+	# núcleo: el escudo mantenido al lado lo estabiliza
+	_case = "cap3 núcleo"
+	lv._rescate_nucleo()
+	await _wait_until(func() -> bool: skip.call(lv); return lv.drill == "nucleo" and not lv.cine.active, 5.0)
+	var core: Node = lv.core
+	lv.hal.wx = core.wx - 120.0
+	lv.hal.wz = core.wz
+	await _seconds(1.0)
+	_check(core.k < 0.05, "sin escudo no se estabiliza")
+	lv.hal.shielding = true
+	await _seconds(1.5)
+	_check(core.k > 0.2, "con escudo se estabiliza (k %.2f)" % core.k)
+	lv.hal.shielding = false
+	await _unload(lv)
+	# desvío: un orbe devuelto con el escudo cuenta; uno que llega daña la cápsula
+	_case = "cap3 desvío"
+	lv = await _load("res://scenes/Cap03.tscn", "cap3")
+	lv.debug_phase("sinestro")
+	await _frames(3)
+	lv._desvio()
+	await _wait_until(func() -> bool: skip.call(lv); return lv.drill == "desvio" and not lv.cine.active, 5.0)
+	lv._throw_orb()
+	var orb: Projectile = lv._orbs[0]
+	orb.team = 0
+	await _frames(3)
+	_check(lv._stopped == 1, "orbe devuelto cuenta (%d)" % lv._stopped)
+	lv._orb_t = 99.0
+	var hp0: float = lv.pod.hp
+	var o2: Projectile = lv.spawn_projectile(1, Vector3(lv.pod.wx, lv.pod.wz, 60.0), Vector3.ZERO, 8.0, {"radius": 18.0})
+	lv._orbs.append(o2)
+	await _frames(3)
+	_check(lv.pod.hp < hp0, "orbe que llega daña la cápsula")
+	await _unload(lv)
+	# anclaje: golpear empuja hacia la grieta; el gancho lo ancla
+	_case = "cap3 anclaje"
+	lv = await _load("res://scenes/Cap03.tscn", "cap3")
+	lv.debug_phase("sinestro")
+	await _frames(3)
+	lv._anclaje()
+	await _wait_until(func() -> bool: skip.call(lv); return lv.drill == "anclaje" and not lv.cine.active and lv.shards.size() > 0, 6.0)
+	var sh: Node = lv.shards[0]
+	var x0: float = sh.wx
+	sh.take_hit({"dmg": 8.0, "dir": 1})
+	_check(sh.wx > x0 + 100.0 and not sh.anchored, "golpear lo acerca a la grieta")
+	sh.pulled(lv.hal)
+	_check(sh.anchored and lv._anchored == 1 and not lv.targets.has(sh), "el gancho lo ancla")
+	await _unload(lv)
+
+
+## Módulos de Prioridad 1 (`scripts/sistemas/`), probados sobre un escenario vacío.
+func _test_sistemas() -> void:
+	var lv: Node = await _load("res://scenes/Cap03.tscn", "cap3")
+	await _wait_until(func() -> bool:
+		if lv.cine.active:
+			lv.cine.skip()
+		return not lv.cine.active, 4.0)
+	lv.clear_stage()
+	lv.stage("oa", 4000, 500.0, 150.0)
+	lv._goal_check = Callable()
+	await _frames(2)
+	await _seconds(2.0)
+	var h: Hal = lv.hal
+	# construcciones: brecha, contención y ancla
+	_case = "sistemas construcciones"
+	var br: Construcciones.Brecha = Construcciones.brecha(lv, 1500.0, 1700.0, 2, 0.2)
+	var crossed: Array = [0]
+	br.on_done = func() -> void: crossed[0] = 1
+	await _seconds(0.3)
+	_check(br.crossed == 0 and not br.bridged(), "brecha: sin puente no cruza nadie")
+	lv.spawn_platform(1600.0, 150.0)
+	await _seconds(0.8)
+	_check(br.crossed == 2 and crossed[0] == 1, "brecha: con puente cruzan todos (%d)" % br.crossed)
+	var co: Construcciones.Contencion = Construcciones.contencion(lv, 2400.0, 120.0, 1.0, 30.0)
+	h.wx = 2300.0
+	h.wz = 120.0
+	h.alt = 0.0
+	h.shielding = true
+	await _seconds(1.3)
+	_check(co.done, "contención: el escudo al lado la estabiliza")
+	h.shielding = false
+	var an: Construcciones.Ancla = Construcciones.ancla(lv, 1000.0, 120.0, 200.0, 1400.0, 0.0)
+	var pushed: Array = [0]
+	an.on_push = func(_x: Node2D) -> void: pushed[0] += 1
+	an.take_hit({"dmg": 8.0, "c": 0})
+	_check(an.wx > 1100.0 and pushed[0] == 1, "ancla: golpear la acerca al peligro")
+	an.pulled(h)
+	_check(an.anchored and not lv.targets.has(an), "ancla: el gancho la sujeta")
+	var lostp: Construcciones.Ancla = Construcciones.ancla(lv, 1360.0, 120.0, 200.0, 1400.0, 200.0)
+	await _seconds(0.5)
+	_check(not is_instance_valid(lostp) or lostp.lost, "ancla: si llega al peligro se pierde")
+	# vuelo: circuito con maniobras
+	_case = "sistemas vuelo"
+	var ci: Vuelo.Circuito = Vuelo.circuito(lv, [[800.0, 130.0, 300.0, "aro"], [1200.0, 130.0, 400.0, "bajo"], [1600.0, 130.0, 300.0, "alto"]], 20.0)
+	h.wz = 130.0
+	h.alt = 300.0
+	h.wx = 760.0
+	await _frames(2)
+	h.wx = 840.0
+	await _frames(2)
+	_check(ci.idx == 1 and ci.running, "circuito: aro cruzado a su altura")
+	h.alt = 500.0
+	h.wx = 1240.0
+	await _frames(2)
+	_check(ci.idx == 1, "circuito: pasar por encima de una barrera baja no cuenta")
+	h.wx = 1160.0
+	await _frames(2)
+	h.alt = 250.0
+	h.wx = 1240.0
+	await _frames(2)
+	_check(ci.idx == 2, "circuito: por debajo sí cuenta")
+	h.alt = 360.0
+	h.wx = 1640.0
+	await _frames(2)
+	_check(ci.done, "circuito: muro superado por encima, completo")
+	var ct: Vuelo.Circuito = Vuelo.circuito(lv, [[3000.0, 130.0, 300.0], [3400.0, 130.0, 300.0]], 0.3)
+	h.wx = 2960.0
+	await _frames(2)
+	h.wx = 3040.0
+	await _seconds(0.5)
+	_check(ct.idx == 0 and ct.fails == 1, "circuito: sin tiempo se reinicia")
+	# investigación: pulso del escáner y rastros
+	_case = "sistemas investigación"
+	h.wx = 2000.0
+	h.wz = 120.0
+	h.alt = 0.0
+	var ra: Investigacion.Rastreo = Investigacion.pista(lv, [[2200.0, 120.0, "huella"], [3500.0, 120.0, "lejos"]], 600.0)
+	await _seconds(0.3)
+	_check(not ra.traces[0].revealed, "rastro oculto antes del pulso")
+	await _seconds(1.2)
+	_check(ra.traces[0].revealed and not ra.traces[1].revealed, "el pulso revela solo lo cercano")
+	h.wx = 2200.0
+	await _seconds(1.5)
+	_check(ra.found == 1, "analizar de cerca lo registra")
+	# entorno: puzle en orden
+	_case = "sistemas entorno"
+	var pz: Entorno.Puzle = Entorno.puzle(lv, [[1000.0, 100.0, 0.0, [Entorno.CANON]], [1200.0, 100.0, 0.0, [Entorno.GANCHO]]], "orden")
+	pz.nodes[0].take_hit({"c": Entorno.PUNO})
+	_check(not pz.nodes[0].lit, "nodo: la construcción equivocada no lo enciende")
+	pz.nodes[1].pulled(h)
+	_check(not pz.nodes[1].lit and pz.resets == 1, "puzle en orden: fuera de turno se reinicia")
+	pz.nodes[0].take_hit({"c": Entorno.CANON})
+	pz.nodes[1].pulled(h)
+	await _frames(2)
+	_check(pz.done, "puzle en orden: resuelto")
+	var pt: Entorno.Puzle = Entorno.puzle(lv, [[2600.0, 100.0, 0.0, [Entorno.ESCUDO]]], "todos")
+	h.wx = 2580.0
+	h.wz = 100.0
+	h.shielding = true
+	await _frames(3)
+	h.shielding = false
+	_check(pt.done, "nodo de ESCUDO: se enciende cubriéndolo")
+	# combate: desarme y captura
+	_case = "sistemas captura"
+	var ar: Captura.Armado = Captura.armado(lv, 3000.0, 120.0)
+	await _frames(2)
+	ar.take_hit({"c": 0, "dmg": 30.0})
+	_check(ar.state == "armado", "armado: el puño choca con la guardia")
+	ar.take_hit({"c": 1, "dmg": 12.0})
+	_check(ar.state == "desarmado", "la ESPADA lo desarma")
+	ar.pulled(h)
+	_check(ar.state == "capturado" and Captura.capturados([ar]) == 1 and not lv.targets.has(ar), "el GANCHO lo captura")
+	var ar2: Captura.Armado = Captura.armado(lv, 3300.0, 120.0)
+	await _frames(2)
+	ar2.pulled(h)
+	_check(ar2.state == "desarmado", "el GANCHO a distancia también desarma")
+	ar2.take_hit({"c": 0, "dmg": 40.0, "dir": 1})
+	_check(ar2.state == "capturado", "desarmado y sin aguante: capturado")
+	# NPC: supervisión en vuelo
+	_case = "sistemas supervisión"
+	var kw: Node2D = lv.npc("kilowog", 1000.0, 100.0)
+	var vg: Supervision.Vigia = Supervision.vigilar(lv, kw, 300.0, 300.0)
+	h.wx = 1800.0
+	h.alt = 0.0
+	await _seconds(2.5)
+	_check(kw.alt > 200.0 and absf(kw.wx - h.wx) < 650.0 and kw.facing == (1 if h.wx > kw.wx else -1), "vigía: vuela, sigue y mira a Hal")
+	vg.remark("t_rm", "KILOWOG", "Prueba.")
+	_check(lv._lines_said.has("t_rm"), "vigía: comenta una vez")
+	vg.land()
+	await _seconds(1.0)
+	_check(kw.alt < 5.0 and not kw.hover, "vigía: aterriza")
 	await _unload(lv)

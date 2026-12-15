@@ -94,7 +94,7 @@ func _setup() -> void:
 
 
 func results_info() -> Dictionary:
-	return {"title": "CAPÍTULO 2 COMPLETADO", "sub": "Voluntad es poder", "key": "cap2", "replay": "res://scenes/Cap02.tscn", "next": ""}
+	return {"title": "CAPÍTULO 2 COMPLETADO", "sub": "Voluntad es poder", "key": "cap2", "replay": "res://scenes/Cap02.tscn", "next": "res://scenes/Cap03.tscn", "next_label": "Capítulo 3", "next_mission": "cap3"}
 
 
 # ---------------------------------------------------------------- fondo y suelo

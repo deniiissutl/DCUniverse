@@ -15,7 +15,9 @@ config/version="0.3.2"
 config/description="GREEN LANTERN (2012) — DCU NV. Prototipo jugable: Centro de entrenamiento de Oa."
 run/main_scene="res://scenes/Title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.0078, 0.0627, 0.0392, 1)
+boot_splash/image="res://splash.png"
 
 [autoload]
 

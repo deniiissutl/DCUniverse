@@ -48,6 +48,16 @@ lo que hace falta para trabajar en el código.
 - `levels/cap02.gd` (escena `Cap02.tscn`): Capítulo 2, ver `docs/CAPITULO_02.md`
   (Oa; `sinestro_boss.gd` es el duelo; `lantern_rig.gd` Sinestro/Kilowog/Linternas;
   `guardian_rig.gd` Guardianes).
+- `levels/cap03.gd` … `cap08.gd` (escenas `Cap03.tscn` … `Cap08.tscn`): Capítulos 3 a 8,
+  ver `docs/CAPITULOS_03_08.md`. Heredan de `levels/chapter_base.gd` (`ChapterBase`):
+  fases `_ph_<nombre>`, objetivos `goal`/`goal_n`, civiles, estructuras, objetivos a
+  proteger, aliados, Linternas a contener sin herir y cartela de fin. El menú los abre
+  con el capítulo anterior completado (`title.gd`, `PLAYABLE`).
+- **Sistemas modulares** (`scripts/sistemas/`, ver `docs/ARQUITECTURA_SISTEMAS.md`): estándar
+  para el Capítulo 9 en adelante y para refactorizar tramos repetitivos. Prioridad 1:
+  `Construcciones` (brecha, contención, ancla), `Vuelo` (circuito con maniobras),
+  `Investigacion` (escáner por pulso y rastros), `Entorno` (puzles por construcción),
+  `Captura` (desarme y captura) y `Supervision` (NPC que vigila en vuelo y comenta).
 - Ratón: los clics de ataque los lee `Hal._unhandled_input` (no están en el mapa de
   entradas); un clic sobre la interfaz no ataca.
 - Rigs: `hal_rig.gd`, `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
@@ -72,6 +82,7 @@ lo que hace falta para trabajar en el código.
   Guiones: `combate`, `fases`, `titulo` (con `escena=title`), `tactil` (con `touch=1`);
   Capítulo 1 con `escena=cap1`: `intro`, `juramento`, `capitulo`, `prologo`, `fase fase=NOMBRE`.
   Capítulo 2 con `escena=cap2`: `capitulo2`, `fase fase=NOMBRE`.
+  Capítulos 3–8 con `escena=capN`: `recorrido dur=180` (avanza solo hasta el final), `fase fase=NOMBRE`.
   Opciones: `mision=sim|vuelo|coloso`, `dif=0..4`. Con `--headless` solo comprueba errores.
   Shaders (con ventana; en headless no se compilan): `escena=cap1 guion=visual fase=jefe shots=DIR`.
 - Tests de lógica: `Godot_console.exe --headless --path . res://pruebas/Tests.tscn`

@@ -498,6 +498,10 @@ func _draw_hint(vp: Vector2) -> void:
 			txt = "PUÑO + %s = MARTILLO" % K.call("attack_heavy")
 		"platform":
 			txt = "PLATAFORMA + %s: crea un apoyo · o CAÑÓN contra el generador" % K.call("attack_light")
+		"bridge":
+			txt = "PLATAFORMA + %s sobre el hueco: puente de luz" % K.call("attack_light")
+		"hook":
+			txt = "PLATAFORMA + %s: gancho · engancha y trae a la orilla" % K.call("attack_heavy")
 		"guided":
 			txt = "%s: altura · %s: disparar · %s: ráfaga · %s: tonel" % [alt_keys, K.call("attack_light"), K.call("attack_heavy"), K.call("dodge")]
 		"jet":

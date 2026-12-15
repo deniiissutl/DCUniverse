@@ -1,5 +1,40 @@
 # Changelog — Green Lantern (2012)
 
+## Sin versión — Capítulo 3: el Gran Archivo, Kilowog en vuelo y entrenamientos variados (desarrollo)
+- Gran Archivo de Oa: la visita guiada pasa a una biblioteca monumental. Alterna paños de estanterías de cristales de memoria a dos alturas (con galería y barandilla) y arcos abiertos a pasillos que se pierden en perspectiva hacia un foco de luz, con rosetón del Cuerpo, columnas con lámpara, estatuas encapuchadas sobre pedestales, tablillas flotando y un pasillo ceremonial.
+- Archivo vivo: en cada una de las seis paradas se proyecta un recuerdo (los fundadores, los primeros centinelas, la forja, la Batería, el mapa de sectores con el 2814 parpadeando y el muro del legado, donde ya figura Abin Sur). Hay tres cristales de consulta libre (juramento, Sinestro, Kilowog).
+- Kilowog supervisa en vuelo: durante su entrenamiento y en la prueba conjunta despega, sigue a Hal desde el aire, siempre mirándolo y con los brazos cruzados, y le señala y comenta lo que hace (columna a punto de caer, soporte puesto, civil siguiéndolo, puente, escudo). Aterriza al terminar.
+- Entrenamiento con Kilowog en tres secciones distintas: sostener y evacuar; tender un puente con PLATAFORMA sobre un abismo para que crucen los atrapados; contener un núcleo inestable con el ESCUDO mantenido (si estalla, se reinicia).
+- Entrenamiento con Sinestro en tres ejercicios distintos: multitarea con tres construcciones (el primer intento sigue saliendo mal a propósito); desvío de sus orbes contra una cápsula civil, con ESCUDO o CAÑÓN, cambiando de lado a mitad; anclaje de restos que derivan hacia una grieta, donde golpearlos los empuja y el GANCHO los ancla.
+- Ayudas nuevas en pantalla para el puente y el gancho.
+- Tests: archivo con recuerdo, Kilowog en vuelo siguiendo a Hal, puente, núcleo, desvío y anclaje (TESTS OK 544).
+
+## Sin versión — Sistemas modulares de Prioridad 1 (desarrollo)
+- Nueva carpeta `scripts/sistemas/` con seis familias reutilizables (detalle en `docs/ARQUITECTURA_SISTEMAS.md`): construcciones (puente sobre abismo, contención con escudo, anclaje con gancho), vuelo (circuitos con aros, pasos bajos y muros, contra reloj), investigación (el anillo escanea al quedarse quieto y revela rastros encadenados), entorno (puzles de nodos que solo responden a una construcción, a la vez o en orden), combate (desarmar con espada o gancho y capturar en una celda de luz) y supervisión de NPC en vuelo.
+- Capítulo 3 usa ya los módulos en los ejercicios de Kilowog y Sinestro; se eliminan sus copias internas.
+- Corrección: los gestos de los personajes (`npc_act`) ya no dejan avisos de «Lambda capture … was freed» al cambiar de escena antes de que terminen.
+- Tests: los seis módulos (TESTS OK 570, sin avisos).
+
+## Sin versión — Capítulos 3 y 4: ritmo, transiciones y Sinestro (desarrollo)
+- Transiciones en escena entre secciones (salir andando, despegar o deslizar la cámara) con fundido lento y rótulo de lugar, en lugar de cortes en negro.
+- La vida y la voluntad se recargan al empezar cada sección.
+- Al terminar un capítulo, la cartela ofrece pasar al siguiente.
+- Capítulo 3: visita guiada de verdad; el guía avanza de parada en parada (forja, Batería Central, mapa de sectores, cadena de mando, simulador) y espera a Hal.
+- Capítulo 4: entrenamiento en tres estaciones distintas; Sinestro viene a buscar a Hal y salen juntos; encargo andando; vuelo con Sinestro por delante marcando el rumbo; estación exterior con módulos, anillo, paneles y antenas; escaneo del casco con comentarios de Sinestro; compuerta abierta con una cuña de luz; interior a oscuras con relés; convoy protegido con el escudo; burbuja de contención; compuerta cooperativa que se abre de verdad.
+- Sinestro sostiene sus construcciones con esfuerzo visible (temblor, inclinación, luz que sale de las manos) y dispara desde la mano con la pose de lanzamiento.
+- Civiles: personajes con ropa y piel variadas en lugar de círculos y rectángulos; los grupos a proteger se agachan cuando hay enemigos cerca.
+- Tests: TESTS OK 531.
+
+## Sin versión — Capítulos 3 a 8 (desarrollo)
+- Capítulos 3 «Bienvenido a Oa», 4 «El maestro y el alumno», 5 «El guardián del sector», 6 «El mundo de Sinestro», 7 «Orden absoluto» y 8 «La caída del orden», jugables de principio a fin (detalle en `docs/CAPITULOS_03_08.md`).
+- `ChapterBase`: sistema común de fases, objetivos, civiles que rescatar, estructuras que sostener, objetivos que proteger, aliados que combaten, Linternas que contener sin herir y cartela de fin con evaluación.
+- Nuevos escenarios dibujados: interior de estación, casco exterior, ciudad de Korugar, archivo de Oa y palacio de Korugar.
+- Reparto de 2012 (Tomar-Re, Ch'p, Arisia, Katma Tui, Salaak y G'nort) con aspecto propio; sus retratos siguen pendientes.
+- Menú: capítulos 3–8 jugables al completar el anterior; el 8 pasa a llamarse «La caída del orden»; los expedientes de Arisia, Ch'p, Katma Tui y G'nort se abren al terminar el Capítulo 5.
+- Voluntad: multiplicadores de coste y recarga (`cost_mul`, `regen_mul`) para las fases de escasez de energía.
+- Corrección: la limpieza de objetivos ya no falla con una mina del vuelo guiado ya liberada.
+- Tests: todas las fases de los capítulos 3–8 y la contención no letal (TESTS OK 529).
+
 ## Sin versión — Remate de Kilowog y prueba de esquiva (desarrollo)
 - Kilowog, cabeza y cuello: el cuello alto del uniforme pasa al mismo verde que los trapecios, más ancho y metido bajo la nuca, con la nuca en piel; fuera el ribete negro que hacía un escalón oscuro detrás de la mandíbula.
 - Kilowog, brazo trasero: hombro algo más atrás, brazo un poco más adelantado que el delantero (el guante asoma por delante), negro azulado y filo de luz verde por el lado de la espalda; ya no se funde con el delantero dentro del halo.

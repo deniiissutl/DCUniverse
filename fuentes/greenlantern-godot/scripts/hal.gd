@@ -37,6 +37,10 @@ var hp: float = 100.0
 var max_hp: float = 100.0
 var will: float = 100.0
 var max_will: float = 100.0
+## Gestión de energía (Capítulo 3 en adelante): multiplicadores del gasto de
+## cada construcción y de la recuperación de voluntad.
+var cost_mul: float = 1.0
+var regen_mul: float = 1.0
 var construct: int = 0
 var facing: int = 1
 var vx: float = 0.0
@@ -190,7 +194,7 @@ func _regen(delta: float) -> void:
 		return
 	will_delay = maxf(0.0, will_delay - delta)
 	if will_delay <= 0.0 and not shielding:
-		will = minf(max_will, will + 11.0 * delta)
+		will = minf(max_will, will + 11.0 * regen_mul * delta)
 
 
 func _set_state(s: String) -> void:
@@ -390,6 +394,7 @@ func _start_attack(heavy: bool) -> void:
 	var cost: float = COST[construct][1 if heavy else 0]
 	if construct == 2 and heavy:
 		cost = 4.0
+	cost *= cost_mul
 	if will < cost:
 		_fizzle()
 		return

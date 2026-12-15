@@ -8,6 +8,7 @@ extends Node
 ##   una captura de cada uno en el diálogo y en la radio)
 ##   Capítulo 2: escena=cap2 guion=fase fase=llegada|camara|construcciones|circuito|combate|duelo|descanso|noche
 ##   o guion=capitulo2 (todas las fases seguidas, con capturas)
+##   Capítulos 3-8: escena=cap3..cap8 guion=recorrido (todo el capítulo) | guion=fase fase=NOMBRE
 ##   Menú principal (escena=title): guion=menu (teclado/mando) | guion=raton
 ## Sin ventana (--headless) solo comprueba que no haya errores de ejecución.
 
@@ -35,6 +36,8 @@ func _ready() -> void:
 	if script_name != "intro" and String(args.get("intro", "0")) != "1":
 		Game.set_meta("gl_sin_intro", true)
 	var scenes := {"title": "res://scenes/Title.tscn", "sim": "res://scenes/Sim.tscn", "cap1": "res://scenes/Cap01.tscn", "cap2": "res://scenes/Cap02.tscn"}
+	for n in range(3, 9):
+		scenes["cap%d" % n] = "res://scenes/Cap%02d.tscn" % n
 	var path: String = String(scenes.get(String(args.get("escena", "sim")), "res://scenes/Sim.tscn"))
 	_boot.call_deferred(path)
 	plan = _plan(script_name)
@@ -166,6 +169,19 @@ func _plan(n: String) -> Array:
 			return fp
 		"tactil":
 			return [[1.5, "shot"], [2.0, "end"]]
+		"recorrido":
+			# Capítulos 3-8 (escena=capN): avanza solo por todas las fases
+			# (salta cinemáticas, derrota enemigos y cumple objetivos) hasta el final
+			var rc: Array = []
+			var dur: float = float(args.get("dur", "150"))
+			var tt2: float = 1.0
+			while tt2 < dur:
+				rc.append([tt2, "call:avanza"])
+				if int(tt2 * 10.0) % 60 == 0:
+					rc.append([tt2 + 0.3, "shot"])
+				tt2 += 1.5
+			rc.append([dur, "end"])
+			return rc
 		"visual":
 			# shaders: cielo con centelleo, iris de transición y aviso de poca vida
 			return [[0.5, "call:" + String(args.get("fase", "jefe"))], [0.8, "call:skip"], [2.0, "shot"], [2.6, "shot"],

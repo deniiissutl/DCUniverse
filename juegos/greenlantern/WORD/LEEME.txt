@@ -1,0 +1,15 @@
+GREEN LANTERN (2012) — DOCUMENTACIÓN DCU NV
+Versión 1.0 — 12 de diciembre de 2026
+
+Contenido:
+00_GDD_Documento_Maestro.docx
+01_Canon_Narrativo_y_Personajes.docx
+02_Diseno_Jugable_y_Campana.docx
+03_Brief_de_Desarrollo_para_Claude.docx
+
+Importante:
+- CONFIRMADO = decisión o hecho establecido por el usuario.
+- PROPUESTA = idea sugerida que aún necesita aprobación.
+- PENDIENTE = decisión que todavía no se ha tomado.
+- La historia y los datos de casting de Hal Jordan y Sinestro se basan en el archivo del usuario FASE 1.docx.
+- No se debe cambiar el canon sin autorización del usuario.

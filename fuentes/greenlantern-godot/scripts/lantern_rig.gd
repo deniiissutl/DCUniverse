@@ -59,6 +59,76 @@ func setup(kind: String) -> LanternRig:
 			thigh = 34.0
 			shin = 31.0
 			size_mul = 1.45
+		"tomar_re":
+			# xudariano: cabeza de ave con pico corto y cresta de plumas
+			skin = Color("#e0a23a")
+			skin_dk = Color("#9a5f1c")
+			masked = true
+			head_r = 14.0
+		"chp":
+			# H'lvenita: diminuto, pelaje castaño y orejas redondas
+			skin = Color("#9a6a3c")
+			skin_dk = Color("#5e3c1e")
+			masked = true
+			head_r = 17.0
+			size_mul = 0.56
+		"arisia":
+			skin = Color("#f0d2b8")
+			skin_dk = Color("#b08a6c")
+			hair = Color("#f2d36b")
+			masked = true
+			head_r = 13.6
+			torso_len = 54.0
+		"katma":
+			# korugariana como Sinestro (piel magenta), pelo negro recogido
+			skin = Color("#c04a64")
+			skin_dk = Color("#72203a")
+			hair = Color("#101014")
+			masked = false
+			head_r = 13.8
+			torso_len = 55.0
+		"salaak":
+			# slyggiano: cráneo alargado y calvo, piel rosada
+			skin = Color("#e39a8a")
+			skin_dk = Color("#94574a")
+			masked = false
+			head_r = 15.5
+			torso_len = 62.0
+		"gnort":
+			# G'nort: cabeza de perro con hocico y oreja caída
+			skin = Color("#b98a52")
+			skin_dk = Color("#6e4a24")
+			masked = true
+			head_r = 15.0
+		"civil":
+			# civil o superviviente: sin uniforme ni anillo; ropa de trabajo
+			# con colores variados (ver `dress`)
+			masked = false
+			suited = false
+			suit_k = 0.0
+			wears_ring = false
+			patch_on = false
+			dress(randi() % CIVIL_CLOTHES.size())
+	return self
+
+
+## Ropa de civil: [tela, cinturón/calzado]. Monos de técnico, chaquetas y
+## túnicas en tonos apagados que se distinguen del verde del Cuerpo.
+const CIVIL_CLOTHES := [
+	[Color("#5d7a96"), Color("#2e3a46")], [Color("#9a7a4e"), Color("#4a3a26")],
+	[Color("#7c5a7e"), Color("#3a2a3c")], [Color("#c2c6cc"), Color("#4a4e56")],
+	[Color("#a8563e"), Color("#4a2a20")], [Color("#4e8a86"), Color("#26403e")],
+]
+
+
+## Viste a un civil con la paleta `i` y las manos del color de su piel.
+func dress(i: int) -> LanternRig:
+	var c: Array = CIVIL_CLOTHES[i % CIVIL_CLOTHES.size()]
+	cloth = c[0]
+	cloth_dk = (c[0] as Color).darkened(0.25)
+	cloth_hi = (c[0] as Color).lightened(0.18)
+	belt = c[1]
+	hand_col = skin
 	return self
 
 
@@ -293,9 +363,17 @@ func _head() -> void:
 	if big:
 		_kw_head(H, hu, hf, r)
 	else:
-		draw_profile_head(H, hu, hf, r, skin, hair if look == "sinestro" else skin_dk.darkened(0.3), jaw)
-	if look == "sinestro":
-		draw_hair(H, hu, hf, r, "slick", hair)
+		draw_profile_head(H, hu, hf, r, skin, hair if look in ["sinestro", "katma", "arisia"] else skin_dk.darkened(0.3), jaw)
+	match look:
+		"sinestro":
+			draw_hair(H, hu, hf, r, "slick", hair)
+		"katma":
+			draw_hair(H, hu, hf, r, "updo", hair)
+		"arisia":
+			draw_hair(H, hu, hf, r, "parted", hair)
+			# melena larga que cae por la espalda
+			if not outline_pass:
+				draw_colored_polygon(hair_points(H, hu, hf, r, [Vector2(-1.0, 0.4), Vector2(-0.4, 0.2), Vector2(-0.5, -1.6), Vector2(-1.2, -1.3)]), shade(hair))
 	if outline_pass:
 		return
 	var Pf := func(x: float, y: float) -> Vector2: return H + hf * x * r + hu * y * r
@@ -316,6 +394,31 @@ func _head() -> void:
 			draw_colored_polygon(PackedVector2Array([Pf.call(-0.34, 0.9), Pf.call(-0.28, 1.18), Pf.call(-0.12, 0.96)]), shade(skin.darkened(0.35)))
 			# pliegue del cráneo
 			draw_polyline(PackedVector2Array([Pf.call(-0.4, 0.86), Pf.call(0.1, 1.0), Pf.call(0.5, 0.88)]), shade(skin_dk), 2.0, true)
+		"tomar_re":
+			# pico corto y curvo y cresta de plumas hacia atrás
+			draw_colored_polygon(PackedVector2Array([Pf.call(0.86, 0.12), Pf.call(1.5, -0.12), Pf.call(1.2, -0.3), Pf.call(0.84, -0.26)]), shade(Color("#f2d27a")))
+			draw_line(Pf.call(0.9, -0.1), Pf.call(1.4, -0.14), shade(skin_dk), maxf(1.0, r * 0.06), true)
+			for k in 3:
+				var y0: float = 0.9 - 0.25 * float(k)
+				draw_colored_polygon(PackedVector2Array([Pf.call(-0.5, y0), Pf.call(-1.45, y0 + 0.25), Pf.call(-0.6, y0 - 0.2)]), shade(Color("#c0392b").lerp(skin, 0.3 * k)))
+		"chp":
+			# orejas redondas en lo alto y hocico con nariz negra
+			draw_circle(Pf.call(-0.3, 1.05), r * 0.36, shade(skin_dk))
+			draw_circle(Pf.call(-0.3, 1.05), r * 0.2, shade(Color("#d9a777")))
+			draw_colored_polygon(PackedVector2Array([Pf.call(0.8, 0.0), Pf.call(1.24, -0.2), Pf.call(0.9, -0.5)]), shade(Color("#d9a777")))
+			draw_circle(Pf.call(1.22, -0.22), r * 0.1, shade(Color("#151010")))
+		"salaak":
+			# cráneo alargado hacia atrás con cresta ósea
+			draw_colored_polygon(PackedVector2Array([Pf.call(-0.6, 0.86), Pf.call(-1.5, 1.35), Pf.call(-1.05, 0.4)]), shade(skin))
+			draw_polyline(PackedVector2Array([Pf.call(0.2, 1.0), Pf.call(-0.6, 1.0), Pf.call(-1.4, 1.3)]), shade(skin_dk), 2.0, true)
+		"gnort":
+			# hocico de perro y oreja caída
+			draw_colored_polygon(PackedVector2Array([Pf.call(0.6, 0.1), Pf.call(1.45, -0.05), Pf.call(1.45, -0.45), Pf.call(0.6, -0.55)]), shade(skin))
+			draw_circle(Pf.call(1.45, -0.08), r * 0.13, shade(Color("#1a1010")))
+			draw_colored_polygon(PackedVector2Array([Pf.call(-0.2, 0.9), Pf.call(-0.75, 0.6), Pf.call(-0.9, -0.3), Pf.call(-0.45, 0.2)]), shade(skin_dk))
+		"katma", "arisia":
+			# oreja en punta (korugariana / graxiana)
+			draw_colored_polygon(PackedVector2Array([Pf.call(0.0, -0.2), Pf.call(-0.2, 0.1), Pf.call(-0.36, 0.7), Pf.call(0.06, 0.2)]), shade(skin))
 		_:
 			if crest:
 				draw_colored_polygon(PackedVector2Array([Pf.call(-0.7, 0.7), Pf.call(-0.2, 1.3), Pf.call(0.3, 1.02), Pf.call(-0.1, 0.9)]), shade(skin_dk))
