@@ -319,27 +319,33 @@ background:var(--bg);color:var(--mute);font-size:.9rem;font-weight:600;line-heig
 .done .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 
 /* pie */
-footer{position:relative;border-top:1px solid var(--line);padding:clamp(44px,5vw,72px) var(--pad) 32px;background:#050608}
+footer{position:relative;border-top:1px solid var(--line);padding:clamp(40px,5vw,64px) var(--pad) 28px;background:#050608}
 footer::before{content:"";position:absolute;top:-1px;left:0;right:0;height:2px;background:var(--grad)}
-.foot{display:grid;gap:32px}
-@media(min-width:720px){.foot{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1040px){.foot{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,.7fr)}}
-.f-brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
+.f-top{display:grid;gap:24px;align-items:center;padding-bottom:clamp(28px,4vw,40px);border-bottom:1px solid var(--line)}
+@media(min-width:860px){.f-top{grid-template-columns:minmax(0,1fr) auto}}
+.f-brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px}
 .f-brand b{font:800 2rem/1 var(--disp);letter-spacing:.04em}
 .f-brand span{font:600 1.1rem/1 var(--disp);color:var(--steel);letter-spacing:.04em}
-.foot h4{margin:0 0 12px;font:700 1.15rem var(--disp);letter-spacing:.05em;color:var(--mute)}
-.foot p{color:var(--faint);font-size:.9rem;max-width:58ch}
-.foot p+p{margin-top:10px}
-.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-.foot a{color:var(--mute);text-decoration:none;font-size:.95rem}
-.foot a:hover{color:var(--ink);text-decoration:underline}
-.foot a.cafe{display:inline-flex;margin-top:18px;padding:8px 18px;border-radius:999px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .2s,box-shadow .2s}
-.foot a.cafe img{display:block;height:30px;width:auto}
-.foot a.cafe:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(255,255,255,.18);text-decoration:none}
-.f-proj .link-btn{display:flex;align-items:center;gap:9px;color:var(--ink)}
-.f-proj small{color:var(--faint);font-size:.8rem}
-.legal{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:.82rem;color:var(--faint)}
-.legal p:first-child{max-width:90ch}
+.f-tag{margin:0;color:var(--mute);font-size:.95rem;max-width:52ch}
+.f-cafe{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:16px 20px;border:1px solid var(--line2);border-radius:14px;background:linear-gradient(135deg,rgba(201,162,75,.08),rgba(255,255,255,.02))}
+.f-cafe p{margin:0;font-size:.9rem;color:var(--mute);line-height:1.4}
+.f-cafe p b{display:block;font:700 1.15rem/1.1 var(--disp);letter-spacing:.04em;color:var(--ink)}
+.cafe{display:inline-flex;padding:7px 16px;border-radius:999px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .2s,box-shadow .2s}
+.cafe img{display:block;height:28px;width:auto}
+.cafe:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(255,255,255,.18)}
+.foot{display:grid;gap:28px 32px;padding-top:clamp(28px,4vw,40px);grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:860px){.foot{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}}
+.foot>div:first-child{grid-column:1/-1}
+@media(min-width:860px){.foot>div:first-child{grid-column:auto}}
+.foot h4{margin:0 0 12px;font:700 .95rem var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.foot a,.foot .link-btn{color:var(--mute);text-decoration:none;font-size:.92rem}
+.foot a:hover,.foot .link-btn:hover{color:var(--ink)}
+.f-proj{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 20px!important}
+.f-proj .link-btn{display:flex;align-items:center;gap:9px}
+.legal{margin-top:clamp(28px,4vw,40px);padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:.78rem;line-height:1.5;color:var(--faint)}
+.legal p{margin:0}
+.legal p:first-child{max-width:80ch}
 
 /* diálogos y aviso */
 dialog{width:min(820px,calc(100% - 24px));max-height:min(88vh,900px);padding:0;border:1px solid var(--line2);border-radius:14px;background:var(--s1);color:var(--ink);overflow:hidden}
@@ -508,25 +514,28 @@ width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:10
 
 <footer>
   <div class="in">
-    <div class="foot">
+    <div class="f-top">
       <div>
         <p class="f-brand"><b>DC UNIVERSE</b><span>Fase 1 · 2012–2015</span></p>
-        <p>Un universo de juegos fan con siete historias conectadas entre 2012 y 2015, que culmina con la Liga de la Justicia. Creado por deniiissutl, con programación y arte de Claude (Anthropic) y ayuda con los guiones y el trasfondo de DC de Gemini (Google).</p>
-        <p>Los juegos están hechos con Godot Engine 4. <i>Batman: Begins</i> se inspira en <i>Batman Begins</i> (Christopher Nolan, 2005) y <i>The Batman</i> (Matt Reeves, 2022).</p>
+        <p class="f-tag">Siete juegos fan conectados que culminan con la Liga de la Justicia. Gratis, en el navegador y sin registro.</p>
+      </div>
+      <div class="f-cafe">
+        <p><b>¿Te gusta el proyecto?</b>Ayúdame a seguir creando la Fase 1.</p>
         <a class="cafe" href="https://buymeacoffee.com/deniiissutl" rel="noopener" target="_blank" aria-label="Invítame a un café en Buy Me a Coffee"><img src="Imagenes/Recursos/buymeacoffe.png" alt="Buy me a coffee" width="512" height="100" loading="lazy" decoding="async"></a>
       </div>
+    </div>
+    <div class="foot">
       <div>
-        <h4>Proyectos de la Fase 1</h4>
+        <h4>Juegos de la Fase 1</h4>
         <ul class="f-proj" id="f-proj"></ul>
       </div>
       <div>
         <h4>Explorar</h4>
         <ul>
-          <li><a href="#inicio">Inicio</a></li>
           <li><a href="#historia">Historias</a></li>
           <li><a href="#fase1">Cronología</a></li>
           <li><a href="#personajes">Personajes</a></li>
-          <li><a href="#recomendaciones">Enviar una recomendación</a></li>
+          <li><a href="#recomendaciones">Recomendaciones</a></li>
         </ul>
       </div>
       <div>
@@ -534,12 +543,12 @@ width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:10
         <ul>
           <li><a href="https://github.com/deniiissutl/DCUniverse" rel="noopener" target="_blank">Código en GitHub</a></li>
           <li><a href="https://github.com/deniiissutl/DCUniverse/issues" rel="noopener" target="_blank">Propuestas y fallos</a></li>
-          <li><button type="button" class="link-btn" data-copy><span>Copiar enlace para compartir</span></button></li>
+          <li><button type="button" class="link-btn" data-copy>Copiar enlace</button></li>
         </ul>
       </div>
     </div>
     <div class="legal">
-      <p>Batman, Green Lantern, Wonder Woman, Superman, The Flash, la Liga de la Justicia y todos los personajes, nombres y lugares relacionados son propiedad de DC Comics y Warner Bros. Discovery. Proyecto de fans sin ánimo de lucro y no oficial: no está afiliado a DC, a Warner Bros. ni a la película <i>Batman Begins</i> (2005).</p>
+      <p>Creado por deniiissutl con Godot 4, con programación y arte de Claude (Anthropic) y apoyo en guiones de Gemini (Google). Proyecto fan sin ánimo de lucro y no oficial: Batman, Green Lantern y todos los personajes de DC son propiedad de DC Comics y Warner Bros. Discovery, sin afiliación con ellos ni con la película <i>Batman Begins</i> (2005).</p>
       <p id="ver"></p>
     </div>
   </div>
@@ -888,7 +897,7 @@ function renderPhase() {
           <div class="acts">${ok ? `<a class="btn btn-main btn-sm" href="${esc(playUrl(p))}">${PLAY}Jugar</a>` : ''}<button type="button" class="link-btn" data-feat="${esc(p.id)}" data-go>Ver en portada</button></div></div></article>`;
     }).join('')}</div></div>`;
   }).join('');
-  $('f-proj').innerHTML = P.map(p => `<li><button type="button" class="link-btn" data-feat="${esc(p.id)}" data-go style="--a:${color(p)}"><span class="dot"></span>${esc(p.nombre)} <small>${esc(year(p))} · ${esc(statusShort(p))}</small></button></li>`).join('');
+  $('f-proj').innerHTML = P.map(p => `<li><button type="button" class="link-btn" data-feat="${esc(p.id)}" data-go style="--a:${color(p)}"><span class="dot"></span>${esc(p.nombre)}</button></li>`).join('');
 }
 
 /* ---------- personajes: únicos, con sus apariciones, mezclados por proyecto */

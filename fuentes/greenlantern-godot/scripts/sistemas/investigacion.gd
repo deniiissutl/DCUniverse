@@ -14,11 +14,13 @@ static func pista(level: Node, points: Array, radius: float = 700.0) -> Rastreo:
 	var r := Rastreo.new()
 	r.level = level
 	level.world.add_child(r)
+	level._decor.append(r)  # clear_stage lo libera al cambiar de fase
 	var sc := Escaner.new()
 	sc.level = level
 	sc.radius = radius
 	sc.rastreo = r
 	level.world.add_child(sc)
+	level._decor.append(sc)  # clear_stage lo libera al cambiar de fase
 	r.scanner = sc
 	var prev: Rastro = null
 	for p in points:
@@ -29,6 +31,7 @@ static func pista(level: Node, points: Array, radius: float = 700.0) -> Rastreo:
 		t.label = String(p[2]) if p.size() > 2 else ""
 		t.rastreo = r
 		level.world.add_child(t)
+		level._decor.append(t)  # clear_stage lo libera al cambiar de fase
 		r.traces.append(t)
 		if prev != null:
 			prev.next = t

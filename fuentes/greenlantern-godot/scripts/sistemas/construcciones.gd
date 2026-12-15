@@ -25,6 +25,7 @@ static func brecha(level: Node, x0: float, x1: float, n: int, every: float = 1.3
 		c.set("state", "trapped")
 		b.people.append(c)
 	level.world.add_child(b)
+	level._decor.append(b)  # clear_stage lo libera al cambiar de fase
 	return b
 
 
@@ -37,6 +38,7 @@ static func contencion(level: Node, x: float, z: float, need: float = 4.5, fuse:
 	c.fuse_max = fuse
 	c.fuse = fuse
 	level.world.add_child(c)
+	level._decor.append(c)  # clear_stage lo libera al cambiar de fase
 	return c
 
 
@@ -51,6 +53,7 @@ static func ancla(level: Node, x: float, z: float, a: float, hazard_x: float, sp
 	s.hazard_x = hazard_x
 	s.speed = speed
 	level.world.add_child(s)
+	level._decor.append(s)  # clear_stage lo libera al cambiar de fase
 	level.targets.append(s)
 	return s
 

@@ -24,6 +24,7 @@ static func puzle(level: Node, nodes: Array, mode: String = "todos") -> Puzle:
 	pz.level = level
 	pz.mode = mode
 	level.world.add_child(pz)
+	level._decor.append(pz)  # clear_stage lo libera al cambiar de fase
 	for i in nodes.size():
 		var d: Array = nodes[i]
 		var n := Nodo.new()
@@ -36,6 +37,7 @@ static func puzle(level: Node, nodes: Array, mode: String = "todos") -> Puzle:
 		n.puzle = pz
 		n.order = i
 		level.world.add_child(n)
+		level._decor.append(n)  # clear_stage lo libera al cambiar de fase
 		level.targets.append(n)
 		pz.nodes.append(n)
 	return pz
@@ -104,6 +106,8 @@ class Nodo extends Actor:
 	var flash: float = 0.0
 	var wrong: float = 0.0
 	var _t: float = 0.0
+	## Tras un rechazo por orden, el ESCUDO no reintenta hasta que Hal lo retire.
+	var _shield_wait: bool = false
 
 	func is_target() -> bool:
 		return not lit
@@ -128,7 +132,11 @@ class Nodo extends Actor:
 			turn_on()
 
 	func turn_on() -> void:
-		if lit or (puzle != null and not puzle._try(self)):
+		if lit:
+			return
+		if puzle != null and not puzle._try(self):
+			wrong = 1.0
+			_shield_wait = true
 			return
 		lit = true
 		left = hold
@@ -154,7 +162,10 @@ class Nodo extends Actor:
 		# ESCUDO: se enciende al cubrirlo con el escudo mantenido
 		if not lit and accepts.has(ESCUDO) and not level.cine.active:
 			var h: Actor = level.hal
-			if bool(h.get("shielding")) and absf(h.wx - wx) < 180.0 and absf(h.wz - wz) < 110.0:
+			var covered: bool = bool(h.get("shielding")) and absf(h.wx - wx) < 180.0 and absf(h.wz - wz) < 110.0
+			if not covered:
+				_shield_wait = false
+			elif not _shield_wait:
 				turn_on()
 		sync_pos()
 		queue_redraw()

@@ -18,6 +18,7 @@ static func circuito(level: Node, gates: Array, limit: float = 0.0) -> Circuito:
 	c.level = level
 	c.limit = limit
 	level.world.add_child(c)
+	level._decor.append(c)  # clear_stage lo libera al cambiar de fase
 	for g in gates:
 		var p := Puerta.new()
 		p.level = level
@@ -26,6 +27,7 @@ static func circuito(level: Node, gates: Array, limit: float = 0.0) -> Circuito:
 		p.alt = float(g[2])
 		p.kind = String(g[3]) if g.size() > 3 else "aro"
 		level.world.add_child(p)
+		level._decor.append(p)  # clear_stage lo libera al cambiar de fase
 		c.gates.append(p)
 	c.reset()
 	return c

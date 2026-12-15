@@ -19,6 +19,7 @@ static func armado(level: Node, x: float, z: float, tint: Color = Color.WHITE) -
 	a.wz = z
 	a.tint = tint
 	level.world.add_child(a)
+	level._decor.append(a)  # clear_stage lo libera al cambiar de fase
 	level.targets.append(a)
 	return a
 

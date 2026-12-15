@@ -491,7 +491,8 @@ func _civ_poi(id: String, c: Civ) -> void:
 
 func _free_civ(p: Prop) -> void:
 	var c: Variant = p.get_meta("civ")
-	if c == null or not is_instance_valid(c):
+	# solo se libera a quien sigue atrapado (un derrumbe puede haberlo perdido)
+	if c == null or not is_instance_valid(c) or c.state != "trapped":
 		return
 	if hal.will < 15.0 * hal.cost_mul:
 		say("ANILLO", "Voluntad insuficiente para la palanca.", 2.0)
@@ -588,7 +589,11 @@ func on_strut_fallen(s: Strut) -> void:
 			c.state = "lost"
 			c.visible = false
 	for pr in interactables.duplicate():
-		if is_instance_valid(pr) and pr.get_meta("strut", null) == s:
+		if not is_instance_valid(pr):
+			continue
+		var civ: Variant = pr.get_meta("civ", null)
+		# el POI del puntal y el de «liberar» de los civiles que se han perdido
+		if pr.get_meta("strut", null) == s or (civ != null and is_instance_valid(civ) and civ.state == "lost"):
 			interactables.erase(pr)
 			pr.queue_free()
 	say("ANILLO", "Derrumbe. Sección comprometida.", 2.4)
