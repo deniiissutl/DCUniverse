@@ -253,8 +253,9 @@ footer{border-top:1px solid var(--line);padding:clamp(40px,5vw,64px) var(--pad) 
 .foot ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .foot a{color:var(--mute);text-decoration:none;font-size:.95rem}
 .foot a:hover{color:var(--ink);text-decoration:underline}
-.foot a.cafe{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:10px 18px;border-radius:999px;background:var(--gold);color:#0b0b0b;font:700 1rem var(--text);text-decoration:none;transition:background .2s,transform .2s}
-.foot a.cafe:hover{background:var(--gold2);color:#0b0b0b;text-decoration:none;transform:translateY(-1px)}
+.foot a.cafe{display:inline-flex;margin-top:16px;padding:8px 18px;border-radius:999px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:transform .2s,box-shadow .2s}
+.foot a.cafe img{display:block;height:30px;width:auto}
+.foot a.cafe:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(201,162,75,.45);text-decoration:none}
 .legal{margin-top:32px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:.82rem;color:var(--faint)}
 
 /* diálogos y aviso */
@@ -431,7 +432,7 @@ width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:10
       <div>
         <h4>DC UNIVERSE · FASE 1</h4>
         <p>Universo de juegos fan creado por deniiissutl, con programación y arte de Claude (Anthropic) y ayuda con los guiones y el trasfondo de DC de Gemini (Google). <i>Batman: Begins</i> está hecho con Godot Engine 4 e inspirado en <i>Batman Begins</i> (Christopher Nolan, 2005) y <i>The Batman</i> (Matt Reeves, 2022).</p>
-        <a class="cafe" href="https://buymeacoffee.com/deniiissutl" rel="noopener" target="_blank">☕ Invítame a un café</a>
+        <a class="cafe" href="https://buymeacoffee.com/deniiissutl" rel="noopener" target="_blank" aria-label="Invítame a un café en Buy Me a Coffee"><img src="Imagenes/Recursos/buymeacoffe.png" alt="Buy me a coffee" width="512" height="100" loading="lazy" decoding="async"></a>
       </div>
       <div>
         <h4>Explorar</h4>
