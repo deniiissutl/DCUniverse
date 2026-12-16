@@ -43,6 +43,9 @@ func _ready() -> void:
 		var r: PackedStringArray = String(args["retrato"]).split(":", true, 1)
 		if r.size() != 2 or not Reparto.sustituir(r[0], r[1]):
 			push_error("retrato: no se pudo cargar " + String(args["retrato"]))
+	if args.has("perf"):
+		# perfil de rendimiento forzado (0 alto, 1 medio, 2 bajo), p. ej. para ver las auras PNG
+		Game.settings["perf"] = int(args["perf"])
 	if args.has("touch"):
 		Game.settings["touch"] = int(args["touch"])
 		Game.settings["touch_tutorial_done"] = true

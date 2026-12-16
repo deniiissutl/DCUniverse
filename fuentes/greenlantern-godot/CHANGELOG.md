@@ -1,5 +1,11 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.14 — Aura del anillo ilustrada en el perfil Bajo (desarrollo)
+- En el perfil de rendimiento Bajo, Hal y Sinestro ya no muestran el aura del modelo antiguo (cápsulas del esqueleto y un círculo en la cabeza). Cada pieza dibuja su propia aura, un contorno verde de neón con resplandor generado en Gemini, que sigue su silueta y brilla más con el anillo activo. Se pinta en modo aditivo y sin shader, así que cuesta lo mismo que antes. Los perfiles Alto y Medio siguen con el halo del shader.
+- `herramientas/halo_piezas.py` alinea cada aura de `herramientas/origen/halo/` con su pieza (la silueta del contorno se lleva a la caja de la pieza) y escribe `assets/art/<personaje>/<pieza>__halo.png`. Comprueba el solapamiento con la pieza (todas entre el 86 % y el 100 %). Sin auras PNG, el perfil Bajo vuelve al halo vectorial.
+- Ejecutor: opción `perf=0..2` para forzar el perfil de rendimiento.
+- Tests: las 9 auras de Hal y la cabeza de Sinestro existen y tienen el margen del halo.
+
 ## 0.3.13 — Sinestro ilustrado (desarrollo)
 - Sinestro deja el dibujo vectorial: se monta con piezas ilustradas, como Hal. La cabeza (piel magenta, pelo negro con pico de viuda, orejas en punta y bigote fino) se recorta de una figura generada en Gemini (`docs/PROMPTS_SINESTRO.md`). Lleva el mismo uniforme del Cuerpo, así que el cuerpo usa las piezas de Hal sobre el esqueleto de Sinestro, algo más alto.
 - `HalRig` admite piezas por personaje: `carpeta` (`assets/art/<carpeta>/`) y `anclas_propias`. Las piezas que el personaje no tiene salen de las de Hal. `LanternRig` las enciende solo para Sinestro; Kilowog, los demás Linternas y los civiles siguen en vectores.

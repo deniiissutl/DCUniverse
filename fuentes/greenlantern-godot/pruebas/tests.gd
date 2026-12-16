@@ -108,7 +108,18 @@ func _test_hal_piezas_y_constructos() -> void:
 	for part in LanternRig.PIEZAS_SINESTRO.keys():
 		_check(sn._tex_pieza(part) == RigBase.sprite("res://assets/art/sinestro/%s.png" % part), "Sinestro: pieza propia %s" % part)
 	_check(sn._tex_pieza("torso") == RigBase.sprite("res://assets/art/hal/torso.png"), "Sinestro: torso de Hal")
+	# auras PNG del perfil bajo: una por pieza, con el margen del halo alrededor de la pieza
+	for part in HalRig.PIEZAS.keys():
+		var th: Texture2D = sn._tex_halo(part)
+		var tp: Texture2D = sn._tex_pieza(part)
+		_check(th != null, "aura de %s" % part)
+		if th != null and tp != null:
+			_check(th.get_width() == tp.get_width() + 2 * int(HalRig.HALO_MARGEN), "aura de %s con su margen" % part)
+	_check(sn._tex_halo("head") == RigBase.sprite("res://assets/art/sinestro/head__halo.png"), "Sinestro: aura de su cabeza")
 	sn.free()
+	var hr := HalRig.new()
+	_check(hr._tex_halo("head") == RigBase.sprite("res://assets/art/hal/head__halo.png"), "Hal: aura de su cabeza")
+	hr.free()
 	var hal_rig := HalRig.new()
 	hal_rig.expresion = "no_existe"
 	_check(hal_rig._tex_pieza("head") == RigBase.sprite("res://assets/art/hal/head.png"), "expresión sin PNG usa la cabeza normal")

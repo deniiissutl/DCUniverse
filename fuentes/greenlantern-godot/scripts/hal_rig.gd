@@ -58,7 +58,15 @@ var expresion: String = ""
 ## Halo del anillo con la silueta de las piezas (nodo hijo con `halo_piezas.gdshader`).
 var _halo: HaloPiezas
 var _halo_a: float = 0.0
+## El halo usa las auras PNG (perfil bajo) en vez del shader.
+var _halo_bajo: bool = false
+## Auras PNG ya buscadas, por pieza (se vacía si cambia `carpeta`).
+var _halo_tex: Dictionary = {}
+var _halo_tex_dir: String = ""
 const HALO_MARGEN := 28.0  # texels de margen alrededor de cada pieza para que quepa el halo
+## Brillo de las auras PNG (perfil bajo) frente al del shader: su contorno de neón ya es
+## intenso, así que el alfa del halo se multiplica por esto (ajustable a ojo).
+const HALO_PNG_K := 2.6
 
 ## Piezas del traje en `assets/art/hal/` (`herramientas/hal_piezas.py`: cabeza, torso y
 ## brazo de la figura montada por Gemini; antebrazo, piernas y botas de la hoja de
@@ -114,9 +122,13 @@ func _update_extra(delta: float) -> void:
 
 ## Con el traje completo de piezas, el halo vectorial (cápsulas del esqueleto) se cambia por
 ## uno con la silueta real de las piezas, tenue en reposo y que crece con el anillo.
-## En el perfil de rendimiento bajo se queda el vectorial, más barato.
+## En el perfil de rendimiento bajo no se usa el shader: cada pieza dibuja su aura ya hecha
+## (`<pieza>__halo.png`, `herramientas/halo_piezas.py`) en modo aditivo, igual de barata.
 func _update_halo() -> void:
-	var on: bool = piezas and suited and suit_k >= 1.0 and is_inside_tree() and Game.perf() < 2
+	var on: bool = piezas and suited and suit_k >= 1.0 and is_inside_tree()
+	var bajo: bool = on and Game.perf() >= 2
+	if bajo and _tex_halo("torso") == null:
+		on = false  # sin auras PNG, el perfil bajo vuelve al halo vectorial
 	if not on:
 		if _halo != null:
 			_halo.visible = false
@@ -126,10 +138,17 @@ func _update_halo() -> void:
 		_halo.rig = self
 		_halo.show_behind_parent = true
 		_halo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		var mat := ShaderMaterial.new()
-		mat.shader = load("res://shaders/halo_piezas.gdshader")
-		_halo.material = mat
 		add_child(_halo)
+	if _halo.material == null or _halo_bajo != bajo:
+		_halo_bajo = bajo
+		if bajo:
+			var add := CanvasItemMaterial.new()
+			add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			_halo.material = add
+		else:
+			var mat := ShaderMaterial.new()
+			mat.shader = load("res://shaders/halo_piezas.gdshader")
+			_halo.material = mat
 	_halo_a = (0.1 + 0.04 * sin(_t * 5.0) + ring_glow * 0.45) * aura
 	outline.a = 0.0
 	_halo.visible = true
@@ -396,6 +415,13 @@ func dibujar_halo(ci: CanvasItem) -> void:
 	var m := Color(0.3, 1.0, 0.5, _halo_a)
 	var g: float = HALO_MARGEN
 	for e in piezas_colocadas():
+		if _halo_bajo:
+			var part: String = e[0]
+			var th: Texture2D = _tex_halo(part)
+			if th != null:
+				ci.draw_set_transform_matrix(_xf_pieza(e[0], e[1], e[2]))
+				ci.draw_texture(th, Vector2(-g, -g), Color(1, 1, 1, minf(_halo_a * HALO_PNG_K, 1.0)))
+			continue
 		var t: Texture2D = _tex_pieza(e[0])
 		if t == null:
 			continue
@@ -403,6 +429,17 @@ func dibujar_halo(ci: CanvasItem) -> void:
 		ci.draw_set_transform_matrix(_xf_pieza(e[0], e[1], e[2]))
 		ci.draw_texture_rect_region(t, r, r, m)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Aura ya hecha de una pieza (`<pieza>__halo.png`, en la misma carpeta que la pieza y con
+## HALO_MARGEN de margen por lado), o null si no la hay.
+func _tex_halo(part: String) -> Texture2D:
+	if _halo_tex_dir != carpeta:
+		_halo_tex.clear()
+		_halo_tex_dir = carpeta
+	if not _halo_tex.has(part):
+		_halo_tex[part] = RigBase.sprite("res://assets/art/%s/%s__halo.png" % [_carpeta_de(part), part])
+	return _halo_tex[part]
 
 
 ## Nodo hijo que dibuja el halo detrás de Hal con `halo_piezas.gdshader`.
