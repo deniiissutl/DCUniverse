@@ -265,3 +265,52 @@ Anuncia la salida **a finales de diciembre** (sin fecha exacta hasta que esté c
 > #greenlantern #halJordan #juegosindie #godot #dccomics #gamedev
 
 **Publicado el 14 dic 2026:** en YouTube, versión horizontal pública (https://youtu.be/GZgCl-3H7Fk). En TikTok, versión vertical pública. Copias comprimidas para subir (HEVC, < 10 MB) en `difusion/videos/trailer_gl/subida/`. En Instagram no se publica desde aquí.
+
+## Shorts de Green Lantern · constructos ilustrados (0.3.10)
+
+Son dos vídeos verticales de 1080×1920 con ritmo de *showcase*: gancho escrito en el primer fotograma, cortes de 1–2 s, cámara lenta en los golpes fuertes y final en acción para que el vídeo enlace al repetirse. Todo el material sale del propio juego (Movie Maker de Godot). La música es la del jefe del juego.
+
+- **s1_anillo** (14 s): «Este anillo crea cualquier arma». Pasa por el puño, el martillo, la espada, la lanza, el escudo, el cañón, la plataforma, el gancho, el propulsor y el vuelo, y cierra con el Coloso y la pregunta «¿Cuál usarías tú?».
+- **s2_antes_ahora** (9 s): la pantalla partida enseña los mismos golpes con los constructos vectoriales arriba y los ilustrados abajo. Usa la misma partida grabada dos veces (`sin_arte=1`). Después vienen el martillo ilustrado y el Coloso con «Y sigue mejorando».
+- **Cómo se regenera:** se graban los clips como dice la cabecera de `scripts/montar_shorts_gl.py` y se ejecuta `python scripts/montar_shorts_gl.py`. Sale a `difusion/videos/shorts_gl/`.
+
+**YouTube Shorts** (el enlace de la descripción se puede pulsar; fíjalo también como primer comentario)
+
+| Vídeo | Título | Descripción |
+|---|---|---|
+| s1 | Este anillo crea cualquier arma #shorts | Green Lantern (2012), juego fan gratuito hecho en Godot 4: puño, martillo, espada, escudo, cañón, gancho y propulsor, cada construcción con su golpe. Llega a finales de diciembre; mientras tanto, Batman: Begins ya se puede jugar en el navegador: https://dcuniverse.esteveabietardenis.workers.dev/ · Proyecto fan sin ánimo de lucro. Green Lantern y DC © DC Comics / Warner Bros. Discovery. #greenlantern #gamedev #godot #indiegame #dccomics |
+| s2 | Antes vs ahora: los constructos de mi juego de Green Lantern #shorts | Mismo golpe, misma partida: arriba la versión anterior, abajo los constructos ilustrados nuevos. Green Lantern (2012), juego fan gratuito en Godot 4, finales de diciembre. Juega ya a Batman: Begins: https://dcuniverse.esteveabietardenis.workers.dev/ · Proyecto fan sin ánimo de lucro. Green Lantern y DC © DC Comics / Warner Bros. Discovery. #greenlantern #gamedev #godot #devlog #indiegame |
+
+**Orden:** s1 primero y s2 dos días después. A las 48 h mira la retención a los 3 s de cada uno: si gana el *showcase*, repite con el vuelo; si gana la comparativa, repite con el traje de Hal.
+
+## Votación · diseño final de Hal Jordan (A o B)
+
+Es un Short de 28 s en vertical (1080×1920) para que la gente elija el retrato definitivo de Hal en comentarios.
+
+- **Opción A:** ojos blancos de energía.
+- **Opción B:** mirada humana con destello verde; es el retrato que lleva ahora el juego.
+
+Las dos se ven en el cuadro de diálogo del propio juego. Para la A se grabó el juramento con `retrato=hal:RUTA`, una opción del ejecutor que sustituye el retrato solo en esa ejecución. Al sustituto no se le aplican las variantes de habla y parpadeo, que son recortes de la imagen original.
+
+- **Estructura:**
+  1. Gancho «¿Cuál es el mejor Green Lantern?».
+  2. Opción A, y después opción B, cada una con su retrato grande y el plano «en el juego».
+  3. Comparativa «¿Estilo cómic o estilo cinemático?».
+  4. «¡Vota en los comentarios! ¿A o B?».
+  - Los subtítulos aparecen palabra a palabra con las palabras clave en verde y amarillo.
+  - No hay voz en off. `--voz archivo.wav` mezcla una locución grabada aparte.
+- **No se nombra a ningún actor real.** La B se presenta como «estilo película».
+- **Cómo se regenera:** `python scripts/montar_voto_hal.py` (la cabecera explica cómo grabar los clips). Sale a `difusion/videos/voto_hal/`.
+
+**YouTube Shorts**
+
+| Título | Descripción |
+|---|---|
+| ¿Cuál es el mejor Green Lantern? Vota A o B #shorts | Estamos eligiendo el diseño final de Hal Jordan para Green Lantern (2012), juego fan gratuito hecho en Godot 4. Opción A: ojos de energía pura, look de cómic. Opción B: mirada humana con destello verde, estilo película. ¿Cuál prefieres? Comenta A o B y el más votado entra en la campaña. Mientras tanto, juega gratis a Batman: Begins en el navegador: https://dcuniverse.esteveabietardenis.workers.dev/ · Proyecto fan sin ánimo de lucro. Green Lantern y DC © DC Comics / Warner Bros. Discovery. #greenlantern #haljordan #gamedev #godot #indiegame |
+
+**Calendario (uno al día):**
+- **Votación:** publicada el 16 dic 2026.
+- **`s1_anillo`:** programado para el 17 dic a las 18:00 (https://youtube.com/shorts/_PXiZcomJO8). Ese mismo día y a la misma hora también sale el Short del Pingüino.
+- **`s2_antes_ahora`:** sigue como borrador privado. El 18 dic a las 18:00 ya está programado el Short de Batman del instituto.
+
+Responde a los primeros comentarios y fija uno con «¿A o B?» para animar la votación.
