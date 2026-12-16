@@ -55,12 +55,19 @@ Mecánicas propias:
 - **Cap. 3**: el Gran Archivo de Oa (`Library`): biblioteca monumental con pasillos en
   perspectiva, rosetones y estatuas; la archivera recorre seis paradas y en cada una se
   proyecta un recuerdo (`MemoryHolo`: fundadores, centinelas, forja, Batería, sectores,
-  muro del legado) y hay tres cristales de consulta libre. Kilowog supervisa volando
-  (`watch_over`). Entrenamientos sin repetir: Kilowog, sostener / puente con PLATAFORMA
+  muro del legado) y hay tres cristales de consulta libre. Centro de coordinación (`CoordCenter`): sala de
+  operaciones a varias alturas con ventanal, galerías de operadores, tableros de actividad
+  y un mapa holográfico de sectores que manda haces de datos a las cuatro consolas. Kilowog supervisa volando
+  (`watch_over`) en todo el simulador y en la estación, sin aterrizar entre secciones. Entrenamientos sin repetir: Kilowog, sostener / puente con PLATAFORMA
   sobre un abismo / contención de un núcleo (`Core`) con ESCUDO mantenido; Sinestro,
-  multitarea con anclajes (`Anchor`) / desvío de orbes contra una cápsula (`Pod`, ESCUDO o
-  CAÑÓN) / anclaje de restos (`Shard`) con el GANCHO antes de la grieta (`Rift`). Escasez de
-  energía con batería. Pruebas: `fase=puente|nucleo|desvio|anclaje|parada`.
+  multitarea con anclajes (`Anchor`) / desvío de orbes contra un transporte civil (`Pod`,
+  sprite `assets/art/capsula_civil.png` generado con SpriteCook; ESCUDO o CAÑÓN) / anclaje
+  de restos con el GANCHO antes de la grieta (`Rift`): derivan deprisa y perder tres
+  reinicia el ejercicio. Prueba conjunta: vuelo en solitario por tramos (aros en ola,
+  ámbar/azul con →/← para acelerar o frenar, eslalon de asteroides, drones, pasillo de
+  minas, aproximación) y, al llegar, Kilowog y Sinestro reciben a Hal con diálogo. Escasez
+  de energía con batería. Pruebas: `fase=puente|nucleo|desvio|anclaje|parada`,
+  `guion=conjunta`.
 - **Cap. 4**: prueba de ingenio en tres estaciones (parar cargas con el escudo, blancos
   aéreos, romper la guardia); Sinestro viene a buscar a Hal, le explica la misión andando y
   despegan juntos; vuelo tras Sinestro hasta la estación; escaneo del casco; interior a
@@ -78,7 +85,7 @@ Mecánicas propias:
   bombardean; desvío de disparos junto al edificio de los prisioneros (Kilowog acude).
 
 ## Pendiente
-- Retratos PNG de Tomar-Re, Ch'p, Arisia, Katma Tui, Salaak y G'nort (hoy, «RETRATO PENDIENTE»).
+- Retratos PNG de Tomar-Re, Ch'p, Arisia, Katma Tui, Salaak y G'nort hechos (ilustración externa, con `herramientas/retrato_recorte.py` y `retrato_fotogramas.py`).
 - Capítulos 9 a 12.
 
 ## Pruebas

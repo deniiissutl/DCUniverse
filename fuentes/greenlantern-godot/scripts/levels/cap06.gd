@@ -364,7 +364,7 @@ func _ph_persecucion() -> void:
 	begin_guided(30000.0, events, 400.0)
 	hud.objective = "Escapa por la ciudad"
 	hud.hint("guided")
-	Sfx.music("musica_combate")
+	Sfx.tema("crisis", 0.9)
 
 
 func _extraccion() -> void:

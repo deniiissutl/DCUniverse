@@ -202,6 +202,13 @@ class Ancla extends Actor:
 	var _t: float = 0.0
 	var _spin: float = 0.0
 	var _seed: float = 0.0
+	# cable de luz al anclarse: punto de amarre en el suelo, longitud y balanceo
+	var _moor_x: float = 0.0
+	var _cable: float = 0.0
+	var _sway: float = 0.0
+	var _sway_v: float = 0.0
+	var _last_x: float = 0.0
+	var _tug: float = 0.0
 
 	func _ready() -> void:
 		shadow_r = 36.0
@@ -232,6 +239,11 @@ class Ancla extends Actor:
 			return
 		anchored = true
 		flash = 1.0
+		# amarre por defecto: justo debajo (moor() lo cambia a la orilla)
+		_moor_x = wx
+		_last_x = wx
+		_cable = alt * 1.05
+		_tug = 1.0
 		level.targets.erase(self)
 		level.add_score("constructs", 150)
 		if on_anchor.is_valid():
@@ -239,6 +251,11 @@ class Ancla extends Actor:
 
 	## Vuela a la orilla y queda sujeto allí.
 	func moor(x: float, a: float) -> void:
+		_moor_x = x
+		_last_x = wx
+		# el cable nace largo (de donde se enganchó a la orilla) y se recoge
+		_cable = Vector2(x - wx, alt).length() * 1.1
+		_tug = 1.0
 		var tw := create_tween()
 		tw.tween_property(self, "wx", x, 0.9).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_property(self, "alt", a, 0.9)
@@ -262,13 +279,58 @@ class Ancla extends Actor:
 				return
 		else:
 			_spin += delta * 0.15
+		if anchored:
+			_cable_step(delta)
 		sync_pos()
 		queue_redraw()
 
+	## Cable como muelle amortiguado: el arrastre lateral lo comba hacia
+	## atrás, el tirón inicial lo hace vibrar y luego oscila suave con la deriva.
+	func _cable_step(delta: float) -> void:
+		var vxs: float = (wx - _last_x) / maxf(delta, 0.001)
+		_last_x = wx
+		_cable = lerpf(_cable, Vector2(_moor_x - wx, alt).length() * 1.04, clampf(delta * 2.5, 0.0, 1.0))
+		_tug = maxf(0.0, _tug - delta * 1.2)
+		var want: float = clampf(-vxs * 0.09, -90.0, 90.0) + sin(_t * 1.3 + _seed) * 10.0
+		_sway_v += ((want - _sway) * 40.0 - _sway_v * 6.0) * delta
+		_sway += _sway_v * delta
+
+	func _draw_cable() -> void:
+		var s: float = maxf(depth_scale(), 0.01)
+		var a := Vector2.ZERO
+		var b := Vector2((_moor_x - wx) / s, alt / s)
+		var span: float = a.distance_to(b)
+		var slack: float = maxf(0.0, _cable / s - span)
+		var mid: Vector2 = (a + b) * 0.5
+		var n: Vector2 = (b - a).orthogonal().normalized() if span > 1.0 else Vector2.RIGHT
+		var vib: float = sin(_t * 38.0) * 14.0 * _tug
+		var ctrl: Vector2 = mid + Vector2(_sway / s, slack * 0.9) + n * vib
+		# la comba no baja del suelo: el punto más bajo de la curva queda a ras de la estaca
+		ctrl.y = minf(ctrl.y, b.y)
+		var pts := PackedVector2Array()
+		for i in 13:
+			var u: float = i / 12.0
+			pts.append(a.lerp(ctrl, u).lerp(ctrl.lerp(b, u), u))
+		var low: bool = Game.perf() >= 2
+		if not low:
+			draw_polyline(pts, Color(0.3, 1.0, 0.5, 0.18), 12.0, true)
+		draw_polyline(pts, Color(0.55, 1.0, 0.72, 0.85), 4.0, true)
+		draw_polyline(pts, Color(0.9, 1.0, 0.93, 0.7), 1.5, true)
+		if not low:
+			var u2: float = fposmod(_t * 0.8 + _seed, 1.0)
+			var fi: float = u2 * 12.0
+			draw_circle(pts[int(fi)].lerp(pts[mini(int(fi) + 1, 12)], fi - floorf(fi)), 4.0, Color(0.9, 1.0, 0.93, 0.8))
+		# estaca de amarre en el suelo
+		draw_set_transform(b, 0.0, Vector2(1.0, 0.3))
+		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 20, Color(0.5, 1.0, 0.7, 0.7), 3.0, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_line(b, b + Vector2(0, -26), Color(0.55, 1.0, 0.72, 0.9), 6.0, true)
+		draw_circle(b + Vector2(0, -28), 6.0, Color(0.85, 1.0, 0.9))
+
 	func _draw() -> void:
 		super()
-		if anchored:
-			draw_line(Vector2.ZERO, Vector2(0, alt / maxf(depth_scale(), 0.01)), Color(0.5, 1.0, 0.7, 0.6), 4.0, true)
+		if anchored and _cable > 0.0:
+			_draw_cable()
 		var pts := PackedVector2Array()
 		for i in 6:
 			var a: float = _spin + i * TAU / 6.0

@@ -1,7 +1,10 @@
 """Efectos y música sintetizados para GREEN LANTERN (2012).
 
-Uso:  python herramientas/generar_audio.py
+Uso:  python herramientas/generar_audio.py           (todo)
+      python herramientas/generar_audio.py capas     (solo música por capas y ambientes)
 Salida: assets/audio/*.wav (efectos cortos) y *.ogg (bucles largos, con ffmpeg).
+        assets/musica/provisional/<tema>_<sección>_<capa>.ogg (capas sincronizadas
+        de la banda sonora, ver docs/BANDA_SONORA.md) y amb_<nombre>.ogg (ambientes).
 Todo es síntesis propia (osciladores, ruido filtrado y envolventes).
 """
 import os
@@ -76,13 +79,14 @@ def write(name, x, stereo=False):
     return path
 
 
-def to_ogg(wav_path):
+def to_ogg(wav_path, calidad=4, rate=None):
     ff = shutil.which("ffmpeg")
     if not ff:
         print("   (sin ffmpeg: se deja el .wav)")
         return
     ogg = wav_path[:-4] + ".ogg"
-    subprocess.run([ff, "-y", "-loglevel", "error", "-i", wav_path, "-c:a", "libvorbis", "-q:a", "4", ogg], check=True)
+    extra = ["-ar", str(rate)] if rate else []
+    subprocess.run([ff, "-y", "-loglevel", "error", "-i", wav_path, *extra, "-c:a", "libvorbis", "-q:a", str(calidad), ogg], check=True)
     os.remove(wav_path)
     print("   ->", os.path.basename(ogg))
 
@@ -337,13 +341,236 @@ def music(name, bpm, dur, prog, drums=True, intensity=1.0):
     to_ogg(p)
 
 
+# ------------------------------------------------------- banda sonora por capas
+# Placeholders de la banda sonora (docs/BANDA_SONORA.md). Cada tema se compone por
+# secciones y cada sección se exporta en capas (stems) de la misma duración, que el
+# juego suena juntas con AudioStreamSynchronized y sube o baja según la intensidad.
+# Todo se suma de forma circular (notas, reverberación) para que el bucle no tenga
+# costura: el final enlaza con el principio sin fundidos.
+
+PROV = os.path.join(os.path.dirname(__file__), "..", "assets", "musica", "provisional")
+NOTA = {"D": 146.83, "Eb": 155.56, "F": 174.61, "G": 98.0, "A": 110.0, "Bb": 116.54, "C": 130.81}
+
+
+def _acordes(cifrado):
+    """'Dm Bb F C' -> [(raíz Hz, 'm' o '')]."""
+    out = []
+    for c in cifrado.split():
+        menor = c.endswith("m")
+        out.append((NOTA[c[:-1] if menor else c], "m" if menor else ""))
+    return out
+
+
+def _sumar(buf, i0, sig, gl, gr):
+    """Suma una nota estéreo con vuelta al principio si pasa del final del bucle."""
+    n = len(buf)
+    i0 %= n
+    m = min(len(sig), n - i0)
+    buf[i0:i0 + m, 0] += sig[:m] * gl
+    buf[i0:i0 + m, 1] += sig[:m] * gr
+    if m < len(sig):
+        _sumar(buf, 0, sig[m:], gl, gr)
+
+
+def _voz(f, d, a=0.06, r=None):
+    """Voz solista (metal/cuerdas sintéticas): armónicos que decaen y vibrato suave."""
+    tt = t(d)
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.2 * tt) * np.minimum(1, tt / 0.4)
+    ph = 2 * np.pi * f * np.cumsum(vib) / SR
+    x = sum(np.sin(k * ph) / k ** 1.3 for k in range(1, 7))
+    return x * env(len(tt), a, r if r is not None else d, 1.6)
+
+
+def _paso_bajo(x, corte):
+    fr = np.fft.rfftfreq(len(x), 1 / SR)
+    g = 1 / np.sqrt(1 + (fr / corte) ** 4)
+    return np.stack([np.fft.irfft(np.fft.rfft(x[:, i]) * g, len(x)) for i in range(2)], 1)
+
+
+def componer(bpm, cifrado, drums=True, intensity=1.0, motivo=None, arp_div=3):
+    """Una sección en capas: base (pad), pulso (bajo), ritmo (percusión), brillo
+    (arpegio) y melodia (motivo del tema). Devuelve {capa: array (n, 2)}."""
+    prog = _acordes(cifrado)
+    beat = 60 / bpm
+    bars = len(prog)
+    n = int(round(SR * bars * 4 * beat))
+    st = {k: np.zeros((n, 2)) for k in ("base", "pulso", "ritmo", "brillo", "melodia")}
+    kick = sweep(120, 40, 0.35) * env(int(SR * 0.35), 0.001, 0.3, 2.5)
+    for b, (root, quality) in enumerate(prog):
+        third = root * (2 ** (3 / 12) if quality == "m" else 2 ** (4 / 12))
+        fifth = root * 2 ** (7 / 12)
+        s0 = int(round(SR * b * beat * 4))
+        # el pad de cada compás se solapa con el siguiente (legato): sin el hueco de
+        # volumen en cada barra que hacía sonar entrecortado el lecho armónico
+        solape = 0.8
+        seg = t(beat * 4 + solape)
+        e = np.minimum(1, seg / 0.35) * np.clip((seg[-1] - seg) / (solape + 0.35), 0, 1) ** 0.7
+        pad = 0
+        for f, det in ((root * 2, 0.6), (third * 2, -0.5), (fifth * 2, 0.4), (root * 4, -0.3)):
+            pad = pad + np.sin(2 * np.pi * (f + det) * seg + 0.3 * np.sin(2 * np.pi * 0.3 * seg))
+            pad = pad + 0.35 * np.sin(2 * np.pi * (f * 2 + det) * seg)
+        _sumar(st["base"], s0, pad * e, 0.06, 0.054)
+        for k in range(8):
+            # bajo ligado: ataque suave y caída corta, sin chasquido entre corcheas
+            ln = int(SR * beat / 2)
+            qt = np.arange(ln) / SR
+            f = root / 2 if k % 4 != 3 else fifth / 2
+            v = (2 * ((f * qt) % 1) - 1) * env(ln, 0.012, beat / 2, 1.2)
+            _sumar(st["pulso"], s0 + int(SR * k * beat / 2), v, 0.08 * intensity, 0.08 * intensity)
+        arp = [root * 4, third * 4, fifth * 4, root * 8, fifth * 4, third * 4]
+        for k in range(4 * arp_div):
+            ln = int(SR * beat / arp_div)
+            v = np.sin(2 * np.pi * arp[k % len(arp)] * np.arange(ln) / SR) * env(ln, 0.003, beat / arp_div, 3)
+            pan = 0.5 + 0.4 * np.sin(k)
+            _sumar(st["brillo"], s0 + int(SR * k * beat / arp_div), v, 0.035 * (1 - pan) * intensity, 0.035 * pan * intensity)
+        if drums:
+            for k in range(4):
+                q0 = s0 + int(SR * k * beat)
+                if k in (0, 2):
+                    _sumar(st["ritmo"], q0, kick, 0.32 * intensity, 0.32 * intensity)
+                else:
+                    ln = int(SR * 0.25)
+                    sn = hp(noise(0.25), 1500) * env(ln, 0.001, 0.18, 3) + sweep(220, 160, 0.25) * env(ln, 0.001, 0.1, 3) * 0.5
+                    _sumar(st["ritmo"], q0, sn, 0.12 * intensity, 0.12 * intensity)
+                for h in range(2):
+                    ln = int(SR * 0.05)
+                    hh = hp(noise(0.05), 7000) * env(ln, 0.001, 0.04, 3)
+                    _sumar(st["ritmo"], q0 + int(SR * h * beat / 2), hh, 0.04, 0.05)
+        if motivo:
+            grado = {"r": root * 2, "3": third * 2, "5": fifth * 2, "8": root * 4}
+            for off, dur, g in motivo:
+                v = _voz(grado[g], dur * beat * 0.95)
+                _sumar(st["melodia"], s0 + int(SR * off * beat), v, 0.045, 0.05)
+    # bajo y pad más cálidos (paso bajo por FFT: circular, no rompe el bucle)
+    st["pulso"] = _paso_bajo(st["pulso"], 1100)
+    st["base"] = _paso_bajo(st["base"], 5000)
+    # reverberación sencilla (ecos cruzados), circular para no romper el bucle
+    for x in st.values():
+        for dl, g in ((0.11, 0.25), (0.23, 0.18), (0.37, 0.12)):
+            k = int(SR * dl)
+            x[:, 0] += np.roll(x[:, 1], k) * g
+            x[:, 1] += np.roll(x[:, 0], k) * g
+    return st
+
+
+def exportar_tema(tema, secciones, capas):
+    """secciones = {nombre: dict de componer()}; misma ganancia para todo el tema
+    para que las capas y las secciones conserven su equilibrio."""
+    os.makedirs(PROV, exist_ok=True)
+    pico = max(np.abs(sum(st[c] for c in capas)).max() for st in secciones.values())
+    for sec, st in secciones.items():
+        for c in capas:
+            x = np.clip(st[c] / pico * 0.8, -1, 1)
+            path = os.path.join(PROV, "%s_%s_%s.wav" % (tema, sec, c))
+            with wave.open(path, "wb") as w:
+                w.setnchannels(2)
+                w.setsampwidth(2)
+                w.setframerate(SR)
+                w.writeframes((x * 32767).astype(np.int16).tobytes())
+            print("  ", os.path.basename(path))
+            to_ogg(path, 1, 32000)  # las capas suenan juntas: calidad baja basta y la web pesa menos
+
+
+def _ruido_banda(d, f0, f1, canales=2):
+    """Ruido filtrado en frecuencia (FFT): es periódico, así que enlaza sin costura."""
+    n = int(SR * d)
+    out = []
+    for _ in range(canales):
+        spec = np.fft.rfft(rng.standard_normal(n))
+        fr = np.fft.rfftfreq(n, 1 / SR)
+        spec *= ((fr >= f0) & (fr <= f1)).astype(float)
+        out.append(np.fft.irfft(spec, n))
+    return np.stack(out, 1)
+
+
+def _seno(f, d):
+    """Seno con un número entero de ciclos en d segundos (bucle exacto)."""
+    f = round(f * d) / d
+    return np.sin(2 * np.pi * f * t(d))
+
+
+def ambiente(nombre, d=24.0):
+    tt = t(d)
+    if nombre == "oa":      # zumbido de la Batería, aire de catedral y destellos
+        x = _ruido_banda(d, 180, 900) * 0.25
+        hum = (_seno(55, d) + 0.5 * _seno(110, d) + 0.25 * _seno(165, d)) * (0.8 + 0.2 * _seno(1 / 6, d))
+        x += np.stack([hum, hum], 1) * 0.35
+        for k in range(6):
+            i0 = int(rng.uniform(0, len(tt)))
+            ln = int(SR * 2.5)
+            f = [1318.5, 1567.98, 1975.53, 2349.3][k % 4]
+            v = np.sin(2 * np.pi * f * np.arange(ln) / SR) * env(ln, 0.01, 2.4, 2) * 0.12
+            buf = np.zeros((len(tt), 2))
+            _sumar(buf, i0, v, 0.4 + 0.1 * k % 3, 0.6 - 0.1 * k % 3)
+            x += buf
+    elif nombre == "espacio":   # dron grave que respira
+        x = _ruido_banda(d, 30, 260) * 0.5
+        dr = (_seno(41.25, d) + 0.6 * _seno(61.875, d)) * (0.6 + 0.4 * _seno(1 / 8, d))
+        x += np.stack([dr, dr * 0.95], 1) * 0.5
+    else:                        # korugar: viento seco y la ciudad vigilada de fondo
+        x = _ruido_banda(d, 300, 1600) * np.stack([0.6 + 0.4 * _seno(1 / 12, d), 0.6 + 0.4 * _seno(1 / 8, d)], 1)
+        city = _seno(60, d) * 0.3 + _seno(120, d) * 0.12
+        x += np.stack([city, city], 1)
+        sir = _seno(440, d) * (0.5 + 0.5 * _seno(1 / 3, d)) * np.maximum(0, _seno(1 / 12, d)) ** 3 * 0.05
+        x += np.stack([sir * 0.5, sir], 1)
+    x = x / (np.abs(x).max() + 1e-9) * 0.6
+    os.makedirs(PROV, exist_ok=True)
+    path = os.path.join(PROV, "amb_%s_principal_base.wav" % nombre)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((x * 32767).astype(np.int16).tobytes())
+    print("  ", os.path.basename(path))
+    to_ogg(path, 1, 32000)
+
+
+# Motivo del anillo: quinta ascendente y vuelta a la raíz (base de todos los temas).
+MOTIVO_A = [(0, 2, "r"), (2, 1, "5"), (3, 1, "8")]
+MOTIVO_B = [(0, 3, "3"), (3, 1, "5")]
+MOTIVO_LENTO = [(0, 4, "5")]
+
+
+def banda_sonora():
+    print("Banda sonora por capas en", os.path.abspath(PROV))
+    todas = ["base", "pulso", "ritmo", "brillo", "melodia"]
+    sin_ritmo = ["base", "pulso", "brillo", "melodia"]
+    exportar_tema("exploracion", {
+        "a": componer(80, "F Am Bb C F Am Bb C", drums=False, intensity=0.6, motivo=MOTIVO_LENTO),
+        "b": componer(80, "Dm Bb F C Gm Bb C C", drums=False, intensity=0.6, motivo=MOTIVO_B, arp_div=2),
+    }, sin_ritmo)
+    exportar_tema("entrenamiento", {
+        "a": componer(112, "Bb F C Dm Bb F C C", motivo=MOTIVO_A),
+        "b": componer(112, "Gm Eb Bb F Gm Eb F F", motivo=MOTIVO_B, arp_div=2),
+    }, todas)
+    exportar_tema("tension", {
+        "principal": componer(92, "Dm Eb Dm C Dm Eb Bb A", intensity=0.6, motivo=MOTIVO_LENTO, arp_div=2),
+    }, todas)
+    exportar_tema("combate", {
+        "a": componer(128, "Dm Bb F C Dm Bb Gm A", motivo=MOTIVO_A),
+        "b": componer(128, "Gm Eb Bb F Gm Eb A A", motivo=MOTIVO_B),
+    }, todas)
+    exportar_tema("crisis", {
+        "principal": componer(140, "Dm Dm Bb A Gm Bb A A", intensity=1.2, motivo=MOTIVO_A),
+    }, todas)
+    exportar_tema("cierre", {
+        "principal": componer(72, "Bb F Gm Eb Bb F Eb F", drums=False, intensity=0.5, motivo=MOTIVO_LENTO, arp_div=2),
+    }, sin_ritmo)
+    for amb in ("oa", "espacio", "korugar"):
+        ambiente(amb)
+
+
 if __name__ == "__main__":
-    print("Audio en", os.path.abspath(OUT))
-    for fn in (construct, punch, hammer, slash, shield, block, shot, blast, enemy_shot, hurt, explode, whoosh,
-               ui_move, ui_ok, ring_pick, alarm, stomp, beam, adapt, win):
-        fn()
-    # D menor heroico / épico (Dm - Bb - F - C)
+    import sys
+    solo_capas = len(sys.argv) > 1 and sys.argv[1] == "capas"
     D, Bb, F, C, A, G = 146.83, 116.54, 174.61, 130.81, 110.0, 98.0
-    music("musica_menu", 84, 8 * 4 * 60 / 84, [(D, "m"), (Bb, ""), (F, ""), (C, "")], drums=False, intensity=0.6)
-    music("musica_combate", 128, 16 * 4 * 60 / 128, [(D, "m"), (Bb, ""), (F, ""), (C, ""), (D, "m"), (Bb, ""), (G, "m"), (A, "")])
-    music("musica_jefe", 140, 16 * 4 * 60 / 140, [(D, "m"), (D, "m"), (Bb, ""), (A, ""), (G, "m"), (Bb, ""), (A, ""), (A, "")], intensity=1.2)
+    if not solo_capas:
+        print("Audio en", os.path.abspath(OUT))
+        for fn in (construct, punch, hammer, slash, shield, block, shot, blast, enemy_shot, hurt, explode, whoosh,
+                   ui_move, ui_ok, ring_pick, alarm, stomp, beam, adapt, win):
+            fn()
+        # D menor heroico / épico (Dm - Bb - F - C)
+        music("musica_menu", 84, 8 * 4 * 60 / 84, [(D, "m"), (Bb, ""), (F, ""), (C, "")], drums=False, intensity=0.6)
+        music("musica_combate", 128, 16 * 4 * 60 / 128, [(D, "m"), (Bb, ""), (F, ""), (C, ""), (D, "m"), (Bb, ""), (G, "m"), (A, "")])
+        music("musica_jefe", 140, 16 * 4 * 60 / 140, [(D, "m"), (D, "m"), (Bb, ""), (A, ""), (G, "m"), (Bb, ""), (A, ""), (A, "")], intensity=1.2)
+    banda_sonora()

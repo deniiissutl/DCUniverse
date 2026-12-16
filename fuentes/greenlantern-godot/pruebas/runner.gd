@@ -9,13 +9,23 @@ extends Node
 ##   Capítulo 2: escena=cap2 guion=fase fase=llegada|camara|construcciones|circuito|combate|duelo|descanso|noche
 ##   o guion=capitulo2 (todas las fases seguidas, con capturas)
 ##   Capítulos 3-8: escena=cap3..cap8 guion=recorrido (todo el capítulo) | guion=fase fase=NOMBRE
+##   Capítulo 3, vuelo de la prueba conjunta y llegada (escena=cap3 guion=conjunta)
+##   Capítulo 3, ejercicios de Sinestro (escena=cap3 guion=sinestro_ajustes): cápsula
+##   del desvío (amenaza, protección, daño), cuerda del GANCHO y aterrizaje de Hal
 ##   Menú principal (escena=title): guion=menu (teclado/mando) | guion=raton
+##   Hoja de poses de Hal para SpriteFrames: guion=hoja_hal (assets/art/hal_hoja/)
+##   Constructos (ligero y fuerte de cada construcción, con capturas): guion=constructos
+##   (sin_arte=1 dibuja los constructos con sus formas vectoriales, para comparar)
+##   Retrato alternativo para comparar diseños: retrato=hal:C:/ruta/imagen.png (base y variantes)
 ## Sin ventana (--headless) solo comprueba que no haya errores de ejecución.
 
 var args := {}
 var level: Node
 var t: float = 0.0
 var shot_i: int = 0
+## Guardar una captura cuesta ~0,12 s: ese tiempo no cuenta en el reloj del guion (si no,
+## la siguiente captura se adelanta respecto al juego y cae antes de lo que se quería ver).
+var _tras_captura: bool = false
 var script_name: String = "combate"
 var plan: Array = []
 var plan_i: int = 0
@@ -28,6 +38,11 @@ func _ready() -> void:
 			args[kv[0]] = kv[1]
 	Game.mission = String(args.get("mision", "sim"))
 	Game.settings["difficulty"] = int(args.get("dif", "1"))
+	ConstructFx.solo_vector = args.get("sin_arte", "0") == "1"
+	if args.has("retrato"):
+		var r: PackedStringArray = String(args["retrato"]).split(":", true, 1)
+		if r.size() != 2 or not Reparto.sustituir(r[0], r[1]):
+			push_error("retrato: no se pudo cargar " + String(args["retrato"]))
 	if args.has("touch"):
 		Game.settings["touch"] = int(args["touch"])
 		Game.settings["touch_tutorial_done"] = true
@@ -38,6 +53,10 @@ func _ready() -> void:
 	var scenes := {"title": "res://scenes/Title.tscn", "sim": "res://scenes/Sim.tscn", "cap1": "res://scenes/Cap01.tscn", "cap2": "res://scenes/Cap02.tscn"}
 	for n in range(3, 9):
 		scenes["cap%d" % n] = "res://scenes/Cap%02d.tscn" % n
+	if script_name == "hoja_hal":
+		# hoja de poses de Hal para SpriteFrames (sin misión): herramientas/hoja_hal.gd
+		add_child.call_deferred((load("res://herramientas/hoja_hal.gd") as GDScript).new())
+		return
 	var path: String = String(scenes.get(String(args.get("escena", "sim")), "res://scenes/Sim.tscn"))
 	_boot.call_deferred(path)
 	plan = _plan(script_name)
@@ -62,6 +81,26 @@ func _plan(n: String) -> Array:
 				[6.0, "c3", true], [6.05, "c3", false], [6.1, "attack_heavy", true], [6.6, "shot"], [7.0, "attack_heavy", false],
 				[7.2, "c6", true], [7.25, "c6", false], [7.3, "attack_heavy", true], [7.45, "shot"], [7.5, "attack_heavy", false],
 				[8.5, "shot"], [9.0, "end"]]
+		"constructos":
+			# las 6 construcciones, ligero y fuerte, con captura en el instante del golpe
+			# Hal invulnerable: un disparo enemigo no interrumpe el ataque que se captura
+			var pl: Array = [[0.5, "call:intocable"], [1.0, "move_right", true], [2.7, "move_right", false]]
+			var tiro_fuerte := [0.42, 0.2, 0.35, 0.38, 0.22, 0.25]
+			var tt: float = 3.0
+			for k in 6:
+				var c: String = "c%d" % (k + 1)
+				# dos pulsaciones: si un disparo enemigo aturde a Hal, la segunda entra
+				pl.append_array([[tt - 0.3, c, true], [tt - 0.25, c, false], [tt, c, true], [tt + 0.05, c, false]])
+				var golpes: int = 3 if k == 0 else 1
+				for g in golpes:
+					var t0: float = tt + 0.15 + g * 0.42
+					pl.append_array([[t0, "attack_light", true], [t0 + 0.05, "attack_light", false], [t0 + 0.12, "shot"]])
+				var th: float = tt + 0.3 + golpes * 0.42
+				# captura a mitad del gesto (anclaje a la mano) y en el golpe
+				pl.append_array([[th, "attack_heavy", true], [th + tiro_fuerte[k] * 0.5, "shot"], [th + tiro_fuerte[k], "shot"], [th + 0.7, "attack_heavy", false]])
+				tt = th + 1.6
+			pl.append([tt + 0.5, "end"])
+			return pl
 		"fases":
 			return [[0.5, "call:barrier"], [1.0, "shot"], [1.5, "call:arena_b"], [3.0, "shot"], [3.5, "call:guided"], [6.0, "shot"], [10.0, "shot"], [14.0, "shot"],
 				[14.5, "call:boss"], [17.5, "shot"], [21.0, "shot"], [25.0, "shot"], [25.5, "call:win"], [27.0, "shot"], [28.0, "end"]]
@@ -169,6 +208,16 @@ func _plan(n: String) -> Array:
 			return fp
 		"tactil":
 			return [[1.5, "shot"], [2.0, "end"]]
+		"conjunta":
+			# Capítulo 3 (escena=cap3): vuelo de la prueba conjunta por tramos y llegada a la estación
+			return [[0.5, "call:conjunta"], [3.0, "shot"], [11.0, "shot"], [16.0, "shot"], [23.0, "shot"],
+				[31.0, "shot"], [40.0, "shot"], [47.0, "shot"], [53.5, "shot"], [56.0, "shot"], [58.0, "end"]]
+		"sinestro_ajustes":
+			return [[0.5, "call:desvio"], [1.0, "call:skip"], [3.6, "shot"], [4.4, "shot"],
+				[5.0, "call:capsula_protegida"], [5.05, "shot"], [5.2, "call:capsula_dano"], [5.6, "shot"],
+				[7.0, "call:anclaje"], [7.5, "call:skip"], [10.0, "call:ante_resto"], [10.1, "c5", true], [10.15, "c5", false],
+				[10.2, "attack_heavy", true], [10.27, "attack_heavy", false], [10.38, "shot"], [10.5, "shot"], [10.7, "shot"], [11.1, "shot"],
+				[12.5, "shot"], [13.0, "call:hal_en_vuelo"], [13.3, "shot"], [13.4, "call:aterriza"], [14.4, "shot"], [14.6, "end"]]
 		"recorrido":
 			# Capítulos 3-8 (escena=capN): avanza solo por todas las fases
 			# (salta cinemáticas, derrota enemigos y cumple objetivos) hasta el final
@@ -190,6 +239,9 @@ func _plan(n: String) -> Array:
 
 
 func _process(delta: float) -> void:
+	if _tras_captura:
+		_tras_captura = false
+		delta = minf(delta, 1.0 / 60.0)
 	t += delta
 	level = get_tree().current_scene
 	while plan_i < plan.size() and t >= float(plan[plan_i][0]):
@@ -228,6 +280,9 @@ func _call(what: String) -> void:
 	if level == null:
 		return
 	match what:
+		"intocable":
+			if level.get("hal") != null:
+				level.hal.invuln = 600.0
 		"win":
 			if level.has_method("finish"):
 				level.finish()
@@ -245,6 +300,26 @@ func _call(what: String) -> void:
 				if is_instance_valid(e) and not e.dead:
 					e.guard_broken_t = 5.0
 					e.take_hit({"dmg": 9999.0, "dir": 1, "knock": 300.0, "c": 0})
+		"capsula_protegida":
+			if is_instance_valid(level.pod):
+				level.pod.guarded()
+		"capsula_dano":
+			if is_instance_valid(level.pod):
+				level.pod.hit(60.0)
+		"ante_resto":
+			# coloca a Hal delante del resto libre más cercano para lanzar el GANCHO
+			for sh in level.shards:
+				if is_instance_valid(sh) and not sh.anchored:
+					level.hal.wx = sh.wx - 320.0
+					level.hal.wz = sh.wz
+					level.hal.alt = maxf(0.0, sh.alt - 120.0)
+					level.hal.facing = 1
+					break
+		"hal_en_vuelo":
+			level.hal.alt = 420.0
+			level.hal.vx = 600.0
+		"aterriza":
+			level.land_hal()
 		"vida_baja":
 			if level.get("hal") != null:
 				level.hal.hp = level.hal.max_hp * 0.12
@@ -275,3 +350,4 @@ func _shot() -> void:
 	img.convert(Image.FORMAT_RGB8)
 	img.save_png("%s/%s_%02d.png" % [dir, script_name, shot_i])
 	shot_i += 1
+	_tras_captura = true

@@ -59,12 +59,29 @@ static func cast(who: String) -> Dictionary:
 
 static var _tex: Dictionary = {}
 static var _warned: Dictionary = {}
+## Retratos cambiados en tiempo de ejecución (ejecutor: retrato=hal:RUTA, para comparar
+## diseños en el motor): retrato -> textura que sustituye a la base y a sus variantes.
+static var sustitutos: Dictionary = {}
+
+
+## Sustituye el retrato `portrait` por la imagen de `ruta`, fuera del proyecto. Sus variantes
+## (__talk y __blink son recortes de boca y ojos de la imagen original; expresiones) dejan de
+## usarse: el sustituto no habla ni parpadea. Devuelve false si no se puede leer.
+static func sustituir(portrait: String, ruta: String) -> bool:
+	var img := Image.load_from_file(ruta)
+	if img == null or img.is_empty():
+		return false
+	sustitutos[portrait] = ImageTexture.create_from_image(img)
+	return true
 
 
 ## Textura `file` (sin .png) de la carpeta de retratos, o null si no existe.
 static func tex(file: String) -> Texture2D:
 	if file == "":
 		return null
+	var raiz: String = file.get_slice("__", 0)
+	if sustitutos.has(raiz):
+		return sustitutos[raiz] if file == raiz else null
 	if not _tex.has(file):
 		var path: String = DIR + file + ".png"
 		_tex[file] = load(path) if ResourceLoader.exists(path) else null

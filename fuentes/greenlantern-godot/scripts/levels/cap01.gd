@@ -601,7 +601,7 @@ func _phase_prologo() -> void:
 	# el caza es grande: empieza algo más adelantado para que no salga cortado
 	hal.wx = hal.guided_cam_x - 250.0
 	hud.objective = "Vuelo de pruebas: atraviesa las balizas"
-	Sfx.music("musica_combate")
+	Sfx.tema("entrenamiento", 0.9)
 	lock_input(0.4)
 
 
@@ -818,7 +818,7 @@ func _phase_desierto() -> void:
 	wreck.z_index = 2
 	_spawn_abin()
 	hud.objective = "Sigue el rastro verde hasta el lugar del impacto"
-	Sfx.music("musica_menu")
+	Sfx.tema("tension", 0.3)
 	cine.play([
 		["wait", 0.6],
 		["line", "HAL", "Aterrizaje de emergencia en un lago seco. Nada que no haya hecho antes."],
@@ -971,7 +971,7 @@ func _close_moment(on: bool) -> void:
 	else:
 		tint_bg(BG_FAR, NIGHT)
 		tint_bg(BG_NEAR, NIGHT.darkened(0.25))
-		Sfx.music("musica_menu", 2.5)
+		Sfx.tema("tension", 0.2, 2.5)
 
 
 func _ring_pulse() -> void:
@@ -1179,7 +1179,7 @@ func _phase_jefe() -> void:
 	hud.boss_name = "GRAN SOMBRA"
 	hud.objective = ""
 	_on_enemy_spawned(b)
-	Sfx.music("musica_jefe")
+	Sfx.tema("crisis", 0.9)
 	cine.play([
 		["cam", ARENA.y - 600.0, 470.0, 0.85, 2.0],
 		["wait", 0.8],
@@ -1222,7 +1222,7 @@ func on_enemy_down(e: Node, surrendered: bool) -> void:
 func _phase_juramento() -> void:
 	clear_enemies()
 	hud.objective = ""
-	Sfx.music("musica_menu")
+	Sfx.tema("cierre", 1.0)
 	var hy: float = Actor.FLOOR_Y + hal.wz
 	# primer plano de Hal y, mientras se forma el traje, la cámara se aleja
 	# despacio hasta enseñarlo entero flotando sobre el desierto
@@ -1315,7 +1315,7 @@ func _phase_vuelo() -> void:
 	b1.hp = 40.0
 	var b2 := add_prop("boulder", 8000.0, 130.0, 0.0)
 	b2.hp = 40.0
-	Sfx.music("musica_combate")
+	Sfx.tema("entrenamiento", 1.0)
 	hud.hint("fly")
 	say("HAL", "Veamos de qué eres capaz.", 2.2)
 

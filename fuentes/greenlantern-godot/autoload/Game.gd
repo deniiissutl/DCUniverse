@@ -167,12 +167,9 @@ func record_result(mission_id: String, rank: String, score: int) -> bool:
 
 
 func apply_settings() -> void:
-	var mb: int = AudioServer.get_bus_index("Music")
-	var sb: int = AudioServer.get_bus_index("SFX")
-	if mb >= 0:
-		AudioServer.set_bus_volume_db(mb, linear_to_db(maxf(0.0001, float(settings["music"]))))
-	if sb >= 0:
-		AudioServer.set_bus_volume_db(sb, linear_to_db(maxf(0.0001, float(settings["sfx"]))))
+	# UI y Ambiente cuelgan de SFX: el control de efectos también los regula
+	BusesAudio.volumen(BusesAudio.MUSICA, float(settings["music"]))
+	BusesAudio.volumen(BusesAudio.SFX, float(settings["sfx"]))
 	if not OS.has_feature("web"):
 		var fs: bool = bool(settings["fullscreen"])
 		var cur: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

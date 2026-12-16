@@ -29,6 +29,7 @@ var phase_t: float = 0.0
 var _atmo: ColorRect = null      # capa de atmósfera (atmosfera.gdshader)
 var _danger: float = 0.0
 var enemies: Array = []
+var _music_t: float = 0.0  # cada 0,5 s la música se adapta a los enemigos vivos
 var targets: Array = []          # objetos golpeables además de los enemigos
 var projectiles: Array = []
 var platforms: Array = []
@@ -75,6 +76,8 @@ var deaths: int = 0
 
 
 func _ready() -> void:
+	# cada escena pone su propio ambiente (los capítulos 3-8 lo hacen por fase)
+	Sfx.ambient("", 1.5)
 	_build_background()
 	_floor = Node2D.new()
 	_floor.z_index = -50
@@ -392,6 +395,10 @@ func _process(delta: float) -> void:
 	_decay_construct_damage(delta)
 	_clean_lists()
 	_update_atmosphere(delta)
+	_music_t -= delta
+	if _music_t <= 0.0:
+		_music_t = 0.5
+		Sfx.amenaza(enemies.size())
 	_phase_process(delta)
 	hal.flight_disabled = field.x >= 0.0 and hal.wx > field.x and hal.wx < field.y
 	_update_crystals()
@@ -896,7 +903,8 @@ func projectile_step(p: Projectile) -> void:
 				_projectile_end(p)
 				return
 	else:
-		if Actor.overlap(pb, hal.box()):
+		# con la cúpula puesta el disparo choca en su borde (ver Hal.shield_box)
+		if Actor.overlap(pb, hal.shield_box() if hal.shielding else hal.box()):
 			if hal.shielding:
 				p.team = 0
 				p.construct_id = 2
@@ -1143,7 +1151,7 @@ func finish() -> void:
 		return
 	finished = true
 	Controls.set_enabled(false)
-	Sfx.music("musica_menu")
+	Sfx.tema("cierre", 1.0)
 	Sfx.play("win", -2.0, 0.0)
 	var res := preload("res://scripts/results.gd").new()
 	res.level = self

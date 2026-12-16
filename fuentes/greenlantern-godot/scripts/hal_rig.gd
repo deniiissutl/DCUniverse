@@ -40,6 +40,39 @@ var belt := LEATHER
 var patch_on: bool = true
 var hand_col := SKIN
 var _t: float = 0.0
+## Cuánto baja la cabeza PNG respecto a la articulación (unidades de juego); la figura
+## de Gemini ya trae el cuello en su sitio.
+const NECK_DROP := 0.0
+## Con piezas, el hombro va hacia la espalda para dejar ver el emblema (como en el
+## montaje de referencia); se mueve la articulación, así las construcciones salen del puño.
+const SHOULDER_BACK := 9.0
+## Usa las piezas PNG del traje de Hal (las subclases con otro aspecto lo apagan).
+var piezas: bool = true
+## Variante de la cabeza PNG (`head__<expresion>.png`, mismas anclas que `head.png`), p. ej.
+## "blink" o "talk"; vacía, o sin ese PNG, usa la cabeza normal.
+var expresion: String = ""
+## Halo del anillo con la silueta de las piezas (nodo hijo con `halo_piezas.gdshader`).
+var _halo: HaloPiezas
+var _halo_a: float = 0.0
+const HALO_MARGEN := 28.0  # texels de margen alrededor de cada pieza para que quepa el halo
+
+## Piezas del traje en `assets/art/hal/` (`herramientas/hal_piezas.py`: cabeza, torso y
+## brazo de la figura montada por Gemini; antebrazo, piernas y botas de la hoja de
+## SpriteCook): dos
+## anclas en píxeles del PNG que caen sobre dos puntos del esqueleto. Sin PNG, o en la
+## pasada del halo, se dibuja la versión vectorial.
+const PIEZAS := {
+	"head": [Vector2(42, 86), Vector2(42, 160)],       # cabeza → un radio abajo
+	"torso": [Vector2(89, 63), Vector2(89, 360)],      # pecho → pelvis
+	"upper_arm": [Vector2(55, 45), Vector2(50, 192)],  # hombro → codo
+	"forearm": [Vector2(57, 40), Vector2(88, 224)],    # codo → mano (puño), con el anillo
+	# brazo izquierdo (el de atrás), dibujado aparte: guante sin anillo y puño propio
+	"upper_arm_l": [Vector2(43, 43), Vector2(65, 173)],
+	"forearm_l": [Vector2(33, 33), Vector2(67, 187)],
+	"thigh": [Vector2(72, 55), Vector2(72, 335)],      # cadera → rodilla
+	"shin": [Vector2(57, 45), Vector2(57, 361)],       # rodilla → pie
+	"boot": [Vector2(68, 59), Vector2(68, 126)],       # 10 unidades sobre la suela → suela
+}
 
 
 func _init() -> void:
@@ -53,6 +86,16 @@ func _init() -> void:
 	shin = 44.0
 	outline = Color(0.3, 1.0, 0.5, 0.2)
 	cull_offscreen = false
+	# las piezas PNG se reducen mucho en pantalla: mipmaps para que no se pixelen
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+func _compute_joints() -> void:
+	super._compute_joints()
+	if piezas and _ps(0.12):
+		var off: Vector2 = -(J["fwd"] as Vector2) * SHOULDER_BACK
+		for k in ["shoulder", "l_elbow", "l_hand", "r_elbow", "r_hand"]:
+			J[k] = (J[k] as Vector2) + off
 
 
 func _update_extra(delta: float) -> void:
@@ -62,6 +105,31 @@ func _update_extra(delta: float) -> void:
 		outline.a = (0.16 + 0.06 * sin(_t * 5.0) + ring_glow * 0.2) * aura
 	else:
 		outline.a = ring_glow * 0.3 if wears_ring else 0.0
+	_update_halo()
+
+
+## Con el traje completo de piezas, el halo vectorial (cápsulas del esqueleto) se cambia por
+## uno con la silueta real de las piezas, tenue en reposo y que crece con el anillo.
+## En el perfil de rendimiento bajo se queda el vectorial, más barato.
+func _update_halo() -> void:
+	var on: bool = piezas and suited and suit_k >= 1.0 and is_inside_tree() and Game.perf() < 2
+	if not on:
+		if _halo != null:
+			_halo.visible = false
+		return
+	if _halo == null:
+		_halo = HaloPiezas.new()
+		_halo.rig = self
+		_halo.show_behind_parent = true
+		_halo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/halo_piezas.gdshader")
+		_halo.material = mat
+		add_child(_halo)
+	_halo_a = (0.1 + 0.04 * sin(_t * 5.0) + ring_glow * 0.45) * aura
+	outline.a = 0.0
+	_halo.visible = true
+	_halo.queue_redraw()
 
 
 func _draw_back_layer() -> void:
@@ -78,9 +146,16 @@ func _draw_body() -> void:
 	var P: Vector2 = J["pelvis"]
 	_leg(P, J["l_knee"], J["l_foot"], true)
 	_arm(J["shoulder"], J["l_elbow"], J["l_hand"], true)
+	# con piezas, cabeza y pierna delantera van debajo del torso: el cuello del traje
+	# tapa el corte del cuello del PNG y la cadera, la parte alta del muslo
+	var under: bool = piezas and _ps(0.86)
+	if under:
+		_head()
+		_leg(P, J["r_knee"], J["r_foot"], false)
 	_torso()
-	_leg(P, J["r_knee"], J["r_foot"], false)
-	_head()
+	if not under:
+		_leg(P, J["r_knee"], J["r_foot"], false)
+		_head()
 	_arm(J["shoulder"], J["r_elbow"], J["r_hand"], false)
 
 
@@ -105,6 +180,11 @@ func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 			var dd: Vector2 = (K - P).normalized()
 			var nn: Vector2 = dd.orthogonal()
 			line(P.lerp(K, 0.45) + nn * 6.0, P.lerp(K, 0.75) + nn * 6.0, _c(cloth_dk, back), 3.0)
+		return
+	var dk: float = 0.32 if back else 0.0
+	if _pieza("thigh", P, K, dk):
+		_pieza("shin", K, F, dk)
+		_pieza("boot", F - (F - K).normalized() * 10.0, F, dk)
 		return
 	cap(P, K, 11.5, 9.0, _c(BLACK, back))
 	cap(K, F, 9.0, 7.0, _c(BLACK, back))
@@ -134,6 +214,14 @@ func _arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
 			var rq: Vector2 = Hd + dd * 6.0 + nn * 3.0
 			draw_circle(rq, 4.2 + ring_glow * 3.0, Color(RING, 0.3 + ring_glow * 0.6))
 			draw_circle(rq, 2.4, shade(Color("#1d7a3c")))
+		return
+	# el anillo solo va en la mano derecha (la delantera); la izquierda es otra pieza
+	var lado: String = "_l" if back else ""
+	if _pieza("upper_arm" + lado, S, E, 0.32 if back else 0.0):
+		_pieza("forearm" + lado, E, Hd, 0.32 if back else 0.0)
+		if not back and ring_glow > 0.01:
+			# el anillo ya brilla en el PNG; con construcciones activas, halo extra
+			draw_circle(Hd + (Hd - E).normalized() * 5.0, 3.0 + ring_glow * 4.0, Color(RING, 0.15 + ring_glow * 0.55))
 		return
 	cap(S, E, 10.0, 8.5, _c(BLACK, back))
 	cap(E, Hd, 8.5, 7.0, _c(BLACK, back))
@@ -172,6 +260,8 @@ func _torso() -> void:
 		draw_rect(Rect2(C + fw * 4.0 - up * 8.0, Vector2(9, 7)), shade(cloth_hi))
 		line(C - fw * 14.0 - up * 6.0, C + fw * 10.0 + up * 6.0, cloth_hi, 1.5)
 		return
+	if _pieza("torso", C, P):
+		return
 	poly(body, BLACK)
 	if outline_pass:
 		return
@@ -196,10 +286,16 @@ func _torso() -> void:
 
 func _head() -> void:
 	var C: Vector2 = J["chest"]
-	var H: Vector2 = J["head"]
 	var hu: Vector2 = J["head_up"]
+	var H: Vector2 = J["head"]
+	if piezas and _ps(0.86):
+		# la cabeza PNG trae su propio cuello: se baja para que asiente en el cuello
+		# del traje (también el halo, para que lo siga)
+		H -= hu * NECK_DROP
 	var hf := Vector2(-hu.y, hu.x)
 	var r: float = head_r
+	if _ps(0.86) and _pieza("head", H, H - hu * r):
+		return
 	# cuello
 	cap(C + J["up"] * 2.0, H - hu * r * 0.6, 6.5, 6.0, SKIN)
 	draw_profile_head(H, hu, hf, r, SKIN, HAIR_COL, 1.12)
@@ -225,3 +321,80 @@ func _head() -> void:
 	draw_circle(Pf.call(0.74, 0.21), r * 0.16, Color(0.6, 1.0, 0.7, 0.25 + ring_glow * 0.3))
 	# mandíbula firme (sin sonrisa)
 	draw_line(Pf.call(0.86, -0.47), Pf.call(0.99, -0.46), shade(SKIN.darkened(0.45)), 1.2, true)
+
+
+## Dibuja una pieza del traje haciendo coincidir sus dos anclas con `a` y `b`.
+## Devuelve false si no hay que usarla (pasada del halo vectorial o PNG ausente).
+func _pieza(part: String, a: Vector2, b: Vector2, darken: float = 0.0) -> bool:
+	if outline_pass or not piezas:
+		return false
+	var t: Texture2D = _tex_pieza(part)
+	if t == null:
+		return false
+	draw_set_transform_matrix(_xf_pieza(part, a, b))
+	draw_texture(t, Vector2.ZERO, _tex_mod(darken))
+	draw_set_transform_matrix(body_xf)
+	return true
+
+
+func _tex_pieza(part: String) -> Texture2D:
+	if part == "head" and expresion != "":
+		var v: Texture2D = RigBase.sprite("res://assets/art/hal/head__%s.png" % expresion)
+		if v != null:
+			return v
+	return RigBase.sprite("res://assets/art/hal/%s.png" % part)
+
+
+func _xf_pieza(part: String, a: Vector2, b: Vector2) -> Transform2D:
+	var pa: Vector2 = PIEZAS[part][0]
+	var pb: Vector2 = PIEZAS[part][1]
+	var ds: Vector2 = pb - pa
+	var dt: Vector2 = b - a
+	var s: float = dt.length() / ds.length()
+	return body_xf * Transform2D(dt.angle() - ds.angle(), Vector2(s, s), 0.0, a) * Transform2D(0.0, -pa)
+
+
+## Piezas que lleva el traje completo y dónde van: [pieza, a, b] (para el halo).
+func piezas_colocadas() -> Array:
+	var P: Vector2 = J["pelvis"]
+	var hu: Vector2 = J["head_up"]
+	var H: Vector2 = (J["head"] as Vector2) - hu * NECK_DROP
+	var out: Array = []
+	for side in ["l", "r"]:
+		var K: Vector2 = J[side + "_knee"]
+		var F: Vector2 = J[side + "_foot"]
+		var lado: String = "_l" if side == "l" else ""
+		out.append(["thigh", P, K])
+		out.append(["shin", K, F])
+		out.append(["boot", F - (F - K).normalized() * 10.0, F])
+		out.append(["upper_arm" + lado, J["shoulder"], J[side + "_elbow"]])
+		out.append(["forearm" + lado, J[side + "_elbow"], J[side + "_hand"]])
+	out.append(["torso", J["chest"], P])
+	out.append(["head", H, H - hu * head_r])
+	return out
+
+
+## Dibuja el halo en `ci` (el nodo del halo): cada pieza con margen, para que el shader
+## pueda dilatar su silueta más allá del borde del PNG.
+func dibujar_halo(ci: CanvasItem) -> void:
+	if J.is_empty():
+		return
+	var m := Color(0.3, 1.0, 0.5, _halo_a)
+	var g: float = HALO_MARGEN
+	for e in piezas_colocadas():
+		var t: Texture2D = _tex_pieza(e[0])
+		if t == null:
+			continue
+		var r := Rect2(-g, -g, t.get_width() + g * 2.0, t.get_height() + g * 2.0)
+		ci.draw_set_transform_matrix(_xf_pieza(e[0], e[1], e[2]))
+		ci.draw_texture_rect_region(t, r, r, m)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Nodo hijo que dibuja el halo detrás de Hal con `halo_piezas.gdshader`.
+class HaloPiezas extends Node2D:
+	var rig: HalRig
+
+	func _draw() -> void:
+		if rig != null:
+			rig.dibujar_halo(self)

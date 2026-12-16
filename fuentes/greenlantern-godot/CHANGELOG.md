@@ -1,5 +1,80 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.12 — Constructos v2 y efectos ilustrados (desarrollo)
+- Versión 2 de puño, martillo, espada, lanza, cúpula, cañón y muro-ariete. Las armas empuñadas se anclan por su punto de agarre (no por el extremo de la imagen): el anillo del mango del martillo, la empuñadura de la espada, el final del asta de la lanza y el collar de la culata del cañón caen en la mano del anillo, y cada una se escala para que la cabeza, la punta o la boca queden donde golpea el juego. El puño trae su cola de energía, sin corte en la muñeca.
+- Efectos ilustrados nuevos: estela del tajo de la espada (un arco centrado en la mano que gira con la hoja y aparece a medida que el brazo barre), estela de velocidad del puño, rayo ligero y esfera cargada del cañón (girados hacia donde vuelan), fogonazo y remolino de carga en la boca, y onda en el suelo bajo el martillo. Sin imagen, cada uno vuelve a su forma vectorial.
+- `impacto_escudo` ya tiene su imagen (ondas de empuje y esquirlas).
+- `herramientas/constructos_png.py`: las versiones nuevas se entregan como `<ranura>v2.png` y conviven con la anterior en el origen; se usa siempre la más alta.
+- El arte de los constructos se carga al entrar en el nivel (`ConstructFx.precargar`) y no al primer golpe.
+- Lanza: estocada más recta (sigue al antebrazo como mucho ±0,1 rad).
+- Ejecutor: el tiempo que cuesta guardar una captura (~0,12 s) ya no cuenta en el reloj del guion; antes la segunda captura de un ataque se adelantaba y caía antes de lo que se quería ver.
+- Revisión: los disparos enemigos que devuelve el escudo ya no se dibujan con el rayo del cañón; la estela de la espada mide el barrido con `angle_difference` (sin saltos al cruzar ±π).
+- Tests: todas las ranuras de `ConstructFx.ARTE` cargan (TESTS OK 762).
+
+## 0.3.11 — Constructos anclados a la mano del anillo (desarrollo)
+- Las armas empuñadas salen de la mano real del anillo (codo y mano del rig de Hal, cada fotograma) y siguen la dirección del antebrazo: el martillo traza el mismo arco que el brazo al alzar y golpear, la espada deja una estela con las posiciones reales del tajo, la lanza sale del puño casi horizontal y el muro-ariete nace a la altura de la mano. Espada, lanza y embestida ya acompañan a Hal en vez de quedarse donde empezó el golpe.
+- El puño de luz nace en la mano del anillo y sale disparado; el gancho tira la cuerda desde la mano.
+- Cañón: culata en la mano, gira hacia el objetivo, carga visible en la boca antes del disparo fuerte, retroceso y fogonazo al disparar, y el proyectil sale de la boca (también en el vuelo guiado). Los disparos de Hal ya no son orbes planos: rayo alargado en la dirección del vuelo (ligero) y esfera cargada con anillos que giran (fuerte).
+- Integración 2.5D: sombras en el suelo bajo la cabeza del martillo (se concentra al bajar), la lanza, el cañón, el muro y el puño; anillo de contacto bajo la cúpula; los destellos de impacto se dibujan por encima del enemigo golpeado.
+- Cúpula del escudo más grande (unos 520 × 335): Hal queda entero dentro, con los pies en el centro de la elipse de su base y algo más translúcida; el anillo de contacto del suelo tiene el mismo ancho y aplastamiento que esa base. Los disparos se bloquean al tocar su borde (`Hal.shield_box`), no al llegar al cuerpo.
+- Ejecutor, guion `constructos`: Hal invulnerable durante la prueba (un disparo enemigo ya no interrumpe el ataque capturado) y una captura más a mitad de cada ataque fuerte.
+
+## 0.3.10 — Constructos ilustrados (desarrollo)
+- Las construcciones del anillo usan ya las imágenes generadas a partir de `docs/PROMPTS_CONSTRUCTOS.md`: puño, martillo, espada, lanza, cúpula del escudo, muro-ariete, cañón, plataforma, garra del gancho, propulsor e impactos de golpe y de corte. Mismos golpes, tiempos y sonidos; sin imagen, cada uno vuelve a su forma vectorial.
+- `herramientas/constructos_png.py` pasa cada imagen (sobre negro) a su ranura: alfa por luminancia para que el brillo quede semitransparente, recorte y 1024 px como mucho, con mipmaps. Las imágenes conservan su proporción dentro de la caja del constructo; la plataforma se estira a su huella y el propulsor y la cúpula dejan ver a Hal dentro.
+- `impacto_escudo` llegó como copia exacta de `embestida`: queda con las ondas vectoriales hasta tener la imagen buena. Las JPEG de origen no entran en el juego (`.gdignore`).
+- Guion nuevo del ejecutor `constructos`: las seis construcciones, ligero y fuerte, con captura en el instante del golpe.
+- Tests: las 12 ranuras cargan y `impacto_escudo` vuelve al vector (TESTS OK 742).
+
+## 0.3.9 — Hal: piezas pulidas, mano izquierda sin anillo, halo con su silueta y constructos con identidad (desarrollo)
+- Piezas limpias: fuera motas sueltas, el cerco oscuro casi transparente del recorte y la línea de la mandíbula que quedaba pegada al cuello del torso; la cabeza solo conserva la columna del cuello que va bajo el torso.
+- Brazo izquierdo propio (`upper_arm_l` y `forearm_l`, dibujado aparte en `herramientas/origen/hal_brazo_izq_c.png`): guante sin anillo y puño visto por el pulgar, así ya no hay «dos manos derechas» en `jab_l`, `cast` o `block`. El anillo y su brillo solo van en la mano derecha.
+- Halo verde con la silueta real de las piezas (`shaders/halo_piezas.gdshader`, aditivo): tenue en reposo, crece con el anillo y ya no es un contorno de cápsulas pegado encima. Con rendimiento bajo sigue el vectorial.
+- Cabeza preparada para expresiones (`HalRig.expresion` → `head__<expresion>.png`, mismas anclas).
+- Poses: `kneel` ya no se hunde bajo el suelo (la rodilla quedaba 60 unidades por debajo, también en la cinemática de Abin Sur). `cast` deja de parecer un `jab_r` (brazo alto, cuerpo atrás) y hay poses propias para el cañón (`aim`, con la izquierda sujetando la muñeca), la estocada de la lanza (`thrust`) y la plataforma (`summon`).
+- Ataques con más identidad: el jab izquierdo es un directo con el guante (más corto, sin puño de luz) y el derecho y el remate proyectan el puño; impactos propios al acertar (onda y rayos en el golpe, tajos cruzados en la espada, ondas de empuje en el escudo).
+- Ranuras de arte en los constructos (`ConstructFx.ARTE`): si existe `assets/art/constructos/<ranura>.png` se dibuja en lugar del vector sin tocar la lógica; prompts listos en `docs/PROMPTS_CONSTRUCTOS.md`.
+- Hoja de poses de Hal para `SpriteFrames` (`guion=hoja_hal` del ejecutor → `assets/art/hal_hoja/`): celdas iguales, fondo transparente, pies en el mismo punto de cada celda y aviso si una pose toca el borde.
+- Tests: piezas, Abin y Linternas sin piezas, expresión de reserva, poses y pivotes de las ranuras (TESTS OK 729).
+
+## 0.3.8 — Hal: cabeza, torso y brazo de la figura montada por Gemini (desarrollo)
+- La cabeza (con el cuello alto del traje), el torso y el brazo salen ahora de la figura de pie que montó Gemini con las piezas de SpriteCook (`herramientas/origen/hal_figura_gemini.png`): mismas proporciones que la referencia, cuello natural y emblema a la vista. El costado del torso que tapaba el brazo se rellena con el torso de SpriteCook alineado debajo.
+- El antebrazo, las piernas y las botas siguen saliendo de la hoja de SpriteCook (el puño de la figura salía recortado contra la cadera). `herramientas/hal_piezas.py` genera las siete piezas de las dos imágenes e imprime las anclas para `HalRig.PIEZAS`.
+
+## 0.3.7 — Hal con traje ilustrado y retratos nuevos del reparto (desarrollo)
+- Hal Jordan con el traje dibujado por piezas: cabeza con antifaz, torso con el emblema, brazos, guante con el anillo, piernas y botas salen de una hoja generada con SpriteCook (`herramientas/origen/hal_piezas_hoja.png`), recortada con `herramientas/hal_piezas.py` en `assets/art/hal/` y colocada sobre el esqueleto de siempre, así que conserva todas las poses, el vuelo y las construcciones. El halo verde sigue siendo el vectorial; con construcciones activas el anillo brilla más. Las piezas usan mipmaps para no pixelarse al reducirse.
+- Montaje ajustado a la referencia de Gemini (comprobado también fuera del juego): cabeza y pierna delantera bajo el torso, la cabeza más baja (`NECK_DROP`) para que asiente en el cuello del traje y el hombro hacia la espalda (`SHOULDER_BACK`, en la propia articulación, así las construcciones siguen saliendo del puño) para que se vea el emblema. Hal piloto, la transformación del juramento, Abin Sur y el resto de Linternas siguen con su dibujo vectorial.
+- Retratos nuevos de diálogo (ilustración externa, con parpadeo y habla): Hal, Sinestro, Abin Sur, Kilowog, Guardianes, Torre de control, y los primeros de Tomar-Re, Katma Tui, Salaak, Ch'p, G'nort y Arisia. Herramientas `herramientas/retrato_recorte.py` (recorte y encuadre) y `retrato_fotogramas.py` (fotogramas de parpadeo y habla).
+
+## 0.3.6 — Capítulo 3: Centro de coordinación nuevo y música sin cortes (desarrollo)
+- Centro de coordinación de Oa rehecho como sala de operaciones a varias alturas: ventanal al espacio por el que despegan Linternas, dos galerías de operadores (siluetas sin rasgos) con consolas vivas, tableros de actividad con luces y gráficas, banda de códigos de sector, pilares con pulsos de luz y, en el centro, un mapa holográfico de sectores que gira proyectado desde un estrado. El sector 2814 parpadea y los cuatro sectores en alerta mandan haces de datos a las consolas de la sala, cada una con su pantalla (conflicto, desastre, crimen, tecnología). La cámara abre en plano general antes de bajar a la sala; más operadores y un Linterna en vuelo.
+- Música sin cortes: el lecho armónico de los placeholders se liga entre compases (antes caía el volumen en cada barra) y el bajo ya no chasquea entre notas; el paso automático de una sección a otra ya no hace un bache de ~10 dB (transición propia, al final del clip y sin fundido); la intensidad por enemigos sube enseguida pero solo baja tras 4 s de calma, así las capas no entran y salen con cada enemigo; latencia de audio de la web a 60 ms para evitar microcortes en el modo sin hilos.
+- Comprobado con el recorrido del Capítulo 3: el gestor no reinicia ninguna pista al cambiar de fase, de subzona o de diálogo. Opción del ejecutor `audio_log=1` para ver cada cambio de tema.
+- Tests: centro de coordinación, volver a la subzona sin reiniciar la música, encadenado sin bache e histéresis de la amenaza (TESTS OK 697).
+
+## 0.3.5 — Banda sonora planificada y música modular (desarrollo)
+- Diseño musical de toda la campaña en `docs/BANDA_SONORA.md`: el motivo del anillo como idea común, color por época (Oa 2007, el Cuerpo en 2012, Korugar, la fractura), cinco familias de temas (exploración, entrenamiento, tensión, combate/crisis, cierre) con carácter, instrumentación, tempo y variación, prompts para música IA o DAW, y asignación por capítulo y fase.
+- Buses nuevos: Música, SFX, UI (pitidos `ui_*`) y Ambiente; UI y Ambiente cuelgan de SFX, así que los controles de volumen de siempre siguen valiendo.
+- Gestor de música modular (`scripts/audio/`, solo con lo nativo de Godot): fundidos cruzados sin cortes, no reinicia el tema que ya suena y recupera uno que se estaba apagando; capas por intensidad (`AudioStreamSynchronized`) y secciones que se encadenan (`AudioStreamInteractive`). En combate, la intensidad sube con los enemigos vivos y baja al despejar la zona.
+- Mapa tema → archivo (`MapaMusical`): basta copiar los `.ogg` definitivos a `assets/musica/<tema>/` para que suenen, sin tocar código. `Sfx.music("musica_…")` sigue funcionando.
+- Placeholders nuevos por capas para los seis temas y tres ambientes (Oa, espacio, Korugar), sintetizados con `herramientas/generar_audio.py capas`, en bucle sin costura. Los capítulos 1–8 usan ya el tema que toca en cada fase.
+- Tests: buses, catálogo, mismo tema sin reinicio, fundido al cambiar, recuperación, capas, secciones, compatibilidad de `Sfx.music`, fases y amenaza (TESTS OK 691). El paquete web pasa de 9,3 a 14,4 MB por las capas.
+
+## 0.3.4 — Capítulo 3: transporte civil nuevo, Kilowog siempre en vuelo, vuelo de la prueba conjunta y gancho más exigente (desarrollo)
+- Desvío de Sinestro: el objetivo a proteger es ahora un transporte civil con sprite propio (generado con SpriteCook, `assets/art/capsula_civil.png`) sobre la plataforma holográfica. Se mantienen el aviso ámbar por lado, la burbuja verde, los daños y la integridad en 10 segmentos.
+- Kilowog vigila siempre en vuelo: aparece ya en el aire en las tres secciones del simulador y en la estación de la prueba conjunta, y no aterriza al terminarlas.
+- Anclaje con el GANCHO: los restos derivan unas cuatro veces más rápido (y más cuanto más avanzas), salen hasta tres a la vez y perder tres reinicia el ejercicio.
+- Prueba conjunta, tramo de vuelo (Hal vuela solo; Kilowog y Sinestro hablan por el anillo): aros en ola, aros ámbar (a toda velocidad) y azules (frenando) con →/←, eslalon entre asteroides, drones de práctica, pasillo de minas y aproximación frenando a la estación. Unos 50 s en lugar de 25.
+- Al llegar a la estación, Kilowog y Sinestro reciben a Hal y explican la prueba antes de empezar; Sinestro también la sigue desde el aire.
+- Ejecutor: guion `conjunta` (escena=cap3). Tests: deriva rápida, reinicio por pérdidas, vuelo sin escolta, diálogo de llegada y Kilowog en el aire (TESTS OK 576).
+
+## 0.3.3 — Ajustes del Capítulo 3: postura de Hal, cápsula de Sinestro y gancho de cuerda (desarrollo)
+- Incluye todo lo anterior marcado «Sin versión» (capítulos 3–8, Gran Archivo, sistemas modulares).
+- Postura de Hal: al cambiar de escena se reinicia por completo (vuelo guiado, ataque, escudo, giro y pose). Al cerrar cada prueba de Kilowog y Sinestro, baja planeando al suelo en vez de quedarse suspendido en pose de vuelo.
+- Cápsula del desvío de Sinestro rediseñada: transporte con casco sombreado, cabina, ventanillas, timón, motor y plataforma holográfica. El lado por el que llega un orbe se ilumina en ámbar, cada orbe parado enciende una burbuja verde y los impactos dejan quemaduras, humo y chispas. La integridad se ve en 10 segmentos.
+- GANCHO: ahora es una cuerda de energía simulada que sale con latigazo, se comba, se tensa con rebote, sigue al objetivo y acaba en una garra que se cierra. Los restos anclados quedan sujetos por un cable que se balancea, hasta una estaca en el suelo.
+- Ejecutor: guion `sinestro_ajustes` (escena=cap3) con capturas de los tres puntos. TESTS OK 570.
+
 ## Sin versión — Capítulo 3: el Gran Archivo, Kilowog en vuelo y entrenamientos variados (desarrollo)
 - Gran Archivo de Oa: la visita guiada pasa a una biblioteca monumental. Alterna paños de estanterías de cristales de memoria a dos alturas (con galería y barandilla) y arcos abiertos a pasillos que se pierden en perspectiva hacia un foco de luz, con rosetón del Cuerpo, columnas con lámpara, estatuas encapuchadas sobre pedestales, tablillas flotando y un pasillo ceremonial.
 - Archivo vivo: en cada una de las seis paradas se proyecta un recuerdo (los fundadores, los primeros centinelas, la forja, la Batería, el mapa de sectores con el 2814 parpadeando y el muro del legado, donde ya figura Abin Sur). Hay tres cristales de consulta libre (juramento, Sinestro, Kilowog).

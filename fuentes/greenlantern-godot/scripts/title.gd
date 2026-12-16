@@ -78,6 +78,7 @@ func _ready() -> void:
 	shell.set_footer("Prototipo v%s  ·  proyecto fan sin ánimo de lucro" % Game.version())
 	shell.open(0)
 	Sfx.music("musica_menu")
+	Sfx.ambient("")
 
 
 func _setup_backdrop() -> void:

@@ -23,12 +23,21 @@ const POSES := {
 	"slam": {"lean": 0.45, "head": -0.25, "l_sh": 0.6, "l_el": 0.8, "r_sh": 1.1, "r_el": 0.1, "l_hip": -0.5, "l_knee": 0.4, "r_hip": 0.7, "r_knee": 0.9, "drop": 18.0},
 	"slash_a": {"lean": 0.1, "head": 0.0, "l_sh": 0.4, "l_el": 1.6, "r_sh": 2.7, "r_el": 0.4, "l_hip": -0.25, "l_knee": 0.2, "r_hip": 0.35, "r_knee": 0.2, "drop": 2.0},
 	"slash_b": {"lean": 0.35, "head": -0.1, "l_sh": 0.2, "l_el": 1.4, "r_sh": 0.9, "r_el": 0.05, "l_hip": -0.4, "l_knee": 0.2, "r_hip": 0.55, "r_knee": 0.4, "drop": 8.0},
-	"cast": {"lean": 0.1, "head": -0.05, "l_sh": 0.5, "l_el": 1.7, "r_sh": 1.58, "r_el": 0.0, "l_hip": -0.25, "l_knee": 0.2, "r_hip": 0.35, "r_knee": 0.2, "drop": 2.0},
+	# proyectar con el anillo: brazo derecho alto y estirado, cuerpo atrás, puño izquierdo
+	# recogido al pecho (no es un golpe: el peso no va hacia delante como en jab_r)
+	"cast": {"lean": -0.06, "head": -0.14, "l_sh": 0.85, "l_el": 1.55, "r_sh": 2.05, "r_el": 0.0, "l_hip": -0.32, "l_knee": 0.22, "r_hip": 0.42, "r_knee": 0.14, "drop": 3.0},
+	# apuntar el cañón: brazo derecho horizontal y la mano izquierda sujeta la muñeca
+	"aim": {"lean": 0.04, "head": -0.04, "l_sh": 1.2, "l_el": 0.5, "r_sh": 1.57, "r_el": 0.0, "l_hip": -0.35, "l_knee": 0.3, "r_hip": 0.45, "r_knee": 0.25, "drop": 6.0},
+	# estocada con la lanza: zancada larga y brazo izquierdo atrás como contrapeso
+	"thrust": {"lean": 0.38, "head": -0.12, "l_sh": -0.35, "l_el": 0.4, "r_sh": 1.5, "r_el": 0.0, "l_hip": -0.55, "l_knee": 0.25, "r_hip": 0.75, "r_knee": 0.55, "drop": 12.0},
+	# crear una plataforma: el anillo apunta al suelo, la mirada abajo
+	"summon": {"lean": 0.18, "head": 0.15, "l_sh": 0.35, "l_el": 0.6, "r_sh": 0.95, "r_el": 0.05, "l_hip": -0.2, "l_knee": 0.35, "r_hip": 0.3, "r_knee": 0.3, "drop": 5.0},
 	"block": {"lean": 0.05, "head": 0.0, "l_sh": 1.35, "l_el": 0.9, "r_sh": 1.5, "r_el": 0.5, "l_hip": -0.3, "l_knee": 0.3, "r_hip": 0.4, "r_knee": 0.3, "drop": 6.0},
 	"hurt": {"lean": -0.35, "head": 0.35, "l_sh": -0.5, "l_el": 0.6, "r_sh": -0.3, "r_el": 0.8, "l_hip": -0.1, "l_knee": 0.5, "r_hip": 0.3, "r_knee": 0.6, "drop": 6.0},
 	"dodge": {"lean": 0.5, "head": -0.3, "l_sh": -0.6, "l_el": 0.5, "r_sh": -0.4, "r_el": 0.6, "l_hip": -0.6, "l_knee": 1.0, "r_hip": 0.2, "r_knee": 1.2, "drop": 0.0},
-	# de rodillas junto a Abin Sur (cinemática), una mano tendida hacia él
-	"kneel": {"lean": 0.3, "head": 0.3, "l_sh": 0.35, "l_el": 0.5, "r_sh": 1.05, "r_el": 0.35, "l_hip": 1.45, "l_knee": 2.1, "r_hip": -0.15, "r_knee": 1.7, "drop": 58.0},
+	# de rodillas junto a Abin Sur (cinemática), una mano tendida hacia él: rodilla derecha y
+	# pie izquierdo en el suelo (drop negativo: con 58 la rodilla se hundía bajo el suelo)
+	"kneel": {"lean": 0.3, "head": 0.3, "l_sh": 0.35, "l_el": 0.5, "r_sh": 1.05, "r_el": 0.35, "l_hip": 1.45, "l_knee": 2.1, "r_hip": -0.15, "r_knee": 1.7, "drop": -4.0},
 	"down": {"lean": -1.3, "head": 0.3, "l_sh": -2.0, "l_el": 0.3, "r_sh": -1.6, "r_el": 0.5, "l_hip": 0.0, "l_knee": 0.2, "r_hip": 0.3, "r_knee": 0.4, "drop": 60.0},
 }
 
@@ -100,6 +109,8 @@ func _ready() -> void:
 	rig.set_pose(POSES["idle"], 100.0)
 	rig.snap_pose()
 	sync_pos()
+	# arte de los constructos y sus efectos cargado ya, no en el primer golpe
+	ConstructFx.precargar()
 
 
 func unlock_all() -> void:
@@ -125,6 +136,16 @@ func set_suited(on: bool) -> void:
 
 func box() -> Array:
 	return [wx - 26.0, wx + 26.0, wz, 26.0, alt + 10.0, alt + 180.0]
+
+
+## Cúpula del escudo: semiancho y alto (envuelve a Hal entero). La dibuja ConstructFx con
+## estas medidas y los disparos se bloquean al tocar su borde, no al llegar al cuerpo.
+const SHIELD_RX := 260.0
+const SHIELD_RY := 330.0
+
+
+func shield_box() -> Array:
+	return [wx - SHIELD_RX * 0.92, wx + SHIELD_RX * 0.92, wz, 60.0, alt - 10.0, alt + SHIELD_RY * 0.95]
 
 
 func is_air() -> bool:
@@ -425,7 +446,7 @@ func _start_attack(heavy: bool) -> void:
 				combo_t = 0.55
 		1:
 			if heavy:
-				atk.merge({"dur": 0.44, "hit": 0.13, "pose": ["slash_a", "cast"], "split": 0.1})
+				atk.merge({"dur": 0.44, "hit": 0.13, "pose": ["slash_a", "thrust"], "split": 0.1})
 				Sfx.play("construct", -6.0, 0.05, 1.1)
 			else:
 				atk.merge({"dur": 0.22, "hit": 0.06, "pose": ["slash_a", "slash_b"], "split": 0.05})
@@ -437,20 +458,24 @@ func _start_attack(heavy: bool) -> void:
 				atk.merge({"dur": 99.0, "hit": 99.0, "pose": ["block"], "hold": true})
 				Sfx.play("shield", -4.0)
 			else:
-				atk.merge({"dur": 0.32, "hit": 0.09, "pose": ["block", "cast"], "split": 0.06})
+				atk.merge({"dur": 0.32, "hit": 0.09, "pose": ["block", "aim"], "split": 0.06})
 		3:
+			var fxc: ConstructFx
 			if heavy:
-				atk.merge({"dur": 0.56, "hit": 0.32, "pose": ["cast"]})
-				_spawn_fx("cannon", 0.56, Vector2(0, 0), 1.3, true)
+				atk.merge({"dur": 0.56, "hit": 0.32, "pose": ["aim"]})
+				fxc = _spawn_fx("cannon", 0.56, Vector2(0, 0), 1.3, true)
 				Sfx.play("construct", -6.0, 0.05, 0.7)
 			else:
-				atk.merge({"dur": 0.2, "hit": 0.05, "pose": ["cast"]})
-				_spawn_fx("cannon", 0.2, Vector2(0, 0), 1.0, true)
+				atk.merge({"dur": 0.2, "hit": 0.05, "pose": ["aim"]})
+				fxc = _spawn_fx("cannon", 0.2, Vector2(0, 0), 1.0, true)
+			# el cañón ya apunta al objetivo mientras carga; el disparo sale de su boca
+			fxc.apunte = _apunte_de(_tiro_canon(mano_mundo()))
+			atk["fx"] = fxc
 		4:
 			if heavy:
 				atk.merge({"dur": 0.42, "hit": 0.1, "pose": ["cast"]})
 			else:
-				atk.merge({"dur": 0.28, "hit": 0.08, "pose": ["cast"]})
+				atk.merge({"dur": 0.28, "hit": 0.08, "pose": ["summon"]})
 		5:
 			if heavy:
 				atk.merge({"dur": 0.62, "hit": 0.0, "pose": ["fly"], "dash": 1450.0})
@@ -530,46 +555,60 @@ func _apply_hit() -> void:
 					level.hitstop(0.08)
 			else:
 				var big: bool = atk["pose"][0] == "big"
-				_spawn_fx("fist", 0.2 if not big else 0.3, Vector2(120 if not big else 150, 120), 1.0 if not big else 1.7, false)
-				var r: Array = _xr(10.0, 190.0 if not big else 240.0)
-				var n2: int = level.player_attack([r[0], r[1], wz, 52.0, a0, a1], {"dmg": 14.0 if big else 8.0, "c": 0, "heavy": false, "knock": 340.0 if big else 70.0, "lift": 150.0 if big else 0.0, "down": big, "dir": facing, "stun": 0.45})
+				# el anillo va en la derecha: el jab izquierdo es un directo con el guante (más
+				# corto y sin puño de luz); el derecho y el remate proyectan el puño construido
+				var izq: bool = atk["pose"][0] == "jab_l"
+				if not izq:
+					# el puño de luz nace en la mano del anillo y sale disparado hacia delante
+					var m: Vector3 = mano_mundo()
+					_spawn_fx("fist", 0.2 if not big else 0.3, Vector2((m.x - wx) * f + (50.0 if big else 30.0), m.z - alt), 1.0 if not big else 1.7, false)
+				var alc: float = 240.0 if big else (130.0 if izq else 190.0)
+				var r: Array = _xr(10.0, alc)
+				var n2: int = level.player_attack([r[0], r[1], wz, 52.0, a0, a1], {"dmg": 14.0 if big else (6.0 if izq else 8.0), "c": 0, "heavy": false, "knock": 340.0 if big else 70.0, "lift": 150.0 if big else 0.0, "down": big, "dir": facing, "stun": 0.45})
 				Sfx.play("punch" if n2 > 0 else "whoosh", -2.0 if n2 > 0 else -12.0, 0.1)
 				if n2 > 0:
 					level.hitstop(0.05 if big else 0.03)
+					_impacto("imp_golpe", alc * 0.75, 125.0, 1.4 if big else (0.6 if izq else 0.9))
 		1:
 			if heavy:
-				_spawn_fx("lance", 0.32, Vector2(0, 0), 1.0, false)
+				_spawn_fx("lance", 0.32, Vector2(0, 0), 1.0, true)
 				var r2: Array = _xr(10.0, 360.0)
 				level.player_attack([r2[0], r2[1], wz, 38.0, a0, a1], {"dmg": 20.0, "c": 1, "heavy": true, "knock": 260.0, "dir": facing, "stun": 0.6, "pierce": true, "agile": 1.5})
 				Sfx.play("slash", 0.0, 0.05, 0.8)
 			else:
-				_spawn_fx("blade", 0.18, Vector2(0, 0), 1.0, false)
+				_spawn_fx("blade", 0.18, Vector2(0, 0), 1.0, true)
 				var r3: Array = _xr(0.0, 190.0)
 				var n3: int = level.player_attack([r3[0], r3[1], wz, 55.0, a0, a1], {"dmg": 12.0 if combo == 0 else 7.0, "c": 1, "heavy": false, "knock": 90.0, "dir": facing, "stun": 0.35, "agile": 1.6})
 				Sfx.play("slash", -2.0)
 				if n3 > 0:
 					level.hitstop(0.03)
+					_impacto("imp_corte", 140.0, 120.0, 1.0)
 		2:
-			_spawn_fx("bash", 0.25, Vector2(0, 0), 1.0, false)
+			_spawn_fx("bash", 0.25, Vector2(0, 0), 1.0, true)
 			var r4: Array = _xr(0.0, 150.0)
 			var n4: int = level.player_attack([r4[0], r4[1], wz, 65.0, a0, a1], {"dmg": 6.0, "c": 2, "heavy": false, "knock": 300.0, "dir": facing, "stun": 0.9})
 			Sfx.play("block" if n4 > 0 else "whoosh", -3.0)
+			if n4 > 0:
+				_impacto("imp_escudo", 110.0, 110.0, 1.0)
 		3:
-			var tgt: Object = level.nearest_target(self, facing, 1400.0, 260.0)
-			var dir := Vector3(f, 0.0, 0.0)
-			if tgt != null:
-				var tb: Array = tgt.box()
-				var tx: float = (float(tb[0]) + float(tb[1])) * 0.5
-				var ta: float = (float(tb[4]) + float(tb[5])) * 0.5
-				dir = Vector3(tx - wx, float(tb[2]) - wz, ta - (alt + 120.0)).normalized()
-				if dir.x * f < 0.2:
-					dir = Vector3(f, 0, 0)
+			# el disparo sale de la boca del cañón empuñado, apuntado al objetivo
+			var boca := Vector3(wx + f * 110.0, wz, alt + 120.0)
+			var fxv: Variant = atk.get("fx")
+			var dir: Vector3
+			if is_instance_valid(fxv) and fxv is ConstructFx:
+				var fxc: ConstructFx = fxv
+				dir = _tiro_canon(fxc.boca_mundo())
+				fxc.apunte = _apunte_de(dir)
+				fxc.disparo_t = fxc.t
+				boca = fxc.boca_mundo()
+			else:
+				dir = _tiro_canon(boca)
 			if heavy:
-				level.spawn_projectile(0, Vector3(wx + f * 110.0, wz, alt + 120.0), dir * 1100.0, 28.0, {"radius": 30.0, "kind": "blast", "explode_r": 170.0, "construct": 3})
+				level.spawn_projectile(0, boca, dir * 1100.0, 28.0, {"radius": 30.0, "kind": "blast", "explode_r": 170.0, "construct": 3})
 				Sfx.play("blast", -2.0)
 				level.shake(6.0)
 			else:
-				level.spawn_projectile(0, Vector3(wx + f * 110.0, wz, alt + 120.0), dir * 1600.0, 7.0, {"radius": 13.0, "construct": 3})
+				level.spawn_projectile(0, boca, dir * 1600.0, 7.0, {"radius": 13.0, "construct": 3})
 				Sfx.play("shot", -4.0)
 		4:
 			if heavy:
@@ -581,8 +620,13 @@ func _apply_hit() -> void:
 					if tgt2.has_method("pulled"):
 						tgt2.pulled(self)
 					level.player_attack(tgt2.box(), {"dmg": 5.0, "c": 4, "heavy": true, "knock": 0.0, "dir": facing, "stun": 0.7, "only": tgt2})
-				var fx: ConstructFx = _spawn_fx("hook", 0.32, Vector2(0, 0), 1.0, true)
+				var fx: ConstructFx = _spawn_fx("hook", 0.6, Vector2(0, 0), 1.0, true)
 				fx.target_pos = Vector2(end.x * f, end.y)
+				if tgt2 is Actor and is_instance_valid(tgt2):
+					var ta3: Actor = tgt2 as Actor
+					var tb3: Array = ta3.box()
+					fx.target = ta3
+					fx.target_off = -((float(tb3[4]) + float(tb3[5])) * 0.5 - ta3.alt)
 				Sfx.play("construct", -4.0, 0.05, 1.6)
 			else:
 				level.spawn_platform(wx + f * 60.0, wz)
@@ -630,12 +674,53 @@ func _fizzle() -> void:
 		level.on_will_empty()
 
 
+## Mano del anillo (derecha) en coordenadas de juego (x, profundidad, altura): origen de
+## los constructos que se lanzan (puño) y referencia de los empuñados.
+func mano_mundo() -> Vector3:
+	var g: Vector2 = get_parent().to_local(rig.joint_global("r_hand"))
+	return Vector3(g.x, wz, screen_y(wz, 0.0) - g.y)
+
+
+## Dirección de tiro del cañón desde `from` hacia el objetivo más cercano (o al frente).
+func _tiro_canon(from: Vector3) -> Vector3:
+	var f := float(facing)
+	var dir := Vector3(f, 0.0, 0.0)
+	var tgt: Object = level.nearest_target(self, facing, 1400.0, 260.0) if level != null else null
+	if tgt != null:
+		var tb: Array = tgt.box()
+		var tx: float = (float(tb[0]) + float(tb[1])) * 0.5
+		var ta: float = (float(tb[4]) + float(tb[5])) * 0.5
+		dir = Vector3(tx - from.x, float(tb[2]) - from.y, ta - from.z).normalized()
+		if dir.x * f < 0.2:
+			dir = Vector3(f, 0.0, 0.0)
+	return dir
+
+
+## Giro del cañón en su dibujo (0 = al frente) para una dirección de tiro: en pantalla la
+## profundidad baja y la altura sube. Se limita para que no se descoloque del brazo.
+func _apunte_de(dir: Vector3) -> float:
+	return clampf(Vector2(dir.x * facing, dir.y - dir.z).angle(), -0.6, 0.6)
+
+
+## Vuelo guiado: cañón al frente con su fogonazo; devuelve la boca (origen del disparo).
+func _disparo_en_vuelo(tam: float) -> Vector3:
+	var fx: ConstructFx = _spawn_fx("cannon", 0.18, Vector2.ZERO, tam, true)
+	fx.disparo_t = 0.0
+	return fx.boca_mundo()
+
+
+## Destello de impacto delante de Hal (`dx` hacia donde mira, `da` de altura).
+func _impacto(kind: String, dx: float, da: float, size: float) -> void:
+	_spawn_fx(kind, 0.22, Vector2(dx, da), size, false)
+
+
 func _spawn_fx(kind: String, life: float, off: Vector2, size: float, follow: bool) -> ConstructFx:
 	var fx := ConstructFx.new()
 	fx.kind = kind
 	fx.life = life
 	fx.facing = facing
 	fx.size = size
+	fx.emisor = self
 	fx.wx = wx + off.x * facing
 	fx.wz = wz + 1.0
 	fx.alt = alt
@@ -753,6 +838,34 @@ func hurt(info: Dictionary, force: bool = false) -> bool:
 	return true
 
 
+## Reinicio limpio de movimiento, orientación y animación (cambio de escena o
+## fin de una prueba): sin vuelo guiado, ataque, escudo ni esquiva a medias, y
+## con la pose fijada al momento (de pie en el suelo, flotando si está en el aire).
+func reset_motion() -> void:
+	guided = false
+	_set_state("free")
+	atk = {}
+	combo = 0
+	combo_t = 0.0
+	buffer = ""
+	buffer_t = 0.0
+	shielding = false
+	if shield_fx != null and is_instance_valid(shield_fx):
+		shield_fx.queue_free()
+	shield_fx = null
+	vx = 0.0
+	vz = 0.0
+	valt = 0.0
+	auto_x = INF
+	_click.clear()
+	_click_held.clear()
+	rig.visible = true
+	rig.root_rot = 0.0
+	rig.set_pose(POSES["hover" if is_air() else "idle"], 10.0)
+	rig.snap_pose()
+	rig.facing = facing
+
+
 func heal_full() -> void:
 	hp = max_hp
 	will = max_will
@@ -795,14 +908,13 @@ func _guided(delta: float) -> void:
 		elif in_jet:
 			pass
 		elif pressed_now("attack_light") and level.input_enabled():
-			level.spawn_projectile(0, Vector3(wx + 120.0, wz, alt + 110.0), Vector3(2200.0 + speed, 0.0, 0.0), 8.0, {"radius": 13.0, "construct": 3})
-			_spawn_fx("cannon", 0.15, Vector2.ZERO, 1.0, true)
+			level.spawn_projectile(0, _disparo_en_vuelo(1.0), Vector3(2200.0 + speed, 0.0, 0.0), 8.0, {"radius": 13.0, "construct": 3})
 			Sfx.play("shot", -5.0)
 			stats["light"] += 1
 		elif pressed_now("attack_heavy") and will >= 20.0 and level.input_enabled():
 			will -= 20.0
 			will_delay = 0.8
-			level.spawn_projectile(0, Vector3(wx + 120.0, wz, alt + 110.0), Vector3(1700.0 + speed, 0.0, 0.0), 26.0, {"radius": 30.0, "kind": "blast", "explode_r": 220.0, "construct": 3})
+			level.spawn_projectile(0, _disparo_en_vuelo(1.3), Vector3(1700.0 + speed, 0.0, 0.0), 26.0, {"radius": 30.0, "kind": "blast", "explode_r": 220.0, "construct": 3})
 			Sfx.play("blast", -3.0)
 			stats["heavy"] += 1
 

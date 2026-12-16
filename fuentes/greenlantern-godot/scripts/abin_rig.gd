@@ -13,6 +13,7 @@ var life: float = 1.0
 
 func _init() -> void:
 	super()
+	piezas = false
 	head_r = 15.5
 	cull_offscreen = false
 

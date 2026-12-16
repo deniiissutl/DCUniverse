@@ -73,10 +73,46 @@ func _draw() -> void:
 	var g: Texture2D = RigBase.sprite("res://assets/art/glow.png")
 	if g != null and Game.perf() < 2:
 		draw_texture_rect(g, Rect2(Vector2(-radius * 3.5, -radius * 3.5), Vector2(radius * 7, radius * 7)), false, Color(c, 0.6))
-	if kind == "missile":
+	if team == 0 and (kind == "bolt" or kind == "blast"):
+		_draw_anillo(c)
+	elif kind == "missile":
 		var d := Vector2(vel.x, -vel.z).normalized()
 		draw_line(-d * radius * 1.4, d * radius * 1.2, Color("#3a3d44"), radius * 0.9, true)
 		draw_circle(d * radius * 1.2, radius * 0.45, Color("#ff9a3a"))
 	else:
 		draw_circle(Vector2.ZERO, radius, Color(c, 0.9))
 		draw_circle(Vector2.ZERO, radius * 0.55, Color(1, 1, 1, 0.95))
+
+
+## Disparos del cañón de Hal: rayo de luz alargado en la dirección del vuelo (ligero) o
+## esfera cargada con anillos que giran (fuerte), en lugar de un orbe plano.
+func _draw_anillo(c: Color) -> void:
+	# dirección en pantalla: la profundidad baja y la altura sube
+	var sv := Vector2(vel.x, vel.y - vel.z)
+	var d: Vector2 = sv.normalized() if sv.length() > 1.0 else Vector2.RIGHT
+	var n: Vector2 = d.orthogonal()
+	# ilustración (ConstructFx.ARTE): el rayo con la cabeza en la posición del proyectil y
+	# la esfera centrada, girados hacia donde vuela; sin PNG (o si es un disparo enemigo que
+	# devolvió el escudo, construct_id 2) las formas de abajo
+	var canon: bool = construct_id == 3
+	if canon and kind == "bolt" and ConstructFx.pintar(self, "disparo_ligero", Transform2D.IDENTITY, Vector2.ZERO, d.angle(), Vector2(radius * 9.0, radius * 9.0), 1.0):
+		return
+	if canon and kind == "blast" and ConstructFx.pintar(self, "disparo_fuerte", Transform2D.IDENTITY, Vector2.ZERO, d.angle(), Vector2.ONE * radius * 4.6 * (1.0 + 0.06 * sin(t * 40.0)), 1.0):
+		return
+	if kind == "bolt":
+		var L: float = radius * 4.2
+		draw_line(-d * L, d * radius * 0.9, Color(c, 0.55), radius * 1.6, true)
+		draw_line(-d * L * 0.7, d * radius * 0.9, Color(0.8, 1.0, 0.85, 0.9), radius * 0.7, true)
+		draw_circle(d * radius * 0.6, radius * 0.75, Color(1, 1, 1, 0.95))
+		return
+	var pulso: float = 1.0 + 0.08 * sin(t * 40.0)
+	var r: float = radius * pulso
+	draw_circle(Vector2.ZERO, r, Color(c, 0.5))
+	for i in 2:
+		var giro: float = t * (9.0 if i == 0 else -7.0)
+		draw_set_transform(Vector2.ZERO, d.angle(), Vector2(0.45, 1.0))
+		draw_arc(Vector2.ZERO, r * (1.15 + 0.2 * i), giro, giro + PI * 1.3, 18, Color(0.75, 1.0, 0.8, 0.85), 3.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_circle(d * r * 0.15, r * 0.6, Color(0.85, 1.0, 0.9, 0.95))
+	draw_circle(d * r * 0.25, r * 0.3, Color(1, 1, 1, 1.0))
+	draw_line(-n * r * 0.2 - d * r * 1.6, -d * r * 0.6, Color(c, 0.35), r * 0.5, true)

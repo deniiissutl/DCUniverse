@@ -1,0 +1,37 @@
+{
+	"celda": [
+		440,
+		520
+	],
+	"columnas": 8,
+	"escala_rig": 1.6,
+	"offset_animatedsprite": [
+		-10.0,
+		-170.0
+	],
+	"orden": [
+		"idle",
+		"ready",
+		"hover",
+		"fly",
+		"jab_r",
+		"jab_l",
+		"big",
+		"raise",
+		"slam",
+		"slash_a",
+		"slash_b",
+		"cast",
+		"aim",
+		"thrust",
+		"summon",
+		"block",
+		"hurt",
+		"dodge",
+		"kneel"
+	],
+	"pivote_pies": [
+		230.0,
+		430.0
+	]
+}

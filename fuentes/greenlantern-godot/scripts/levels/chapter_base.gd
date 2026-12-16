@@ -188,6 +188,8 @@ func _start_phase(p: String) -> void:
 	if hal.state != "dead":
 		hal.heal_full()
 	print("FASE cap%d: %s" % [chapter_num(), p])
+	# música y ambiente de la fase (MapaMusical.FASES); la fase puede cambiarlos después
+	Sfx.cue_fase(chapter_num(), p)
 	if has_method("_ph_" + p):
 		call("_ph_" + p)
 	_floor.queue_redraw()
@@ -290,18 +292,12 @@ func clear_stage() -> void:
 
 
 func place_hal(x: float, z: float, a: float = 0.0) -> void:
-	hal.guided = false
-	hal.state = "free"
-	hal.rig.visible = true
-	hal.rig.root_rot = 0.0
+	_kill_hal_tween()
 	hal.wx = x
 	hal.wz = z
 	hal.alt = a
-	hal.vx = 0.0
-	hal.vz = 0.0
-	hal.valt = 0.0
 	hal.facing = 1
-	hal.auto_x = INF
+	hal.reset_motion()
 	cam.position.x = x + 200.0
 	cam.reset_smoothing()
 
@@ -957,9 +953,11 @@ func _walk_out(dir: int) -> void:
 
 ## Hal y sus acompañantes despegan a la vez (puño en alto).
 func _take_off() -> void:
+	_kill_hal_tween()
 	hal.state = "cutscene"
 	hal.rig.set_pose(Hal.POSES["raise"], 8.0)
 	var tw := create_tween().set_parallel(true)
+	_hal_tw = tw
 	tw.tween_property(hal, "alt", hal.alt + 1000.0, 1.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	burst("ring", hal.wx, hal.wz, hal.alt + 10.0, Color(0.5, 1.0, 0.7), 1.2)
 	Sfx.play("construct", -8.0, 0.1, 1.3)
@@ -972,6 +970,34 @@ func _take_off() -> void:
 		n.set("hover", true)
 		(n.get("rig") as RigBase).set_pose(Hal.POSES["raise"], 8.0)
 		tw.tween_property(n, "alt", float(n.get("alt")) + 1000.0, 1.9).set_delay(0.12 * k).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+var _hal_tw: Tween = null        # despegue o aterrizaje de Hal en curso
+
+
+func _kill_hal_tween() -> void:
+	if _hal_tw != null and _hal_tw.is_valid():
+		_hal_tw.kill()
+	_hal_tw = null
+
+
+## Cierre de una prueba: Hal deja lo que tenía a medias (escudo, ataque,
+## gancho) y baja planeando al suelo para la conversación, en vez de quedarse
+## suspendido en la última pose de vuelo. Pensado como paso «call» de cine.
+func land_hal(dur: float = 0.7) -> void:
+	_kill_hal_tween()
+	var was: String = hal.state
+	hal.reset_motion()
+	# si la cinemática tenía a Hal en modo escena, lo sigue estando
+	if was == "cutscene":
+		hal.state = "cutscene"
+		hal.rig.set_pose(Hal.POSES["idle"], 6.0)
+	if hal.alt <= 2.0:
+		hal.alt = 0.0
+		return
+	var tw := create_tween()
+	_hal_tw = tw
+	tw.tween_property(hal, "alt", 0.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Fundido a negro largo: monta lo siguiente (`build`) a oscuras, con un

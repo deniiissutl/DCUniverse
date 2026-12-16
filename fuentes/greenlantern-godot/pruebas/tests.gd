@@ -5,6 +5,8 @@ extends Node
 ## Termina con «TESTS OK n» (código 0) o «TESTS FALLIDOS» (código 1).
 ## Cualquier SCRIPT ERROR durante la batería también cuenta como fallo.
 
+const Cap03 := preload("res://scripts/levels/cap03.gd")
+
 var _fails: int = 0
 var _checks: int = 0
 var _case: String = ""
@@ -38,6 +40,8 @@ func _ready() -> void:
 func _run() -> void:
 	_test_overlap()
 	_test_difficulty()
+	_test_hal_piezas_y_constructos()
+	_test_retrato_sustituto()
 	await _test_coloso_targets()
 	await _test_hurt_and_retry()
 	await _test_comms_wait_for_cinematic()
@@ -60,6 +64,7 @@ func _run() -> void:
 	await _test_rival_containment()
 	await _test_cap3_training()
 	await _test_sistemas()
+	await _test_audio()
 	_case = "errores de script"
 	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
 	OS.remove_logger(_log)
@@ -69,6 +74,49 @@ func _run() -> void:
 	else:
 		print("TESTS FALLIDOS %d de %d" % [_fails, _checks])
 		get_tree().quit(1)
+
+
+## Piezas del traje de Hal, mano izquierda sin anillo, poses de ataque diferenciadas y
+## ranuras de arte de los constructos (sin PNG, vuelven al dibujo vectorial).
+func _test_retrato_sustituto() -> void:
+	_case = "retrato sustituto del ejecutor"
+	var ruta: String = ProjectSettings.globalize_path("res://assets/art/retratos/kilowog.png")
+	_check(Reparto.sustituir("hal", ruta), "no carga la imagen externa")
+	var t: Texture2D = Reparto.tex("hal")
+	_check(t != null, "el sustituto no se usa")
+	# __talk/__blink son recortes de la imagen original: con sustituto no se dibujan
+	_check(Reparto.tex("hal__talk") == null and Reparto.tex("hal__blink") == null, "quedan variantes del retrato original")
+	_check(Reparto.base_file("hal", "serio") == "hal", "una expresión no vuelve a la base sustituida")
+	_check(Reparto.tex("hal_piloto") != t, "el sustituto alcanza a otro retrato")
+	Reparto.sustitutos.clear()
+	_check(Reparto.tex("hal") != t and Reparto.tex("hal__talk") != null, "no vuelve al retrato del proyecto")
+
+
+func _test_hal_piezas_y_constructos() -> void:
+	_case = "piezas de Hal y constructos"
+	for part in HalRig.PIEZAS.keys():
+		_check(ResourceLoader.exists("res://assets/art/hal/%s.png" % part), "falta la pieza %s" % part)
+	_check(HalRig.PIEZAS.has("forearm_l") and HalRig.PIEZAS.has("upper_arm_l"), "brazo izquierdo propio")
+	var ab := AbinRig.new()
+	var ln := LanternRig.new()
+	_check(not ab.piezas and not ln.piezas, "Abin y los Linternas no usan las piezas de Hal")
+	ab.free()
+	ln.free()
+	var hal_rig := HalRig.new()
+	hal_rig.expresion = "no_existe"
+	_check(hal_rig._tex_pieza("head") == RigBase.sprite("res://assets/art/hal/head.png"), "expresión sin PNG usa la cabeza normal")
+	hal_rig.free()
+	for pz in ["cast", "aim", "thrust", "summon", "jab_r", "jab_l"]:
+		_check(Hal.POSES.has(pz), "pose %s" % pz)
+	var c: Dictionary = Hal.POSES["cast"]
+	var j: Dictionary = Hal.POSES["jab_r"]
+	_check(float(c["r_sh"]) - float(j["r_sh"]) > 0.3 and float(c["lean"]) < float(j["lean"]), "cast no es un jab_r")
+	for ranura in ConstructFx.ARTE.keys():
+		var v: Vector2 = ConstructFx.ARTE[ranura]
+		_check(v.x >= 0.0 and v.x <= 1.0 and v.y >= 0.0 and v.y <= 1.0, "pivote de %s dentro del PNG" % ranura)
+	# PNG integrados: todas las ranuras de ARTE (constructos v2, impactos y efectos) se cargan
+	for ranura in ConstructFx.ARTE.keys():
+		_check(RigBase.sprite(ConstructFx.ARTE_DIR % ranura) != null, "constructo %s integrado" % ranura)
 
 
 # ------------------------------------------------------------ utilidades
@@ -699,6 +747,20 @@ func _test_cap3_training() -> void:
 	await _wait_until(func() -> bool: return is_instance_valid(lv._holo), 6.0)
 	_check(is_instance_valid(lv._holo) and lv._holo.kind == "fundadores", "recuerdo de la primera parada proyectado")
 	await _unload(lv)
+	# centro de coordinación: sala propia y la música no se reinicia al volver a entrar
+	_case = "cap3 centro de coordinación"
+	lv = await _load("res://scenes/Cap03.tscn", "cap3")
+	lv.debug_phase("sectores")
+	await _frames(3)
+	var es_centro := func(n: Node) -> bool: return is_instance_valid(n) and n is Cap03.CoordCenter
+	_check(lv._decor.filter(es_centro).size() == 1, "la fase usa el centro de coordinación nuevo")
+	_check(Sfx.musica.tema_actual == "oa_2007", "suena el tema de Oa")
+	var arr: int = Sfx.musica.reproducciones
+	lv.debug_phase("sectores")
+	await _frames(3)
+	_check(Sfx.musica.reproducciones == arr and Sfx.musica.tema_actual == "oa_2007", "volver a la subzona no reinicia la música")
+	_check(lv._decor.filter(es_centro).size() == 1, "al repetir la fase no se duplica la sala")
+	await _unload(lv)
 	# Kilowog despega y sigue a Hal desde el aire
 	_case = "cap3 Kilowog supervisa"
 	lv = await _load("res://scenes/Cap03.tscn", "cap3")
@@ -766,6 +828,31 @@ func _test_cap3_training() -> void:
 	_check(sh.wx > x0 + 100.0 and not sh.anchored, "golpear lo acerca a la grieta")
 	sh.pulled(lv.hal)
 	_check(sh.anchored and lv._anchored == 1 and not lv.targets.has(sh), "el gancho lo ancla")
+	var fresh: Array = lv.shards.filter(func(x: Node) -> bool: return not x.anchored)
+	_check(fresh.is_empty() or fresh[0].speed >= lv.SHARD_SPEED, "los restos derivan deprisa")
+	for i in lv.SHARDS_LOST_MAX:
+		lv._shard_lost(null)
+	_check(lv._anchored == 0 and lv._drifted == 0, "perder tres restos reinicia el anclaje")
+	await _unload(lv)
+	# prueba conjunta: vuelo en solitario y diálogo al llegar a la estación
+	_case = "cap3 conjunta"
+	lv = await _load("res://scenes/Cap03.tscn", "cap3")
+	lv.debug_phase("conjunta")
+	await _frames(5)
+	_check(lv._npcs.is_empty() and lv.hal.guided, "en el vuelo no hay escolta: Hal vuela solo")
+	lv._station_inside()
+	await _frames(3)
+	var kw2: Node = lv._kw()
+	_check(lv.cine.active, "al llegar a la estación hablan")
+	_check(kw2 != null and kw2.hover, "Kilowog sigue en el aire dentro de la estación")
+	await _unload(lv)
+	# simulador: Kilowog ya vuela al abrir la sección
+	_case = "cap3 Kilowog en el aire"
+	lv = await _load("res://scenes/Cap03.tscn", "cap3")
+	lv.debug_phase("nucleo")
+	await _frames(3)
+	var kw3: Node = lv._kw()
+	_check(kw3 != null and kw3.hover, "Kilowog vuela desde el inicio de la sección")
 	await _unload(lv)
 
 
@@ -901,3 +988,101 @@ func _test_sistemas() -> void:
 	await _seconds(1.0)
 	_check(kw.alt < 5.0 and not kw.hover, "vigía: aterriza")
 	await _unload(lv)
+
+
+# ------------------------------------------------------------ audio
+
+## Gestor de música: buses, catálogo, que no reinicie el mismo tema, fundidos cruzados
+## (sin cortes secos), recuperación de un tema que se apagaba, capas por intensidad,
+## secciones y compatibilidad de Sfx.music con los nombres antiguos.
+func _test_audio() -> void:
+	_case = "audio buses"
+	for b: StringName in [BusesAudio.MUSICA, BusesAudio.SFX, BusesAudio.UI, BusesAudio.AMBIENTE]:
+		_check(AudioServer.get_bus_index(b) >= 0, "falta el bus %s" % b)
+	_check(AudioServer.get_bus_send(AudioServer.get_bus_index(BusesAudio.UI)) == BusesAudio.SFX, "UI envía a SFX")
+	_check(AudioServer.get_bus_send(AudioServer.get_bus_index(BusesAudio.AMBIENTE)) == BusesAudio.SFX, "Ambiente envía a SFX")
+	var d := DirectorMusical.new(BusesAudio.MUSICA, MapaMusical.TEMAS)
+	add_child(d)
+	_case = "audio catálogo"
+	for t: String in MapaMusical.TEMAS:
+		_check(not d._montar(t).is_empty(), "el tema %s tiene archivos" % t)
+	for t: String in MapaMusical.AMBIENTES:
+		_check(not Sfx.ambiente._montar(t).is_empty(), "el ambiente %s tiene archivo" % t)
+	for cap: int in MapaMusical.FASES:
+		for f: String in MapaMusical.FASES[cap]:
+			var c: Dictionary = MapaMusical.cue(cap, f)
+			_check(MapaMusical.TEMAS.has(String(c.get("tema", ""))), "cap%d %s: tema válido" % [cap, f])
+	var comb: Dictionary = d._montar("combate")
+	_check(comb["stream"] is AudioStreamInteractive and (comb["capas"] as Dictionary).size() == 5, "combate: secciones y 5 capas")
+	var inter := comb["stream"] as AudioStreamInteractive
+	_check(inter.has_transition(0, 1) and inter.get_transition_fade_mode(0, 1) == AudioStreamInteractive.FADE_DISABLED
+		and inter.get_transition_from_time(0, 1) == AudioStreamInteractive.TRANSITION_FROM_TIME_END, "encadenado sin bache: a → b al final, sin fundido")
+	_check(d._montar("korugar")["stream"] is AudioStreamSynchronized, "korugar usa las capas de tensión")
+	_case = "audio no reinicia"
+	_check(d.reproducir("combate", 0.2), "arranca combate")
+	var j: AudioStreamPlayer = d.jugador_activo()
+	var n: int = d.reproducciones
+	await _seconds(0.3)
+	_check(not d.reproducir("combate", 0.2), "pedir el mismo tema no es un cambio")
+	_check(d.reproducciones == n and d.jugador_activo() == j and j.playing, "no reinicia la pista")
+	d.reproducir("combate", 0.2, 0.2)
+	_check(d.reproducciones == n and is_equal_approx(d.intensidad, 0.2), "solo ajusta la intensidad")
+	_case = "audio fundido"
+	_check(d.reproducir("exploracion", 0.6), "cambia a exploración")
+	_check(d.en_fundido() and d.jugador_activo() != j, "otra pista, con fundido")
+	await _seconds(0.25)
+	var pc: float = d.peso_de("combate")
+	var pe: float = d.peso_de("exploracion")
+	_check(pc > 0.05 and pc < 0.95 and pe > 0.05 and pe < 0.95, "a mitad: los dos suenan (%.2f / %.2f)" % [pc, pe])
+	await _seconds(0.6)
+	_check(d.peso_de("combate") == 0.0 and not j.playing, "combate termina apagado")
+	_check(is_equal_approx(d.peso_de("exploracion"), 1.0) and not d.en_fundido(), "exploración a pleno")
+	_case = "audio recuperar"
+	d.reproducir("cierre", 0.6)
+	await _seconds(0.2)
+	var n2: int = d.reproducciones
+	d.reproducir("exploracion", 0.6)
+	_check(d.reproducciones == n2 and d.tema_actual == "exploracion", "vuelve al tema que se apagaba sin reiniciarlo")
+	d.detener(0.3)
+	await _seconds(0.5)
+	_check(d.tema_actual == "" and d.peso_de("exploracion") == 0.0 and d.peso_de("cierre") == 0.0, "detener apaga todo")
+	_case = "audio capas"
+	d.reproducir("combate", 0.0, 0.0)
+	var cp: Dictionary = d.capas()
+	_check(is_equal_approx(float(cp["base"]), 1.0) and float(cp["melodia"]) == 0.0, "intensidad 0: solo la base")
+	d.set_intensidad(1.0, 0.2)
+	await _seconds(0.35)
+	_check(is_equal_approx(float(d.capas()["melodia"]), 1.0), "intensidad 1: entra el motivo")
+	d.forzar_capa("ritmo", false, 0.0)
+	_check(float(d.capas()["ritmo"]) == 0.0, "capa forzada apagada")
+	d.liberar_capas(0.0)
+	_check(is_equal_approx(float(d.capas()["ritmo"]), 1.0), "capa liberada")
+	_check(d.cambiar_seccion("b") and d.seccion_actual == "b", "cambio de sección")
+	_check(not d.cambiar_seccion("zz"), "sección inexistente")
+	d.detener(0.0)
+	d.queue_free()
+	_case = "audio Sfx"
+	Sfx.music("musica_combate", 0.0)
+	_check(Sfx.musica.tema_actual == "combate", "alias musica_combate → combate")
+	var r: int = Sfx.musica.reproducciones
+	Sfx.music("musica_combate")
+	_check(Sfx.musica.reproducciones == r, "Sfx.music no reinicia el mismo tema")
+	Sfx.tema("combate", 0.5, 0.0)
+	Sfx.amenaza(3)
+	_check(is_equal_approx(Sfx.musica.intensidad, 0.8), "la amenaza sube la intensidad")
+	Sfx.amenaza(0)
+	Sfx.amenaza(2)
+	Sfx.amenaza(0)
+	_check(is_equal_approx(Sfx.musica.intensidad, 0.8), "no baja en cuanto cae un enemigo (histéresis)")
+	await _seconds(Sfx.AMENAZA_ESPERA_BAJAR + 0.3)
+	Sfx.amenaza(0)
+	_check(is_equal_approx(Sfx.musica.intensidad, 0.5), "y baja cuando la zona sigue despejada")
+	Sfx.ambient("")
+	Sfx.cue_fase(6, "palacio")
+	_check(Sfx.musica.tema_actual == "korugar" and is_equal_approx(Sfx.musica.intensidad, 0.9), "fase con tema e intensidad")
+	_check(Sfx.ambiente.tema_actual == "amb_korugar", "ambiente del capítulo")
+	Sfx.cue_fase(6, "huida")
+	_check(Sfx.musica.tema_actual == "crisis" and Sfx.ambiente.tema_actual == "amb_korugar", "la fase siguiente cambia el tema y mantiene el ambiente")
+	Sfx.music("", 0.0)
+	Sfx.ambient("", 0.0)
+	_check(Sfx.musica.tema_actual == "" and Sfx.ambiente.tema_actual == "", "Sfx.music(\"\") apaga")

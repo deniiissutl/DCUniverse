@@ -19,14 +19,26 @@ lo que hace falta para trabajar en el código.
   mando táctil).
 - Arte 2D vectorial generado con Python (`herramientas/generar_arte.py`) y personajes
   con esqueleto procedural (`scripts/rig_base.gd`). **Nunca Blender ni 3D.**
-- Audio sintetizado: `herramientas/generar_audio.py` (numpy + ffmpeg para las músicas).
+- Audio sintetizado: `herramientas/generar_audio.py` (numpy + ffmpeg para las músicas;
+  `capas` regenera solo los placeholders de la banda sonora en `assets/musica/provisional/`).
+- **Música modular** (`scripts/audio/`, diseño en `docs/BANDA_SONORA.md`): buses `Música`,
+  `SFX`, `UI` y `Ambiente` (`BusesAudio`); gestor `DirectorMusical` (fundidos cruzados con
+  Tweens, no reinicia el tema que suena, capas por intensidad con `AudioStreamSynchronized`,
+  secciones con `AudioStreamInteractive`); datos en `MapaMusical` (tema → archivos y
+  capítulo/fase → tema). API en `Sfx`: `music` (nombres antiguos), `tema`, `intensidad`,
+  `seccion`, `capa`, `ambient`, `cue_fase` (lo llama `ChapterBase._start_phase`) y `amenaza`
+  (lo llama `LevelBase` cada 0,5 s). Música definitiva: copiar los `.ogg` a
+  `assets/musica/<tema>/<sección>_<capa>.ogg`, sin tocar código.
 
 ## 3. ARQUITECTURA
 - Profundidad 2.5D: `Actor` (`scripts/actor.gd`) tiene `wx` (x), `wz` (fondo 0..260) y
   `alt` (altura). Pantalla: `y = 700 + wz - alt`; escala y orden de dibujo por `wz`.
 - `hal.gd`: vuelo libre (subir/bajar/flotar), vuelo guiado (`_guided`), esquiva,
   voluntad (recurso de las construcciones) y las 6 construcciones del prototipo:
-  PUÑO, ESPADA, ESCUDO, CAÑÓN, PLATAFORMA, PROPULSOR (`construct_fx.gd` las dibuja).
+  PUÑO, ESPADA, ESCUDO, CAÑÓN, PLATAFORMA, PROPULSOR (`construct_fx.gd` las dibuja; ranuras de
+  arte `ConstructFx.ARTE` → `assets/art/constructos/<ranura>.png`, prompts en `docs/PROMPTS_CONSTRUCTOS.md`;
+  la imagen generada se integra con `herramientas/constructos_png.py`; guion `constructos` del ejecutor;
+  diseño de combate de cada constructo en `docs/DISENO_CONSTRUCTOS.md`).
 - `enemy.gd` (infantería y pesado con escudo frontal), `drone.gd` (drones e
   interceptores), `coloso.gd` (jefe mecánico por componentes que se adapta a la
   construcción que más daño le hace), `prop.gd` (barrera, generador inhibidor, anillos,
@@ -60,7 +72,9 @@ lo que hace falta para trabajar en el código.
   `Captura` (desarme y captura) y `Supervision` (NPC que vigila en vuelo y comenta).
 - Ratón: los clics de ataque los lee `Hal._unhandled_input` (no están en el mapa de
   entradas); un clic sobre la interfaz no ataca.
-- Rigs: `hal_rig.gd`, `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
+- Rigs: `hal_rig.gd` (con el traje puesto dibuja las piezas PNG de `assets/art/hal/`, anclas en
+  `HalRig.PIEZAS`, brazo izquierdo `*_l` sin anillo, halo `shaders/halo_piezas.gdshader`, cabeza
+  `head__<expresion>.png`; sin PNG vuelve al vector; `piezas = false` en `abin_rig.gd` y `lantern_rig.gd`), `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
   `jet.gd` es el caza de pruebas del prólogo.
 - Interfaz: `hud.gd`, `pause.gd`, `results.gd` (estilos en `ui.gd`) y el menú principal
   `title.gd` + `scenes/Title.tscn`, hecho con el kit **`universo_ui/`** (estándar de menús
@@ -87,9 +101,10 @@ lo que hace falta para trabajar en el código.
   Shaders (con ventana; en headless no se compilan): `escena=cap1 guion=visual fase=jefe shots=DIR`.
 - Tests de lógica: `Godot_console.exe --headless --path . res://pruebas/Tests.tscn`
   → «TESTS OK n» y código 0; cualquier `SCRIPT ERROR` durante la batería cuenta como fallo.
-- Shaders en `shaders/` (`centelleo`, `atmosfera`, `transicion`): solo `canvas_item`, sin
+- Shaders en `shaders/` (`centelleo`, `atmosfera`, `transicion`, `halo_piezas`): solo `canvas_item`, sin
   leer la pantalla; los costosos se omiten con `Game.perf() >= 2`.
 - PNG del menú en `assets/ui/` con respaldo dibujado. Lista: `docs/IMAGENES_MENU.md`.
+- Hoja de poses de Hal (`SpriteFrames`): `guion=hoja_hal` (con ventana) → `assets/art/hal_hoja/`.
 - Más guiones del ejecutor: `prologo_fotos`, `abin`, `poses`, `derrota fase=prueba|jefe`
   (con `escena=cap1`), `menu` y `raton` (con `escena=title`; `menu` navega con eventos
   `ui_*` reales como un mando). `--resolution 1200x1000` prueba otras

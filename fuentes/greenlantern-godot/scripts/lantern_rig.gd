@@ -26,6 +26,7 @@ const CANNON_LEN := 78.0
 
 func _init() -> void:
 	super()
+	piezas = false
 	suited = true
 	suit_k = 1.0
 	wears_ring = true

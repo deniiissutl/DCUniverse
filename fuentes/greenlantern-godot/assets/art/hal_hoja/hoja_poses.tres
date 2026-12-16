@@ -1,0 +1,234 @@
+[gd_resource type="SpriteFrames" load_steps=21 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/hal_hoja/hoja_poses.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="idle"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 440, 520)
+
+[sub_resource type="AtlasTexture" id="ready"]
+atlas = ExtResource("1")
+region = Rect2(440, 0, 440, 520)
+
+[sub_resource type="AtlasTexture" id="hover"]
+atlas = ExtResource("1")
+region = Rect2(880, 0, 440, 520)
+
+[sub_resource type="AtlasTexture" id="fly"]
+atlas = ExtResource("1")
+region = Rect2(1320, 0, 440, 520)
+
+[sub_resource type="AtlasTexture" id="jab_r"]
+atlas = ExtResource("1")
+region = Rect2(1760, 0, 440, 520)
+
+[sub_resource type="AtlasTexture" id="jab_l"]
+atlas = ExtResource("1")
+region = Rect2(2200, 0, 440, 520)
+
+[sub_resource type="AtlasTexture" id="big"]
+atlas = ExtResource("1")
+region = Rect2(2640, 0, 440, 520)
+
+[sub_resource type="AtlasTexture" id="raise"]
+atlas = ExtResource("1")
+region = Rect2(3080, 0, 440, 520)
+
+[sub_resource type="AtlasTexture" id="slam"]
+atlas = ExtResource("1")
+region = Rect2(0, 520, 440, 520)
+
+[sub_resource type="AtlasTexture" id="slash_a"]
+atlas = ExtResource("1")
+region = Rect2(440, 520, 440, 520)
+
+[sub_resource type="AtlasTexture" id="slash_b"]
+atlas = ExtResource("1")
+region = Rect2(880, 520, 440, 520)
+
+[sub_resource type="AtlasTexture" id="cast"]
+atlas = ExtResource("1")
+region = Rect2(1320, 520, 440, 520)
+
+[sub_resource type="AtlasTexture" id="aim"]
+atlas = ExtResource("1")
+region = Rect2(1760, 520, 440, 520)
+
+[sub_resource type="AtlasTexture" id="thrust"]
+atlas = ExtResource("1")
+region = Rect2(2200, 520, 440, 520)
+
+[sub_resource type="AtlasTexture" id="summon"]
+atlas = ExtResource("1")
+region = Rect2(2640, 520, 440, 520)
+
+[sub_resource type="AtlasTexture" id="block"]
+atlas = ExtResource("1")
+region = Rect2(3080, 520, 440, 520)
+
+[sub_resource type="AtlasTexture" id="hurt"]
+atlas = ExtResource("1")
+region = Rect2(0, 1040, 440, 520)
+
+[sub_resource type="AtlasTexture" id="dodge"]
+atlas = ExtResource("1")
+region = Rect2(440, 1040, 440, 520)
+
+[sub_resource type="AtlasTexture" id="kneel"]
+atlas = ExtResource("1")
+region = Rect2(880, 1040, 440, 520)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("idle")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("ready")
+}],
+"loop": true,
+"name": &"ready",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("hover")
+}],
+"loop": true,
+"name": &"hover",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("fly")
+}],
+"loop": true,
+"name": &"fly",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("jab_r")
+}],
+"loop": true,
+"name": &"jab_r",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("jab_l")
+}],
+"loop": true,
+"name": &"jab_l",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("big")
+}],
+"loop": true,
+"name": &"big",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("raise")
+}],
+"loop": true,
+"name": &"raise",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("slam")
+}],
+"loop": true,
+"name": &"slam",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("slash_a")
+}],
+"loop": true,
+"name": &"slash_a",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("slash_b")
+}],
+"loop": true,
+"name": &"slash_b",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("cast")
+}],
+"loop": true,
+"name": &"cast",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("aim")
+}],
+"loop": true,
+"name": &"aim",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("thrust")
+}],
+"loop": true,
+"name": &"thrust",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("summon")
+}],
+"loop": true,
+"name": &"summon",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("block")
+}],
+"loop": true,
+"name": &"block",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("hurt")
+}],
+"loop": true,
+"name": &"hurt",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("dodge")
+}],
+"loop": true,
+"name": &"dodge",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("kneel")
+}],
+"loop": true,
+"name": &"kneel",
+"speed": 5.0
+}]

@@ -23,6 +23,8 @@ Cada construcción posee utilidad tanto en combate como en exploración/puzles:
 - **Plataformas y ganchos:** Creación de apoyos temporales para alcanzar zonas elevadas o anclarse a puntos.
 - **Vehículos:** Propulsores o constructos especiales para secciones de vuelo y movilidad rápida.
 
+Diseño detallado de combate por constructo (rol, alcance, interacción con enemigos y entorno, sensaciones): `DISENO_CONSTRUCTOS.md`.
+
 ## 4. Progresión y Mejoras (4 Ramas)
 La progresión mejora las opciones tácticas sin volver a Hal invulnerable (la habilidad del jugador sigue siendo determinante):
 1. **Voluntad:** Capacidad máxima de energía del anillo, velocidad de recarga y resistencia.

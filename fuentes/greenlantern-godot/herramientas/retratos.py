@@ -446,6 +446,10 @@ CHARS = {
     "guardianes": guardianes,
 }
 
+# Retratos que ya no salen de su receta (imágenes generadas fuera a partir de la
+# referencia): sin nombrarlos explícitamente, «todos» no los sobrescribe.
+EXTERNOS = {"hal", "hal_piloto", "sinestro", "abin_sur", "kilowog", "guardianes"}
+
 
 def _job(args):
     """Un fotograma (proceso aparte): devuelve el PNG de 512 px como array."""
@@ -495,7 +499,7 @@ def contact_sheet(names, path):
 
 
 def main(argv):
-    want = [a for a in argv if not a.startswith("-")] or list(CHARS)
+    want = [a for a in argv if not a.startswith("-")] or [c for c in CHARS if c not in EXTERNOS]
     os.makedirs(OUT, exist_ok=True)
     crops = {}
     if os.path.exists(ATLAS):

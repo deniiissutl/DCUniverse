@@ -4,7 +4,8 @@ Las caras de los personajes las genera `herramientas/retratos.py` (mismo
 sistema que los retratos de Batman).
 
 Uso:  python herramientas/generar_retratos.py
-Salida: assets/art/retratos/{torre,anillo}.png
+Salida: assets/art/retratos/anillo.png (torre.png ya es una ilustración externa;
+        su icono antiguo solo se regenera con: python herramientas/generar_retratos.py torre)
 """
 import math
 import os
@@ -212,5 +213,7 @@ def anillo():
 
 
 if __name__ == "__main__":
-    torre()
+    import sys
+    if "torre" in sys.argv[1:]:
+        torre()
     anillo()

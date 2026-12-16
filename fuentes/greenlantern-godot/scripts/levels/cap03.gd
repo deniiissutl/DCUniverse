@@ -286,7 +286,10 @@ func _sim_station(length: float) -> Node2D:
 	st.set("length", length)
 	st.set("dark", 0.35)
 	decor(st, 0.0, -70)
-	return npc("kilowog", 160.0, 40.0, 1)
+	# Kilowog ya está en el aire al abrir cada sección y no baja hasta salir
+	var kw: Node2D = npc_fly("kilowog", 160.0, 40.0, 320.0, 1)
+	watch_over(kw, 340.0, 320.0)
+	return kw
 
 
 ## Sección 1: soportes y evacuación (estructura herida, objetivos simulados).
@@ -311,6 +314,7 @@ func _rescate_sostener() -> void:
 		goal_n("Kilowog 1/3 · Sostén la estructura y evacua", func() -> int: return 3 - civs_left(), 3, func() -> void:
 			var ok: bool = struts_fallen() == 0
 			cine.play([
+				["call", land_hal],
 				["line", "KILOWOG", "¡Ja! Todos fuera." if ok else "Los sacaste... casi a todos. En la vida real eso pesa, poozer."],
 				["line", "KILOWOG", "Siguiente sección. Y ahí no hay nada que sostener: hay un agujero."],
 			], blackout.bind(_rescate_puente, "SIMULACIÓN · SECCIÓN 2"))))
@@ -335,6 +339,7 @@ func _rescate_puente() -> void:
 		hud.hint("bridge")
 		goal_n("Kilowog 2/3 · Tiende un puente con PLATAFORMA", func() -> int: return _crossed, 3, func() -> void:
 			cine.play([
+				["call", land_hal],
 				["line", "KILOWOG", "¿Ves? No todo se arregla levantando cosas. A veces basta con unir dos orillas."],
 				["line", "KILOWOG", "Última sección. Esta pica."],
 			], blackout.bind(_rescate_nucleo, "SIMULACIÓN · SECCIÓN 3"))))
@@ -365,9 +370,8 @@ func _core_done() -> void:
 	if is_instance_valid(core):
 		core.set("done", true)
 	add_score("constructs", 600)
-	var kw: Variant = _kw()
 	cine.play([
-		["call", _land.bind(kw)],
+		["call", land_hal],
 		["wait", 0.9],
 		["line", "KILOWOG", "¡Ja! Sostener, unir, contener. Tres problemas, tres respuestas. Eso es un Linterna."],
 		["line", "KILOWOG", "Oye, Jordan. ¿Qué hacía un humano antes de esto? ¿Pilotar cosas que explotan?"],
@@ -498,6 +502,7 @@ func _tk_multi(delta: float) -> void:
 		for a in anchors:
 			a.set("rate", 0.0)
 		cine.play([
+			["call", land_hal],
 			["line", "SINESTRO", "Alto."],
 			["line", "SINESTRO", "Has corrido hacia cada fuego como si fuera el único. Así se pierden las tres cosas a la vez."],
 			["line", "SINESTRO", "La voluntad sin disciplina es peligrosa, Jordan. Mira todo el campo. Elige. Después actúa."],
@@ -524,6 +529,7 @@ func _multi_done() -> void:
 		if is_instance_valid(a):
 			a.set("rate", 0.0)
 	cine.play([
+		["call", land_hal],
 		["line", "SINESTRO", "Mejor. Has dejado de correr detrás de los problemas."],
 		["line", "SINESTRO", "Segundo ejercicio. Yo ataco; tú proteges."],
 	], blackout.bind(_desvio, "SINESTRO · EJERCICIO 2"))
@@ -573,24 +579,36 @@ func _tk_desvio(delta: float) -> void:
 	if _orb_t <= 0.0 and not moving:
 		_orb_t = maxf(0.9, 1.9 - Game.diff() * 0.15 - _stopped * 0.03)
 		_throw_orb()
+	var near_d: float = INF
+	var near_side: int = 0
 	for o in _orbs.duplicate():
 		if not is_instance_valid(o):
 			# derribado con el cañón (o perdido sin tocar la cápsula)
 			_orbs.erase(o)
 			_stopped += 1
+			pod.call("guarded")
 			continue
 		var p: Projectile = o
 		if p.team == 0:
 			# devuelto con el escudo: ya no amenaza a la cápsula
 			_orbs.erase(o)
 			_stopped += 1
+			pod.call("guarded")
 			_remark(_sn, "sn_refl", "SINESTRO", "Bien desviado. El escudo no es una pared: es una respuesta.")
 			continue
 		if Actor.overlap(p.my_box(), pod.call("box")):
 			_orbs.erase(o)
 			pod.call("hit", 14.0)
 			burst("spark", p.wx, p.wz, p.alt, p.color(), 0.9)
+			shake(4.0)
 			p.queue_free()
+			continue
+		var d: float = absf(p.wx - pod.wx)
+		if d < near_d:
+			near_d = d
+			near_side = 1 if p.wx > pod.wx else -1
+	pod.set("threat_dir", near_side)
+	pod.set("threat_k", clampf(1.0 - (near_d - 140.0) / 760.0, 0.0, 1.0) if near_side != 0 else 0.0)
 	if float(pod.get("hp")) <= 0.0:
 		pod.set("hp", 100.0)
 		_stopped = 0
@@ -619,6 +637,7 @@ func _desvio_done() -> void:
 	_orbs.clear()
 	add_score("constructs", 600)
 	cine.play([
+		["call", land_hal],
 		["line", "SINESTRO", "Doce de doce. La cápsula ni se ha enterado."],
 		["line", "SINESTRO", "Último ejercicio. Golpear es fácil. Retener es lo difícil."],
 	], blackout.bind(_anclaje, "SINESTRO · EJERCICIO 3"))
@@ -629,6 +648,8 @@ func _desvio_done() -> void:
 ## el GANCHO (PLATAFORMA, golpe fuerte) para que queden anclados a la orilla.
 const SHARDS_NEEDED := 5
 const RIFT_X := 2450.0
+const SHARD_SPEED := 150.0        # px/s de deriva (la grieta lo dobla al acercarse)
+const SHARDS_LOST_MAX := 3        # perder tantos reinicia el ejercicio
 
 
 func _anclaje() -> void:
@@ -658,14 +679,14 @@ func _tk_anclaje(delta: float) -> void:
 		if not bool(s.get("anchored")):
 			free_n += 1
 	_shard_t -= delta
-	if free_n < 2 and _shard_t <= 0.0 and _anchored + free_n < SHARDS_NEEDED:
-		_shard_t = 2.2
+	if free_n < 3 and _shard_t <= 0.0 and _anchored + free_n < SHARDS_NEEDED:
+		_shard_t = 1.4
 		_spawn_shard()
 
 
 func _spawn_shard() -> void:
-	var x: float = clampf(hal.wx + randf_range(-350.0, 350.0), 500.0, 1700.0)
-	var s := Construcciones.ancla(self, x, randf_range(40.0, 220.0), randf_range(160.0, 420.0), RIFT_X, 38.0 + Game.diff() * 6.0 + _anchored * 4.0)
+	var x: float = clampf(hal.wx + randf_range(-450.0, 250.0), 450.0, 1500.0)
+	var s := Construcciones.ancla(self, x, randf_range(40.0, 220.0), randf_range(160.0, 420.0), RIFT_X, SHARD_SPEED + Game.diff() * 18.0 + _anchored * 14.0)
 	s.on_anchor = on_shard_anchored
 	s.on_push = on_shard_pushed
 	s.on_lost = _shard_lost
@@ -674,7 +695,18 @@ func _spawn_shard() -> void:
 
 func _shard_lost(_s: Node2D) -> void:
 	_drifted += 1
-	say("SINESTRO", "Perdido. Una prueba menos para la investigación.", 2.2)
+	if _drifted >= SHARDS_LOST_MAX:
+		# demasiadas pruebas perdidas: Sinestro repite el ejercicio desde cero
+		for s in shards:
+			if is_instance_valid(s) and s != _s:
+				s.queue_free()
+		shards.clear()
+		_anchored = 0
+		_drifted = 0
+		_shard_t = 1.8
+		say("SINESTRO", "Tres pruebas perdidas. La investigación no sirve así. Otra vez, Jordan.", 3.0)
+		return
+	say("SINESTRO", "Perdido. Una prueba menos para la investigación. (%d/%d)" % [_drifted, SHARDS_LOST_MAX], 2.2)
 
 
 ## Un resto enganchado vuela a la orilla y queda sujeto por un cable de luz.
@@ -694,6 +726,7 @@ func _anclaje_done() -> void:
 	add_score("constructs", 600)
 	cine.play([
 		["call", _land.bind(_sn)],
+		["call", land_hal],
 		["wait", 0.8],
 		["line", "SINESTRO", "Mejor. Mucho mejor."],
 		["line", "SINESTRO", "Llevo más años en el Cuerpo de los que tu especie lleva escribiendo. He protegido a millones que nunca sabrán mi nombre."],
@@ -706,18 +739,23 @@ func _anclaje_done() -> void:
 # ---------------------------------------------------------------- III. el funcionamiento del Cuerpo
 
 func _ph_sectores() -> void:
-	stage("night", 3400, 400.0, 160.0)
-	var ar: Node2D = Archive.new()
-	decor(ar, 0.0, -70)
+	stage("inside", 3400, 400.0, 160.0)
+	decor(CoordCenter.new(), 0.0, -70)
+	# operadores de sala junto a las consolas (siluetas del Cuerpo, sin diálogo)
 	npc("alien", 900.0, 40.0, -1, {"skin": Color("#c8b87a"), "skin_dk": Color("#7a6a3a")})
 	npc("alien", 2200.0, 60.0, 1, {"skin": Color("#7aa8c8"), "skin_dk": Color("#3a5a7a"), "crest": true})
+	npc("alien", 1560.0, 30.0, 1, {"skin": Color("#a07ac8"), "skin_dk": Color("#5a3a7a")})
+	npc("alien", 3050.0, 50.0, -1, {"skin": Color("#7ac8a0"), "skin_dk": Color("#3a7a5a"), "crest": true})
+	npc_fly("alien", 2050.0, 20.0, 380.0, -1)
 	look_poi("conflicto", 1000.0, 120.0, "Consola: conflicto entre mundos", [["line", "OPERADOR", "Sector 3009: dos colonias al borde de la guerra. Se envía un mediador, no un ejército."]])
 	look_poi("desastre", 1700.0, 180.0, "Consola: desastre natural", [["line", "OPERADOR", "Sector 77: tormenta solar. Evacuación civil con tres Linternas."]])
 	look_poi("crimen", 2300.0, 100.0, "Consola: crimen interplanetario", [["line", "OPERADOR", "Sector 1103: red de contrabando. Investigación abierta, sin detenciones aún."]])
 	look_poi("tecno", 2900.0, 160.0, "Consola: tecnología peligrosa", [["line", "OPERADOR", "Sector 616: arma abandonada. Contención y estudio."]])
 	cine.play([
-		["cam", 900.0, 470.0, 0.95, 1.2],
+		["cam", 1700.0, 330.0, 0.62, 2.2],
 		["line", "ANILLO", "Centro de coordinación espacial. Aquí se reparten las solicitudes de apoyo entre sectores."],
+		["line", "ANILLO", "El punto que parpadea es el sector 2814. El tuyo."],
+		["cam", 900.0, 470.0, 0.95, 1.6],
 		["cam_free"],
 	], func() -> void:
 		goal("Revisa las consolas de operaciones", func() -> bool: return talked_count(["conflicto", "desastre", "crimen", "tecno"]) >= 4, func() -> void:
@@ -794,22 +832,60 @@ func _ph_guardianes() -> void:
 # ---------------------------------------------------------------- IV. el primer sentido de pertenencia
 
 ## Prueba conjunta: 1 vuelo, 2 obstáculos, 3 sostener, 4 liberar, 5 defender,
-## 6 evacuar. Kilowog supervisa desde el aire y Sinestro evalúa.
+## 6 evacuar. En el vuelo Kilowog y Sinestro solo hablan por el anillo; en la
+## estación esperan a Hal, Kilowog supervisa desde el aire y Sinestro evalúa.
+## El vuelo va por tramos: aros en ola, ritmo (ámbar a toda velocidad, azul
+## frenando), eslalon entre asteroides, drones de práctica, pasillo de minas y
+## aproximación a la estación. → acelera, ← frena.
+const FLY_BASE := 1000.0
+const FAST_SPEED := 1300.0
+const SLOW_SPEED := 800.0
+
+
 func _ph_conjunta() -> void:
 	stage("space", 3000, 300.0, 150.0)
-	guided_speed = 1000.0
+	guided_speed = FLY_BASE
 	rings_total = 0
 	rings_taken = 0
 	var events: Array = []
 	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
-	ev.call(0.5, func() -> void: say("KILOWOG", "Objetivo 1: llega a la estación. Objetivo 2: no te estampes por el camino.", 3.0))
-	var alts: Array = [360.0, 460.0, 300.0, 420.0, 340.0]
-	for i in alts.size():
-		ev.call(1.5 + i * 2.4, spawn_ring.bind(float(alts[i])))
-	ev.call(13.0, func() -> void: say("SINESTRO", "Campo de restos. Precisión, Jordan.", 2.4))
+	# 1 · salida en formación: aros en ola
+	ev.call(0.5, func() -> void: say("KILOWOG", "Objetivo 1: llega a la estación. Objetivo 2: no te estampes por el camino. Te esperamos dentro.", 3.2))
+	var wave: Array = [320.0, 420.0, 520.0, 600.0, 520.0, 420.0, 320.0]
+	for i in wave.size():
+		ev.call(1.6 + i * 0.75, spawn_ring.bind(float(wave[i])))
+	# 2 · ritmo: el anillo responde a la voluntad
+	ev.call(7.4, func() -> void:
+		say("SINESTRO", "Ámbar, a toda velocidad. Azul, frenando. Controla el ritmo, Jordan.", 3.0)
+		hud.hint("speed"))
+	for i in 3:
+		ev.call(9.0 + i * 1.3, _speed_ring.bind([360.0, 520.0, 300.0][i], "fast"))
+	for i in 3:
+		ev.call(13.6 + i * 1.9, _speed_ring.bind([480.0, 280.0, 440.0][i], "slow"))
+	# 3 · campo de asteroides: eslalon arriba y abajo con un aro en cada hueco
+	ev.call(19.4, func() -> void: say("SINESTRO", "Campo de restos. Precisión, no velocidad.", 2.4))
+	for i in 5:
+		var low_gap: bool = i % 2 == 0
+		ev.call(20.6 + i * 1.5, _rock.bind(620.0 if low_gap else 360.0, not low_gap))
+		ev.call(20.6 + i * 1.5, spawn_ring.bind(300.0 if low_gap else 580.0))
+	for i in 4:
+		ev.call(21.3 + i * 1.5, spawn_mine.bind(200.0 + float((i * 173) % 420)))
+	# 4 · drones de práctica que persiguen: derribarlos sin perder el rumbo
+	ev.call(28.6, func() -> void: say("KILOWOG", "¡Drones de práctica a las seis! ¡Derríbalos sin soltar el rumbo!", 2.8))
+	ev.call(29.4, func() -> void: spawn_formation("persecucion", 3))
+	ev.call(33.0, func() -> void: spawn_formation("cerco", 4))
+	# 5 · pasillo de minas: arriba y abajo, solo el centro está limpio
+	ev.call(37.0, func() -> void: say("KILOWOG", "¡Pasillo de minas! Por el centro y sin pestañear.", 2.6))
 	for i in 6:
-		ev.call(14.0 + i * 1.6, spawn_mine.bind(280.0 + float((i * 97) % 260)))
-	ev.call(25.0, func() -> void:
+		ev.call(38.0 + i * 0.9, spawn_mine.bind(180.0 + sin(i * 0.9) * 60.0))
+		ev.call(38.0 + i * 0.9, spawn_mine.bind(660.0 + sin(i * 0.9) * 60.0))
+		if i % 2 == 1:
+			ev.call(38.0 + i * 0.9, spawn_ring.bind(420.0 + sin(i * 0.9) * 60.0))
+	# 6 · aproximación: frenar y entrar por la compuerta
+	ev.call(44.0, func() -> void: say("SINESTRO", "La estación. Reduce y entra por la compuerta.", 2.6))
+	for i in 3:
+		ev.call(45.0 + i * 1.6, _speed_ring.bind(400.0, "slow"))
+	ev.call(50.4, func() -> void:
 		if phase == "conjunta" and hal.guided:
 			blackout(_station_inside, "ESTACIÓN DE PRUEBAS · INTERIOR"))
 	begin_guided(26000.0, events, 400.0)
@@ -818,9 +894,46 @@ func _ph_conjunta() -> void:
 	Sfx.music("musica_combate")
 
 
+## Vuelo de la prueba: → acelera, ← frena. Kilowog y Sinestro no vuelan con
+## Hal en este tramo: solo le hablan por el anillo; esperan en la estación.
+func _tk_conjunta(delta: float) -> void:
+	if not hal.guided:
+		return
+	var ix: float = Input.get_axis("move_left", "move_right") if input_enabled() and not cine.active else 0.0
+	guided_speed = move_toward(guided_speed, FLY_BASE + ix * 420.0, 900.0 * delta)
+
+
+func _speed_ring(a: float, need: String) -> void:
+	var r: Prop = spawn_ring(a)
+	r.set_meta("need", need)
+	r.modulate = Color(1.0, 0.78, 0.35) if need == "fast" else Color(0.5, 0.75, 1.0)
+
+
+## Los aros ámbar y azules exigen además la velocidad correcta.
+func ring_aligned(pr: Prop) -> bool:
+	if not super.ring_aligned(pr):
+		return false
+	match String(pr.get_meta("need", "")):
+		"fast":
+			return guided_speed >= FAST_SPEED
+		"slow":
+			return guided_speed <= SLOW_SPEED
+	return true
+
+
+## Asteroide del eslalon: desde abajo (`ground`) hasta `a`, o desde arriba hasta `a`.
+func _rock(a: float, ground: bool) -> void:
+	var r := add_prop("rock", hal.guided_cam_x + 1500.0, 130.0, a)
+	r.radius = 120.0
+	r.set_meta("ground", ground)
+	r.z_index = 150
+	r.modulate = Color(0.62, 0.7, 0.82)   # roca fría del espacio, no del desierto
+
+
 func _station_inside() -> void:
 	if phase != "conjunta":
 		return
+	guided_speed = FLY_BASE
 	clear_stage()
 	sky("inside")
 	bounds = Vector2(0, 4200)
@@ -828,11 +941,24 @@ func _station_inside() -> void:
 	var st: Node2D = StationInterior.new()
 	st.set("length", 4200.0)
 	decor(st, 0.0, -70)
-	var kw: Node2D = npc("kilowog", 300.0, 40.0, 1)
+	var kw: Node2D = npc_fly("kilowog", 260.0, 40.0, 330.0, 1)
 	watch_over(kw, 360.0, 330.0)
-	npc_fly("sinestro", 700.0, 20.0, 380.0, 1)
+	var sn: Node2D = npc_fly("sinestro", 760.0, 20.0, 380.0, -1)
 	safe_x = 420.0
 	safe_left = true
+	cine.play([
+		["cam", 700.0, 440.0, 0.9, 1.2],
+		["line", "KILOWOG", "¡Ja! Llegaste entero, poozer. Y la estación también, que ya es decir."],
+		["line", "SINESTRO", "No celebres aún. La sección central está cediendo y hay tripulantes atrapados al fondo."],
+		["line", "KILOWOG", "Primero sostén lo que se cae. Luego sácalos de ahí. Yo te cubro desde aquí arriba."],
+		["line", "SINESTRO", "Y yo evalúo. Cada decisión cuenta, Jordan."],
+		["line", "HAL", "Sin presión, entonces."],
+		["call", watch_over.bind(sn, 560.0, 420.0)],
+		["cam_free"],
+	], _station_goals.bind(kw))
+
+
+func _station_goals(kw: Node2D) -> void:
 	var s1: Strut = add_strut(1500.0, 120.0, 30.0)
 	goal("3 · Sostén la sección central", func() -> bool: return s1.braced or s1.fallen, func() -> void:
 		_remark(kw, "kw_c3", "KILOWOG", "¡Buen soporte! Ahora, los de dentro.")
@@ -845,7 +971,7 @@ func _station_inside() -> void:
 			goal("5 · Defiende la estación", func() -> bool: return enemies_alive() == 0, func() -> void:
 				goal("6 · Evacua a los supervivientes", func() -> bool: return civs_left() == 0, func() -> void:
 					cine.play([
-						["call", _land.bind(kw)],
+						["call", land_hal],
 						["line", "KILOWOG", "¡Escuchad todos! ¡El poozer ha sacado la estación entera!"],
 						["line", "SINESTRO", "No ha estado mal. Empiezas a entender lo que significa ser un Green Lantern."],
 						["line", "HAL", "¿Eso es un elogio?"],
@@ -970,44 +1096,144 @@ class Anchor extends Actor:
 		draw_line(Vector2(0, 0), Vector2(0, y + 140), Color(c, 0.4), 3.0)
 
 
-## Cápsula civil (simulada) del ejercicio de desvío.
+## Cápsula civil (simulada) del ejercicio de desvío: transporte de pasajeros
+## de Oa que flota sobre una plataforma holográfica de entrenamiento.
+## Lecturas para el jugador: el lado amenazado se ilumina en ámbar según se
+## acerca un orbe (`threat_dir`, `threat_k`, los pone el nivel); cada orbe
+## parado enciende la burbuja verde (`guarded`); los impactos la sacuden, la
+## tiñen y le dejan quemaduras, chispas y humo que delatan la integridad.
 class Pod extends Actor:
+	const HULL := Color(0.78, 0.82, 0.86)
+	const HULL_DARK := Color(0.36, 0.4, 0.46)
+	const TRIM := Color(0.2, 0.85, 0.48)
+	const WARN := Color(1.0, 0.62, 0.22)
+	const SCORCH: Array[Vector2] = [Vector2(-60, -18), Vector2(40, -26), Vector2(-10, 12), Vector2(110, -4), Vector2(-120, 4)]
+	## Casco del transporte (sprite generado con SpriteCook, recortado a 640 px).
+	const SPRITE: Texture2D = preload("res://assets/art/capsula_civil.png")
+	const SPRITE_K := 0.56
 	var hp: float = 100.0
 	var flash: float = 0.0
+	var threat_dir: int = 0        # -1 / 1: lado por el que llega el orbe más cercano
+	var threat_k: float = 0.0      # 0..1: lo cerca que está
+	var _guard: float = 0.0
+	var _shake: float = 0.0
 	var _t: float = 0.0
 
 	func _ready() -> void:
-		shadow_r = 90.0
+		shadow_r = 150.0
+		shadow_alpha = 0.3
 		sync_pos()
 
 	func box() -> Array:
-		return [wx - 110.0, wx + 110.0, wz, 70.0, 0.0, 150.0]
+		return [wx - 175.0, wx + 175.0, wz, 70.0, 40.0, 170.0]
 
 	func hit(dmg: float) -> void:
 		hp = maxf(0.0, hp - dmg)
 		flash = 1.0
+		_shake = 1.0
 		Sfx.play("hurt", -10.0, 0.1, 1.4)
+
+	## Un orbe parado: la burbuja de protección se enciende un instante.
+	func guarded() -> void:
+		_guard = 1.0
 
 	func _process(delta: float) -> void:
 		_t += delta
 		flash = maxf(0.0, flash - delta * 3.0)
+		_shake = maxf(0.0, _shake - delta * 4.0)
+		_guard = maxf(0.0, _guard - delta * 2.2)
 		sync_pos()
 		queue_redraw()
 
 	func _draw() -> void:
 		super()
-		var body := PackedVector2Array([Vector2(-120, -20), Vector2(-90, -110), Vector2(70, -120), Vector2(125, -60), Vector2(110, -20)])
-		draw_colored_polygon(body, Color(0.55, 0.6, 0.66).lerp(Color(1, 0.6, 0.5), flash))
-		var outl: PackedVector2Array = body.duplicate()
-		outl.append(body[0])
-		draw_polyline(outl, Color(0.9, 0.95, 1.0, 0.7), 3.0)
-		for i in 4:
-			draw_rect(Rect2(-70 + i * 40, -95, 24, 18), Color(1.0, 0.9, 0.6, 0.75))
-		draw_rect(Rect2(-130, -20, 250, 14), Color(0.25, 0.27, 0.3))
-		# marco de holograma de entrenamiento
-		draw_rect(Rect2(-140, -140, 280, 150), Color(0.4, 1.0, 0.7, 0.12 + 0.05 * sin(_t * 3.0)), false, 2.0)
-		draw_rect(Rect2(-100, -170, 200, 12), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(-98, -168, 196.0 * hp / 100.0, 8), Color(0.4, 1.0, 0.6) if hp > 35.0 else Color(1.0, 0.5, 0.3))
+		var bob: float = sin(_t * 1.7) * 5.0
+		var shk := Vector2(sin(_t * 70.0), cos(_t * 53.0)) * 7.0 * _shake
+		var low: bool = Game.perf() >= 2
+		var dmg: float = 1.0 - hp / 100.0
+		_pad(low)
+		var o := Vector2(0, -110.0 + bob) + shk
+		# haz de sustentación entre la plataforma y el casco
+		if not low:
+			draw_colored_polygon(PackedVector2Array([o + Vector2(-120, 40), o + Vector2(120, 40), Vector2(150, 0), Vector2(-150, 0)]), Color(TRIM, 0.07 + 0.03 * sin(_t * 4.0)))
+		# casco: sprite del transporte (morro a la izquierda), teñido por golpes y daño
+		var sz: Vector2 = SPRITE.get_size() * SPRITE_K
+		var tint: Color = Color.WHITE.lerp(Color(1.0, 0.45, 0.35), flash * 0.7).darkened(dmg * 0.3)
+		draw_texture_rect(SPRITE, Rect2(o - sz * 0.5, sz), false, tint)
+		# motor trasero (derecha) y contorno ámbar cuando amenaza un orbe
+		var eng: float = 0.55 + 0.45 * sin(_t * 9.0)
+		if hp > 0.0 and not low:
+			draw_circle(o + Vector2(sz.x * 0.5 + 6.0, 6), 20.0 * eng, Color(0.4, 1.0, 0.6, 0.22))
+		if threat_k > 0.02:
+			draw_set_transform(o, 0.0, Vector2(1.0, 0.36))
+			draw_arc(Vector2.ZERO, sz.x * 0.52, 0.0, TAU, 40, Color(WARN, threat_k * 0.7), 5.0, true)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# daño: quemaduras, chispas y humo
+		var marks: int = mini(SCORCH.size(), int(dmg * 6.0))
+		for i in marks:
+			var sp: Vector2 = o + SCORCH[i]
+			draw_circle(sp, 13.0, Color(0.12, 0.1, 0.1, 0.55))
+			draw_circle(sp + Vector2(3, -2), 7.0, Color(0.05, 0.04, 0.04, 0.7))
+		if hp < 45.0 and not low:
+			for k in 4:
+				var ph: float = fposmod(_t * 0.7 + k * 0.25, 1.0)
+				draw_circle(o + Vector2(-40 + k * 26 + sin(_t + k) * 10.0, -30 - ph * 120.0), 10.0 + ph * 22.0, Color(0.25, 0.25, 0.28, 0.35 * (1.0 - ph)))
+			if int(_t * 14.0) % 5 == 0:
+				var c0: Vector2 = o + SCORCH[int(_t * 3.0) % SCORCH.size()]
+				var rng := RandomNumberGenerator.new()
+				rng.seed = int(_t * 14.0)
+				for j in 3:
+					draw_line(c0, c0 + Vector2(rng.randf_range(-22, 22), rng.randf_range(-26, 4)), Color(1.0, 0.85, 0.4), 2.0)
+		_threat(o)
+		_bubble(o, low)
+		_integrity(o)
+
+	## Plataforma holográfica de entrenamiento bajo la cápsula.
+	func _pad(low: bool) -> void:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.3))
+		draw_circle(Vector2.ZERO, 205.0, Color(TRIM, 0.07))
+		draw_arc(Vector2.ZERO, 205.0, 0.0, TAU, 56, Color(TRIM, 0.55), 4.0, true)
+		draw_arc(Vector2.ZERO, 160.0, 0.0, TAU, 48, Color(TRIM, 0.22), 2.0, true)
+		if not low:
+			for i in 12:
+				var a: float = _t * 0.6 + i * TAU / 12.0
+				draw_arc(Vector2.ZERO, 184.0, a, a + 0.22, 6, Color(TRIM, 0.6), 5.0, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	## Aviso direccional: chevrones ámbar en el lado por el que llega el orbe.
+	func _threat(o: Vector2) -> void:
+		if threat_dir == 0 or threat_k <= 0.02:
+			return
+		var pulse: float = 0.55 + 0.45 * sin(_t * (8.0 + threat_k * 10.0))
+		var c := Color(WARN, (0.35 + 0.65 * threat_k) * pulse)
+		var d: float = float(threat_dir)
+		draw_arc(o, 198.0, PI * (0.5 - 0.5 * d) - 0.75, PI * (0.5 - 0.5 * d) + 0.75, 20, c, 6.0, true)
+		for k in 3:
+			var x: float = d * (222.0 + k * 26.0 - threat_k * 14.0)
+			draw_polyline(PackedVector2Array([o + Vector2(x + d * 12.0, -20), o + Vector2(x, 0), o + Vector2(x + d * 12.0, 20)]), Color(c, c.a * (1.0 - k * 0.28)), 5.0, true)
+
+	## Burbuja verde de protección: se enciende al parar cada orbe.
+	func _bubble(o: Vector2, low: bool) -> void:
+		if _guard <= 0.0:
+			return
+		var r: float = 192.0 + (1.0 - _guard) * 18.0
+		if not low:
+			draw_circle(o, r, Color(0.35, 1.0, 0.55, 0.12 * _guard))
+		draw_arc(o, r, 0.0, TAU, 48, Color(0.65, 1.0, 0.75, 0.85 * _guard), 4.0, true)
+		draw_arc(o, r - 12.0, PI * 1.1, PI * 1.9, 20, Color(1, 1, 1, 0.5 * _guard), 2.0, true)
+
+	## Integridad: diez segmentos sobre la cápsula, de verde a ámbar y rojo.
+	func _integrity(o: Vector2) -> void:
+		var y: float = o.y - 86.0
+		var on: int = int(ceilf(hp / 10.0))
+		var col: Color = TRIM if hp > 60.0 else (WARN if hp > 30.0 else Color(1.0, 0.3, 0.25))
+		draw_rect(Rect2(o.x - 92, y - 4, 184, 18), Color(0, 0.04, 0.02, 0.6))
+		for i in 10:
+			var lit: bool = i < on
+			var a: float = 1.0 if lit else 0.18
+			if lit and hp <= 30.0:
+				a = 0.6 + 0.4 * sin(_t * 10.0)
+			draw_rect(Rect2(o.x - 88 + i * 18, y, 14, 10), Color(col if lit else Color(0.5, 0.6, 0.55), a))
 
 
 ## Grieta espacial al fondo del ejercicio de anclaje: un remolino que se traga
@@ -1345,3 +1571,326 @@ class MemoryHolo extends Node2D:
 			var ly: float = c.y - r + fmod(t * 60.0 + i * r * 0.25, r * 2.0)
 			var hw: float = sqrt(maxf(0.0, r * r - (ly - c.y) * (ly - c.y)))
 			draw_line(Vector2(-hw, ly), Vector2(hw, ly), Color(hc, 0.08 * k), 2.0)
+
+
+## Centro de coordinación de Oa: sala de operaciones a varias alturas. Al fondo, un
+## ventanal al espacio por el que salen Linternas; galerías de operadores con
+## consolas y tableros de actividad; en el centro, el mapa holográfico de sectores
+## proyectado desde un estrado, con haces de datos que bajan a las cuatro consolas
+## de la sala (conflicto, desastre, crimen, tecnología). Siluetas sin rasgos.
+class CoordCenter extends Node2D:
+	const TOP := -1400.0
+	const MAP := Vector2(1700.0, -560.0)
+	const MAP_R := 330.0
+	const BAY := 350.0
+	## Consolas de la sala: x, tipo, color del aviso y posición en el mapa (ángulo, radio).
+	const DESKS := [
+		[1000.0, 0, Color(1.0, 0.72, 0.3), 2.1, 0.45],
+		[1700.0, 1, Color(1.0, 0.5, 0.25), 3.6, 0.8],
+		[2300.0, 2, Color(1.0, 0.35, 0.35), 4.7, 0.35],
+		[2900.0, 3, Color(0.75, 0.55, 1.0), 5.6, 0.7],
+	]
+	var t: float = 0.0
+
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		# solo lo que cabe en pantalla, con el zoom real (el plano general abre a 0,62)
+		var cam := get_viewport().get_camera_2d()
+		var cx: float = cam.get_screen_center_position().x if cam != null else 1200.0
+		var half: float = 1500.0
+		if cam != null:
+			half = get_viewport_rect().size.x * 0.5 / maxf(cam.zoom.x, 0.1) + 200.0
+		var x0: float = cx - half
+		var x1: float = cx + half
+		var low: bool = Game.perf() >= 2
+		draw_rect(Rect2(x0, TOP, x1 - x0, -TOP + 20.0), Color(0.014, 0.035, 0.034))
+		_window(x0, x1, low)
+		_boards(x0, x1, low)
+		if not low:
+			_tier(x0, x1, -620.0, 0.55, low)
+		_tier(x0, x1, -300.0, 1.0, low)
+		_lower_wall(x0, x1, low)
+		_pillars(x0, x1, low)
+		_map(low)
+		for d: Array in DESKS:
+			_desk(d, low)
+		_floor(x0, x1, low)
+
+	## Ventanal alto al espacio: estrellas, un planeta, torres de Oa y Linternas que salen.
+	func _window(x0: float, x1: float, low: bool) -> void:
+		var y0: float = -1320.0
+		var y1: float = -900.0
+		draw_rect(Rect2(x0, y0, x1 - x0, y1 - y0), Color(0.01, 0.02, 0.05))
+		draw_rect(Rect2(x0, y1 - 120.0, x1 - x0, 120.0), Color(0.05, 0.2, 0.14, 0.35))
+		var sx: float = floorf(x0 / 60.0) * 60.0
+		while sx < x1:
+			var h: int = absi(int(sx) * 7919) % 997
+			var sy: float = y0 + 20.0 + float(h % 380)
+			var tw: float = 0.5 + 0.5 * sin(t * (1.0 + float(h % 5)) + h)
+			draw_rect(Rect2(sx + float(h % 50), sy, 3, 3), Color(0.8, 0.95, 1.0, 0.35 + 0.4 * tw))
+			sx += 60.0
+		var pl := Vector2(2600.0, -1180.0)
+		draw_circle(pl, 150.0, Color(0.06, 0.12, 0.2))
+		draw_arc(pl, 150.0, -2.4, 0.4, 32, Color(0.5, 0.85, 1.0, 0.45), 6.0, true)
+		# torres de Oa a contraluz
+		var k: int = int(floorf(x0 / 180.0))
+		while k * 180.0 < x1:
+			var h2: int = absi(k * 2654435) % 1000
+			var tx: float = k * 180.0 + float(h2 % 90)
+			var th: float = 80.0 + float(h2 % 220)
+			draw_rect(Rect2(tx, y1 - th, 40.0 + float(h2 % 30), th), Color(0.02, 0.06, 0.05))
+			draw_rect(Rect2(tx + 14.0, y1 - th - 10.0, 6, 10), Color(0.4, 1.0, 0.6, 0.5))
+			k += 1
+		# Linternas que despegan: estelas verdes que cruzan el ventanal
+		if not low:
+			for i in 5:
+				var ph: float = fmod(t * 0.12 + i * 0.37, 1.0)
+				var a: Vector2 = Vector2(lerpf(x0, x1, fmod(i * 0.29 + 0.1, 1.0)), y1 - 40.0)
+				var b: Vector2 = a + Vector2(600.0 * (1.0 if i % 2 == 0 else -1.0), -380.0)
+				var p: Vector2 = a.lerp(b, ph)
+				var q: Vector2 = a.lerp(b, maxf(0.0, ph - 0.12))
+				draw_line(q, p, Color(0.4, 1.0, 0.6, 0.5 * (1.0 - ph)), 4.0)
+				draw_circle(p, 5.0, Color(0.8, 1.0, 0.85, 0.9 * (1.0 - ph)))
+		# marcos del ventanal
+		draw_rect(Rect2(x0, y1, x1 - x0, 30), Color(0.06, 0.13, 0.11))
+		draw_rect(Rect2(x0, y0 - 30.0, x1 - x0, 30), Color(0.06, 0.13, 0.11))
+		var fx: float = floorf(x0 / BAY) * BAY
+		while fx < x1:
+			draw_rect(Rect2(fx - 10.0, y0, 20, y1 - y0), Color(0.05, 0.11, 0.095))
+			draw_line(Vector2(fx + 10.0, y0), Vector2(fx + 10.0, y1), Color(0.3, 0.75, 0.5, 0.15), 2.0)
+			fx += BAY
+
+	## Tableros de actividad en la pared: filas de sectores con luces y una gráfica viva.
+	func _boards(x0: float, x1: float, low: bool) -> void:
+		var bx: float = floorf(x0 / 700.0) * 700.0 + 120.0
+		while bx < x1:
+			if absf(bx + 230.0 - MAP.x) > MAP_R + 260.0:
+				var r := Rect2(bx, -860.0, 460.0, 200.0)
+				draw_rect(r, Color(0.02, 0.06, 0.05))
+				draw_rect(r, Color(0.3, 0.8, 0.55, 0.35), false, 3.0)
+				for row in (3 if low else 6):
+					for col in 14:
+						var h: int = absi(int(bx) * 31 + row * 97 + col * 13) % 1000
+						var on: bool = fmod(t * (0.3 + float(h % 7) * 0.1) + float(h) * 0.01, 1.0) < 0.55
+						var c := Color(0.35, 1.0, 0.6) if h % 11 != 0 else Color(1.0, 0.7, 0.3)
+						draw_rect(Rect2(bx + 16.0 + col * 18.0, -840.0 + row * 20.0, 12, 10), Color(c, 0.75 if on else 0.15))
+				var pts := PackedVector2Array()
+				for i in 24:
+					var v: float = sin(t * 2.0 + i * 0.6 + bx) * 0.5 + sin(t * 3.3 + i * 1.7) * 0.3
+					pts.append(Vector2(bx + 280.0 + i * 7.0, -760.0 + v * (30.0 if not low else 10.0)))
+				draw_polyline(pts, Color(0.5, 1.0, 0.75, 0.8), 2.0)
+				draw_rect(Rect2(bx + 280.0, -840.0, 165.0, 24.0), Color(0.3, 0.9, 0.55, 0.25))
+			bx += 700.0
+
+	## Galería de operadores: losa, barandilla, consolas con pantalla y siluetas.
+	func _tier(x0: float, x1: float, y: float, dim: float, low: bool) -> void:
+		var floor_c := Color(0.06, 0.13, 0.11).lerp(Color(0.02, 0.05, 0.045), 1.0 - dim)
+		draw_rect(Rect2(x0, y - 26.0, x1 - x0, 26.0), floor_c)
+		draw_rect(Rect2(x0, y, x1 - x0, 40.0), Color(0.03, 0.07, 0.06))
+		draw_line(Vector2(x0, y - 26.0), Vector2(x1, y - 26.0), Color(0.85, 0.75, 0.4, 0.3 * dim), 3.0)
+		draw_line(Vector2(x0, y + 4.0), Vector2(x1, y + 4.0), Color(0.4, 1.0, 0.6, 0.35 * dim), 2.0)
+		var step: float = 230.0
+		var i: int = int(floorf(x0 / step))
+		while i * step < x1:
+			var px: float = i * step + 40.0
+			var h: int = absi(i * 7349 + int(y)) % 1000
+			var scr := Color(0.35, 1.0, 0.6)
+			if h % 7 == 0:
+				scr = Color(1.0, 0.72, 0.3)
+			elif h % 5 == 0:
+				scr = Color(0.5, 0.85, 1.0)
+			var flick: float = 0.75 + 0.25 * sin(t * (2.0 + float(h % 3)) + h)
+			# consola inclinada con pantalla
+			draw_colored_polygon(PackedVector2Array([Vector2(px, y - 26.0), Vector2(px + 120.0, y - 26.0), Vector2(px + 110.0, y - 96.0), Vector2(px + 10.0, y - 96.0)]), Color(0.05, 0.1, 0.09))
+			draw_rect(Rect2(px + 18.0, y - 90.0, 84.0, 50.0), Color(scr, 0.5 * dim * flick))
+			if not low:
+				draw_circle(Vector2(px + 60.0, y - 66.0), 70.0, Color(scr, 0.05 * dim))
+				for ln in 3:
+					var w: float = 20.0 + fmod(t * 30.0 + h + ln * 17.0, 50.0)
+					draw_rect(Rect2(px + 24.0, y - 84.0 + ln * 14.0, w, 4.0), Color(1, 1, 1, 0.35 * dim))
+			# operador sentado de espaldas (silueta encapuchada, sin rasgos)
+			if h % 3 != 0:
+				var ox: float = px + 60.0
+				var oy: float = y - 26.0
+				var body := Color(0.03, 0.06, 0.055)
+				draw_colored_polygon(PackedVector2Array([Vector2(ox - 26.0, oy), Vector2(ox + 26.0, oy), Vector2(ox + 18.0, oy - 58.0), Vector2(ox - 18.0, oy - 58.0)]), body)
+				draw_circle(Vector2(ox, oy - 72.0), 17.0, body)
+				draw_arc(Vector2(ox, oy - 72.0), 17.0, -2.6, -0.5, 10, Color(scr, 0.55 * dim * flick), 2.5)
+				draw_line(Vector2(ox - 18.0, oy - 58.0), Vector2(ox - 26.0, oy), Color(scr, 0.3 * dim), 2.0)
+			# luz de estado en la barandilla
+			var blink: bool = fmod(t * 0.8 + float(h) * 0.013, 1.0) < 0.5
+			draw_rect(Rect2(px + 176.0, y + 14.0, 8.0, 8.0), Color(scr, (0.9 if blink else 0.2) * dim))
+			i += 1
+
+	## Pared baja tras la sala: paneles con juntas, una banda de luz con códigos de
+	## sector que corren y bruma verde a ras de suelo.
+	func _lower_wall(x0: float, x1: float, low: bool) -> void:
+		draw_rect(Rect2(x0, -260.0, x1 - x0, 260.0), Color(0.022, 0.05, 0.045))
+		var px: float = floorf(x0 / 175.0) * 175.0
+		while px < x1:
+			draw_line(Vector2(px, -258.0), Vector2(px, 0.0), Color(0.0, 0.0, 0.0, 0.35), 3.0)
+			draw_line(Vector2(px + 3.0, -258.0), Vector2(px + 3.0, 0.0), Color(0.3, 0.75, 0.5, 0.08), 1.0)
+			draw_rect(Rect2(px + 22.0, -230.0, 130.0, 60.0), Color(0.035, 0.075, 0.065))
+			px += 175.0
+		draw_rect(Rect2(x0, -150.0, x1 - x0, 22.0), Color(0.05, 0.16, 0.11))
+		draw_line(Vector2(x0, -150.0), Vector2(x1, -150.0), Color(0.5, 1.0, 0.7, 0.45), 2.0)
+		draw_line(Vector2(x0, -128.0), Vector2(x1, -128.0), Color(0.5, 1.0, 0.7, 0.25), 2.0)
+		# códigos de sector: bloques que se desplazan por la banda
+		var off: float = fmod(t * 60.0, 90.0)
+		var k0: int = int(floorf(x0 / 90.0))
+		var k1: int = int(ceilf(x1 / 90.0)) + 1
+		for k in range(k0, k1):
+			var h: int = absi(k * 131) % 100
+			var w: float = 14.0 + float(h % 40)
+			var c := Color(0.5, 1.0, 0.7, 0.55) if h % 9 != 0 else Color(1.0, 0.75, 0.35, 0.7)
+			draw_rect(Rect2(k * 90.0 - off, -144.0, w, 10.0), c)
+		if not low:
+			for k in 3:
+				draw_rect(Rect2(x0, -60.0 + k * 20.0, x1 - x0, 80.0 - k * 20.0), Color(0.3, 0.9, 0.55, 0.025))
+
+	## Pilares con franjas de luz que ordenan la sala en crujías.
+	func _pillars(x0: float, x1: float, low: bool) -> void:
+		var px: float = floorf(x0 / 700.0) * 700.0 - 40.0
+		while px < x1:
+			if absf(px - MAP.x) > MAP_R + 80.0:
+				draw_rect(Rect2(px - 34.0, TOP, 68.0, -TOP), Color(0.045, 0.1, 0.085))
+				draw_line(Vector2(px - 14.0, -1300.0), Vector2(px - 14.0, -20.0), Color(0.3, 0.8, 0.55, 0.2), 3.0)
+				var pulse: float = fmod(t * 0.35 + px * 0.001, 1.0)
+				draw_rect(Rect2(px - 18.0, lerpf(-40.0, -1280.0, pulse), 8.0, 60.0), Color(0.6, 1.0, 0.75, 0.6))
+				if not low:
+					draw_circle(Vector2(px, -880.0), 60.0, Color(0.4, 1.0, 0.6, 0.06))
+			px += 700.0
+
+	## Mapa holográfico de sectores: espiral que gira, retícula, sectores en alerta y el 2814.
+	func _map(low: bool) -> void:
+		var c := MAP
+		var base := Vector2(c.x, -10.0)
+		# cono de proyección desde el estrado
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-90, 0), base + Vector2(90, 0), c + Vector2(MAP_R * 0.9, 60), c + Vector2(-MAP_R * 0.9, 60)]), Color(0.4, 1.0, 0.65, 0.06))
+		if not low:
+			for k in 4:
+				draw_circle(c, MAP_R * (1.25 - k * 0.12), Color(0.35, 1.0, 0.6, 0.025))
+		draw_circle(c, MAP_R, Color(0.03, 0.12, 0.09, 0.55))
+		for r in 4:
+			draw_arc(c, MAP_R * (0.25 + r * 0.25), 0, TAU, 64, Color(0.4, 1.0, 0.65, 0.18 + 0.1 * float(r == 3)), 2.0, true)
+		for k in 12:
+			var a: float = k * TAU / 12.0 + t * 0.03
+			draw_line(c, c + Vector2(cos(a), sin(a)) * MAP_R, Color(0.4, 1.0, 0.65, 0.1), 1.5)
+		# brazos de la galaxia (puntos en espiral que giran despacio)
+		var n: int = 90 if low else 240
+		for i in n:
+			var f: float = float(i) / float(n)
+			var arm: int = i % 3
+			var ang: float = f * 9.0 + arm * TAU / 3.0 + t * 0.06
+			var rad: float = MAP_R * (0.08 + 0.88 * f)
+			var j: float = sin(i * 12.9898) * 14.0
+			var p: Vector2 = c + Vector2(cos(ang), sin(ang)) * (rad + j)
+			var sz: float = 4.0 + 3.0 * (1.0 - f)  # puntos diminutos: un rectángulo basta
+			draw_rect(Rect2(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz), Color(0.6, 1.0, 0.8, 0.25 + 0.45 * (1.0 - f)))
+		draw_circle(c, 26.0, Color(0.85, 1.0, 0.9, 0.55))
+		draw_circle(c, 12.0, Color(1, 1, 1, 0.9))
+		# sector 2814 (el de Hal): parpadea en blanco verdoso
+		var s2814: Vector2 = c + Vector2(cos(0.3 + t * 0.06), sin(0.3 + t * 0.06)) * MAP_R * 0.62
+		var b: float = 0.5 + 0.5 * sin(t * 4.0)
+		draw_circle(s2814, 9.0 + 5.0 * b, Color(0.8, 1.0, 0.85, 0.4 + 0.5 * b))
+		draw_arc(s2814, 22.0 + 10.0 * b, 0, TAU, 24, Color(0.8, 1.0, 0.85, 0.6 * (1.0 - b)), 2.0, true)
+		# sectores con aviso: pulso de color y haz de datos hasta su consola
+		for d: Array in DESKS:
+			var col: Color = d[2]
+			var sp: Vector2 = c + Vector2(cos(float(d[3]) + t * 0.06), sin(float(d[3]) + t * 0.06)) * MAP_R * float(d[4])
+			var pr: float = fmod(t * 0.9 + float(d[1]) * 0.25, 1.0)
+			draw_circle(sp, 7.0, Color(col, 0.95))
+			draw_arc(sp, 8.0 + 30.0 * pr, 0, TAU, 24, Color(col, 0.8 * (1.0 - pr)), 2.0, true)
+			var dst := Vector2(float(d[0]), -250.0)
+			var mid: Vector2 = (sp + dst) * 0.5 + Vector2(0, -60.0)
+			var pts := PackedVector2Array()
+			for k in 13:
+				var u: float = k / 12.0
+				pts.append(sp.lerp(mid, u).lerp(mid.lerp(dst, u), u))
+			draw_polyline(pts, Color(col, 0.25), 2.0, true)
+			if not low:
+				for k2 in 3:
+					var u2: float = fmod(t * 0.5 + k2 / 3.0 + float(d[1]) * 0.1, 1.0)
+					var q: Vector2 = sp.lerp(mid, u2).lerp(mid.lerp(dst, u2), u2)
+					draw_circle(q, 4.0, Color(col, 0.85))
+		draw_arc(c, MAP_R, 0, TAU, 80, Color(0.5, 1.0, 0.7, 0.7), 4.0, true)
+		draw_arc(c, MAP_R + 14.0, t * 0.2, t * 0.2 + 2.0, 24, Color(0.5, 1.0, 0.7, 0.5), 3.0, true)
+		draw_arc(c, MAP_R + 14.0, t * 0.2 + PI, t * 0.2 + PI + 2.0, 24, Color(0.5, 1.0, 0.7, 0.5), 3.0, true)
+
+	## Consola de sala junto a cada punto de consulta, con su pantalla holográfica.
+	func _desk(d: Array, low: bool) -> void:
+		var x: float = d[0]
+		var col: Color = d[2]
+		var y: float = -20.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 110, y), Vector2(x + 110, y), Vector2(x + 90, y - 70), Vector2(x - 90, y - 70)]), Color(0.05, 0.11, 0.095))
+		draw_line(Vector2(x - 90, y - 70), Vector2(x + 90, y - 70), Color(col, 0.6), 3.0)
+		for k in 6:
+			var on: bool = fmod(t * 1.5 + k * 0.4 + x * 0.01, 1.0) < 0.6
+			draw_rect(Rect2(x - 80.0 + k * 28.0, y - 40.0, 14, 8), Color(col if k % 2 == 0 else Color(0.4, 1.0, 0.6), 0.85 if on else 0.2))
+		# pantalla flotante con el icono del tipo de aviso
+		var sc := Vector2(x, y - 190.0 + sin(t * 1.2 + x) * 4.0)
+		if not low:
+			draw_circle(sc, 110.0, Color(col, 0.05))
+		draw_rect(Rect2(sc.x - 85.0, sc.y - 60.0, 170.0, 120.0), Color(col, 0.12))
+		draw_rect(Rect2(sc.x - 85.0, sc.y - 60.0, 170.0, 120.0), Color(col, 0.7), false, 2.0)
+		draw_line(Vector2(x - 40.0, y - 70.0), sc + Vector2(-50.0, 60.0), Color(col, 0.2), 2.0)
+		draw_line(Vector2(x + 40.0, y - 70.0), sc + Vector2(50.0, 60.0), Color(col, 0.2), 2.0)
+		var a: float = 0.85
+		match int(d[1]):
+			0:  # conflicto entre dos mundos
+				draw_circle(sc + Vector2(-38, 0), 18.0, Color(col, a))
+				draw_circle(sc + Vector2(38, 0), 18.0, Color(col, a))
+				var off: float = sin(t * 3.0) * 6.0
+				draw_line(sc + Vector2(-14, -12 + off), sc + Vector2(14, 12 - off), Color(1, 1, 1, a), 3.0)
+				draw_line(sc + Vector2(-14, 12 - off), sc + Vector2(14, -12 + off), Color(1, 1, 1, a), 3.0)
+			1:  # desastre: estrella con llamaradas
+				draw_circle(sc, 22.0, Color(col, a))
+				for k in 8:
+					var an: float = k * TAU / 8.0 + t * 0.8
+					var ln: float = 34.0 + 10.0 * sin(t * 4.0 + k)
+					draw_line(sc + Vector2(cos(an), sin(an)) * 26.0, sc + Vector2(cos(an), sin(an)) * ln, Color(col, a), 3.0)
+			2:  # crimen: red de nodos
+				var nodes := [Vector2(-50, -25), Vector2(-10, 20), Vector2(30, -30), Vector2(55, 15), Vector2(0, -10)]
+				for k in nodes.size():
+					for k2 in range(k + 1, nodes.size()):
+						if (k + k2) % 2 == 1:
+							draw_line(sc + nodes[k], sc + nodes[k2], Color(col, 0.5), 2.0)
+				for k in nodes.size():
+					var hot: bool = int(t * 2.0) % nodes.size() == k
+					draw_circle(sc + nodes[k], 7.0 if hot else 5.0, Color(1, 1, 1, a) if hot else Color(col, a))
+			3:  # tecnología peligrosa: hexágono con aviso
+				var hex := PackedVector2Array()
+				for k in 7:
+					var an2: float = k * TAU / 6.0 + PI / 6.0
+					hex.append(sc + Vector2(cos(an2), sin(an2)) * 34.0)
+				draw_polyline(hex, Color(col, a), 3.0)
+				var bl: float = 0.5 + 0.5 * sin(t * 5.0)
+				draw_rect(Rect2(sc.x - 3, sc.y - 18, 6, 22), Color(1, 1, 1, 0.5 + 0.5 * bl))
+				draw_circle(sc + Vector2(0, 14), 4.0, Color(1, 1, 1, 0.5 + 0.5 * bl))
+		# barra de progreso de la operación
+		var prog: float = fmod(t * 0.08 + float(d[1]) * 0.3, 1.0)
+		draw_rect(Rect2(sc.x - 70.0, sc.y + 44.0, 140.0 * prog, 6.0), Color(1, 1, 1, 0.6))
+
+	## Suelo: pasillo luminoso, estrado del proyector y reflejo del mapa.
+	func _floor(x0: float, x1: float, low: bool) -> void:
+		draw_rect(Rect2(x0, 70, x1 - x0, 110), Color(0.02, 0.09, 0.06, 0.5))
+		draw_line(Vector2(x0, 70), Vector2(x1, 70), Color(0.85, 0.75, 0.4, 0.22), 3.0)
+		draw_line(Vector2(x0, 180), Vector2(x1, 180), Color(0.85, 0.75, 0.4, 0.22), 3.0)
+		# pulsos de datos que recorren el suelo hacia el estrado
+		if not low:
+			for k in 8:
+				var u: float = fmod(t * 0.25 + k / 8.0, 1.0)
+				var side: float = -1.0 if k % 2 == 0 else 1.0
+				var px: float = MAP.x + side * (1.0 - u) * 1400.0
+				draw_rect(Rect2(px - 30.0, 122.0, 60.0, 6.0), Color(0.5, 1.0, 0.7, 0.45 * u))
+		draw_set_transform(Vector2(MAP.x, 40.0), 0.0, Vector2(1.0, 0.28))
+		draw_circle(Vector2.ZERO, 230.0, Color(0.05, 0.15, 0.11))
+		draw_arc(Vector2.ZERO, 230.0, 0, TAU, 48, Color(0.85, 0.75, 0.4, 0.4), 8.0, true)
+		draw_arc(Vector2.ZERO, 150.0, 0, TAU, 48, Color(0.4, 1.0, 0.6, 0.55 + 0.2 * sin(t * 2.0)), 10.0, true)
+		draw_arc(Vector2.ZERO, 70.0, 0, TAU, 32, Color(0.7, 1.0, 0.8, 0.8), 12.0, true)
+		draw_set_transform(Vector2(MAP.x, 150.0), 0.0, Vector2(1.0, 0.22))
+		draw_circle(Vector2.ZERO, MAP_R, Color(0.4, 1.0, 0.65, 0.05))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

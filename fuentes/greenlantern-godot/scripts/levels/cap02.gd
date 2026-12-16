@@ -285,7 +285,8 @@ func _phase_viaje() -> void:
 	begin_guided(30000.0, events, 420.0)
 	hud.objective = "Rumbo a Oa"
 	hud.hint("guided")
-	Sfx.music("musica_menu")
+	Sfx.tema("oa_2007", 0.5)
+	Sfx.ambient("amb_espacio")
 	lock_input(0.4)
 
 
@@ -326,7 +327,8 @@ func _phase_llegada() -> void:
 	add_poi("linternas", 2450.0, 150.0, "Observar a los Linternas").set_meta("look", "none")
 	add_poi("torres", 3300.0, 200.0, "Asomarse al borde").set_meta("look", "none")
 	_fliers.active = true
-	Sfx.music("musica_menu")
+	Sfx.tema("oa_2007", 1.0)
+	Sfx.ambient("amb_oa")
 	var tw := create_tween()
 	tw.tween_property(hal, "alt", 0.0, 2.2).set_trans(Tween.TRANS_SINE)
 	cine.play([
@@ -438,7 +440,8 @@ func _phase_kilowog() -> void:
 	_build_oa_decor(false)
 	kilowog = _add_npc("kilowog", 1050.0, 120.0, -1)
 	_fliers.active = true
-	Sfx.music("musica_menu")
+	Sfx.tema("entrenamiento", 0.4)
+	Sfx.ambient("amb_oa")
 	cine.play([
 		["cam", 900.0, 470.0, 0.95, 1.4],
 		["line", "KILOWOG", "¡Así que tú eres el poozer de la Tierra!"],
@@ -462,7 +465,7 @@ func _phase_construcciones() -> void:
 		kilowog = _add_npc("kilowog", 1050.0, 120.0, -1)
 	bounds = Vector2(0, 5400)
 	hud.objective = "Prueba 1 · Construcciones"
-	Sfx.music("musica_combate")
+	Sfx.tema("entrenamiento", 0.8)
 	step = 0
 	_next_construct_step()
 
@@ -630,7 +633,7 @@ func _phase_circuito() -> void:
 	begin_guided(40000.0, events, 400.0)
 	hud.objective = "Prueba 2 · Circuito de vuelo"
 	hud.hint("speed")
-	Sfx.music("musica_combate")
+	Sfx.tema("entrenamiento", 1.0)
 	lock_input(0.4)
 
 
@@ -896,7 +899,7 @@ func _phase_duelo() -> void:
 	hud.boss = sinestro
 	hud.boss_name = "SINESTRO"
 	hud.objective = ""
-	Sfx.music("musica_jefe")
+	Sfx.tema("crisis", 0.9)
 	var tw := create_tween()
 	tw.tween_property(sinestro, "alt", 0.0, 1.4).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(sinestro, "wx", 1700.0, 1.4).set_trans(Tween.TRANS_SINE)
@@ -1062,7 +1065,7 @@ func _phase_descanso() -> void:
 	add_poi("hablar_kilowog", 900.0, 130.0, "Hablar con Kilowog").set_meta("look", "none")
 	add_poi("hablar_sinestro", 1350.0, 80.0, "Hablar con Sinestro").set_meta("look", "none")
 	_fliers.active = true
-	Sfx.music("musica_menu")
+	Sfx.tema("cierre", 0.6)
 	hud.objective = "Habla con Kilowog y con Sinestro"
 	cine.play([
 		["wait", 0.5],
@@ -1135,7 +1138,7 @@ func _phase_noche() -> void:
 	hal.state = "cutscene"
 	hal.rig.set_pose({"lean": 0.0, "head": -0.3, "l_sh": 0.15, "l_el": 0.4, "r_sh": 1.2, "r_el": 1.5, "l_hip": -0.1, "l_knee": 0.1, "r_hip": 0.15, "r_knee": 0.1, "drop": 0.0}, 3.0)
 	_fliers.active = false
-	Sfx.music("musica_menu")
+	Sfx.tema("cierre", 1.0)
 	cine.play([
 		["fade", 0.8],
 		["cam", 4260.0, 470.0, 1.25, 1.0],
