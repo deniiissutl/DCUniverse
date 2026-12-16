@@ -626,7 +626,8 @@ const CONFIG_PROYECTOS = [
                 estado: 'PRÓXIMAMENTE', // bloqueado: aún no se publica (su prototipo green_lantern_sector_2814_dcu_nv.html no se enlaza)
                 urlArchivo: '',
                 // En desarrollo: jugable SOLO al abrir el Hub en local (DCUNIVERSE.bat → localhost).
-                // En la web publicada sigue «Próximamente» aunque este archivo se publique.
+                // También en GitHub Pages (deniiissutl.github.io, rama de desarrollo). En el Hub
+                // de Cloudflare sigue «Próximamente» aunque este archivo se publique.
                 urlLocal: 'juegos/greenlantern/index.html',
                 etiquetaLocal: 'En desarrollo · solo en local',
                 imagenPoster: 'Imagenes/Posters/greenlantern_poster.jpg',
@@ -797,7 +798,9 @@ const color = p => ACCENTS[p.colorAcento] || ACCENTS.amber;
 const year = p => (p.tituloOficial.match(/\((\d{4})\)/) || [, ''])[1];
 const byId = id => P.find(p => p.id === id);
 const missing = new Set();
-const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// Dónde se pueden jugar los juegos en desarrollo: en local y en GitHub Pages (que publica la
+// rama de desarrollo). El Hub de Cloudflare (workers.dev) sigue mostrando «Próximamente».
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|deniiissutl\.github\.io)$/.test(location.hostname);
 const localOnly = p => LOCAL && String(p.urlLocal || '').trim() !== '' && String(p.estado).toUpperCase() !== 'DISPONIBLE';
 const playable = p => (String(p.estado).toUpperCase() === 'DISPONIBLE' && String(p.urlArchivo || '').trim() !== '' || localOnly(p)) && !missing.has(p.id);
 const playUrl = p => localOnly(p) ? p.urlLocal + '?v=' + Date.now() : p.urlArchivo;
