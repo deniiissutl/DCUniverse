@@ -22,6 +22,11 @@ var cannon_flash: float = 0.0
 const CANNON_FILL := Color(0.25, 1.0, 0.45, 0.34)
 const CANNON_EDGE := Color(0.62, 1.0, 0.74, 0.95)
 const CANNON_LEN := 78.0
+## Piezas propias de Sinestro en `assets/art/sinestro/` (`herramientas/sinestro_piezas.py`,
+## que imprime las anclas). Lo que no está aquí sale de las piezas de Hal.
+const PIEZAS_SINESTRO := {
+	"head": [Vector2(37, 82), Vector2(37, 156)],  # cabeza → un radio abajo
+}
 
 
 func _init() -> void:
@@ -41,6 +46,10 @@ func setup(kind: String) -> LanternRig:
 			skin_dk = Color("#6e1f33")
 			hair = Color("#101014")
 			masked = false
+			# piezas PNG: cabeza propia y el cuerpo con el traje de Hal (mismo uniforme)
+			piezas = true
+			carpeta = "sinestro"
+			anclas_propias = PIEZAS_SINESTRO
 			head_r = 14.8
 			torso_len = 61.0
 			thigh = 47.0
@@ -340,6 +349,10 @@ func _kw_head(H: Vector2, hu: Vector2, hf: Vector2, r: float) -> void:
 
 
 func _head() -> void:
+	if piezas:
+		# con piezas PNG la cabeza la pone HalRig (cabeza propia de `carpeta`)
+		super._head()
+		return
 	var C: Vector2 = J["chest"]
 	var H: Vector2 = J["head"]
 	var hu: Vector2 = J["head_up"]

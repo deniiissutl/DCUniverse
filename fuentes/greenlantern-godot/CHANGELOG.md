@@ -1,5 +1,11 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.13 — Sinestro ilustrado (desarrollo)
+- Sinestro deja el dibujo vectorial: se monta con piezas ilustradas, como Hal. La cabeza (piel magenta, pelo negro con pico de viuda, orejas en punta y bigote fino) se recorta de una figura generada en Gemini (`docs/PROMPTS_SINESTRO.md`). Lleva el mismo uniforme del Cuerpo, así que el cuerpo usa las piezas de Hal sobre el esqueleto de Sinestro, algo más alto.
+- `HalRig` admite piezas por personaje: `carpeta` (`assets/art/<carpeta>/`) y `anclas_propias`. Las piezas que el personaje no tiene salen de las de Hal. `LanternRig` las enciende solo para Sinestro; Kilowog, los demás Linternas y los civiles siguen en vectores.
+- `herramientas/sinestro_piezas.py` recorta la cabeza con los mismos cortes que la de Hal y comprueba que el cuerpo de la figura sigue siendo el de Hal. La hoja de piezas y el brazo izquierdo de Sinestro quedan en `herramientas/origen/sinestro/` como respaldo.
+- Tests: Sinestro usa su cabeza propia y el torso de Hal (TESTS OK 765).
+
 ## 0.3.12 — Constructos v2 y efectos ilustrados (desarrollo)
 - Versión 2 de puño, martillo, espada, lanza, cúpula, cañón y muro-ariete. Las armas empuñadas se anclan por su punto de agarre (no por el extremo de la imagen): el anillo del mango del martillo, la empuñadura de la espada, el final del asta de la lanza y el collar de la culata del cañón caen en la mano del anillo, y cada una se escala para que la cabeza, la punta o la boca queden donde golpea el juego. El puño trae su cola de energía, sin corte en la muñeca.
 - Efectos ilustrados nuevos: estela del tajo de la espada (un arco centrado en la mano que gira con la hoja y aparece a medida que el brazo barre), estela de velocidad del puño, rayo ligero y esfera cargada del cañón (girados hacia donde vuelan), fogonazo y remolino de carga en la boca, y onda en el suelo bajo el martillo. Sin imagen, cada uno vuelve a su forma vectorial.

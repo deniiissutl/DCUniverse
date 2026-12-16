@@ -102,6 +102,13 @@ func _test_hal_piezas_y_constructos() -> void:
 	_check(not ab.piezas and not ln.piezas, "Abin y los Linternas no usan las piezas de Hal")
 	ab.free()
 	ln.free()
+	# Sinestro: cabeza propia en assets/art/sinestro/ y el resto del traje con las piezas de Hal
+	var sn := LanternRig.new().setup("sinestro")
+	_check(sn.piezas and sn.carpeta == "sinestro", "Sinestro usa piezas")
+	for part in LanternRig.PIEZAS_SINESTRO.keys():
+		_check(sn._tex_pieza(part) == RigBase.sprite("res://assets/art/sinestro/%s.png" % part), "Sinestro: pieza propia %s" % part)
+	_check(sn._tex_pieza("torso") == RigBase.sprite("res://assets/art/hal/torso.png"), "Sinestro: torso de Hal")
+	sn.free()
 	var hal_rig := HalRig.new()
 	hal_rig.expresion = "no_existe"
 	_check(hal_rig._tex_pieza("head") == RigBase.sprite("res://assets/art/hal/head.png"), "expresión sin PNG usa la cabeza normal")

@@ -48,6 +48,10 @@ const NECK_DROP := 0.0
 const SHOULDER_BACK := 9.0
 ## Usa las piezas PNG del traje de Hal (las subclases con otro aspecto lo apagan).
 var piezas: bool = true
+## Carpeta de piezas propias del personaje (`assets/art/<carpeta>/`). Solo las piezas que
+## están en `anclas_propias` (y tienen PNG) salen de ahí; el resto usa las de Hal.
+var carpeta: String = "hal"
+var anclas_propias: Dictionary = {}
 ## Variante de la cabeza PNG (`head__<expresion>.png`, mismas anclas que `head.png`), p. ej.
 ## "blink" o "talk"; vacía, o sin ese PNG, usa la cabeza normal.
 var expresion: String = ""
@@ -338,16 +342,26 @@ func _pieza(part: String, a: Vector2, b: Vector2, darken: float = 0.0) -> bool:
 
 
 func _tex_pieza(part: String) -> Texture2D:
+	var dir: String = _carpeta_de(part)
 	if part == "head" and expresion != "":
-		var v: Texture2D = RigBase.sprite("res://assets/art/hal/head__%s.png" % expresion)
+		var v: Texture2D = RigBase.sprite("res://assets/art/%s/head__%s.png" % [dir, expresion])
 		if v != null:
 			return v
-	return RigBase.sprite("res://assets/art/hal/%s.png" % part)
+	return RigBase.sprite("res://assets/art/%s/%s.png" % [dir, part])
+
+
+## Carpeta de la que sale una pieza: la del personaje si la tiene, si no la de Hal.
+func _carpeta_de(part: String) -> String:
+	if carpeta != "hal" and anclas_propias.has(part) \
+			and RigBase.sprite("res://assets/art/%s/%s.png" % [carpeta, part]) != null:
+		return carpeta
+	return "hal"
 
 
 func _xf_pieza(part: String, a: Vector2, b: Vector2) -> Transform2D:
-	var pa: Vector2 = PIEZAS[part][0]
-	var pb: Vector2 = PIEZAS[part][1]
+	var anc: Array = anclas_propias[part] if _carpeta_de(part) != "hal" else PIEZAS[part]
+	var pa: Vector2 = anc[0]
+	var pb: Vector2 = anc[1]
 	var ds: Vector2 = pb - pa
 	var dt: Vector2 = b - a
 	var s: float = dt.length() / ds.length()

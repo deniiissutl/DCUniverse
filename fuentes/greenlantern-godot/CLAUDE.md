@@ -74,7 +74,10 @@ lo que hace falta para trabajar en el código.
   entradas); un clic sobre la interfaz no ataca.
 - Rigs: `hal_rig.gd` (con el traje puesto dibuja las piezas PNG de `assets/art/hal/`, anclas en
   `HalRig.PIEZAS`, brazo izquierdo `*_l` sin anillo, halo `shaders/halo_piezas.gdshader`, cabeza
-  `head__<expresion>.png`; sin PNG vuelve al vector; `piezas = false` en `abin_rig.gd` y `lantern_rig.gd`), `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
+  `head__<expresion>.png`; sin PNG vuelve al vector; `piezas = false` en `abin_rig.gd` y `lantern_rig.gd`;
+  piezas por personaje con `carpeta` + `anclas_propias` (lo que falta sale de Hal): Sinestro usa
+  `assets/art/sinestro/head.png` y el cuerpo de Hal, `herramientas/sinestro_piezas.py`,
+  prompts en `docs/PROMPTS_SINESTRO.md`), `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
   `jet.gd` es el caza de pruebas del prólogo.
 - Interfaz: `hud.gd`, `pause.gd`, `results.gd` (estilos en `ui.gd`) y el menú principal
   `title.gd` + `scenes/Title.tscn`, hecho con el kit **`universo_ui/`** (estándar de menús
