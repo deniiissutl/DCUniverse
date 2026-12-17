@@ -817,14 +817,15 @@ func _ph_guardianes() -> void:
 	cine.play([
 		["cam", 1000.0, 400.0, 0.8, 1.0],
 		["walk", 860.0],
-		["line", "GUARDIANES", "Hal Jordan. Tus instructores informan de progresos."],
-		["line", "GUARDIANES", "Recuerda: el Cuerpo existe porque cada Linterna respeta la disciplina, la coordinación y los procedimientos."],
-		["line", "GUARDIANES", "Un anillo sin orden es un peligro. Mil anillos sin orden, una catástrofe."],
+		["line", "PRAGMATICO", "Hal Jordan. Tus instructores informan de progresos."],
+		["line", "ANCIANO", "Recuerda: el Cuerpo existe porque cada Linterna respeta la disciplina, la coordinación y los procedimientos."],
+		["line", "TRADICIONALISTA", "Un anillo sin orden es un peligro. Mil anillos sin orden, una catástrofe."],
 		["line", "HAL", "Una pregunta. Si un Linterna cree que una orden es incorrecta... ¿puede cuestionarla?"],
 		["wait", 1.0],
-		["line", "GUARDIANES", "Puede expresar su desacuerdo por los cauces adecuados."],
+		["line", "MEDIADOR", "Puede expresar su desacuerdo por los cauces adecuados."],
 		["line", "HAL", "¿Y si no hay tiempo para cauces?"],
-		["line", "GUARDIANES", "Retírate, Hal Jordan. Tu formación continúa."],
+		["line", "REFORMISTA", "Es una pregunta que este consejo debería hacerse más a menudo."],
+		["line", "ANCIANO", "Retírate, Hal Jordan. Tu formación continúa."],
 		["call", func() -> void: hal.facing = -1],
 	], leave.bind("walk", "PRUEBA CONJUNTA · ESPACIO DE OA"))
 

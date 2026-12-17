@@ -600,8 +600,9 @@ func _ph_regreso() -> void:
 	cine.play([
 		["cam", 1000.0, 400.0, 0.8, 1.0],
 		["walk", 860.0],
-		["line", "GUARDIANES", "Misión cumplida. Evacuación completa. El Cuerpo toma nota, Hal Jordan."],
-		["line", "GUARDIANES", "Sigues en formación."],
+		["line", "PRAGMATICO", "Misión cumplida. Evacuación completa. El Cuerpo toma nota, Hal Jordan."],
+		["line", "REFORMISTA", "Y que conste también que nadie se quedó atrás."],
+		["line", "TRADICIONALISTA", "Sigues en formación."],
 		["line", "KILOWOG", "¡El poozer ha vuelto entero! Y con todos los dedos. Me debes una apuesta, Sinestro."],
 		["line", "SINESTRO", "Tiene potencial. Lo he dicho desde el principio."],
 		["line", "KILOWOG", "¿Desde el principio? ¡Si querías mandarlo de vuelta a la Tierra el primer día!"],

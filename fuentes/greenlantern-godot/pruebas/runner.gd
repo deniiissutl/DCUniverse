@@ -14,6 +14,7 @@ extends Node
 ##   del desvío (amenaza, protección, daño), cuerda del GANCHO y aterrizaje de Hal
 ##   Menú principal (escena=title): guion=menu (teclado/mando) | guion=raton
 ##   Hoja de poses de Hal para SpriteFrames: guion=hoja_hal (assets/art/hal_hoja/)
+##   Reparto de rigs con piezas (Hal, Linternas y Guardianes): guion=reparto shots=DIR
 ##   Constructos (ligero y fuerte de cada construcción, con capturas): guion=constructos
 ##   (sin_arte=1 dibuja los constructos con sus formas vectoriales, para comparar)
 ##   Retrato alternativo para comparar diseños: retrato=hal:C:/ruta/imagen.png (base y variantes)
@@ -59,6 +60,10 @@ func _ready() -> void:
 	if script_name == "hoja_hal":
 		# hoja de poses de Hal para SpriteFrames (sin misión): herramientas/hoja_hal.gd
 		add_child.call_deferred((load("res://herramientas/hoja_hal.gd") as GDScript).new())
+		return
+	if script_name == "reparto":
+		# Lanterns y Guardianes con piezas PNG en fila (revisión visual): herramientas/reparto_rigs.gd
+		add_child.call_deferred((load("res://herramientas/reparto_rigs.gd") as GDScript).new())
 		return
 	var path: String = String(scenes.get(String(args.get("escena", "sim")), "res://scenes/Sim.tscn"))
 	_boot.call_deferred(path)

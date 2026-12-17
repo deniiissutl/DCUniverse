@@ -64,10 +64,11 @@ func _ph_audiencia() -> void:
 		["wait", 2.4],
 		["walk", 860.0],
 		["line", "HAL", "Testimonios, registros de detenciones, órdenes militares y la manipulación de las emisiones. Todo de Korugar. Todo firmado por Sinestro."],
-		["line", "GUARDIANES", "Sinestro es uno de los agentes más veteranos del Cuerpo. Una acusación así exige investigar antes de actuar."],
-		["line", "GUARDIANES", "La estabilidad de un mundo no se juzga solo desde quienes protestan contra su gobierno."],
+		["line", "INVESTIGADOR", "Sinestro es uno de los agentes más veteranos del Cuerpo. Una acusación así exige investigar antes de actuar."],
+		["line", "TRADICIONALISTA", "La estabilidad de un mundo no se juzga solo desde quienes protestan contra su gobierno."],
 		["line", "HAL", "Ni desde quienes ya no pueden protestar."],
-		["line", "GUARDIANES", "Basta. Abriremos una investigación. Hasta que concluya, tienes prohibido volver a Korugar."],
+		["line", "REFORMISTA", "Las pruebas que trae merecen algo más que nuestra desconfianza."],
+		["line", "ANCIANO", "Basta. Abriremos una investigación. Hasta que concluya, tienes prohibido volver a Korugar."],
 		["fade", 0.9],
 	], next_phase)
 
@@ -140,7 +141,7 @@ func _ph_respuesta() -> void:
 		["cam", 1050.0, 400.0, 0.85, 1.0],
 		["line", "SINESTRO", "Guardianes. Mis medidas evitaron otra guerra civil. Millones de vidas lo atestiguan."],
 		["line", "SINESTRO", "Hal Jordan entró en mi mundo sin contexto ni permiso. Ha confundido orden con opresión."],
-		["line", "GUARDIANES", "Tu respuesta consta en el expediente, Sinestro."],
+		["line", "ANCIANO", "Tu respuesta consta en el expediente, Sinestro."],
 		["fade", 0.8],
 		["call", _palace_private],
 		["wait", 0.8],
@@ -172,7 +173,7 @@ func _ph_alcanzar() -> void:
 	stage("korugar_space", 3000, 300.0, 150.0)
 	cine.play([
 		["line", "SALAAK", "Alerta: nave civil korugariana interceptada. Korugar la declara terrorista."],
-		["line", "GUARDIANES", "Ningún Linterna intervendrá. Esperad a que concluya la investigación."],
+		["line", "TRADICIONALISTA", "Ningún Linterna intervendrá. Esperad a que concluya la investigación."],
 		["line", "HAL", "A bordo hay familias. Esperar es dejarlas morir."],
 		["line", "ARISIA", "Hal... si vas, es desobediencia directa."],
 		["line", "HAL", "Lo sé."],
@@ -297,9 +298,9 @@ func _ph_juicio() -> void:
 	cine.play([
 		["cam", 1000.0, 400.0, 0.8, 1.0],
 		["walk", 860.0],
-		["line", "GUARDIANES", "Hal Jordan. Insubordinación. Interferencia en un mundo bajo investigación. Uso del anillo contra miembros del Cuerpo."],
-		["line", "GUARDIANES", harm],
-		["line", "GUARDIANES", "El rescate fue un éxito. No te expulsaremos. Quedas bajo supervisión y sin permiso para intervenciones no autorizadas."],
+		["line", "TRADICIONALISTA", "Hal Jordan. Insubordinación. Interferencia en un mundo bajo investigación. Uso del anillo contra miembros del Cuerpo."],
+		["line", "MEDIADOR", harm],
+		["line", "ANCIANO", "El rescate fue un éxito. No te expulsaremos. Quedas bajo supervisión y sin permiso para intervenciones no autorizadas."],
 		["fade", 0.8],
 		["call", func() -> void:
 			clear_stage()

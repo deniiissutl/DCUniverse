@@ -74,7 +74,7 @@ func _ph_anomalia() -> void:
 	stage("korugar_space", 3000, 300.0, 150.0)
 	var events: Array = []
 	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
-	ev.call(0.4, func() -> void: say("GUARDIANES", "Investiga la anomalía energética. No intervengas en asuntos políticos locales.", 3.4))
+	ev.call(0.4, func() -> void: say("ANCIANO", "Investiga la anomalía energética. No intervengas en asuntos políticos locales.", 3.4))
 	ev.call(4.2, func() -> void: say("HAL", "Entendido. Solo la anomalía.", 2.0))
 	for i in 5:
 		ev.call(2.0 + i * 2.2, spawn_ring.bind(300.0 + float((i * 89) % 220)))

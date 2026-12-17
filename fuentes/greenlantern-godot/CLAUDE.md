@@ -74,11 +74,11 @@ lo que hace falta para trabajar en el código.
   entradas); un clic sobre la interfaz no ataca.
 - Rigs: `hal_rig.gd` (con el traje puesto dibuja las piezas PNG de `assets/art/hal/`, anclas en
   `HalRig.PIEZAS`, brazo izquierdo `*_l` sin anillo, halo `shaders/halo_piezas.gdshader`, cabeza
-  `head__<expresion>.png`; sin PNG vuelve al vector; `piezas = false` en `abin_rig.gd` y `lantern_rig.gd`;
+  `head__<expresion>.png`; sin PNG vuelve al vector; `piezas = false` en `abin_rig.gd` y en los looks de `lantern_rig.gd` sin piezas;
   piezas por personaje con `carpeta` + `anclas_propias` (lo que falta sale de Hal): Sinestro usa
   `assets/art/sinestro/head.png` y el cuerpo de Hal, `herramientas/sinestro_piezas.py`,
   prompts en `docs/PROMPTS_SINESTRO.md`; en el perfil Bajo el halo son auras PNG por pieza,
-  `<pieza>__halo.png`, alineadas con `herramientas/halo_piezas.py`), `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
+  `<pieza>__halo.png`, alineadas con `herramientas/halo_piezas.py`); el resto del reparto del Cuerpo (Tomar-Re, Salaak, Kilowog, Arisia, Katma, Ch'p, G'nort) se monta igual con `herramientas/lanterns_piezas.py` → `assets/art/<look>/` y `scripts/piezas_lanterns.gd` (anclas generadas, prompts en `docs/PROMPTS_LANTERNS.md`); los Guardianes son una figura PNG de frente (`assets/art/guardianes/`, `herramientas/guardianes_png.py`, que también hace sus retratos); `guion=reparto` del ejecutor los captura en fila; `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
   `jet.gd` es el caza de pruebas del prólogo.
 - Interfaz: `hud.gd`, `pause.gd`, `results.gd` (estilos en `ui.gd`) y el menú principal
   `title.gd` + `scenes/Title.tscn`, hecho con el kit **`universo_ui/`** (estándar de menús

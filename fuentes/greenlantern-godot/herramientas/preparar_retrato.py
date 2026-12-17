@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw
 
 SIZE = 512
 SS = 4
-NAMES = ["hal", "hal_piloto", "abin_sur", "kilowog", "torre", "anillo", "sinestro", "tomar_re", "salaak", "guardianes", "arisia", "chp", "katma_tui", "gnort"]
+NAMES = ["hal", "hal_piloto", "abin_sur", "kilowog", "torre", "anillo", "sinestro", "tomar_re", "salaak", "guardianes", "guardian_anciano", "arisia", "chp", "katma_tui", "gnort"]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "art", "retratos")
 
 

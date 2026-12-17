@@ -15,6 +15,11 @@ const ROBE_DK := Color("#6d151c")
 const TABARD := Color("#e8ece6")
 const EMBLEM := Color("#1d9a48")
 const WHITE_HAIR := Color("#e9ecef")
+## Figuras ilustradas de frente; sin PNG se dibuja la versión vectorial.
+const FIGURA := "res://assets/art/guardianes/guardian.png"
+const FIGURA_ANCIANO := "res://assets/art/guardianes/anciano.png"
+const CRANEO := 1.35  # lo alto del cráneo sobre el centro de la cabeza, en radios
+const SUELO := 2.0    # bajo de la túnica (y del esqueleto)
 
 ## Guardián anciano del centro, con melena blanca (como en la referencia).
 var elder: bool = false
@@ -33,6 +38,8 @@ func _init() -> void:
 	size_mul = 0.95
 	outline = Color(0.5, 0.8, 1.0, 0.12)
 	cull_offscreen = false
+	# la figura PNG se reduce mucho en pantalla: mipmaps para que no se pixele
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func _update_extra(delta: float) -> void:
@@ -65,6 +72,17 @@ func _draw_body() -> void:
 	var cy: float = (J["chest"] as Vector2).y
 	var hy: float = (J["head"] as Vector2).y
 	var r: float = head_r
+	var t: Texture2D = RigBase.sprite(FIGURA_ANCIANO if elder else FIGURA)
+	if t != null:
+		# figura ilustrada (Gemini, `herramientas/guardianes_png.py`): de lo alto del cráneo al
+		# bajo de la túnica, que roza el suelo; su propio contorno hace de halo
+		if outline_pass:
+			return
+		var top: float = hy - r * CRANEO
+		var h: float = SUELO - top
+		var w: float = h * t.get_width() / t.get_height()
+		draw_texture_rect(t, Rect2(-w * 0.5, top, w, h), false, _tex_mod(0.0))
+		return
 	if elder:
 		_long_hair(hy, r, true)
 	# túnica roja de los hombros al suelo, con vuelo en el bajo

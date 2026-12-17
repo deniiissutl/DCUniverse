@@ -117,6 +117,30 @@ func _test_hal_piezas_y_constructos() -> void:
 			_check(th.get_width() == tp.get_width() + 2 * int(HalRig.HALO_MARGEN), "aura de %s con su margen" % part)
 	_check(sn._tex_halo("head") == RigBase.sprite("res://assets/art/sinestro/head__halo.png"), "Sinestro: aura de su cabeza")
 	sn.free()
+	# resto del reparto (herramientas/lanterns_piezas.py): cada pieza listada tiene su PNG y su
+	# aura con margen; lo que no está en la lista sale de Hal
+	for look in PiezasLanterns.ANCLAS.keys():
+		var lr := LanternRig.new().setup(look)
+		_check(lr.piezas and lr.carpeta == look, "%s usa piezas" % look)
+		for part in HalRig.PIEZAS.keys():
+			var propia: bool = (PiezasLanterns.ANCLAS[look] as Dictionary).has(part)
+			var dir: String = look if propia else "hal"
+			_check(lr._tex_pieza(part) == RigBase.sprite("res://assets/art/%s/%s.png" % [dir, part]), "%s: pieza %s de %s" % [look, part, dir])
+			var th: Texture2D = lr._tex_halo(part)
+			_check(th != null and th.get_width() == lr._tex_pieza(part).get_width() + 2 * int(HalRig.HALO_MARGEN), "%s: aura de %s" % [look, part])
+		lr.free()
+	# Guardianes: figura ilustrada de frente (la del anciano, con melena larga, es otra)
+	for elder in [false, true]:
+		var gr := GuardianRig.new()
+		gr.elder = elder
+		_check(RigBase.sprite(GuardianRig.FIGURA_ANCIANO if elder else GuardianRig.FIGURA) != null, "figura de Guardián (anciano=%s)" % elder)
+		gr.free()
+	# las voces del consejo tienen ficha y retrato (base, boca y ojos)
+	for who in ["ANCIANO", "REFORMISTA", "TRADICIONALISTA", "PRAGMATICO", "INVESTIGADOR", "MEDIADOR"]:
+		var ficha: Dictionary = Reparto.cast(who)
+		_check(Reparto.CAST.has(who) and Reparto.tex(ficha["portrait"]) != null, "voz de los Guardianes %s con retrato" % who)
+	for k in ["guardianes__talk", "guardianes__blink", "guardian_anciano__talk", "guardian_anciano__blink"]:
+		_check(RetratosAtlas.CROPS.has(k) and Reparto.tex(k) != null, "recorte de retrato %s" % k)
 	var hr := HalRig.new()
 	_check(hr._tex_halo("head") == RigBase.sprite("res://assets/art/hal/head__halo.png"), "Hal: aura de su cabeza")
 	hr.free()

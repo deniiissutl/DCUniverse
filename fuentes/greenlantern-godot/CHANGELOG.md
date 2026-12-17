@@ -1,5 +1,14 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.15 — Reparto del Cuerpo ilustrado y Guardianes de frente (desarrollo)
+- Tomar-Re, Salaak, Kilowog, Arisia, Katma Tui, Ch'p y G'nort dejan el dibujo vectorial y se montan con piezas ilustradas generadas en Gemini, como Hal y Sinestro. Tomar-Re y Salaak llevan su cabeza sobre el traje de Hal; Kilowog, Arisia y Katma (con un cuerpo más femenino), Ch'p y G'nort tienen cuerpo propio. Todos tienen su aura PNG en el perfil Bajo. El cañón de Kilowog se sigue dibujando sobre sus piezas.
+- `herramientas/lanterns_piezas.py` recorta las piezas de cada hoja, calcula sus anclas sobre el esqueleto de cada personaje y escribe `scripts/piezas_lanterns.gd`. Los originales quedan en `herramientas/origen/<personaje>/` y los prompts en `docs/PROMPTS_LANTERNS.md`.
+- Los Guardianes del Universo se ven de frente con su figura ilustrada; el anciano de melena blanca larga es el portavoz. Retrato nuevo del Guardián (ya no pierde parte del pelo al quitar el fondo) y retrato del anciano, los dos con boca y parpadeo (`herramientas/guardianes_png.py`).
+- Los Guardianes hablan más y con varias voces: el anciano (portavoz) y los Guardianes reformista, tradicionalista, pragmático, investigador y mediador se reparten las frases de los capítulos 2 a 8, con algunas nuevas.
+- Las piezas nuevas y la cabeza de Sinestro generan mipmaps, para que no se pixelen al reducirse.
+- Ejecutor: `guion=reparto` captura en fila a Hal, los Linternas y los Guardianes en varias poses y perfiles.
+- Tests: piezas y auras de cada Linterna, figuras de los Guardianes, voces del consejo y recortes de sus retratos (TESTS OK 930).
+
 ## 0.3.14 — Aura del anillo ilustrada en el perfil Bajo (desarrollo)
 - En el perfil de rendimiento Bajo, Hal y Sinestro ya no muestran el aura del modelo antiguo (cápsulas del esqueleto y un círculo en la cabeza). Cada pieza dibuja su propia aura, un contorno verde de neón con resplandor generado en Gemini, que sigue su silueta y brilla más con el anillo activo. Se pinta en modo aditivo y sin shader, así que cuesta lo mismo que antes. Los perfiles Alto y Medio siguen con el halo del shader.
 - `herramientas/halo_piezas.py` alinea cada aura de `herramientas/origen/halo/` con su pieza (la silueta del contorno se lleva a la caja de la pieza) y escribe `assets/art/<personaje>/<pieza>__halo.png`. Comprueba el solapamiento con la pieza (todas entre el 86 % y el 100 %). Sin auras PNG, el perfil Bajo vuelve al halo vectorial.

@@ -17,6 +17,7 @@ const DIR := "res://assets/art/retratos/"
 
 const G := Color(0.35, 1.0, 0.55)
 const AMBER := Color(1.0, 0.8, 0.5)
+const GUARDIAN := Color(0.6, 0.85, 1.0)
 
 ## Clave del guion -> ficha. «self»: la voz es de Hal o de su anillo (nunca
 ## suena por radio); «hero»: marco doble con el emblema, como Batman en el suyo.
@@ -30,7 +31,15 @@ const CAST := {
 	"SINESTRO": {"name": "Sinestro", "role": "GREEN LANTERN · KORUGAR", "portrait": "sinestro", "color": G, "radio": false, "hero": true},
 	"TOMAR-RE": {"name": "Tomar-Re", "role": "CONSEJERO VETERANO", "portrait": "tomar_re", "color": G, "radio": false},
 	"SALAAK": {"name": "Salaak", "role": "COORDINACIÓN OPERATIVA · OA", "portrait": "salaak", "color": G, "radio": false},
-	"GUARDIANES": {"name": "Los Guardianes", "role": "GUARDIANES DEL UNIVERSO", "portrait": "guardianes", "color": Color(0.6, 0.85, 1.0), "radio": false},
+	"GUARDIANES": {"name": "Los Guardianes", "role": "GUARDIANES DEL UNIVERSO", "portrait": "guardianes", "color": GUARDIAN, "radio": false},
+	# el consejo habla por varias voces: el anciano (melena blanca larga) es el portavoz
+	# y los cinco Guardianes destacados intervienen con su propio punto de vista
+	"ANCIANO": {"name": "Guardián anciano", "role": "PORTAVOZ · GUARDIANES DEL UNIVERSO", "portrait": "guardian_anciano", "color": GUARDIAN, "radio": false},
+	"REFORMISTA": {"name": "Guardián reformista", "role": "GUARDIANES DEL UNIVERSO", "portrait": "guardianes", "color": GUARDIAN, "radio": false},
+	"TRADICIONALISTA": {"name": "Guardián tradicionalista", "role": "GUARDIANES DEL UNIVERSO", "portrait": "guardianes", "color": GUARDIAN, "radio": false},
+	"PRAGMATICO": {"name": "Guardián pragmático", "role": "GUARDIANES DEL UNIVERSO", "portrait": "guardianes", "color": GUARDIAN, "radio": false},
+	"INVESTIGADOR": {"name": "Guardián investigador", "role": "GUARDIANES DEL UNIVERSO", "portrait": "guardianes", "color": GUARDIAN, "radio": false},
+	"MEDIADOR": {"name": "Guardián mediador", "role": "GUARDIANES DEL UNIVERSO", "portrait": "guardianes", "color": GUARDIAN, "radio": false},
 	"ARISIA": {"name": "Arisia Rrab", "role": "GREEN LANTERN", "portrait": "arisia", "color": G, "radio": false},
 	"CH'P": {"name": "Ch'p", "role": "GREEN LANTERN", "portrait": "chp", "color": G, "radio": false},
 	"KATMA TUI": {"name": "Katma Tui", "role": "GREEN LANTERN · KORUGAR", "portrait": "katma_tui", "color": G, "radio": false},

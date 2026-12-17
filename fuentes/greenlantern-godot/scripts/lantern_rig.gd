@@ -119,6 +119,12 @@ func setup(kind: String) -> LanternRig:
 			wears_ring = false
 			patch_on = false
 			dress(randi() % CIVIL_CLOTHES.size())
+	if PiezasLanterns.ANCLAS.has(kind):
+		# piezas PNG de Gemini (`herramientas/lanterns_piezas.py`): cabeza propia sobre el
+		# cuerpo de Hal o cuerpo entero propio; lo que falte sale de las piezas de Hal
+		piezas = true
+		carpeta = kind
+		anclas_propias = PiezasLanterns.ANCLAS[kind]
 	return self
 
 
@@ -180,8 +186,10 @@ func muzzle_global() -> Vector2:
 
 
 func _draw_body() -> void:
-	if look != "kilowog":
+	if look != "kilowog" or piezas:
 		super._draw_body()
+		if look == "kilowog" and cannon_k > 0.01 and not outline_pass:
+			_kw_cannon()
 		return
 	var P: Vector2 = J["pelvis"]
 	_kw_leg(P, J["l_knee"], J["l_foot"], true)

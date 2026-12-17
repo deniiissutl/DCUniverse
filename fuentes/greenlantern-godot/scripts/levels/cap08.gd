@@ -68,10 +68,10 @@ func _ph_orden() -> void:
 		["call", chapter_card],
 		["wait", 2.4],
 		["walk", 860.0],
-		["line", "GUARDIANES", "Korugar ha cerrado sus fronteras, intercepta las comunicaciones del Cuerpo y detiene a quien nos ayudó."],
-		["line", "GUARDIANES", "La autoridad del Cuerpo debe restaurarse. Se autoriza una operación sobre Korugar."],
+		["line", "INVESTIGADOR", "Korugar ha cerrado sus fronteras, intercepta las comunicaciones del Cuerpo y detiene a quien nos ayudó."],
+		["line", "ANCIANO", "La autoridad del Cuerpo debe restaurarse. Se autoriza una operación sobre Korugar."],
 		["line", "HAL", "¿Para proteger a su gente... o para proteger nuestra reputación?"],
-		["line", "GUARDIANES", "Sinestro ya no responde a nuestras comunicaciones, Jordan. La decisión está tomada."],
+		["line", "TRADICIONALISTA", "Sinestro ya no responde a nuestras comunicaciones, Jordan. La decisión está tomada."],
 		["fade", 0.9],
 	], next_phase)
 
@@ -410,9 +410,9 @@ func _ph_caida() -> void:
 	cine.play([
 		["cam", 1000.0, 400.0, 0.8, 1.0],
 		["walk", 860.0],
-		["line", "GUARDIANES", "Guerra abierta contra Korugar."],
-		["line", "GUARDIANES", "Eso fracturaría el Cuerpo para siempre."],
-		["line", "GUARDIANES", "Hal Jordan. Has desobedecido otra vez. ¿Tienes algo que decir?"],
+		["line", "TRADICIONALISTA", "Guerra abierta contra Korugar."],
+		["line", "REFORMISTA", "Eso fracturaría el Cuerpo para siempre."],
+		["line", "ANCIANO", "Hal Jordan. Has desobedecido otra vez. ¿Tienes algo que decir?"],
 		["line", "HAL", "No voy a disculparme. Lo que está mal no se vuelve correcto por venir de una autoridad superior."],
 		["fade", 0.8],
 		["call", _holo_scene],
