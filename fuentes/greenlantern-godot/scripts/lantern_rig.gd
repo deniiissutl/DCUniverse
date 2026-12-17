@@ -125,6 +125,9 @@ func setup(kind: String) -> LanternRig:
 		piezas = true
 		carpeta = kind
 		anclas_propias = PiezasLanterns.ANCLAS[kind]
+		var huesos: Dictionary = PiezasLanterns.HUESOS.get(kind, {})
+		for k: String in huesos:
+			set(k, huesos[k])
 	return self
 
 
@@ -148,6 +151,10 @@ func dress(i: int) -> LanternRig:
 	return self
 
 
+## Kilowog con piezas: desplazamiento de la cabeza (unidades, hacia delante y hacia arriba)
+## para que su cuello salga del hueco del cuello del torso.
+const KW_CABEZA := Vector2(4.0, 9.5)
+
 ## Kilowog: la cabeza sale hacia delante y algo baja, por encima del pecho
 ## (no centrada sobre la espalda), y el hombro se adelanta con el pecho.
 func _compute_joints() -> void:
@@ -156,10 +163,14 @@ func _compute_joints() -> void:
 		return
 	var up: Vector2 = J["up"]
 	var fw: Vector2 = J["fwd"]
-	J["head"] = (J["head"] as Vector2) + fw * 18.0 + up * 6.0
-	var dsh: Vector2 = fw * 8.0
-	for k in ["shoulder", "l_elbow", "l_hand", "r_elbow", "r_hand"]:
-		J[k] = (J[k] as Vector2) + dsh
+	if piezas:
+		# la cabeza ilustrada trae su propio cuello, que entra bajo el cuello del uniforme
+		J["head"] = (J["head"] as Vector2) + fw * KW_CABEZA.x + up * KW_CABEZA.y
+	else:
+		J["head"] = (J["head"] as Vector2) + fw * 18.0 + up * 6.0
+		var dsh: Vector2 = fw * 8.0
+		for k in ["shoulder", "l_elbow", "l_hand", "r_elbow", "r_hand"]:
+			J[k] = (J[k] as Vector2) + dsh
 	# brazo trasero: hombro un poco más atrás y el brazo algo más adelantado
 	# que el delantero, para que su guante asome por delante y no se funda con
 	# él dentro del halo (con el cañón, sujeta el cañón bajo la culata)

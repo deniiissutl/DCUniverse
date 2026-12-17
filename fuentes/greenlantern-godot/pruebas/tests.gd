@@ -122,6 +122,9 @@ func _test_hal_piezas_y_constructos() -> void:
 	for look in PiezasLanterns.ANCLAS.keys():
 		var lr := LanternRig.new().setup(look)
 		_check(lr.piezas and lr.carpeta == look, "%s usa piezas" % look)
+		var huesos: Dictionary = PiezasLanterns.HUESOS.get(look, {})
+		for k: String in huesos:
+			_check(is_equal_approx(float(lr.get(k)), float(huesos[k])), "%s: hueso %s de su figura" % [look, k])
 		for part in HalRig.PIEZAS.keys():
 			var propia: bool = (PiezasLanterns.ANCLAS[look] as Dictionary).has(part)
 			var dir: String = look if propia else "hal"

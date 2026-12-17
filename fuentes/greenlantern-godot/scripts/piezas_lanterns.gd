@@ -14,12 +14,12 @@ const ANCLAS := {
 	},
 	"kilowog": {
 		"torso": [Vector2(130, 79), Vector2(130, 420)],
-		"head": [Vector2(136, 90), Vector2(136, 168)],
+		"head": [Vector2(136, 91), Vector2(136, 169)],
 		"upper_arm": [Vector2(67, 57), Vector2(65, 234)],
 		"thigh": [Vector2(77, 56), Vector2(77, 326)],
 		"shin": [Vector2(70, 45), Vector2(66, 308)],
 		"forearm": [Vector2(60, 63), Vector2(98, 385)],
-		"boot": [Vector2(54, 81), Vector2(54, 127)],
+		"boot": [Vector2(54, 68), Vector2(54, 127)],
 		"upper_arm_l": [Vector2(67, 57), Vector2(65, 234)],
 		"forearm_l": [Vector2(60, 63), Vector2(98, 385)],
 	},
@@ -67,4 +67,9 @@ const ANCLAS := {
 		"upper_arm_l": [Vector2(68, 56), Vector2(67, 232)],
 		"forearm_l": [Vector2(66, 63), Vector2(105, 385)],
 	},
+}
+
+## Huesos propios del esqueleto (unidades) para los looks con piezas que los necesitan.
+const HUESOS := {
+	"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thigh": 46.0, "shin": 43.5, "upper_arm": 35.0, "fore_arm": 45.0},
 }

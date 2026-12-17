@@ -1,5 +1,12 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.16 — Kilowog corregido: proporciones, cuello y hombro (desarrollo)
+- Kilowog con piezas tiene su propio esqueleto, medido en su figura ilustrada: piernas y antebrazos más largos, cabeza en proporción y algo más de alto. Antes usaba los huesos del Kilowog vectorial, con piernas muy cortas, y las piezas salían estrechadas (piernas finas y brazos cortos frente a un torso enorme). Los huesos se guardan en `PiezasLanterns.HUESOS`.
+- Cuello y nuca: el torso ya no trae el muñón del cuello cortado en plano, que asomaba delante de la cabeza, y la cabeza ya no trae la banda gris del cuello del traje en la nuca. El cuello de la cabeza entra limpio bajo el cuello del uniforme. Se quita la recolocación de cabeza y hombro que solo servía al dibujo vectorial.
+- Hombro: el hueco negro liso que Gemini dejó en el hombro del torso se pinta como un hombro de traje sombreado, sin rebordes al mover el brazo.
+- `herramientas/lanterns_piezas.py` hace estas limpiezas al recortar las piezas. Ejecutor: `guion=reparto solo=<look>` dibuja un personaje grande en siete poses.
+- Tests: los huesos propios de Kilowog se aplican (TESTS OK 937).
+
 ## 0.3.15 — Reparto del Cuerpo ilustrado y Guardianes de frente (desarrollo)
 - Tomar-Re, Salaak, Kilowog, Arisia, Katma Tui, Ch'p y G'nort dejan el dibujo vectorial y se montan con piezas ilustradas generadas en Gemini, como Hal y Sinestro. Tomar-Re y Salaak llevan su cabeza sobre el traje de Hal; Kilowog, Arisia y Katma (con un cuerpo más femenino), Ch'p y G'nort tienen cuerpo propio. Todos tienen su aura PNG en el perfil Bajo. El cañón de Kilowog se sigue dibujando sobre sus piezas.
 - `herramientas/lanterns_piezas.py` recorta las piezas de cada hoja, calcula sus anclas sobre el esqueleto de cada personaje y escribe `scripts/piezas_lanterns.gd`. Los originales quedan en `herramientas/origen/<personaje>/` y los prompts en `docs/PROMPTS_LANTERNS.md`.

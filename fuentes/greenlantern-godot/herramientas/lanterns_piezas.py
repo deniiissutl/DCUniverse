@@ -29,12 +29,29 @@ ARTE = os.path.join(hp.AQUI, "..", "assets", "art")
 SCRIPT = os.path.join(hp.AQUI, "..", "scripts", "piezas_lanterns.gd")
 NOMBRES = ["head", "torso", "upper_arm", "forearm", "thigh", "shin", "boot"]
 CABEZA_SOBRE_HAL = ["tomar_re", "salaak"]
+# huesos propios (unidades) cuando los del dibujo vectorial no casan con la figura ilustrada:
+# Kilowog vectorial tenía piernas y antebrazos muy cortos para su torso, y sus piezas salían
+# estrechadas. Medidos en `kilowog_figura.png` respecto al torso (muslo 0,8, espinilla 0,75,
+# brazo 0,6, antebrazo 0,78 y radio de cabeza 0,23 del torso), con algo más de alto total que
+# antes. `LanternRig.setup` los aplica cuando el personaje usa piezas.
+HUESOS = {"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thigh": 46.0,
+                      "shin": 43.5, "upper_arm": 35.0, "fore_arm": 45.0}}
 # personaje -> (torso_len, head_r) del esqueleto en `LanternRig.setup` (fijan la escala del
 # torso y el tamaño de la cabeza de su hoja; si cambian allí, cambiarlos aquí)
-CUERPO_PROPIO = {"kilowog": (74.0, 17.0), "arisia": (54.0, 13.6), "katma": (55.0, 13.8),
+CUERPO_PROPIO = {"kilowog": (HUESOS["kilowog"]["torso_len"], HUESOS["kilowog"]["head_r"]), "arisia": (54.0, 13.6), "katma": (55.0, 13.8),
                  "chp": (58.0, 17.0), "gnort": (58.0, 15.0)}
 # columnas (x de la hoja) donde separar dos piezas que Gemini dibujó tocándose
 CORTES = {"chp": [215]}
+# torsos que Gemini dibujó con el muñón del cuello cortado en plano (asoma delante de la
+# cabeza) y el hueco del hombro en negro liso (queda a la vista al mover el brazo): se
+# borra el cuello, para que se vea el de la cabeza bajo el cuello del uniforme, y se rellena
+# el hueco con el sombreado de alrededor
+TORSO_SIN_CUELLO = ["kilowog"]
+CUELLO_ALTO = 0.3       # fracción superior del torso donde se busca el muñón
+HUECO_MIN = 5000        # píxeles: mancha negra lisa a partir de la cual es un hueco
+COLLAR_DESDE = 0.5      # fracción del alto de la cabeza desde la que se busca el collar
+HOMBRO_LUZ = np.array([70, 73, 80], np.float32)
+HOMBRO_SOMBRA = np.array([22, 23, 27], np.float32)
 MIN_PIEZA = 1500        # píxeles: manchas menores (motas, brillo suelto del anillo) se descartan
 HALO_MARGEN = 28        # igual que HalRig.HALO_MARGEN
 HALO_COLOR = np.array([35, 225, 135], np.float32)
@@ -176,6 +193,89 @@ def sin_anillo(im: Image.Image) -> Image.Image:
     return Image.fromarray(a.astype(np.uint8))
 
 
+def piel(a: np.ndarray) -> np.ndarray:
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (a[..., 3] > 0) & (r > g + 20) & (r > b + 15) & (r > 70)
+
+
+def hombro(a: np.ndarray, hueco: np.ndarray) -> None:
+    """Pinta `hueco` como un hombro de traje redondeado: degradado radial de gris carbón con
+    la luz arriba delante, como el resto del uniforme."""
+    ys, xs = np.nonzero(hueco)
+    cy, cx = ys.mean(), xs.mean()
+    r = max(np.sqrt(hueco.sum() / np.pi), 1.0)
+    yy, xx = np.mgrid[:a.shape[0], :a.shape[1]]
+    d = np.clip(np.hypot((yy - (cy - r * 0.3)) / r, (xx - (cx + r * 0.2)) / r), 0.0, 1.4) / 1.4
+    col = HOMBRO_LUZ[None, None] * (1 - d[..., None]) + HOMBRO_SOMBRA[None, None] * d[..., None]
+    suave = ndimage.gaussian_filter(hueco.astype(np.float32), 2.0)[..., None]
+    a[..., :3] = a[..., :3] * (1 - suave) + col * suave
+
+
+def cabeza_sin_collar(im: Image.Image) -> Image.Image:
+    """Quita a la cabeza la banda gris del cuello del traje que Gemini dibujó bajo la nuca y
+    la papada: con el cuello del torso borrado, la nuca acaba en piel y entra bajo el cuello
+    del torso. La banda es lo que no es piel por debajo de la piel de cada columna (y a la
+    izquierda de la de cada fila, en la nuca)."""
+    a = np.array(im).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    vis = a[..., 3] > 0
+    carne = vis & (r > g + 10) & (r > b + 5) & (r > 55)
+    carne = ndimage.binary_opening(carne, iterations=1)
+    y0, y1 = caja_y(vis)
+    desde = int(y0 + (y1 - y0) * COLLAR_DESDE)
+    quitar = np.zeros_like(vis)
+    filas = np.arange(a.shape[0])[:, None]
+    hay = carne.any(axis=0)
+    fondo = np.where(hay, a.shape[0] - 1 - np.argmax(carne[::-1], axis=0), -1)
+    quitar |= (filas > fondo[None, :]) & hay[None, :]
+    cols = np.arange(a.shape[1])[None, :]
+    hay = carne.any(axis=1)
+    izq = np.where(hay, np.argmax(carne, axis=1), a.shape[1])
+    quitar |= (cols < izq[:, None]) & hay[:, None]
+    quitar &= vis & ~carne
+    quitar[:desde] = False
+    a[quitar, 3] = 0
+    # astillas finas que quedan del collar en el borde de la nuca
+    resto = a[..., 3] > 0
+    fino = resto & ~ndimage.binary_opening(resto, iterations=3)
+    fino[:desde] = False
+    a[fino, 3] = 0
+    lab, n = ndimage.label(a[..., 3] > 0)
+    if n > 1:
+        mayor = 1 + int(np.argmax(ndimage.sum(a[..., 3] > 0, lab, range(1, n + 1))))
+        a[(lab != mayor) & (lab > 0), 3] = 0
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def torso_sin_cuello(im: Image.Image) -> Image.Image:
+    a = np.array(im).astype(np.float32)
+    alto = int(a.shape[0] * CUELLO_ALTO)
+    cuello = piel(a)
+    cuello[alto:] = False
+    lab, n = ndimage.label(cuello)
+    if n:
+        cuello = lab == 1 + int(np.argmax(ndimage.sum(cuello, lab, range(1, n + 1))))
+        # el muñón y la cara oscura del corte, que es marrón (el traje es gris o verde)
+        cerca = ndimage.binary_dilation(cuello, iterations=16)
+        marron = a[..., 0] > a[..., 1] + 6
+        quitar = (cuello | (cerca & marron)) & (a[..., 3] > 0)
+        quitar = ndimage.binary_dilation(quitar, iterations=2) & cerca
+        quitar[alto:] = False
+        a[quitar, 3] = 0
+        # restos sueltos del contorno del corte, separados del torso
+        lab, n = ndimage.label(a[..., 3] > 0)
+        if n > 1:
+            mayor = 1 + int(np.argmax(ndimage.sum(a[..., 3] > 0, lab, range(1, n + 1))))
+            a[(lab != mayor) & (lab > 0), 3] = 0
+    negro = (a[..., 3] > 200) & (a[..., :3].max(axis=2) < 26)
+    lab, n = ndimage.label(negro)
+    if n:
+        tam = ndimage.sum(negro, lab, range(1, n + 1))
+        if tam.max() >= HUECO_MIN:
+            hombro(a, lab == 1 + int(np.argmax(tam)))
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
 def halo(im: Image.Image) -> Image.Image:
     """Aura de neón: línea brillante en el borde de la silueta y resplandor a los dos lados."""
     g = HALO_MARGEN
@@ -204,6 +304,9 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
     rgba = hp.quitar_fondo_negro(rgb)
     piezas = {n: hp.limpiar(recortar(rgba, m)) for n, m in zip(NOMBRES, componentes(rgba, CORTES.get(personaje, [])))}
     an = anclas_hoja(piezas, torso_len, head_r)
+    if personaje in TORSO_SIN_CUELLO:
+        piezas["torso"] = torso_sin_cuello(piezas["torso"])
+        piezas["head"] = cabeza_sin_collar(piezas["head"])
     piezas["upper_arm_l"] = piezas["upper_arm"]
     piezas["forearm_l"] = sin_anillo(piezas["forearm"])
     an["upper_arm_l"], an["forearm_l"] = an["upper_arm"], an["forearm"]
@@ -239,6 +342,11 @@ def escribir(anclas: dict) -> None:
         for n, (a, b) in an.items():
             lineas.append('\t\t"%s": [%s, %s],' % (n, v2(a), v2(b)))
         lineas.append("\t},")
+    lineas.append("}")
+    lineas += ["", "## Huesos propios del esqueleto (unidades) para los looks con piezas que los necesitan.",
+               "const HUESOS := {"]
+    for p, h in HUESOS.items():
+        lineas.append('\t"%s": {%s},' % (p, ", ".join('"%s": %.1f' % kv for kv in h.items())))
     lineas.append("}")
     with open(SCRIPT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lineas) + "\n")
