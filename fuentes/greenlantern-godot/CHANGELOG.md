@@ -1,5 +1,9 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.20 — Ch'p: vuelo y puñetazo sin tapar la cabeza (desarrollo)
+- `RigBase.arm_max`: ángulo máximo del hombro. Ch'p (cabeza enorme) lo tiene en 2,45: en vuelo el brazo sube en diagonal por delante de la cabeza en vez de cruzarla, y no rompe la silueta con la cola.
+- La cabeza de Ch'p entra menos bajo el cuello del uniforme (`NECK_ENTRA` 9): en puñetazo y golpe fuerte el brazo pasa por debajo del hocico.
+
 ## 0.3.19 — Ch'p con la hoja nueva y plantilla v3 de hoja de piezas (desarrollo)
 - Ch'p rehecho con una hoja de Gemini medida en su figura (chibi: cabeza grande, torso corto y piernas cortas): la cabeza ya tiene el tamaño de su referencia, se encaja por el cuello de pelo y entra bajo el cuello del uniforme, y los huesos (muslo, espinilla, brazo y antebrazo) salen de las proporciones de la hoja en lugar de los de Hal.
 - Plantilla v3 de la hoja: los dos brazos enteros en la hoja (derecho con anillo, izquierdo sin anillo y con el puño por el lado del pulgar). `lanterns_piezas.py` parte cada brazo por el codo; la mano de atrás de Ch'p ya no sale del revés. Descrita en `docs/PROMPTS_LANTERNS.md`; las hojas anteriores de Ch'p quedan en `origen/chp/` como `_v1` y `_sin_brazo_izq`.

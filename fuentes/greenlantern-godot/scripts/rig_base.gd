@@ -21,6 +21,9 @@ var jitter: float = 0.0
 var tint: Color = Color(1, 1, 1, 1)
 
 var torso_len: float = 60.0
+## Ángulo máximo del hombro (rad; 3,14 = brazo recto arriba). Los personajes de cabeza grande lo
+## bajan para que el brazo levantado pase por delante de la cabeza y no la tape.
+var arm_max: float = 9.0
 var neck_len: float = 10.0
 var head_r: float = 15.0
 var upper_arm: float = 34.0
@@ -124,8 +127,8 @@ func _compute_joints() -> void:
 	J["head_up"] = Vector2(sin(lean + hd), -cos(lean + hd))
 	var sh: Vector2 = chest - up * 5.0
 	J["shoulder"] = sh
-	var la: float = float(pose["l_sh"]) + lean
-	var ra: float = float(pose["r_sh"]) + lean
+	var la: float = minf(float(pose["l_sh"]), arm_max) + lean
+	var ra: float = minf(float(pose["r_sh"]), arm_max) + lean
 	J["l_elbow"] = sh + limb_dir(la) * upper_arm
 	J["l_hand"] = J["l_elbow"] + limb_dir(la + float(pose["l_el"])) * fore_arm
 	J["r_elbow"] = sh + limb_dir(ra) * upper_arm

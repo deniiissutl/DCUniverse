@@ -47,7 +47,7 @@ const ANCLAS := {
 	},
 	"chp": {
 		"torso": [Vector2(268, 70), Vector2(268, 365)],
-		"head": [Vector2(97, 72), Vector2(97, 189)],
+		"head": [Vector2(97, 92), Vector2(97, 209)],
 		"upper_arm": [Vector2(67, 31), Vector2(42, 139)],
 		"thigh": [Vector2(58, 31), Vector2(65, 169)],
 		"shin": [Vector2(57, 32), Vector2(40, 189)],

@@ -39,7 +39,7 @@ NOMBRES = ["head", "torso", "upper_arm", "forearm", "thigh", "shin", "boot"]
 HOJA_V3 = ["chp"]
 NOMBRES_V3 = ["head", "torso", "arm", "arm_l", "thigh", "shin", "boot"]
 CODO_T = 0.45           # fracción del largo hombro-puño donde está el codo de un brazo entero
-NECK_ENTRA = 13.0       # unidades que el cuello de una cabeza sin collar entra bajo el del torso
+NECK_ENTRA = 9.0        # unidades que el cuello de una cabeza sin collar entra bajo el del torso
 CABEZA_SOBRE_HAL = ["tomar_re", "salaak"]
 # huesos propios (unidades) cuando los del dibujo vectorial no casan con la figura ilustrada:
 # Kilowog vectorial tenía piernas y antebrazos muy cortos para su torso, y sus piezas salían

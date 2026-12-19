@@ -82,6 +82,7 @@ func setup(kind: String) -> LanternRig:
 			masked = true
 			head_r = 23.0
 			size_mul = 0.56
+			arm_max = 2.45  # cabeza enorme: el brazo en vuelo sube en diagonal, no sobre la cara
 		"arisia":
 			skin = Color("#f0d2b8")
 			skin_dk = Color("#b08a6c")
