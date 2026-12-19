@@ -1,5 +1,10 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.19 — Ch'p con la hoja nueva y plantilla v3 de hoja de piezas (desarrollo)
+- Ch'p rehecho con una hoja de Gemini medida en su figura (chibi: cabeza grande, torso corto y piernas cortas): la cabeza ya tiene el tamaño de su referencia, se encaja por el cuello de pelo y entra bajo el cuello del uniforme, y los huesos (muslo, espinilla, brazo y antebrazo) salen de las proporciones de la hoja en lugar de los de Hal.
+- Plantilla v3 de la hoja: los dos brazos enteros en la hoja (derecho con anillo, izquierdo sin anillo y con el puño por el lado del pulgar). `lanterns_piezas.py` parte cada brazo por el codo; la mano de atrás de Ch'p ya no sale del revés. Descrita en `docs/PROMPTS_LANTERNS.md`; las hojas anteriores de Ch'p quedan en `origen/chp/` como `_v1` y `_sin_brazo_izq`.
+- Se vuelve a medir el corte entre la cabeza y la cola de Ch'p (`CORTES`).
+
 ## 0.3.18 — Kilowog, G'nort y Ch'p: cabeza, mano de atrás y volumen (desarrollo)
 - Kilowog: la cabeza baja a su sitio sobre los trapecios (ya no flota sin cuello) y el brazo de atrás usa su dibujo propio (`kilowog_brazo_izq.png`): el puño se ve por el lado del pulgar, no del revés. El codo cae donde le toca por los huesos.
 - G'nort y Ch'p: la cabeza sube de tamaño hasta el de su figura de referencia (radio 21 y 23 en vez de 15 y 17), se encaja por el cuello de pelo y conserva la altura del cuello. Sin el muñón del cuello ni el cuello cortado en plano.

@@ -32,6 +32,29 @@ Notas:
   `scripts/piezas_lanterns.gd`. Las longitudes de los huesos siguen siendo las de `LanternRig`.
 - El aura del perfil Bajo (`<pieza>__halo.png`) se genera por código.
 
+## Plantilla de hoja v3 (la de Ch'p; la que se usa desde ahora)
+
+La hoja de piezas lleva **los dos brazos enteros**, cada uno en una sola pieza (hombro redondo,
+manga, guante y puño): el derecho con el anillo y el izquierdo, el de atrás, sin anillo y con el
+puño visto por el lado del pulgar. Ya no hace falta pedir aparte el brazo izquierdo. Orden de
+izquierda a derecha: cabeza (con cuello de pelo o piel, sin collar), torso con la cola pegada si la
+tiene, brazo derecho, brazo izquierdo, muslo, espinilla y bota. Ejemplo: `origen/chp/chp_piezas_hoja.png`.
+`lanterns_piezas.py` (lista `HOJA_V3`) parte cada brazo por el codo (`CODO_T`) y saca los huesos del
+muslo, la espinilla, el brazo y el antebrazo de las proporciones de la hoja: lo que Gemini dibuja es
+lo que se ve en el juego. Para un personaje nuevo: añadirlo a `HOJA_V3`, y `CORTES` si dos piezas se tocan.
+
+Prompt (se adjuntan la figura buena, `origen/chp/chp_piezas_hoja.png` como ejemplo de formato y
+el retrato; se pega con el bloque del personaje):
+
+> Hoja de piezas para animación 2D por esqueleto (cutout rig) del personaje de la primera imagen,
+> con el mismo formato que la hoja de ejemplo (Ch'p): 7 piezas sueltas en una fila sobre negro
+> puro #000000, separadas por al menos 60 px, de izquierda a derecha: cabeza (sin collar, solo el
+> cuello), torso (con la cola pegada si tiene), brazo derecho entero (con el anillo verde en el dedo),
+> brazo izquierdo entero (sin anillo, puño cerrado visto por el lado del pulgar), muslo, espinilla y
+> bota. Perfil estricto mirando a la derecha, a la misma escala que la figura, con las mismas
+> proporciones (indica el porcentaje de altura de cabeza, torso y piernas). Mismo estilo, trazo y
+> luz que la figura. El negro del traje es gris carbón, no negro puro. Sin texto ni marcas.
+
 ## Hojas de piezas v2: uniones limpias (Kilowog, G'nort, Arisia, Katma, Ch'p)
 
 Las hojas v1 obligan a parchear por código: muñón de cuello cortado en plano, cara de corte

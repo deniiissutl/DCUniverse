@@ -32,6 +32,14 @@ import hal_piezas as hp
 ARTE = os.path.join(hp.AQUI, "..", "assets", "art")
 SCRIPT = os.path.join(hp.AQUI, "..", "scripts", "piezas_lanterns.gd")
 NOMBRES = ["head", "torso", "upper_arm", "forearm", "thigh", "shin", "boot"]
+# Plantilla v3 de la hoja (desde Ch'p): los dos brazos enteros, cada uno en una sola pieza (el
+# derecho con el anillo y el izquierdo, el de atrás, con el puño visto por el lado del pulgar),
+# y la cola pegada al torso. El generador parte cada brazo por el codo y saca los huesos
+# (muslo, espinilla, brazo y antebrazo) de las proporciones de la propia hoja.
+HOJA_V3 = ["chp"]
+NOMBRES_V3 = ["head", "torso", "arm", "arm_l", "thigh", "shin", "boot"]
+CODO_T = 0.45           # fracción del largo hombro-puño donde está el codo de un brazo entero
+NECK_ENTRA = 13.0       # unidades que el cuello de una cabeza sin collar entra bajo el del torso
 CABEZA_SOBRE_HAL = ["tomar_re", "salaak"]
 # huesos propios (unidades) cuando los del dibujo vectorial no casan con la figura ilustrada:
 # Kilowog vectorial tenía piernas y antebrazos muy cortos para su torso, y sus piezas salían
@@ -51,10 +59,9 @@ CUERPO_PROPIO = {"kilowog": (HUESOS["kilowog"]["torso_len"], HUESOS["kilowog"]["
 # resto, el factor de grosor de cada miembro.
 ENSANCHAR = {
     "gnort": {"torso": (0.24, 0.35), "thigh": 1.3, "shin": 1.25, "upper_arm": 1.2, "forearm": 1.15},
-    "chp": {"torso": (0.14, 0.30), "thigh": 1.12, "shin": 1.1},
 }
 # columnas (x de la hoja) donde separar dos piezas que Gemini dibujó tocándose
-CORTES = {"chp": [215]}
+CORTES = {"chp": [271]}
 # torsos que Gemini dibujó con el muñón del cuello cortado en plano (asoma delante de la
 # cabeza) y el hueco del hombro en negro liso (queda a la vista al mover el brazo): se
 # borra el cuello, para que se vea el de la cabeza bajo el cuello del uniforme, y se rellena
@@ -118,7 +125,7 @@ P_ESPINILLA = (0.14, 1.12)   # rodilla y pie (el pie cae bajo la pieza: lo tapa 
 BOTA_ALTO = 10.0             # unidades: el ancla de arriba de la bota (HalRig.piezas_colocadas)
 
 
-def componentes(rgba: np.ndarray, cortes: list) -> list:
+def componentes(rgba: np.ndarray, cortes: list, nombres: list = NOMBRES) -> list:
     """Las siete piezas de la hoja (máscaras), de izquierda a derecha. Las manchas sueltas de
     una pieza (la cola, un mechón) se unen a la pieza más cercana; `cortes` separa piezas que
     se tocan por esas columnas."""
@@ -134,14 +141,14 @@ def componentes(rgba: np.ndarray, cortes: list) -> list:
                 lab[:, c] = lab[:, xo]
     tam = ndimage.sum(solido, lab, range(1, n + 1))
     grupos = [lab == i + 1 for i in range(n) if tam[i] >= MIN_PIEZA]
-    while len(grupos) > len(NOMBRES):
+    while len(grupos) > len(nombres):
         k = min(range(len(grupos)), key=lambda i: grupos[i].sum())
         g = grupos.pop(k)
         dist = ndimage.distance_transform_edt(~g)
         j = min(range(len(grupos)), key=lambda i: dist[grupos[i]].min())
         grupos[j] = grupos[j] | g
-    if len(grupos) != len(NOMBRES):
-        raise SystemExit("Se esperaban %d piezas en la hoja y hay %d" % (len(NOMBRES), len(grupos)))
+    if len(grupos) != len(nombres):
+        raise SystemExit("Se esperaban %d piezas en la hoja y hay %d" % (len(nombres), len(grupos)))
     grupos.sort(key=lambda g: np.nonzero(g.any(axis=0))[0][0])
     return [g & solido for g in grupos]
 
@@ -457,7 +464,8 @@ def cuello_uniforme(im: Image.Image, desde: float) -> tuple:
     return float(xs.mean()), float(ys.min())
 
 
-def encajar_cabeza(piezas: dict, an: dict, torso_len: float, head_r: float, en_altura: bool) -> None:
+def encajar_cabeza(piezas: dict, an: dict, torso_len: float, head_r: float, en_altura: bool,
+                   sin_collar: bool = False) -> None:
     """Ancla la cabeza de modo que el cuello de su uniforme quede justo dentro del cuello del
     torso, con el esqueleto en reposo: centrado y, con `en_altura`, un poco por debajo de su
     borde (sin él se queda la altura de `anclas_hoja`)."""
@@ -469,7 +477,16 @@ def encajar_cabeza(piezas: dict, an: dict, torso_len: float, head_r: float, en_a
     arriba[int(ty0 + 0.04 * (ty1 - ty0)):] = False
     kx = float(np.nonzero(arriba)[1].mean())
     ky = float(ty0) + CABEZA_BAJO_CUELLO * s
-    hx, hy = cuello_uniforme(piezas["head"], 0.6)
+    if sin_collar:
+        # cabeza con solo el cuello de pelo: se centra por el cuello y entra `NECK_ENTRA` bajo el
+        # borde del torso (el torso se dibuja encima)
+        m = alfa(piezas["head"])
+        y0, y1 = caja_y(m)
+        cuello = m.copy()
+        cuello[:int(y1 - 0.12 * (y1 - y0))] = False
+        hx, hy = centroide(cuello)[0], y1 - NECK_ENTRA * s
+    else:
+        hx, hy = cuello_uniforme(piezas["head"], 0.6)
     cx = hx + (tx - kx)
     cy = hy + (pc - (NECK_LEN + head_r) * s - ky) if en_altura else an["head"][0][1]
     an["head"] = [(cx, cy), (cx, cy + head_r * s)]
@@ -573,6 +590,59 @@ def engrosar(im: Image.Image, an: list, k: float) -> tuple:
     return sangrar(im2), [(x * k, y) for x, y in an]
 
 
+def partir_brazo(pieza: Image.Image, sufijo: str, t: float = CODO_T, e: float = 1.0) -> tuple:
+    """Parte un brazo entero (una pieza RGBA de la hoja, de hombro redondo arriba a puño
+    blanco abajo) en `upper_arm<sufijo>` y `forearm<sufijo>` por el codo, a la fracción `t` del
+    largo hombro-puño, con el codo redondeado en las dos y el corte horizontal por el codo.
+    Devuelve (piezas, anclas); las anclas (hombro, codo, puño) van en píxeles de cada pieza."""
+    a = np.array(pieza)
+    solido = a[..., 3] > 128
+    ys, xs = np.nonzero(solido)
+    y0, y1 = int(ys.min()), int(ys.max())
+    largo = y1 - y0
+    arriba = solido.copy()
+    arriba[:y0 + int(0.03 * largo)] = False
+    arriba[y0 + int(0.09 * largo):] = False
+    hombro = (float(np.nonzero(arriba)[1].mean()), y0 + 0.06 * largo)
+    blanco = solido & (a[..., :3].min(axis=2) > 150)
+    blanco[:y1 - int(0.25 * largo)] = False
+    py, px = np.nonzero(blanco)
+    puno = (float(px.mean()), float(py.mean()))
+    cy = hombro[1] + (puno[1] - hombro[1]) * t
+    fila = solido[int(round(cy)) - 2:int(round(cy)) + 3].any(axis=0)
+    codo = (float(np.nonzero(fila)[0].mean()), cy)
+    h, w = solido.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    lado = yy - codo[1]  # corte horizontal: el brazo de la hoja va inclinado y torcido
+    disco = (xx - codo[0]) ** 2 + (yy - codo[1]) ** 2 <= (BRAZO_IZQ_CODO * largo) ** 2
+    piezas, anclas = {}, {}
+    for nombre, mask, (pa, pb) in (("upper_arm" + sufijo, (lado < 0) | disco, (hombro, codo)),
+                                   ("forearm" + sufijo, (lado >= 0) | disco, (codo, puno))):
+        im = a.copy()
+        im[~mask, 3] = 0
+        img = Image.fromarray(im)
+        bx0, by0, bx1, by1 = img.getbbox()
+        bx0, by0 = max(0, bx0 - hp.MARGEN), max(0, by0 - hp.MARGEN)
+        img = ImageOps.expand(img.crop((bx0, by0, min(w, bx1 + hp.MARGEN), min(h, by1 + hp.MARGEN))), hp.MARGEN)
+        pa, pb = (pa[0] - bx0 + hp.MARGEN, pa[1] - by0 + hp.MARGEN), (pb[0] - bx0 + hp.MARGEN, pb[1] - by0 + hp.MARGEN)
+        if e != 1.0:
+            img = sangrar(img.convert("RGBa").resize((round(img.width * e), round(img.height * e)), Image.LANCZOS).convert("RGBA"))
+        piezas[nombre] = img
+        anclas[nombre] = [(pa[0] * e, pa[1] * e), (pb[0] * e, pb[1] * e)]
+    piezas["forearm" + sufijo] = fundir_tapa(piezas["forearm" + sufijo], anclas["forearm" + sufijo][0][1], 0.8)
+    return piezas, anclas
+
+
+def huesos_de_hoja(an: dict, torso_len: float) -> dict:
+    """Largos de hueso (unidades) con las proporciones de la propia hoja: la distancia entre las
+    dos anclas de cada miembro, respecto a la del torso (que mide `torso_len`)."""
+    def largo(n):
+        return float(np.hypot(*np.subtract(an[n][1], an[n][0])))
+    k = torso_len / largo("torso")
+    return {"thigh": round(largo("thigh") * k, 1), "shin": round(largo("shin") * k, 1),
+            "upper_arm": round(largo("upper_arm") * k, 1), "fore_arm": round(largo("forearm") * k, 1)}
+
+
 def brazo_izquierdo(personaje: str, upper: float, fore: float) -> tuple:
     """Brazo izquierdo dibujado aparte (`<p>_brazo_izq.png`, 1024x1024 sobre negro, sin anillo,
     visto como se ve la mano izquierda desde el lado derecho del personaje: el puño de la mano
@@ -651,10 +721,19 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
     rgba = hp.quitar_fondo_negro(rgb)
     if personaje in UNIONES:
         negro_opaco(rgba, rgb)
-    piezas = {n: hp.limpiar(recortar(rgba, m)) for n, m in zip(NOMBRES, componentes(rgba, CORTES.get(personaje, [])))}
+    v3 = personaje in HOJA_V3
+    nombres = NOMBRES_V3 if v3 else NOMBRES
+    piezas = {n: hp.limpiar(recortar(rgba, m)) for n, m in zip(nombres, componentes(rgba, CORTES.get(personaje, []), nombres))}
     if personaje in UNIONES:
         piezas = {n: solidificar(im) for n, im in piezas.items()}
+    an_brazos = {}
+    if v3:
+        for n, suf in (("arm", ""), ("arm_l", "_l")):
+            sp, sa = partir_brazo(piezas.pop(n), suf)
+            piezas.update(sp)
+            an_brazos.update(sa)
     an = anclas_hoja(piezas, torso_len, head_r)
+    an.update(an_brazos)
     if personaje in TORSO_SIN_CUELLO:
         piezas["torso"] = torso_sin_cuello(piezas["torso"])
         piezas["head"] = cabeza_sin_collar(piezas["head"])
@@ -664,22 +743,28 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
         piezas["torso"] = cadera(piezas["torso"], piezas["thigh"])
     if personaje in COLA:
         piezas["torso"] = cola_cerrada(piezas["torso"])
-    if personaje in BRAZO_HOJA:
+    if v3:
+        HUESOS[personaje] = huesos_de_hoja(an, torso_len)
+    elif personaje in BRAZO_HOJA:
         largo = {n: float(np.hypot(*np.subtract(an[n][1], an[n][0]))) for n in ("upper_arm", "forearm")}
         k = BRAZO_TOTAL / (largo["upper_arm"] + largo["forearm"])
         HUESOS[personaje] = {"upper_arm": round(largo["upper_arm"] * k, 1), "fore_arm": round(largo["forearm"] * k, 1)}
     if personaje in UNIONES:
-        encajar_cabeza(piezas, an, torso_len, head_r, personaje in CABEZA_EN_ALTURA)
+        encajar_cabeza(piezas, an, torso_len, head_r, personaje in CABEZA_EN_ALTURA, v3)
         for nombre, k in FUNDIR.items():
+            if v3 and nombre == "forearm":
+                continue  # `partir_brazo` ya funde la tapa del antebrazo
             piezas[nombre] = fundir_tapa(piezas[nombre], an[nombre][0][1], k)
     for nombre, k in ENSANCHAR.get(personaje, {}).items():
         if nombre == "torso":
             piezas["torso"] = barriga(piezas["torso"], *k)
         else:
             piezas[nombre], an[nombre] = engrosar(piezas[nombre], an[nombre], k)
-    izq = brazo_izquierdo(personaje, HUESOS.get(personaje, {}).get("upper_arm", 32.0),
-                          HUESOS.get(personaje, {}).get("fore_arm", 30.0))
-    if izq:
+    izq = None if v3 else brazo_izquierdo(personaje, HUESOS.get(personaje, {}).get("upper_arm", 32.0),
+                                          HUESOS.get(personaje, {}).get("fore_arm", 30.0))
+    if v3:
+        pass  # los brazos izquierdo y derecho salen de la hoja
+    elif izq:
         piezas.update(izq[0])
         an.update(izq[1])
     else:
