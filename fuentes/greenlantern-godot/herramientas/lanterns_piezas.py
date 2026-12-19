@@ -39,7 +39,8 @@ NOMBRES = ["head", "torso", "upper_arm", "forearm", "thigh", "shin", "boot"]
 HOJA_V3 = ["chp"]
 NOMBRES_V3 = ["head", "torso", "arm", "arm_l", "thigh", "shin", "boot"]
 CODO_T = 0.45           # fracción del largo hombro-puño donde está el codo de un brazo entero
-NECK_ENTRA = 11.0       # unidades que el cuello de una cabeza sin collar entra bajo el del torso
+CABEZA_ADELANTE = {"chp": 2.5}  # unidades que la cabeza se adelanta respecto al cuello del torso
+NECK_ENTRA = 14.0       # unidades que el cuello de una cabeza sin collar entra bajo el del torso
 CABEZA_SOBRE_HAL = ["tomar_re", "salaak"]
 # huesos propios (unidades) cuando los del dibujo vectorial no casan con la figura ilustrada:
 # Kilowog vectorial tenía piernas y antebrazos muy cortos para su torso, y sus piezas salían
@@ -59,6 +60,9 @@ CUERPO_PROPIO = {"kilowog": (HUESOS["kilowog"]["torso_len"], HUESOS["kilowog"]["
 # resto, el factor de grosor de cada miembro.
 ENSANCHAR = {
     "gnort": {"torso": (0.24, 0.35), "thigh": 1.3, "shin": 1.25, "upper_arm": 1.2, "forearm": 1.15},
+    # Ch'p de perfil se ve más delgado que su figura de 3/4: piernas y brazos algo más gruesos
+    "chp": {"torso": (0.10, 0.05), "thigh": 1.3, "shin": 1.25, "upper_arm": 1.15, "forearm": 1.12,
+            "upper_arm_l": 1.15, "forearm_l": 1.12},
 }
 # columnas (x de la hoja) donde separar dos piezas que Gemini dibujó tocándose
 CORTES = {"chp": [271]}
@@ -465,7 +469,7 @@ def cuello_uniforme(im: Image.Image, desde: float) -> tuple:
 
 
 def encajar_cabeza(piezas: dict, an: dict, torso_len: float, head_r: float, en_altura: bool,
-                   sin_collar: bool = False) -> None:
+                   sin_collar: bool = False, personaje: str = "") -> None:
     """Ancla la cabeza de modo que el cuello de su uniforme quede justo dentro del cuello del
     torso, con el esqueleto en reposo: centrado y, con `en_altura`, un poco por debajo de su
     borde (sin él se queda la altura de `anclas_hoja`)."""
@@ -487,7 +491,7 @@ def encajar_cabeza(piezas: dict, an: dict, torso_len: float, head_r: float, en_a
         hx, hy = centroide(cuello)[0], y1 - NECK_ENTRA * s
     else:
         hx, hy = cuello_uniforme(piezas["head"], 0.6)
-    cx = hx + (tx - kx)
+    cx = hx + (tx - kx) - CABEZA_ADELANTE.get(personaje, 0.0) * s
     cy = hy + (pc - (NECK_LEN + head_r) * s - ky) if en_altura else an["head"][0][1]
     an["head"] = [(cx, cy), (cx, cy + head_r * s)]
 
@@ -750,7 +754,7 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
         k = BRAZO_TOTAL / (largo["upper_arm"] + largo["forearm"])
         HUESOS[personaje] = {"upper_arm": round(largo["upper_arm"] * k, 1), "fore_arm": round(largo["forearm"] * k, 1)}
     if personaje in UNIONES:
-        encajar_cabeza(piezas, an, torso_len, head_r, personaje in CABEZA_EN_ALTURA, v3)
+        encajar_cabeza(piezas, an, torso_len, head_r, personaje in CABEZA_EN_ALTURA, v3, personaje)
         for nombre, k in FUNDIR.items():
             if v3 and nombre == "forearm":
                 continue  # `partir_brazo` ya funde la tapa del antebrazo

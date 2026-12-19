@@ -1,5 +1,10 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.22 — Ch'p: piernas y cuerpo más gruesos, cabeza reubicada (desarrollo)
+- Ch'p de perfil se veía más delgado que su figura de 3/4: muslo y espinilla 1,3 y 1,25 veces más gruesos, brazos 1,15 y el torso algo más ancho por delante (`ENSANCHAR` en `herramientas/lanterns_piezas.py`).
+- Cabeza: baja más bajo el cuello del uniforme (`NECK_ENTRA` 14) y se adelanta 2,5 unidades (`CABEZA_ADELANTE`), como en la referencia, donde el hocico queda por delante del pecho.
+- Vuelo: el brazo de Ch'p sube más adelantado (`arm_max` 2,1) y deja la cara a la vista.
+
 ## 0.3.21 — Ch'p: mano de atrás blanca y cuello asentado (desarrollo)
 - `RigBase.back_dark`: oscurecido de las piezas de las extremidades de atrás. Ch'p lo baja de 0,32 a 0,16: el guante blanco de la mano de atrás ya no sale gris apagado.
 - La cabeza de Ch'p entra algo más bajo el cuello del uniforme (`NECK_ENTRA` 11), sin hueco en reposo.
