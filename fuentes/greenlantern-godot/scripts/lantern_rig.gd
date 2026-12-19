@@ -80,7 +80,7 @@ func setup(kind: String) -> LanternRig:
 			skin = Color("#9a6a3c")
 			skin_dk = Color("#5e3c1e")
 			masked = true
-			head_r = 17.0
+			head_r = 23.0
 			size_mul = 0.56
 		"arisia":
 			skin = Color("#f0d2b8")
@@ -109,7 +109,7 @@ func setup(kind: String) -> LanternRig:
 			skin = Color("#b98a52")
 			skin_dk = Color("#6e4a24")
 			masked = true
-			head_r = 15.0
+			head_r = 21.0
 		"civil":
 			# civil o superviviente: sin uniforme ni anillo; ropa de trabajo
 			# con colores variados (ver `dress`)
@@ -153,7 +153,7 @@ func dress(i: int) -> LanternRig:
 
 ## Kilowog con piezas: desplazamiento de la cabeza (unidades, hacia delante y hacia arriba)
 ## para que su cuello salga del hueco del cuello del torso.
-const KW_CABEZA := Vector2(4.0, 9.5)
+const KW_CABEZA := Vector2(3.0, 0.0)
 
 ## Kilowog: la cabeza sale hacia delante y algo baja, por encima del pecho
 ## (no centrada sobre la espalda), y el hombro se adelanta con el pecho.

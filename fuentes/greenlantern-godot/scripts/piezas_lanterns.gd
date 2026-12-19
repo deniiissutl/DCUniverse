@@ -20,8 +20,8 @@ const ANCLAS := {
 		"shin": [Vector2(70, 45), Vector2(66, 308)],
 		"forearm": [Vector2(60, 63), Vector2(98, 385)],
 		"boot": [Vector2(54, 68), Vector2(54, 127)],
-		"upper_arm_l": [Vector2(67, 57), Vector2(65, 234)],
-		"forearm_l": [Vector2(60, 63), Vector2(98, 385)],
+		"upper_arm_l": [Vector2(44, 29), Vector2(71, 168)],
+		"forearm_l": [Vector2(39, 33), Vector2(75, 211)],
 	},
 	"arisia": {
 		"torso": [Vector2(108, 95), Vector2(108, 493)],
@@ -47,10 +47,10 @@ const ANCLAS := {
 	},
 	"chp": {
 		"torso": [Vector2(254, 72), Vector2(254, 377)],
-		"head": [Vector2(88, 102), Vector2(88, 191)],
+		"head": [Vector2(88, 36), Vector2(88, 157)],
 		"upper_arm": [Vector2(55, 44), Vector2(51, 176)],
-		"thigh": [Vector2(71, 39), Vector2(85, 225)],
-		"shin": [Vector2(63, 35), Vector2(53, 230)],
+		"thigh": [Vector2(79, 39), Vector2(96, 225)],
+		"shin": [Vector2(69, 35), Vector2(58, 230)],
 		"forearm": [Vector2(49, 51), Vector2(79, 300)],
 		"boot": [Vector2(43, 72), Vector2(43, 124)],
 		"upper_arm_l": [Vector2(55, 44), Vector2(51, 176)],
@@ -58,14 +58,14 @@ const ANCLAS := {
 	},
 	"gnort": {
 		"torso": [Vector2(257, 89), Vector2(257, 477)],
-		"head": [Vector2(132, 114), Vector2(132, 214)],
-		"upper_arm": [Vector2(68, 56), Vector2(67, 232)],
-		"thigh": [Vector2(80, 56), Vector2(80, 326)],
-		"shin": [Vector2(69, 45), Vector2(65, 308)],
-		"forearm": [Vector2(66, 63), Vector2(105, 385)],
+		"head": [Vector2(141, 33), Vector2(141, 174)],
+		"upper_arm": [Vector2(82, 56), Vector2(80, 232)],
+		"thigh": [Vector2(104, 56), Vector2(104, 326)],
+		"shin": [Vector2(86, 45), Vector2(81, 308)],
+		"forearm": [Vector2(76, 63), Vector2(121, 385)],
 		"boot": [Vector2(56, 60), Vector2(56, 127)],
-		"upper_arm_l": [Vector2(68, 56), Vector2(67, 232)],
-		"forearm_l": [Vector2(66, 63), Vector2(105, 385)],
+		"upper_arm_l": [Vector2(82, 56), Vector2(80, 232)],
+		"forearm_l": [Vector2(76, 63), Vector2(121, 385)],
 	},
 }
 
@@ -75,4 +75,5 @@ const HUESOS := {
 	"arisia": {"upper_arm": 20.5, "fore_arm": 41.5},
 	"katma": {"upper_arm": 21.2, "fore_arm": 40.8},
 	"chp": {"upper_arm": 21.5, "fore_arm": 40.5},
+	"gnort": {"upper_arm": 21.8, "fore_arm": 40.2},
 }

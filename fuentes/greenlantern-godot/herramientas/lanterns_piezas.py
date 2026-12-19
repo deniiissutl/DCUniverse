@@ -24,7 +24,7 @@ Después: `python herramientas/validar_piezas.py` (pivotes, alfa y uniones) y, e
 import os
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from scipy import ndimage
 
 import hal_piezas as hp
@@ -43,7 +43,16 @@ HUESOS = {"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thig
 # personaje -> (torso_len, head_r) del esqueleto en `LanternRig.setup` (fijan la escala del
 # torso y el tamaño de la cabeza de su hoja; si cambian allí, cambiarlos aquí)
 CUERPO_PROPIO = {"kilowog": (HUESOS["kilowog"]["torso_len"], HUESOS["kilowog"]["head_r"]), "arisia": (54.0, 13.6), "katma": (55.0, 13.8),
-                 "chp": (58.0, 17.0), "gnort": (58.0, 15.0)}
+                 "chp": (58.0, 23.0), "gnort": (58.0, 21.0)}
+# Complexión de las figuras de referencia (`<p>_figura.png`): Ch'p y G'nort son achaparrados, de
+# cabeza grande, cuerpo ancho y miembros gruesos, y las piezas de la hoja salían delgadas y
+# con la cabeza pequeña (cabeza = 17 y 15 unidades; en la figura son 23 y 21). `torso` =
+# (fracción que crece la barriga hacia delante, desde qué fracción del alto empieza); el
+# resto, el factor de grosor de cada miembro.
+ENSANCHAR = {
+    "gnort": {"torso": (0.24, 0.35), "thigh": 1.3, "shin": 1.25, "upper_arm": 1.2, "forearm": 1.15},
+    "chp": {"torso": (0.14, 0.30), "thigh": 1.12, "shin": 1.1},
+}
 # columnas (x de la hoja) donde separar dos piezas que Gemini dibujó tocándose
 CORTES = {"chp": [215]}
 # torsos que Gemini dibujó con el muñón del cuello cortado en plano (asoma delante de la
@@ -60,24 +69,26 @@ TORSO_SIN_CUELLO = ["kilowog"]
 #   parte más baja de la pieza (en Arisia, las puntas del pelo);
 # - los extremos de arriba de brazo, antebrazo y espinilla se funden con la pieza de debajo
 #   (sin la tapa redonda dura en hombro, codo y rodilla).
-UNIONES = ["arisia", "katma", "chp"]
+UNIONES = ["arisia", "katma", "chp", "gnort"]
 # torso con el muñón del cuello cortado en plano (piel o granate sobre el cuello del traje)
 # y la cara de corte de la pierna del maillot: se quita el muñón y la cara se pinta como la
 # malla negra de la pierna, fundida por abajo con el muslo
-SIN_MUNON = ["arisia", "katma"]
+SIN_MUNON = ["arisia", "katma", "gnort"]
 CADERA = ["arisia", "katma"]
 NECK_LEN = 8.0          # HalRig: unidades entre el pecho y la cabeza (neck_len + head_r)
 CABEZA_BAJO_CUELLO = 1.5  # unidades que el cuello de la cabeza entra bajo el del torso
+BRAZO_IZQ_CODO = 0.07    # radio (fracción del largo del brazo) del disco que redondea el codo
+BRAZO_IZQ_ESCALA = 0.5   # el archivo es de 1024 px: las piezas se guardan a la mitad
 SOLIDO_DESDE = 3        # píxeles desde el exterior a partir de los que el negro es opaco
 NEGRO_FONDO = 6         # canal máximo (mediana) de un hueco que es fondo y no traje negro
 # cabeza encajada también en altura en el cuello del torso; Ch'p, sin cuello, la conserva
 # (más baja, el brazo le taparía el hocico al golpear) y solo se centra
-CABEZA_EN_ALTURA = ["arisia", "katma"]
+CABEZA_EN_ALTURA = ["arisia", "katma", "chp", "gnort"]
 # brazo con el reparto de largo de la hoja: Gemini dibuja el antebrazo (con el guante) casi
 # el doble de largo que el brazo; estirados a los huesos de Hal (32 y 30), el antebrazo
 # quedaba con la mitad de grosor que el brazo en el codo (escalón y brazo deformado al
 # extenderlo). Se reparte el largo total de Hal en la proporción de la hoja.
-BRAZO_HOJA = ["arisia", "katma", "chp"]
+BRAZO_HOJA = ["arisia", "katma", "chp", "gnort"]
 BRAZO_TOTAL = 62.0      # HalRig: upper_arm + fore_arm
 COLA = ["chp"]          # cola en la misma pieza que el torso, con fondo entre las dos
 COLA_CIERRE = 12        # píxeles: hasta qué ancho se cierra el hueco entre cola y espalda
@@ -86,6 +97,7 @@ CADERA_DESDE = 0.72     # fracción del alto del torso desde la que se busca la 
 CADERA_OSCURO = 64      # canal máximo por debajo del cual un píxel es la cara de corte
 CADERA_FUNDIDO = 9.0    # píxeles: el borde de abajo de la cadera se funde con el muslo
 MALLA_PERCENTILES = (12, 80)  # sombra y luz de la malla, tomadas del brillo del muslo
+ASTILLA = 5            # píxeles: grosor bajo el que una punta del collar se quita
 CUELLO_ALTO = 0.3       # fracción superior del torso donde se busca el muñón
 HUECO_MIN = 5000        # píxeles: mancha negra lisa a partir de la cual es un hueco
 COLLAR_DESDE = 0.5      # fracción del alto de la cabeza desde la que se busca el collar
@@ -306,6 +318,11 @@ def torso_sin_cuello(im: Image.Image) -> Image.Image:
         if n > 1:
             mayor = 1 + int(np.argmax(ndimage.sum(a[..., 3] > 0, lab, range(1, n + 1))))
             a[(lab != mayor) & (lab > 0), 3] = 0
+        # puntas finas que deja el corte en el borde del cuello (se ven como una espina)
+        vis = a[..., 3] > 0
+        fino = vis & ~ndimage.binary_opening(vis, iterations=ASTILLA)
+        fino[alto:] = False
+        a[fino, 3] = 0
     negro = (a[..., 3] > 200) & (a[..., :3].max(axis=2) < 26)
     lab, n = ndimage.label(negro)
     if n:
@@ -507,6 +524,105 @@ def cola_cerrada(im: Image.Image) -> Image.Image:
     return Image.fromarray(a)
 
 
+def barriga(im: Image.Image, extra: float, desde: float) -> Image.Image:
+    """Ensancha el cuerpo del torso hacia delante (la espalda, la cola y el cuello no se
+    mueven): a partir de `desde` (fracción del alto) crece hasta `extra` del ancho del
+    cuerpo en el vientre y vuelve a su ancho en la pelvis, con un perfil suave. El lienzo
+    crece por la derecha; las anclas (en vertical por el eje del cuerpo) no cambian."""
+    import cv2
+    a = np.array(im)
+    m = mayor(traje(im))
+    y0, y1 = caja_y(m)
+    h, w = m.shape
+    xl = np.array([np.nonzero(m[y])[0].min() if m[y].any() else -1 for y in range(h)], np.float32)
+    xr = np.array([np.nonzero(m[y])[0].max() if m[y].any() else -1 for y in range(h)], np.float32)
+    ok = xl >= 0
+    xl = ndimage.median_filter(np.where(ok, xl, np.nanmedian(xl[ok])), 15)
+    ancho = float((xr - xl)[ok].max())
+    t = np.clip((np.arange(h) - (y0 + desde * (y1 - y0))) / max((1.0 - desde) * (y1 - y0), 1.0), 0.0, 1.0)
+    f = 1.0 + extra * np.sin(np.pi * t) ** 2 * (1.0 - 0.25 * t)
+    f = ndimage.gaussian_filter1d(f, 6)
+    pad = int(extra * ancho) + 8
+    xx = np.tile(np.arange(w + pad, dtype=np.float32), (h, 1))
+    src = np.where(xx < xl[:, None], xx, xl[:, None] + (xx - xl[:, None]) / f[:, None])
+    yy = np.tile(np.arange(h, dtype=np.float32)[:, None], (1, w + pad))
+    prem = a.astype(np.float32)
+    prem[..., :3] *= prem[..., 3:] / 255.0
+    prem = np.pad(prem, ((0, 0), (0, pad), (0, 0)))
+    out = cv2.remap(prem, src.astype(np.float32), yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    al = np.clip(out[..., 3:], 0, 255)
+    out[..., :3] = out[..., :3] * 255.0 / np.maximum(al, 1.0)
+    out[..., 3:] = al
+    return sangrar(Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)))
+
+
+def sangrar(im: Image.Image) -> Image.Image:
+    """El color de los píxeles casi transparentes del borde se toma del píxel firme más
+    cercano: tras estirar o girar una pieza quedan oscuros y se ve un cerco negro al dibujarla."""
+    a = np.array(im)
+    firme = a[..., 3] > 200
+    _, (iy, ix) = ndimage.distance_transform_edt(~firme, return_indices=True)
+    dudoso = ~firme
+    a[dudoso, :3] = a[iy[dudoso], ix[dudoso], :3]
+    return Image.fromarray(a)
+
+
+def engrosar(im: Image.Image, an: list, k: float) -> tuple:
+    """Estira una pieza a lo ancho (el eje de la pieza es vertical: queda más gruesa)."""
+    im2 = im.convert("RGBa").resize((round(im.width * k), im.height), Image.LANCZOS).convert("RGBA")
+    return sangrar(im2), [(x * k, y) for x, y in an]
+
+
+def brazo_izquierdo(personaje: str, upper: float, fore: float) -> tuple:
+    """Brazo izquierdo dibujado aparte (`<p>_brazo_izq.png`, 1024x1024 sobre negro, sin anillo,
+    visto como se ve la mano izquierda desde el lado derecho del personaje: el puño de la mano
+    de atrás no es el de la derecha girado). Lo parte en `upper_arm_l` y `forearm_l` por el
+    codo, que cae donde le toca por el reparto de huesos (`upper`/`fore`), con el codo
+    redondeado en las dos. Devuelve (piezas, anclas) o None si no hay archivo."""
+    ruta = os.path.join(hp.ORIGEN, personaje, personaje + "_brazo_izq.png")
+    if not os.path.exists(ruta):
+        return None
+    rgb = np.array(Image.open(ruta).convert("RGB")).astype(np.float32)
+    a = hp.quitar_fondo_negro(rgb)
+    negro_opaco(a, rgb)
+    solido = a[..., 3] > 128
+    ys, xs = np.nonzero(solido)
+    y0, y1 = int(ys.min()), int(ys.max())
+    largo = y1 - y0
+    arriba = solido.copy()
+    arriba[:y0 + int(0.03 * largo)] = False
+    arriba[y0 + int(0.09 * largo):] = False
+    hombro = (float(np.nonzero(arriba)[1].mean()), y0 + 0.06 * largo)
+    blanco = solido & (rgb.min(axis=2) > 150)
+    blanco[:y1 - int(0.2 * largo)] = False
+    py, px = np.nonzero(blanco)
+    puno = (float(px.mean()), float(py.mean()))
+    t = upper / (upper + fore)
+    codo = (hombro[0] + (puno[0] - hombro[0]) * t, hombro[1] + (puno[1] - hombro[1]) * t)
+    h, w = solido.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    # el corte pasa por el codo en perpendicular al brazo (el brazo no es vertical)
+    d = np.array(puno) - np.array(hombro)
+    d /= np.linalg.norm(d)
+    lado = (xx - codo[0]) * d[0] + (yy - codo[1]) * d[1]
+    disco = (xx - codo[0]) ** 2 + (yy - codo[1]) ** 2 <= (BRAZO_IZQ_CODO * largo) ** 2
+    piezas, anclas = {}, {}
+    for nombre, mask, (pa, pb) in (("upper_arm_l", (lado < 0) | disco, (hombro, codo)),
+                                   ("forearm_l", (lado >= 0) | disco, (codo, puno))):
+        im = a.copy()
+        im[~mask, 3] = 0
+        img = Image.fromarray(im)
+        bx0, by0, bx1, by1 = img.getbbox()
+        bx0, by0 = max(0, bx0 - hp.MARGEN), max(0, by0 - hp.MARGEN)
+        img = ImageOps.expand(img.crop((bx0, by0, min(w, bx1 + hp.MARGEN), min(h, by1 + hp.MARGEN))), hp.MARGEN)
+        pa, pb = (pa[0] - bx0 + hp.MARGEN, pa[1] - by0 + hp.MARGEN), (pb[0] - bx0 + hp.MARGEN, pb[1] - by0 + hp.MARGEN)
+        e = BRAZO_IZQ_ESCALA
+        piezas[nombre] = sangrar(img.convert("RGBa").resize((round(img.width * e), round(img.height * e)), Image.LANCZOS).convert("RGBA"))
+        anclas[nombre] = [(pa[0] * e, pa[1] * e), (pb[0] * e, pb[1] * e)]
+    piezas["forearm_l"] = fundir_tapa(piezas["forearm_l"], anclas["forearm_l"][0][1], 0.8)
+    return piezas, anclas
+
+
 def halo(im: Image.Image) -> Image.Image:
     """Aura de neón: línea brillante en el borde de la silueta y resplandor a los dos lados."""
     g = HALO_MARGEN
@@ -556,9 +672,20 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
         encajar_cabeza(piezas, an, torso_len, head_r, personaje in CABEZA_EN_ALTURA)
         for nombre, k in FUNDIR.items():
             piezas[nombre] = fundir_tapa(piezas[nombre], an[nombre][0][1], k)
-    piezas["upper_arm_l"] = piezas["upper_arm"]
-    piezas["forearm_l"] = sin_anillo(piezas["forearm"])
-    an["upper_arm_l"], an["forearm_l"] = an["upper_arm"], an["forearm"]
+    for nombre, k in ENSANCHAR.get(personaje, {}).items():
+        if nombre == "torso":
+            piezas["torso"] = barriga(piezas["torso"], *k)
+        else:
+            piezas[nombre], an[nombre] = engrosar(piezas[nombre], an[nombre], k)
+    izq = brazo_izquierdo(personaje, HUESOS.get(personaje, {}).get("upper_arm", 32.0),
+                          HUESOS.get(personaje, {}).get("fore_arm", 30.0))
+    if izq:
+        piezas.update(izq[0])
+        an.update(izq[1])
+    else:
+        piezas["upper_arm_l"] = piezas["upper_arm"]
+        piezas["forearm_l"] = sin_anillo(piezas["forearm"])
+        an["upper_arm_l"], an["forearm_l"] = an["upper_arm"], an["forearm"]
     guardar(personaje, piezas)
     return an
 

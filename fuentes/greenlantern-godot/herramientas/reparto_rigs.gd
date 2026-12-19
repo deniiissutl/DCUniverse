@@ -4,7 +4,9 @@ extends Node
 ## Bajo (auras PNG). Guarda una captura por pose en `shots` y sale.
 ## Uso (con ventana: en headless no se renderiza), desde el ejecutor de pruebas:
 ##   Godot_console.exe --path . res://pruebas/Runner.tscn -- guion=reparto shots=DIR
-## Con `solo=LOOK` dibuja ese personaje grande (escala 4) en las poses de `POSES_SOLO`, en fila.
+## Con `solo=LOOK` dibuja ese personaje grande en las poses de `POSES_SOLO`, en fila; con
+## `separadas=1`, además, una captura por pose sin las vecinas (`solo_LOOK_POSE.png`), para
+## revisar brazos extendidos que en la fila entran en la celda de al lado.
 
 const LOOKS := ["sinestro", "kilowog", "tomar_re", "salaak", "arisia", "katma", "chp", "gnort"]
 const POSES := ["idle", "jab_r", "hover"]
@@ -14,6 +16,7 @@ const ESCALA_SOLO := 2.0
 
 var dir: String = ""
 var solo: String = ""
+var separadas: bool = false
 var rigs: Array = []
 
 
@@ -23,6 +26,8 @@ func _ready() -> void:
 			dir = a.substr(6)
 		elif a.begins_with("solo="):
 			solo = a.substr(5)
+		elif a == "separadas=1":
+			separadas = true
 	var fondo := ColorRect.new()
 	fondo.color = Color(0.07, 0.09, 0.12)
 	fondo.size = Vector2(1920, 1080)
@@ -75,18 +80,35 @@ func _hacer() -> void:
 func _hacer_solo() -> void:
 	var poses: Array = POSES_SOLO.filter(func(p: String) -> bool: return Hal.POSES.has(p))
 	var paso: float = 1920.0 / poses.size()
+	var fila: Array = []
 	for i in poses.size():
-		var r: RigBase = HalRig.new() if solo == "hal" else LanternRig.new().setup(solo)
-		r.position = Vector2(paso * (i + 0.5), 1000)
-		r.scale = Vector2(ESCALA_SOLO, ESCALA_SOLO)
-		add_child(r)
-		r.set_pose(Hal.POSES[poses[i]], 100.0)
-		r.snap_pose()
+		fila.append(_rig_solo(poses[i], Vector2(paso * (i + 0.5), 1000)))
+	await _captura("solo_%s" % solo)
+	if separadas:
+		for r: Node in fila:
+			r.queue_free()
+		for p: String in poses:
+			var r: RigBase = _rig_solo(p, Vector2(960, 1000))
+			await _captura("solo_%s_%s" % [solo, p])
+			r.queue_free()
+	print("RUNNER OK reparto solo=%s %s" % [solo, poses])
+	get_tree().quit()
+
+
+func _rig_solo(pose: String, pos: Vector2) -> RigBase:
+	var r: RigBase = HalRig.new() if solo == "hal" else LanternRig.new().setup(solo)
+	r.position = pos
+	r.scale = Vector2(ESCALA_SOLO, ESCALA_SOLO)
+	add_child(r)
+	r.set_pose(Hal.POSES[pose], 100.0)
+	r.snap_pose()
+	return r
+
+
+func _captura(nombre: String) -> void:
 	for f in 6:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	if dir != "":
 		DirAccess.make_dir_recursive_absolute(dir)
-		get_viewport().get_texture().get_image().save_png("%s/solo_%s.png" % [dir, solo])
-	print("RUNNER OK reparto solo=%s %s" % [solo, poses])
-	get_tree().quit()
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, nombre])

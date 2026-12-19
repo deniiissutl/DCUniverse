@@ -1,5 +1,13 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.18 — Kilowog, G'nort y Ch'p: cabeza, mano de atrás y volumen (desarrollo)
+- Kilowog: la cabeza baja a su sitio sobre los trapecios (ya no flota sin cuello) y el brazo de atrás usa su dibujo propio (`kilowog_brazo_izq.png`): el puño se ve por el lado del pulgar, no del revés. El codo cae donde le toca por los huesos.
+- G'nort y Ch'p: la cabeza sube de tamaño hasta el de su figura de referencia (radio 21 y 23 en vez de 15 y 17), se encaja por el cuello de pelo y conserva la altura del cuello. Sin el muñón del cuello ni el cuello cortado en plano.
+- G'nort: barriga redonda como la de su figura (el torso crece hacia delante, la espalda y la cola no se mueven), piernas y brazos más gruesos y antebrazo a la medida del brazo en el codo.
+- Ch'p: miembros algo más gruesos y cabeza más grande, sin perder su escala.
+- Brazo izquierdo propio: si existe `origen/<p>/<p>_brazo_izq.png`, `lanterns_piezas.py` lo parte en `upper_arm_l` y `forearm_l` por el codo. Arisia, Katma, Ch'p y G'nort lo usarán cuando haya dibujo (prompt en `docs/PROMPTS_LANTERNS.md`); hasta entonces usan el brazo derecho sin anillo.
+- Herramientas: las piezas estiradas o escaladas rellenan el color de los bordes casi transparentes (acaba el cerco negro); `validar_piezas.py` solo cuenta como cerco el borde oscuro junto a un cuerpo claro. Arisia, Katma, Ch'p y G'nort: 0 fallos. `guion=reparto solo=<look> separadas=1` captura cada pose por separado.
+
 ## 0.3.17 — Arisia, Katma Tui y Ch'p: uniones limpias (desarrollo)
 - Cuello: el torso de Arisia y Katma ya no trae el muñón del cuello cortado en plano (la mancha de piel o granate tras la nuca). La cabeza se encaja por el cuello de su uniforme, centrada y justo dentro del cuello del torso. Antes, la de Arisia se centraba por las puntas del pelo y quedaba adelantada.
 - Cadera y glúteo: la cara de corte elíptica de la pierna del maillot se pinta como la malla negra del muslo (con los colores del propio muslo) y su borde de abajo se funde con él. Ya no hay escalón entre el maillot y la pierna.

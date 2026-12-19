@@ -107,7 +107,12 @@ def validar(personaje: str, anclas: dict, huesos: dict) -> list:
             fallos.append("%s/%s: %d px semitransparentes dentro (x %d-%d, y %d-%d)" % (
                 personaje, pieza, agujero.sum(), xs.min(), xs.max(), ys.min(), ys.max()))
         borde = (al > 0) & ~ndimage.binary_erosion(al > 0)
-        cerco = borde & (al < 60) & (px[..., :3].max(axis=2) < 30) & ~fundida
+        # cerco: borde casi transparente y oscuro junto a un cuerpo claro (el trazo oscuro del
+        # dibujo, junto a otro trazo oscuro, no cuenta)
+        firme = al > 200
+        _, (iy, ix) = ndimage.distance_transform_edt(~firme, return_indices=True)
+        junto_claro = px[..., :3].max(axis=2)[iy, ix] >= 70
+        cerco = borde & (al < 60) & (px[..., :3].max(axis=2) < 30) & junto_claro & ~fundida
         if cerco.sum() > MAX_CERCO * max(borde.sum(), 1):
             fallos.append("%s/%s: cerco oscuro en %d px del borde" % (personaje, pieza, cerco.sum()))
         if pieza in HUESOS:
