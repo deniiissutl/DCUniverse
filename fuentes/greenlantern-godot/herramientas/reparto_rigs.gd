@@ -10,7 +10,7 @@ const LOOKS := ["sinestro", "kilowog", "tomar_re", "salaak", "arisia", "katma", 
 const POSES := ["idle", "jab_r", "hover"]
 const ESCALA := 1.5
 const POSES_SOLO := ["idle", "ready", "jab_r", "big", "slam", "fly", "kneel"]
-const ESCALA_SOLO := 2.4
+const ESCALA_SOLO := 2.0
 
 var dir: String = ""
 var solo: String = ""

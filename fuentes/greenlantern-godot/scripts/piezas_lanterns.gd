@@ -25,7 +25,7 @@ const ANCLAS := {
 	},
 	"arisia": {
 		"torso": [Vector2(108, 95), Vector2(108, 493)],
-		"head": [Vector2(76, 116), Vector2(76, 216)],
+		"head": [Vector2(194, 119), Vector2(194, 220)],
 		"upper_arm": [Vector2(49, 54), Vector2(46, 222)],
 		"thigh": [Vector2(69, 55), Vector2(68, 327)],
 		"shin": [Vector2(63, 49), Vector2(58, 338)],
@@ -36,7 +36,7 @@ const ANCLAS := {
 	},
 	"katma": {
 		"torso": [Vector2(117, 95), Vector2(117, 500)],
-		"head": [Vector2(118, 117), Vector2(118, 219)],
+		"head": [Vector2(129, 118), Vector2(129, 219)],
 		"upper_arm": [Vector2(53, 56), Vector2(48, 227)],
 		"thigh": [Vector2(68, 54), Vector2(71, 319)],
 		"shin": [Vector2(62, 44), Vector2(57, 303)],
@@ -46,14 +46,14 @@ const ANCLAS := {
 		"forearm_l": [Vector2(48, 64), Vector2(87, 392)],
 	},
 	"chp": {
-		"torso": [Vector2(255, 72), Vector2(255, 377)],
-		"head": [Vector2(92, 102), Vector2(92, 191)],
-		"upper_arm": [Vector2(55, 44), Vector2(52, 176)],
+		"torso": [Vector2(254, 72), Vector2(254, 377)],
+		"head": [Vector2(88, 102), Vector2(88, 191)],
+		"upper_arm": [Vector2(55, 44), Vector2(51, 176)],
 		"thigh": [Vector2(71, 39), Vector2(85, 225)],
 		"shin": [Vector2(63, 35), Vector2(53, 230)],
 		"forearm": [Vector2(49, 51), Vector2(79, 300)],
 		"boot": [Vector2(43, 72), Vector2(43, 124)],
-		"upper_arm_l": [Vector2(55, 44), Vector2(52, 176)],
+		"upper_arm_l": [Vector2(55, 44), Vector2(51, 176)],
 		"forearm_l": [Vector2(49, 51), Vector2(79, 300)],
 	},
 	"gnort": {
@@ -72,4 +72,7 @@ const ANCLAS := {
 ## Huesos propios del esqueleto (unidades) para los looks con piezas que los necesitan.
 const HUESOS := {
 	"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thigh": 46.0, "shin": 43.5, "upper_arm": 35.0, "fore_arm": 45.0},
+	"arisia": {"upper_arm": 20.5, "fore_arm": 41.5},
+	"katma": {"upper_arm": 21.2, "fore_arm": 40.8},
+	"chp": {"upper_arm": 21.5, "fore_arm": 40.5},
 }

@@ -1,5 +1,13 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.17 — Arisia, Katma Tui y Ch'p: uniones limpias (desarrollo)
+- Cuello: el torso de Arisia y Katma ya no trae el muñón del cuello cortado en plano (la mancha de piel o granate tras la nuca). La cabeza se encaja por el cuello de su uniforme, centrada y justo dentro del cuello del torso. Antes, la de Arisia se centraba por las puntas del pelo y quedaba adelantada.
+- Cadera y glúteo: la cara de corte elíptica de la pierna del maillot se pinta como la malla negra del muslo (con los colores del propio muslo) y su borde de abajo se funde con él. Ya no hay escalón entre el maillot y la pierna.
+- Hombro, codo y rodilla: la tapa redonda de arriba del brazo, el antebrazo y la espinilla se funde con la pieza de debajo. Brazo y antebrazo usan el reparto de largo de la hoja (mismo largo total que Hal): antes el antebrazo quedaba con la mitad de grosor que el brazo en el codo y el brazo extendido se veía deformado.
+- Bordes: el negro del traje que el quitado de fondo volvía en parte transparente (costuras, paneles laterales de Katma, rodilla, cara de corte) vuelve a ser opaco. Se acaban los bordes sucios que dejaban ver el fondo.
+- Ch'p: el hueco de fondo entre la cola y la espalda se cierra con el pelaje de la cola, en sombra junto a la espalda, y la costura se repasa con el inpainting de OpenCV. Su cabeza se centra en el cuello del uniforme y conserva la altura, para que el brazo no le tape el hocico al golpear.
+- Herramientas: `herramientas/lanterns_piezas.py` hace todo esto al recortar las piezas (necesita `opencv-python-headless`). El nuevo `herramientas/validar_piezas.py` comprueba pivotes, márgenes de recorte, píxeles semitransparentes dentro de cada pieza, cerco oscuro y el escalón de grosor en codo y rodilla. Arisia, Katma y Ch'p pasan de 21 fallos a 0. La hoja de revisión `guion=reparto solo=<look>` dibuja las poses algo más pequeñas para que no se solapen.
+
 ## 0.3.16 — Kilowog corregido: proporciones, cuello y hombro (desarrollo)
 - Kilowog con piezas tiene su propio esqueleto, medido en su figura ilustrada: piernas y antebrazos más largos, cabeza en proporción y algo más de alto. Antes usaba los huesos del Kilowog vectorial, con piernas muy cortas, y las piezas salían estrechadas (piernas finas y brazos cortos frente a un torso enorme). Los huesos se guardan en `PiezasLanterns.HUESOS`.
 - Cuello y nuca: el torso ya no trae el muñón del cuello cortado en plano, que asomaba delante de la cabeza, y la cabeza ya no trae la banda gris del cuello del traje en la nuca. El cuello de la cabeza entra limpio bajo el cuello del uniforme. Se quita la recolocación de cabeza y hombro que solo servía al dibujo vectorial.

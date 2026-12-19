@@ -14,8 +14,12 @@ Origen: herramientas/origen/<personaje>/ (prompts y notas en docs/PROMPTS_LANTER
   El brazo izquierdo (el de atrás) es el mismo brazo sin el anillo.
 - Auras del perfil Bajo (`<pieza>__halo.png`): contorno de neón generado aquí a partir de la
   silueta de cada pieza (mismo margen y colores que las de Hal).
+- Uniones de Arisia, Katma y Ch'p (`UNIONES`): ver las constantes de abajo; la cola de Ch'p
+  usa OpenCV (`pip install opencv-python-headless`).
 Salida: assets/art/<personaje>/<pieza>.png y <pieza>__halo.png, y scripts/piezas_lanterns.gd
-(anclas; lo lee `LanternRig.setup`). No editar ese script a mano: se regenera.
+(anclas y huesos; lo lee `LanternRig.setup`). No editar ese script a mano: se regenera.
+Después: `python herramientas/validar_piezas.py` (pivotes, alfa y uniones) y, en Godot,
+`guion=reparto solo=<personaje>` para verlo.
 """
 import os
 
@@ -47,6 +51,41 @@ CORTES = {"chp": [215]}
 # borra el cuello, para que se vea el de la cabeza bajo el cuello del uniforme, y se rellena
 # el hueco con el sombreado de alrededor
 TORSO_SIN_CUELLO = ["kilowog"]
+# Uniones pulidas (0.3.17): Gemini dibuja en estas hojas el negro del traje casi igual que el
+# fondo, el muñón del cuello asomando sobre el cuello del uniforme y la pierna del maillot
+# como una cara de corte elíptica. Para ellos:
+# - el negro interior de cada pieza queda opaco (antes se volvía en parte transparente y
+#   dejaba ver el fondo por las costuras y el borde: bordes sucios);
+# - la cabeza se encaja por el cuello del uniforme (su centro y su altura), no por la
+#   parte más baja de la pieza (en Arisia, las puntas del pelo);
+# - los extremos de arriba de brazo, antebrazo y espinilla se funden con la pieza de debajo
+#   (sin la tapa redonda dura en hombro, codo y rodilla).
+UNIONES = ["arisia", "katma", "chp"]
+# torso con el muñón del cuello cortado en plano (piel o granate sobre el cuello del traje)
+# y la cara de corte de la pierna del maillot: se quita el muñón y la cara se pinta como la
+# malla negra de la pierna, fundida por abajo con el muslo
+SIN_MUNON = ["arisia", "katma"]
+CADERA = ["arisia", "katma"]
+NECK_LEN = 8.0          # HalRig: unidades entre el pecho y la cabeza (neck_len + head_r)
+CABEZA_BAJO_CUELLO = 1.5  # unidades que el cuello de la cabeza entra bajo el del torso
+SOLIDO_DESDE = 3        # píxeles desde el exterior a partir de los que el negro es opaco
+NEGRO_FONDO = 6         # canal máximo (mediana) de un hueco que es fondo y no traje negro
+# cabeza encajada también en altura en el cuello del torso; Ch'p, sin cuello, la conserva
+# (más baja, el brazo le taparía el hocico al golpear) y solo se centra
+CABEZA_EN_ALTURA = ["arisia", "katma"]
+# brazo con el reparto de largo de la hoja: Gemini dibuja el antebrazo (con el guante) casi
+# el doble de largo que el brazo; estirados a los huesos de Hal (32 y 30), el antebrazo
+# quedaba con la mitad de grosor que el brazo en el codo (escalón y brazo deformado al
+# extenderlo). Se reparte el largo total de Hal en la proporción de la hoja.
+BRAZO_HOJA = ["arisia", "katma", "chp"]
+BRAZO_TOTAL = 62.0      # HalRig: upper_arm + fore_arm
+COLA = ["chp"]          # cola en la misma pieza que el torso, con fondo entre las dos
+COLA_CIERRE = 12        # píxeles: hasta qué ancho se cierra el hueco entre cola y espalda
+FUNDIR = {"upper_arm": 0.55, "forearm": 0.8, "shin": 0.8}  # fracción de la tapa que se funde
+CADERA_DESDE = 0.72     # fracción del alto del torso desde la que se busca la cara de corte
+CADERA_OSCURO = 64      # canal máximo por debajo del cual un píxel es la cara de corte
+CADERA_FUNDIDO = 9.0    # píxeles: el borde de abajo de la cadera se funde con el muslo
+MALLA_PERCENTILES = (12, 80)  # sombra y luz de la malla, tomadas del brillo del muslo
 CUELLO_ALTO = 0.3       # fracción superior del torso donde se busca el muñón
 HUECO_MIN = 5000        # píxeles: mancha negra lisa a partir de la cual es un hueco
 COLLAR_DESDE = 0.5      # fracción del alto de la cabeza desde la que se busca el collar
@@ -276,6 +315,198 @@ def torso_sin_cuello(im: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+def negro_opaco(rgba: np.ndarray, rgb: np.ndarray) -> None:
+    """El negro del traje que queda dentro de la silueta de una pieza (costuras, paneles,
+    hueco del hombro) vuelve a ser opaco: `quitar_fondo_negro` lo toma por fondo cuando toca
+    el borde por un hueco del contorno."""
+    mx = rgb.max(axis=2)
+    dentro = ndimage.binary_fill_holes(ndimage.binary_closing(mx > 22, iterations=3))
+    # un hueco de fondo de verdad (el que queda entre la cola de Ch'p y su espalda) es negro
+    # puro; el negro del traje no baja de ~10
+    lab, n = ndimage.label(dentro & (mx <= 22))
+    for i in range(1, n + 1):
+        m = lab == i
+        if np.median(mx[m]) < NEGRO_FONDO:
+            dentro &= ~m
+    # negro del traje abierto al borde (la rodilla de Katma): dentro de la silueta cerrada y
+    # más claro que el fondo; el cierre no crece por los bordes convexos, así que el
+    # antialias del contorno sigue siendo suave
+    dentro |= ndimage.binary_closing(mx > 22, iterations=10) & (mx >= 2 * NEGRO_FONDO)
+    rgba[dentro, :3] = rgb[dentro].astype(np.uint8)
+    rgba[dentro, 3] = 255
+
+
+def solidificar(im: Image.Image) -> Image.Image:
+    """El negro semitransparente que queda dentro de una pieza, a más de `SOLIDO_DESDE`
+    píxeles de su exterior (la rodilla de Katma, que toca el borde y el relleno de huecos no
+    alcanza), pasa a opaco; el contorno conserva su antialias y el brillo verde del anillo, su
+    transparencia."""
+    a = np.array(im)
+    al = a[..., 3]
+    rgb = a[..., :3].astype(np.int32)
+    hondo = ndimage.distance_transform_edt(al > 0) > SOLIDO_DESDE
+    oscuro = (rgb.max(axis=2) < 70) & ~(rgb[..., 1] > rgb[..., 0] + 20)
+    a[hondo & oscuro & (al < 255), 3] = 255
+    return Image.fromarray(a)
+
+
+def mayor(mask: np.ndarray) -> np.ndarray:
+    lab, n = ndimage.label(mask)
+    if n == 0:
+        return mask
+    return lab == 1 + int(np.argmax(ndimage.sum(mask, lab, range(1, n + 1))))
+
+
+def torso_sin_munon(im: Image.Image) -> Image.Image:
+    """Quita el muñón del cuello (piel o granate, cortado en plano) que asoma sobre el cuello
+    del uniforme: la cabeza, que va debajo del torso, pone su propio cuello."""
+    a = np.array(im).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    vis = a[..., 3] > 0
+    y0, y1 = caja_y(vis)
+    alto = int(y0 + 0.16 * (y1 - y0))
+    munon = vis & (r > g + 12) & (r > 40)
+    munon[alto:] = False
+    if not munon.any():
+        return im
+    munon = mayor(munon)
+    verde = g > r + 10
+    quitar = ndimage.binary_dilation(munon, iterations=3) & vis & ~verde
+    quitar[alto:] = False
+    a[quitar, 3] = 0
+    a[~mayor(a[..., 3] > 0), 3] = 0
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def malla(muslo: Image.Image) -> tuple:
+    """Colores de sombra y luz de la malla negra, sacados del muslo (mismo negro brillante)."""
+    a = np.array(muslo).astype(np.float32)
+    px = a[a[..., 3] > 200][:, :3]
+    lum = px.mean(axis=1)
+    lo, hi = np.percentile(lum, MALLA_PERCENTILES)
+    return px[np.abs(lum - lo) < 4].mean(axis=0), px[np.abs(lum - hi) < 4].mean(axis=0)
+
+
+def cadera(im: Image.Image, muslo: Image.Image) -> Image.Image:
+    """La cara de corte de la pierna del maillot (elipse oscura bajo la línea de la pierna)
+    se pinta como la malla negra del muslo, con la luz arriba delante, y su borde de abajo
+    se funde con el muslo que va debajo: sin el escalón en la cadera y el glúteo."""
+    from PIL import ImageDraw
+    from scipy.spatial import ConvexHull
+    a = np.array(im).astype(np.float32)
+    al = a[..., 3]
+    vis = al > 128
+    y0, y1 = caja_y(vis)
+    desde = int(y0 + CADERA_DESDE * (y1 - y0))
+    ys, xs = np.nonzero(vis[desde:])
+    pts = np.c_[xs, ys + desde]
+    casco_img = Image.new("L", im.size, 0)
+    ImageDraw.Draw(casco_img).polygon([tuple(map(float, p)) for p in pts[ConvexHull(pts).vertices]], fill=1)
+    casco = np.array(casco_img, bool)
+    casco[:desde] = False
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    oscuro = (a[..., :3].max(axis=2) < CADERA_OSCURO) & (g - np.maximum(r, b) < 20)
+    cara = casco & ((al < 128) | oscuro)
+    cara = ndimage.binary_opening(cara, iterations=2)
+    if not cara.any():
+        return im
+    cara = ndimage.binary_closing(mayor(cara), iterations=3) & casco
+    cy, cx = [float(v.mean()) for v in np.nonzero(cara)]
+    rad = max(np.sqrt(cara.sum() / np.pi), 1.0)
+    yy, xx = np.mgrid[:a.shape[0], :a.shape[1]]
+    d = np.clip(np.hypot((yy - (cy - rad * 0.45)) / rad, (xx - (cx + rad * 0.35)) / rad), 0.0, 1.5) / 1.5
+    sombra, luz = malla(muslo)
+    col = luz[None, None] * (1 - d[..., None]) + sombra[None, None] * d[..., None]
+    suave = ndimage.gaussian_filter(cara.astype(np.float32), 1.2)[..., None]
+    a[..., :3] = a[..., :3] * (1 - suave) + col * suave
+    a[cara, 3] = 255
+    # borde de abajo fundido (el de arriba es la línea de la pierna del maillot)
+    dist = ndimage.distance_transform_edt(a[..., 3] > 128)
+    abajo = cara & (yy > cy)
+    a[abajo, 3] *= np.clip(dist[abajo] / CADERA_FUNDIDO, 0.0, 1.0)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def cuello_uniforme(im: Image.Image, desde: float) -> tuple:
+    """(x media, y de arriba) del verde del cuello del uniforme bajo `desde` (fracción del
+    alto de la pieza)."""
+    a = np.array(im).astype(np.int32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    vis = a[..., 3] > 128
+    y0, y1 = caja_y(vis)
+    verde = vis & (g > r + 25) & (g > b + 10)
+    verde[:int(y0 + desde * (y1 - y0))] = False
+    ys, xs = np.nonzero(mayor(verde))
+    return float(xs.mean()), float(ys.min())
+
+
+def encajar_cabeza(piezas: dict, an: dict, torso_len: float, head_r: float, en_altura: bool) -> None:
+    """Ancla la cabeza de modo que el cuello de su uniforme quede justo dentro del cuello del
+    torso, con el esqueleto en reposo: centrado y, con `en_altura`, un poco por debajo de su
+    borde (sin él se queda la altura de `anclas_hoja`)."""
+    (tx, pc), (_, pp) = an["torso"]
+    s = (pp - pc) / torso_len
+    m = mayor(traje(piezas["torso"]))  # sin motas de la cola de Ch'p
+    ty0, ty1 = caja_y(m)
+    arriba = m.copy()
+    arriba[int(ty0 + 0.04 * (ty1 - ty0)):] = False
+    kx = float(np.nonzero(arriba)[1].mean())
+    ky = float(ty0) + CABEZA_BAJO_CUELLO * s
+    hx, hy = cuello_uniforme(piezas["head"], 0.6)
+    cx = hx + (tx - kx)
+    cy = hy + (pc - (NECK_LEN + head_r) * s - ky) if en_altura else an["head"][0][1]
+    an["head"] = [(cx, cy), (cx, cy + head_r * s)]
+
+
+def fundir_tapa(im: Image.Image, y_ancla: float, k: float) -> Image.Image:
+    """Funde la tapa redonda de arriba de un miembro (la que queda por encima de su
+    articulación) con la pieza que va debajo: alfa de 0 a 1 en la fracción `k` de la tapa."""
+    a = np.array(im).astype(np.float32)
+    y0 = caja_y(a[..., 3] > 40)[0]
+    alto = max((y_ancla - y0) * k, 1.0)
+    t = np.clip((np.arange(a.shape[0]) - y0) / alto, 0.0, 1.0)
+    a[..., 3] *= (t * t * (3 - 2 * t))[:, None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def cola_cerrada(im: Image.Image) -> Image.Image:
+    """Cierra el hueco de fondo entre la cola y la espalda (Ch'p): se rellena con el pelaje de
+    la cola más cercano, como si su base siguiera por detrás del torso, y la costura entre el
+    relleno y el resto se repasa con el inpainting de OpenCV (Telea) para que no quede escalón
+    de color. Quedan opacos el hueco y su cerco semitransparente oscuro."""
+    import cv2
+    a = np.array(im)
+    al = a[..., 3]
+    solido = al > 200
+    hueco = ndimage.binary_fill_holes(ndimage.binary_closing(solido, iterations=COLA_CIERRE)) & ~solido
+    hueco = ndimage.binary_opening(hueco, iterations=1)
+    if hueco.sum() < 50:
+        return im
+    r, g, b = [a[..., i].astype(np.int32) for i in range(3)]
+    pelo = solido & (r > g + 12) & (r > b + 12)
+    # pelaje de dentro de la cola (sin su contorno oscuro, que dejaría rayas)
+    nucleo = ndimage.binary_erosion(pelo, iterations=5) & ((r + g + b) / 3 > 60)
+    _, (iy, ix) = ndimage.distance_transform_edt(~nucleo, return_indices=True)
+    relleno = a[iy, ix, :3].astype(np.float32)
+    relleno = np.dstack([ndimage.gaussian_filter(relleno[..., i], 3.0) for i in range(3)])
+    # en sombra junto a la espalda, que lo tapa
+    traje = solido & ~pelo
+    cerca = np.clip(ndimage.distance_transform_edt(~traje) / COLA_CIERRE, 0.0, 1.0)
+    relleno *= (0.5 + 0.5 * cerca)[..., None]
+    a[hueco, :3] = np.clip(relleno[hueco], 0, 255).astype(np.uint8)
+    a[hueco, 3] = 255
+    # rendijas semitransparentes que quedan dentro de la silueta (cola contra la espalda)
+    dentro = ndimage.binary_fill_holes(ndimage.binary_closing(a[..., 3] > 200, iterations=3))
+    rendija = dentro & (a[..., 3] < 255)
+    a[rendija, 3] = 255
+    costura = ndimage.binary_dilation(hueco, iterations=2) & ~ndimage.binary_erosion(hueco, iterations=2) & (a[..., 3] > 0)
+    costura |= ndimage.binary_dilation(rendija, iterations=1) & dentro
+    bgr = cv2.cvtColor(np.ascontiguousarray(a[..., :3]), cv2.COLOR_RGB2BGR)
+    bgr = cv2.inpaint(bgr, costura.astype(np.uint8) * 255, 3, cv2.INPAINT_TELEA)
+    a[costura, :3] = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)[costura]
+    return Image.fromarray(a)
+
+
 def halo(im: Image.Image) -> Image.Image:
     """Aura de neón: línea brillante en el borde de la silueta y resplandor a los dos lados."""
     g = HALO_MARGEN
@@ -302,11 +533,29 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
     rgb = np.array(Image.open(os.path.join(hp.ORIGEN, personaje, personaje + "_piezas_hoja.png"))
                    .convert("RGB")).astype(np.float32)
     rgba = hp.quitar_fondo_negro(rgb)
+    if personaje in UNIONES:
+        negro_opaco(rgba, rgb)
     piezas = {n: hp.limpiar(recortar(rgba, m)) for n, m in zip(NOMBRES, componentes(rgba, CORTES.get(personaje, [])))}
+    if personaje in UNIONES:
+        piezas = {n: solidificar(im) for n, im in piezas.items()}
     an = anclas_hoja(piezas, torso_len, head_r)
     if personaje in TORSO_SIN_CUELLO:
         piezas["torso"] = torso_sin_cuello(piezas["torso"])
         piezas["head"] = cabeza_sin_collar(piezas["head"])
+    if personaje in SIN_MUNON:
+        piezas["torso"] = torso_sin_munon(piezas["torso"])
+    if personaje in CADERA:
+        piezas["torso"] = cadera(piezas["torso"], piezas["thigh"])
+    if personaje in COLA:
+        piezas["torso"] = cola_cerrada(piezas["torso"])
+    if personaje in BRAZO_HOJA:
+        largo = {n: float(np.hypot(*np.subtract(an[n][1], an[n][0]))) for n in ("upper_arm", "forearm")}
+        k = BRAZO_TOTAL / (largo["upper_arm"] + largo["forearm"])
+        HUESOS[personaje] = {"upper_arm": round(largo["upper_arm"] * k, 1), "fore_arm": round(largo["forearm"] * k, 1)}
+    if personaje in UNIONES:
+        encajar_cabeza(piezas, an, torso_len, head_r, personaje in CABEZA_EN_ALTURA)
+        for nombre, k in FUNDIR.items():
+            piezas[nombre] = fundir_tapa(piezas[nombre], an[nombre][0][1], k)
     piezas["upper_arm_l"] = piezas["upper_arm"]
     piezas["forearm_l"] = sin_anillo(piezas["forearm"])
     an["upper_arm_l"], an["forearm_l"] = an["upper_arm"], an["forearm"]
