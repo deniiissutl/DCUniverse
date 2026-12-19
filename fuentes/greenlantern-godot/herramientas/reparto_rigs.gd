@@ -13,6 +13,7 @@ const POSES := ["idle", "jab_r", "hover"]
 const ESCALA := 1.5
 const POSES_SOLO := ["idle", "ready", "jab_r", "big", "slam", "fly", "kneel"]
 const ESCALA_SOLO := 2.0
+var escala_solo: float = ESCALA_SOLO
 
 var dir: String = ""
 var solo: String = ""
@@ -26,6 +27,8 @@ func _ready() -> void:
 			dir = a.substr(6)
 		elif a.begins_with("solo="):
 			solo = a.substr(5)
+		elif a.begins_with("escala="):
+			escala_solo = float(a.substr(7))
 		elif a == "separadas=1":
 			separadas = true
 	var fondo := ColorRect.new()
@@ -98,7 +101,7 @@ func _hacer_solo() -> void:
 func _rig_solo(pose: String, pos: Vector2) -> RigBase:
 	var r: RigBase = HalRig.new() if solo == "hal" else LanternRig.new().setup(solo)
 	r.position = pos
-	r.scale = Vector2(ESCALA_SOLO, ESCALA_SOLO)
+	r.scale = Vector2(escala_solo, escala_solo)
 	add_child(r)
 	r.set_pose(Hal.POSES[pose], 100.0)
 	r.snap_pose()

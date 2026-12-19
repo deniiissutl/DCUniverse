@@ -1,5 +1,10 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.21 — Ch'p: mano de atrás blanca y cuello asentado (desarrollo)
+- `RigBase.back_dark`: oscurecido de las piezas de las extremidades de atrás. Ch'p lo baja de 0,32 a 0,16: el guante blanco de la mano de atrás ya no sale gris apagado.
+- La cabeza de Ch'p entra algo más bajo el cuello del uniforme (`NECK_ENTRA` 11), sin hueco en reposo.
+- Ejecutor: `guion=reparto solo=<look> separadas=1 escala=N` captura cada pose ampliada desde el propio juego (sin reescalar), para revisar la nitidez real.
+
 ## 0.3.20 — Ch'p: vuelo y puñetazo sin tapar la cabeza (desarrollo)
 - `RigBase.arm_max`: ángulo máximo del hombro. Ch'p (cabeza enorme) lo tiene en 2,45: en vuelo el brazo sube en diagonal por delante de la cabeza en vez de cruzarla, y no rompe la silueta con la cola.
 - La cabeza de Ch'p entra menos bajo el cuello del uniforme (`NECK_ENTRA` 9): en puñetazo y golpe fuerte el brazo pasa por debajo del hocico.

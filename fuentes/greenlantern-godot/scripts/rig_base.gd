@@ -24,6 +24,9 @@ var torso_len: float = 60.0
 ## Ángulo máximo del hombro (rad; 3,14 = brazo recto arriba). Los personajes de cabeza grande lo
 ## bajan para que el brazo levantado pase por delante de la cabeza y no la tape.
 var arm_max: float = 9.0
+## Oscurecido de las piezas de las extremidades de atrás (0 = sin oscurecer). Con el guante blanco
+## un valor alto lo vuelve gris apagado.
+var back_dark: float = 0.32
 var neck_len: float = 10.0
 var head_r: float = 15.0
 var upper_arm: float = 34.0

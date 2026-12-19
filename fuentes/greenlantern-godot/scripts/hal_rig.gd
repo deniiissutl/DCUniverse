@@ -204,7 +204,7 @@ func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 			var nn: Vector2 = dd.orthogonal()
 			line(P.lerp(K, 0.45) + nn * 6.0, P.lerp(K, 0.75) + nn * 6.0, _c(cloth_dk, back), 3.0)
 		return
-	var dk: float = 0.32 if back else 0.0
+	var dk: float = back_dark if back else 0.0
 	if _pieza("thigh", P, K, dk):
 		_pieza("shin", K, F, dk)
 		_pieza("boot", F - (F - K).normalized() * 10.0, F, dk)
@@ -240,8 +240,8 @@ func _arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
 		return
 	# el anillo solo va en la mano derecha (la delantera); la izquierda es otra pieza
 	var lado: String = "_l" if back else ""
-	if _pieza("upper_arm" + lado, S, E, 0.32 if back else 0.0):
-		_pieza("forearm" + lado, E, Hd, 0.32 if back else 0.0)
+	if _pieza("upper_arm" + lado, S, E, back_dark if back else 0.0):
+		_pieza("forearm" + lado, E, Hd, back_dark if back else 0.0)
 		if not back and ring_glow > 0.01:
 			# el anillo ya brilla en el PNG; con construcciones activas, halo extra
 			draw_circle(Hd + (Hd - E).normalized() * 5.0, 3.0 + ring_glow * 4.0, Color(RING, 0.15 + ring_glow * 0.55))

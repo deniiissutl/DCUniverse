@@ -82,6 +82,7 @@ func setup(kind: String) -> LanternRig:
 			masked = true
 			head_r = 23.0
 			size_mul = 0.56
+			back_dark = 0.16  # el guante blanco de atrás no debe verse gris
 			arm_max = 2.45  # cabeza enorme: el brazo en vuelo sube en diagonal, no sobre la cara
 		"arisia":
 			skin = Color("#f0d2b8")
