@@ -1066,8 +1066,10 @@ func lead_flight(n: Node2D) -> void:
 	_leader = n
 	_lead_k = 0.0
 	n.set("hover", true)
-	var tr := Streak.new()
+	var tr := EstelaLinterna.new()
 	tr.target = n
+	# zona de vuelo: solo mientras dura el vuelo guiado y `n` abre camino
+	tr.zona = func() -> bool: return hal.guided and _leader == n
 	world.add_child(tr)
 	_decor.append(tr)
 
@@ -1572,33 +1574,6 @@ class Archive extends Node2D:
 			for j in 9:
 				var a: float = 0.15 + 0.15 * sin(t * 1.3 + i * 0.7 + j)
 				draw_rect(Rect2(x + 20, -870 + j * 95, 120, 14), Color(0.4, 1.0, 0.6, a))
-
-
-## Estela de luz de un Linterna en vuelo (posiciones recientes que se apagan).
-class Streak extends Node2D:
-	var target: Node2D
-	var pts: Array = []
-
-	func _ready() -> void:
-		z_index = 2900
-
-	func _process(_delta: float) -> void:
-		if not is_instance_valid(target):
-			queue_free()
-			return
-		var p := Vector2(target.get("wx"), Actor.FLOOR_Y + float(target.get("wz")) - float(target.get("alt")) - 100.0)
-		pts.push_front(p)
-		if pts.size() > 18:
-			pts.pop_back()
-		queue_redraw()
-
-	func _draw() -> void:
-		if pts.size() < 2 or float(target.get("alt")) < 60.0:
-			return
-		for i in pts.size() - 1:
-			var k: float = 1.0 - float(i) / pts.size()
-			draw_line(pts[i], pts[i + 1], Color(0.35, 1.0, 0.55, 0.45 * k), 18.0 * k + 2.0, true)
-			draw_line(pts[i], pts[i + 1], Color(0.85, 1.0, 0.9, 0.6 * k), 4.0 * k + 1.0, true)
 
 
 ## Construcción sostenida por un personaje con esfuerzo visible (ver

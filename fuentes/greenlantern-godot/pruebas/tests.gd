@@ -46,6 +46,7 @@ func _run() -> void:
 	await _test_hurt_and_retry()
 	await _test_comms_wait_for_cinematic()
 	await _test_portraits()
+	await _test_estela_zona()
 	await _test_chapter_phases()
 	await _test_bounds()
 	await _test_shift_world()
@@ -165,6 +166,34 @@ func _test_hal_piezas_y_constructos() -> void:
 
 
 # ------------------------------------------------------------ utilidades
+
+## La estela de Sinestro solo se ve dentro de la zona de vuelo y, al salir, se
+## apaga y borra su cola (sin restos al volver a entrar).
+func _test_estela_zona() -> void:
+	var host := Node2D.new()
+	add_child(host)
+	var actor := Actor.new()
+	actor.alt = 300.0
+	host.add_child(actor)
+	var en_zona: Array = [true]
+	var e := EstelaLinterna.new()
+	e.target = actor
+	e.zona = func() -> bool: return bool(en_zona[0])
+	host.add_child(e)
+	for i in 20:
+		actor.wx += 30.0
+		await get_tree().process_frame
+	_check(e.activa(), "la estela se ve dentro de la zona de vuelo")
+	en_zona[0] = false
+	await _frames(30)
+	_check(not e.activa() and not e.visible, "la estela se apaga al salir de la zona de vuelo")
+	_check(e._cola.is_empty(), "al salir de la zona no queda cola residual")
+	en_zona[0] = true
+	await _frames(2)
+	_check(e.activa() and e._cola.size() <= 2, "al volver a la zona nace de nuevo desde los pies")
+	host.queue_free()
+	await get_tree().process_frame
+
 
 func _check(cond: bool, what: String) -> void:
 	_checks += 1

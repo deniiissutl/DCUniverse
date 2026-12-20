@@ -1,5 +1,21 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.29 — Cabecera sin retrato, iconos nuevos y estela solo en la zona de vuelo (desarrollo)
+- **Cabecera:** fuera el retrato circular de arriba a la izquierda; las barras de salud y voluntad se desplazan a la izquierda (`Hud.BAR_X`) con sus iconos delante. También la barra del HUD de piloto.
+- **Iconos nuevos** (arte del usuario hecho en Gemini, recortado sobre transparente): los 6 del selector en `assets/ui/constructos/icono_<ranura>.png`, el Anillo de poder en la barra de voluntad (`assets/ui/hud/icono_anillo.png`) y el retrato del ANILLO en los diálogos (`assets/art/retratos/anillo.png`).
+- **Estela de Sinestro solo dentro de la zona de vuelo** (el tramo de vuelo guiado del Capítulo 4, `EstelaLinterna.zona`): al salir de ella las chispas se cortan, la cinta se funde en 0,25 s, la cola se borra y el nodo se oculta; al volver a entrar nace de nuevo desde los pies. Prueba nueva en `pruebas/tests.gd`.
+
+## 0.3.28 — HUD más limpio y estela de Sinestro nueva (desarrollo)
+- **Diálogo de radio abajo a la izquierda** (retrato, nombre y texto), antes arriba a la izquierda. No pisa el selector (si no cabe al lado, sube por encima) y, con el mando táctil a la vista, se coloca encima del stick.
+- **Selector de construcciones compacto**, centrado abajo: una sola cápsula de fondo, sin bordes ni números por casilla; la activa con fondo y subrayado verde y su nombre pequeño encima. Acepta iconos PNG en `assets/ui/constructos/icono_<ranura>.png` (con el icono vectorial de respaldo).
+- **Cabecera:** el retrato de Hal (`assets/art/retratos/hal.png`) recortado en círculo sustituye al símbolo del Cuerpo, con el mismo aro que brilla con el anillo; las barras de salud y voluntad no se mueven.
+- Las pistas de controles pasan arriba al centro, bajo el objetivo, para dejar libre la parte de abajo.
+- **Estela de Sinestro** en el vuelo del Capítulo 4 (`EstelaLinterna`, `scripts/estela_linterna.gd`): cinta continua suavizada (`Line2D` con curva Catmull-Rom, grosor que se afila y degradado de alfa) con núcleo claro y chispas (`GPUParticles2D`, fuera en el perfil Bajo). Nace justo bajo sus pies. Textura opcional en `assets/art/fx/estela_sinestro.png`.
+- Encargos de arte para Gemini (iconos del selector, retrato del anillo y textura de la estela) en `docs/gemini_assets_cap4.md`.
+
+## 0.3.27 — Dominio propio del Hub (desarrollo)
+- **«Volver al Hub» dentro de otra web:** cuando el juego va incrustado en un iframe, abre `https://www.dcmultiverse.app/`, el dominio propio del Hub, en vez de la dirección de `workers.dev`.
+
 ## 0.3.26 — G'nort montado a mano y sus poses (desarrollo)
 - G'nort de pie sale exactamente como se montó a mano en el editor (`herramientas/montaje/montaje_gnort.tscn`), con un antebrazo de atrás nuevo de manga y puño de pelo (`forearm_nuevo`), pierna y brazo de atrás propios y cabeza y pierna de delante encima del torso.
 - Rodilla: el borde de abajo del muslo se funde con la pantorrilla (`DIFUMINAR` en `montaje_piezas.py`), sin corte recto entre las piezas recortadas.

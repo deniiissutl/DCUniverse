@@ -21,7 +21,8 @@ var _adapt_t: float = 0.0
 var _t: float = 0.0
 var _font: Font
 var _mono: Font
-var _icons: Texture2D
+## Icono PNG de la barra de voluntad (el Anillo de poder); si falta, aro dibujado.
+var _ring_icon: Texture2D
 var _shown_will: float = 100.0
 var _shown_hp: float = 100.0
 ## Retratos (LanternPortrait, como CinePortrait en Batman): uno para el cuadro
@@ -34,14 +35,30 @@ const COMM_HALF := 34.0   # retrato de 68 px en la radio
 
 const G := Color(0.35, 1.0, 0.55)
 const G_DIM := Color(0.02, 0.14, 0.07, 0.8)
-const SLOT := 86.0
+## Selector de construcciones: fila compacta centrada abajo, separada del
+## diálogo (abajo a la izquierda) y de los botones táctiles (abajo a la derecha).
+const SLOT := 64.0
+const SLOT_GAP := 8.0
+const SLOT_BOTTOM := 30.0
+## Cabecera sin retrato: las barras arrancan junto al margen izquierdo y sus
+## iconos (+ salud, anillo voluntad) quedan a la izquierda de cada barra.
+const BAR_X := 78.0
+const RING_ICON := "res://assets/ui/hud/icono_anillo.png"
+## Iconos PNG del selector (los genera el usuario fuera; ver
+## docs/gemini_assets_cap4.md). Si falta uno, se dibuja el icono vectorial.
+const ICON_DIR := "res://assets/ui/constructos/"
+const ICON_SLOTS := ["puno", "espada", "escudo", "canon", "plataforma", "propulsor"]
+static var _icon_cache: Dictionary = {}
+var _sb_panel: StyleBoxFlat
+var _sb_sel: StyleBoxFlat
 
 
 func _ready() -> void:
 	layer = 10
 	_font = load("res://fonts/Inter-Bold.otf")
 	_mono = load("res://fonts/JetBrainsMono.ttf")
-	_icons = load("res://assets/art/simbolo.png")
+	if ResourceLoader.exists(RING_ICON):
+		_ring_icon = load(RING_ICON)
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -169,11 +186,11 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		var p: Vector2 = (event as InputEventScreenTouch).position
 		p = _root.get_global_transform_with_canvas().affine_inverse() * p
-		if not level.hal.has_ring or level.cine.active:
+		if not _selector_visible():
 			return
 		var un: Array = level.hal.unlocked
 		for k in un.size():
-			if _slot_rect(k, un.size()).grow(10).has_point(p):
+			if _slot_rect(k, un.size()).grow(SLOT_GAP * 0.5 + 2.0).has_point(p):
 				level.hal.set_construct(int(un[k]))
 				get_viewport().set_input_as_handled()
 				return
@@ -182,9 +199,14 @@ func _input(event: InputEvent) -> void:
 ## Casilla k de n del selector (solo se muestran las construcciones desbloqueadas).
 func _slot_rect(k: int, n: int = 6) -> Rect2:
 	var vp: Vector2 = _root.get_viewport_rect().size
-	var total: float = n * SLOT + (n - 1) * 14.0
+	var total: float = n * SLOT + (n - 1) * SLOT_GAP
 	var x0: float = vp.x * 0.5 - total * 0.5
-	return Rect2(x0 + k * (SLOT + 14.0), vp.y - SLOT - 34.0, SLOT, SLOT)
+	return Rect2(x0 + k * (SLOT + SLOT_GAP), vp.y - SLOT - SLOT_BOTTOM, SLOT, SLOT)
+
+
+## ¿Se ve el selector de construcciones? (con anillo y fuera del vuelo guiado)
+func _selector_visible() -> bool:
+	return level != null and level.hal != null and level.hal.has_ring and not level.hal.guided and not level.cine.active
 
 
 func _draw_hud() -> void:
@@ -207,11 +229,7 @@ func _draw_hud() -> void:
 		return
 	# ---- salud y voluntad (arriba a la izquierda)
 	var ox := Vector2(36, 30)
-	if _icons != null:
-		r.draw_circle(ox + Vector2(44, 44), 46.0, Color(0.95, 1.0, 0.96))
-		r.draw_arc(ox + Vector2(44, 44), 46.0, 0, TAU, 40, Color(0.35, 1.0, 0.55, 0.4 + 0.4 * clampf(hal.rig.ring_glow, 0.0, 1.0)), 4.0, true)
-		r.draw_texture_rect(_icons, Rect2(ox + Vector2(4, 4), Vector2(80, 80)), false, Color(0.1, 0.62, 0.28))
-	var bx: float = ox.x + 104.0
+	var bx: float = BAR_X
 	_bar(Vector2(bx, ox.y + 16), 380.0, 20.0, _shown_hp / hal.max_hp, Color(0.95, 0.97, 0.95) if hal.hp > 30.0 else Color(1.0, 0.35, 0.3), "+")
 	_bar(Vector2(bx, ox.y + 50), 340.0, 16.0, _shown_will / hal.max_will, G, "o")
 	if hal.flight_disabled:
@@ -243,21 +261,7 @@ func _draw_hud() -> void:
 		r.draw_rect(Rect2(vp.x - 250, 214, 160 * k, 5), G)
 	# ---- selector de construcciones
 	if not hal.guided:
-		var un: Array = hal.unlocked
-		for k in un.size():
-			var i: int = int(un[k])
-			var rc: Rect2 = _slot_rect(k, un.size())
-			var on: bool = i == hal.construct
-			var adapted: bool = is_instance_valid(boss) and boss is Coloso and (boss as Coloso).adapted == i
-			r.draw_rect(rc, Color(0.1, 0.55, 0.28, 0.55) if on else G_DIM)
-			r.draw_rect(rc, Color(G, 1.0 if on else 0.35), false, 3.0 if on else 1.5)
-			draw_construct_icon(r, i, rc.get_center(), 26.0 if on else 22.0, Color(0.92, 1.0, 0.94, 1.0 if on else 0.55))
-			r.draw_string(_mono, rc.position + Vector2(6, 18), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(G, 0.5))
-			if adapted:
-				r.draw_line(rc.position + Vector2(8, 8), rc.end - Vector2(8, 8), Color(0.8, 0.5, 1.0), 5.0)
-		var cname: String = Hal.CONSTRUCTS[hal.construct]
-		var nw: float = _font.get_string_size(cname, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		r.draw_string(_font, Vector2(vp.x * 0.5 - nw * 0.5, _slot_rect(0, un.size()).position.y - 12), cname, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.85, 1.0, 0.9))
+		_draw_selector(hal)
 	if prompt != "":
 		_draw_prompt(vp)
 	# ---- amenazas fuera de pantalla
@@ -268,6 +272,43 @@ func _draw_hud() -> void:
 	# ---- pista de controles
 	if _hint_t > 0.0:
 		_draw_hint(vp)
+
+
+## Selector compacto: una sola cápsula de fondo; la construcción activa con
+## fondo y subrayado de acento, las demás atenuadas y sin bordes ni números.
+func _draw_selector(hal: Hal) -> void:
+	var r := _root
+	var un: Array = hal.unlocked
+	if un.is_empty():
+		return
+	var first: Rect2 = _slot_rect(0, un.size())
+	var panel := Rect2(first.position, Vector2(_slot_rect(un.size() - 1, un.size()).end.x - first.position.x, SLOT)).grow(8.0)
+	if _sb_panel == null:
+		_sb_panel = StyleBoxFlat.new()
+		_sb_panel.bg_color = Color(0.0, 0.05, 0.03, 0.62)
+		_sb_panel.set_corner_radius_all(int(panel.size.y * 0.5))
+		_sb_panel.anti_aliasing = true
+		_sb_sel = StyleBoxFlat.new()
+		_sb_sel.bg_color = Color(0.12, 0.6, 0.32, 0.5)
+		_sb_sel.set_corner_radius_all(14)
+		_sb_sel.anti_aliasing = true
+	r.draw_style_box(_sb_panel, panel)
+	for k in un.size():
+		var i: int = int(un[k])
+		var rc: Rect2 = _slot_rect(k, un.size())
+		var on: bool = i == hal.construct
+		if on:
+			r.draw_style_box(_sb_sel, rc)
+			r.draw_rect(Rect2(rc.position.x + 14.0, rc.end.y - 4.0, rc.size.x - 28.0, 3.0), G)
+		draw_construct_icon(r, i, rc.get_center(), 20.0 if on else 16.0, Color(0.92, 1.0, 0.94, 1.0 if on else 0.45))
+		if is_instance_valid(boss) and boss is Coloso and (boss as Coloso).adapted == i:
+			r.draw_line(rc.position + Vector2(12, 12), rc.end - Vector2(12, 12), Color(0.8, 0.5, 1.0), 4.0, true)
+	# nombre de la activa, pequeño y encima de su casilla
+	var on_k: int = maxi(0, un.find(hal.construct))
+	var orc: Rect2 = _slot_rect(on_k, un.size())
+	var cname: String = Hal.CONSTRUCTS[hal.construct]
+	var nw: float = _mono.get_string_size(cname, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	r.draw_string(_mono, Vector2(orc.get_center().x - nw * 0.5, panel.position.y - 8.0), cname, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.85, 1.0, 0.9, 0.8))
 
 
 func _bar(p: Vector2, w: float, h: float, k: float, col: Color, icon: String) -> void:
@@ -286,6 +327,8 @@ func _bar(p: Vector2, w: float, h: float, k: float, col: Color, icon: String) ->
 	if icon == "+":
 		r.draw_rect(Rect2(ic - Vector2(9, 3), Vector2(18, 6)), col)
 		r.draw_rect(Rect2(ic - Vector2(3, 9), Vector2(6, 18)), col)
+	elif _ring_icon != null:
+		r.draw_texture_rect(_ring_icon, Rect2(ic - Vector2(15, 15), Vector2(30, 30)), false)
 	else:
 		r.draw_arc(ic, 8.0, 0, TAU, 20, col, 3.5, true)
 
@@ -352,11 +395,23 @@ func _comms_alpha() -> float:
 	return clampf(_line_t * 4.0, 0.0, 1.0) * clampf((float(_cur[2]) - _line_t) * 6.0, 0.0, 1.0)
 
 
-## Caja de la radio (la usan el dibujo y el retrato).
+## Caja de la radio (la usan el dibujo y el retrato): abajo a la izquierda.
+## No pisa el selector (si no cabe al lado, sube por encima) ni el stick
+## táctil (con el mando táctil a la vista se coloca encima de él).
 func _comms_box(vp: Vector2) -> Rect2:
-	var w: float = minf(760.0, vp.x * 0.5)
+	var sel: bool = _selector_visible()
+	var sel_x0: float = _slot_rect(0, level.hal.unlocked.size()).position.x - 8.0 if sel else vp.x
+	var w: float = minf(680.0, vp.x * 0.42)
+	if sel:
+		w = minf(w, maxf(sel_x0 - 36.0 - 24.0, 440.0))
 	var lines: PackedStringArray = _wrap(String(_cur[1]), w - 130.0, 24)
-	return Rect2(Vector2(36, 150), Vector2(w, 54.0 + lines.size() * 30.0))
+	var h: float = 54.0 + lines.size() * 30.0
+	var bottom: float = vp.y - SLOT_BOTTOM
+	if Game.touch_visible():
+		bottom = maxf(vp.y - 470.0, h + 130.0)   # el mando táctil está a la vista: encima del stick y su rótulo
+	elif sel and 36.0 + w > sel_x0 - 16.0:
+		bottom = vp.y - SLOT - SLOT_BOTTOM - 40.0   # encima del nombre del selector
+	return Rect2(Vector2(36, bottom - h), Vector2(w, h))
 
 
 func _comms(vp: Vector2) -> void:
@@ -424,7 +479,7 @@ func _dialog(vp: Vector2, cine: Cinematic) -> void:
 func _draw_civil(vp: Vector2) -> void:
 	var r := _root
 	var hal: Hal = level.hal
-	_bar(Vector2(140, 46), 300.0, 18.0, _shown_hp / hal.max_hp, Color(0.95, 0.95, 0.92) if hal.hp > 30.0 else Color(1.0, 0.35, 0.3), "+")
+	_bar(Vector2(BAR_X, 46), 300.0, 18.0, _shown_hp / hal.max_hp, Color(0.95, 0.95, 0.92) if hal.hp > 30.0 else Color(1.0, 0.35, 0.3), "+")
 	if objective != "":
 		var w: float = _font.get_string_size(objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		r.draw_rect(Rect2(vp.x * 0.5 - w * 0.5 - 24, 26, w + 48, 44), Color(0.03, 0.03, 0.02, 0.55))
@@ -529,13 +584,22 @@ func _draw_hint(vp: Vector2) -> void:
 		return
 	var a: float = clampf(_hint_t, 0.0, 1.0)
 	var w: float = _mono.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	var y: float = vp.y - SLOT - 110.0
+	# arriba al centro, bajo el objetivo (o bajo la barra del Coloso): abajo
+	# quedan el diálogo, el selector y los botones táctiles
+	var y: float = 140.0   # bajo las barras de salud y voluntad (acaban en y≈96)
+	if boss != null and is_instance_valid(boss) and boss is Coloso:
+		y = 180.0
 	_root.draw_rect(Rect2(vp.x * 0.5 - w * 0.5 - 18, y - 28, w + 36, 40), Color(0.0, 0.05, 0.02, 0.6 * a))
 	_root.draw_string(_mono, Vector2(vp.x * 0.5 - w * 0.5, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.85, 1.0, 0.9, a))
 
 
 ## Iconos vectoriales de las 6 construcciones (también los usa el menú).
 static func draw_construct_icon(ci: CanvasItem, i: int, c: Vector2, s: float, col: Color) -> void:
+	var tex: Texture2D = construct_icon_texture(i)
+	if tex != null:
+		var side: float = s * 2.3
+		ci.draw_texture_rect(tex, Rect2(c - Vector2(side, side) * 0.5, Vector2(side, side)), false, col)
+		return
 	match i:
 		0:  # puño / martillo
 			ci.draw_rect(Rect2(c + Vector2(-s * 0.7, -s * 0.5), Vector2(s * 1.2, s)), col)
@@ -560,3 +624,14 @@ static func draw_construct_icon(ci: CanvasItem, i: int, c: Vector2, s: float, co
 				c + Vector2(-s * 0.6, -s * 0.2), c + Vector2(-s * 0.95, -s * 0.2), c + Vector2(-s * 0.95, s * 0.2), c + Vector2(-s * 0.6, s * 0.2),
 				c + Vector2(-s * 0.7, s * 0.9), c + Vector2(-s * 0.5, s * 0.9), c + Vector2(-s * 0.2, s * 0.35)])
 			ci.draw_colored_polygon(pj, col)
+
+
+## Icono PNG de la construcción `i` (assets/ui/constructos/icono_<ranura>.png)
+## o null si aún no existe.
+static func construct_icon_texture(i: int) -> Texture2D:
+	if i < 0 or i >= ICON_SLOTS.size():
+		return null
+	if not _icon_cache.has(i):
+		var path: String = ICON_DIR + "icono_%s.png" % ICON_SLOTS[i]
+		_icon_cache[i] = load(path) if ResourceLoader.exists(path) else null
+	return _icon_cache[i]

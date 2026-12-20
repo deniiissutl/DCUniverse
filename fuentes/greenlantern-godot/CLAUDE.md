@@ -85,6 +85,13 @@ lo que hace falta para trabajar en el código.
   del universo, reutilizable en Batman y futuros juegos; ver `universo_ui/README.md`).
   Identidad del proyecto en `ui/estilo.tres` (acento #2fbf71). Interfaz visual con el
   mínimo texto posible.
+  HUD: barras de salud y voluntad arriba a la izquierda sin retrato (icono del anillo en
+  `assets/ui/hud/icono_anillo.png`), radio abajo a la izquierda, selector compacto
+  centrado abajo (iconos PNG en `assets/ui/constructos/icono_<ranura>.png`, con respaldo
+  vectorial), pistas arriba al centro. Estela de vuelo de los Linternas:
+  `estela_linterna.gd` (`EstelaLinterna`, la usa `ChapterBase.lead_flight`; solo se ve
+  dentro de la zona de vuelo, `zona`: el tramo de vuelo guiado). Encargos de arte pendientes
+  para Gemini: `docs/gemini_assets_cap4.md`.
 
 ## 4. CANON (no romper)
 - Hal Jordan no vuelve físicamente a la Tierra durante la campaña.
@@ -126,3 +133,19 @@ lo que hace falta para trabajar en el código.
 - Probar en local con el servidor `universe-local` (`.claude/launch.json` de UNIVERSE).
 - Versión en `project.godot` (`application/config/version`), leída con `Game.version()`;
   si cambia, actualizar también el texto de `web/shell.html` y `CHANGELOG.md`.
+
+## 7. VERSIONES (MAYOR.MENOR.PARCHE)
+Cada cambio publicado lleva su versión, su entrada en `CHANGELOG.md` y su exportación web.
+- **0.x.y = desarrollo.** Mientras empiece por 0, el juego no se publica en Cloudflare.
+- **PARCHE (0.3.29 → 0.3.30):** arreglos y retoques: un personaje, unas poses, el HUD,
+  un efecto, textos, rendimiento. Es lo normal en cada cambio.
+- **MENOR (0.3.x → 0.4.0, el parche vuelve a 0):** un hito que cambia lo que se puede
+  jugar: un capítulo nuevo jugable de principio a fin, un sistema grande nuevo o el
+  reparto completo terminado. Se decide con el usuario antes de subirla.
+  - 0.4.0 prevista: reparto del Cuerpo completo (cuando Kilowog quede bien) o cierre de
+    los capítulos 3–8, lo que el usuario dé por hito.
+- **MAYOR (0.x → 1.0.0):** campaña completa y revisada, lista para salir de desarrollo:
+  la ficha del Hub deja de estar en «PRÓXIMAMENTE» y se publica. Después, 1.x.0 para
+  contenido nuevo (capítulos, modo libre) y 1.0.x para arreglos.
+- Historial: 0.1.0 prueba técnica · 0.2.0 Capítulo 1 · 0.3.0 revisión del Capítulo 1 y
+  menú principal · 0.3.x parches.
