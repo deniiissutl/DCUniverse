@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia_referencia.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/arisia/upper_arm_l.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/art/arisia/forearm_l.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/art/arisia/head.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/art/arisia/thigh.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/art/arisia/shin.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/art/arisia/boot.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/art/arisia/torso.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/art/arisia/upper_arm.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/art/arisia/forearm.png" id="10"]
+
+[node name="Montaje_arisia" type="Node2D"]
+
+[node name="referencia" type="Sprite2D" parent="."]
+modulate = Color(1, 1, 1, 0.5)
+texture = ExtResource("1")
+centered = false
+position = Vector2(329.28, 164.41)
+scale = Vector2(0.8890, 0.8890)
+metadata/_edit_lock_ = true
+
+[node name="upper_arm_l" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+centered = false
+position = Vector2(624.53, 422.60)
+rotation = -0.01786
+scale = Vector2(0.61002, 0.61002)
+
+[node name="forearm_l" type="Sprite2D" parent="."]
+texture = ExtResource("3")
+centered = false
+position = Vector2(631.75, 514.72)
+rotation = 0.11814
+scale = Vector2(0.61144, 0.61144)
+
+[node name="thigh_atras" type="Sprite2D" parent="."]
+texture = ExtResource("5")
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+centered = false
+position = Vector2(612.76, 654.71)
+rotation = -0.00368
+scale = Vector2(0.82720, 0.82720)
+
+[node name="shin_atras" type="Sprite2D" parent="."]
+texture = ExtResource("6")
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+centered = false
+position = Vector2(621.41, 888.54)
+rotation = -0.01730
+scale = Vector2(0.76113, 0.76113)
+
+[node name="boot_atras" type="Sprite2D" parent="."]
+texture = ExtResource("7")
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+centered = false
+position = Vector2(642.97, 1042.97)
+rotation = 0.00000
+scale = Vector2(0.67568, 0.67568)
+
+[node name="head" type="Sprite2D" parent="."]
+texture = ExtResource("4")
+centered = false
+position = Vector2(569.39, 241.88)
+rotation = 0.00000
+scale = Vector2(0.67327, 0.67327)
+
+[node name="thigh" type="Sprite2D" parent="."]
+texture = ExtResource("5")
+centered = false
+position = Vector2(642.76, 654.71)
+rotation = -0.00368
+scale = Vector2(0.82720, 0.82720)
+
+[node name="shin" type="Sprite2D" parent="."]
+texture = ExtResource("6")
+centered = false
+position = Vector2(651.41, 888.54)
+rotation = -0.01730
+scale = Vector2(0.76113, 0.76113)
+
+[node name="boot" type="Sprite2D" parent="."]
+texture = ExtResource("7")
+centered = false
+position = Vector2(672.97, 1042.97)
+rotation = 0.00000
+scale = Vector2(0.67568, 0.67568)
+
+[node name="torso" type="Sprite2D" parent="."]
+texture = ExtResource("8")
+centered = false
+position = Vector2(626.73, 365.55)
+rotation = 0.00000
+scale = Vector2(0.67839, 0.67839)
+
+[node name="upper_arm" type="Sprite2D" parent="."]
+texture = ExtResource("9")
+centered = false
+position = Vector2(624.53, 422.60)
+rotation = -0.01786
+scale = Vector2(0.61002, 0.61002)
+
+[node name="forearm" type="Sprite2D" parent="."]
+texture = ExtResource("10")
+centered = false
+position = Vector2(631.75, 514.72)
+rotation = 0.11814
+scale = Vector2(0.61144, 0.61144)

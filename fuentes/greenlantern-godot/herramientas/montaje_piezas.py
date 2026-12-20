@@ -34,6 +34,8 @@ TORSO_LEN = 58.0
 NECK_LEN = 8.0
 HOMBRO = (-9.0, 5.0)
 BOTA_ALTO = 10.0
+# torso propio de cada look en `lantern_rig.gd` (si no lo pisan sus HUESOS)
+TORSO_PROPIO = {"arisia": 54.0, "katma": 55.0}
 HEAD_R = {"chp": 23.0, "gnort": 21.0, "arisia": 13.6, "katma": 13.8, "kilowog": 13.4}
 U = 5.0                 # píxeles de la escena por unidad del esqueleto
 PELVIS = (700.0, 700.0)  # dónde va la pelvis en la escena
@@ -68,7 +70,8 @@ def leer_huesos(p: str) -> dict:
 
 def esqueleto(p: str) -> dict:
     """Medidas del esqueleto del personaje: las de HalRig con lo que cambian sus HUESOS."""
-    h = {"torso_len": TORSO_LEN, "neck_len": NECK_LEN, "head_r": HEAD_R.get(p, 14.5)}
+    h = {"torso_len": TORSO_PROPIO.get(p, TORSO_LEN), "neck_len": NECK_LEN, "head_r": HEAD_R.get(p, 14.5),
+         "thigh": 45.0, "shin": 44.0, "upper_arm": 32.0, "fore_arm": 30.0}
     h.update(leer_huesos(p))
     return h
 
