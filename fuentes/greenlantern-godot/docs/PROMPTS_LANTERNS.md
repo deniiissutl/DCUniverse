@@ -55,6 +55,32 @@ el retrato; se pega con el bloque del personaje):
 > proporciones (indica el porcentaje de altura de cabeza, torso y piernas). Mismo estilo, trazo y
 > luz que la figura. El negro del traje es gris carbón, no negro puro. Sin texto ni marcas.
 
+### Kilowog con la plantilla v3 (hoja nueva)
+
+Su hoja v1 no trae la cadera (el torso acaba en el cinturón y queda un hueco hasta los muslos),
+el brazo izquierdo sale de otra imagen y el muslo es una placa sin forma de pierna. Se adjuntan
+`origen/kilowog/kilowog_figura.png`, `origen/chp/chp_piezas_hoja.png` (formato) y el retrato; la
+hoja que devuelva va a `origen/kilowog/kilowog_piezas_hoja.png` (la actual pasa a `_v1`).
+
+> Hoja de piezas para animación 2D por esqueleto (cutout rig) de Kilowog, el de la primera imagen,
+> con el mismo formato que la hoja de ejemplo: 7 piezas sueltas en una fila sobre negro puro
+> #000000, separadas por al menos 80 px y sin tocarse, de izquierda a derecha:
+> 1. Cabeza con su cuello grueso de piel rosácea, cortado limpio en la base, sin cuello del uniforme.
+> 2. Torso de barril COMPLETO: desde el cuello del uniforme hasta la entrepierna, con el cinturón
+>    verde y la hebilla, y debajo la cadera y el pantalón negro hasta el arranque de los muslos.
+>    Sin brazos ni cabeza; el hombro de atrás no asoma.
+> 3. Brazo derecho entero en una pieza, colgando recto: hombrera redonda, manga negra con líneas
+>    verdes, guante blanco con puño ancho y puño cerrado con el anillo verde.
+> 4. Brazo izquierdo entero igual que el derecho pero sin anillo, puño cerrado visto por el lado
+>    del pulgar.
+> 5. Muslo negro, grueso y cilíndrico, de la cadera a la rodilla, con la parte de arriba redondeada.
+> 6. Espinilla: rodillera negra arriba y la caña de la bota verde abajo, hasta el tobillo.
+> 7. Bota verde vista de perfil, con la puntera hacia la derecha.
+> Perfil estricto mirando a la derecha, a la misma escala que la figura y con sus proporciones
+> (cabeza un 12 % de la altura, torso hasta la entrepierna un 38 %, piernas un 50 %; los brazos
+> llegan a media altura del muslo). Mismo estilo, trazo y luz que la figura. El negro del traje es
+> gris carbón, no negro puro. Sin texto, sin sombras en el suelo, sin marcas.
+
 ## Hojas de piezas v2: uniones limpias (Kilowog, G'nort, Arisia, Katma, Ch'p)
 
 Las hojas v1 obligan a parchear por código: muñón de cuello cortado en plano, cara de corte
