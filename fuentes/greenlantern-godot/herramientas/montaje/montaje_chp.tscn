@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://herramientas/montaje/chp_referencia.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/chp/upper_arm_l.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/art/chp/forearm_l.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/art/chp/head.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/art/chp/thigh.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/art/chp/shin.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/art/chp/boot.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/art/chp/torso.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/art/chp/upper_arm.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/art/chp/forearm.png" id="10"]
+
+[node name="Montaje_chp" type="Node2D"]
+
+[node name="referencia" type="Sprite2D" parent="."]
+modulate = Color(1, 1, 1, 0.5)
+texture = ExtResource("1")
+centered = false
+position = Vector2(288.19, 42.27)
+scale = Vector2(0.8579, 0.8579)
+metadata/_edit_lock_ = true
+
+[node name="upper_arm_l" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+centered = false
+position = Vector2(598.30, 397.64)
+rotation = 0.11178
+scale = Vector2(1.10023, 1.10023)
+
+[node name="forearm_l" type="Sprite2D" parent="."]
+texture = ExtResource("3")
+centered = false
+position = Vector2(628.86, 495.36)
+rotation = 0.48031
+scale = Vector2(0.98746, 0.98746)
+
+[node name="head" type="Sprite2D" parent="."]
+texture = ExtResource("4")
+centered = false
+position = Vector2(617.44, 189.15)
+rotation = 0.00000
+scale = Vector2(0.98291, 0.98291)
+
+[node name="thigh" type="Sprite2D" parent="."]
+texture = ExtResource("5")
+centered = false
+position = Vector2(627.40, 664.71)
+rotation = 0.06513
+scale = Vector2(0.98342, 0.98342)
+
+[node name="shin" type="Sprite2D" parent="."]
+texture = ExtResource("6")
+centered = false
+position = Vector2(625.47, 814.65)
+rotation = -0.13922
+scale = Vector2(0.98402, 0.98402)
+
+[node name="boot" type="Sprite2D" parent="."]
+texture = ExtResource("7")
+centered = false
+position = Vector2(653.92, 843.96)
+rotation = 0.00000
+scale = Vector2(0.98039, 0.98039)
+
+[node name="torso" type="Sprite2D" parent="."]
+texture = ExtResource("8")
+centered = false
+position = Vector2(436.54, 341.19)
+rotation = 0.00000
+scale = Vector2(0.98305, 0.98305)
+
+[node name="upper_arm" type="Sprite2D" parent="."]
+texture = ExtResource("9")
+centered = false
+position = Vector2(575.05, 425.33)
+rotation = -0.26233
+scale = Vector2(0.97026, 0.97026)
+
+[node name="forearm" type="Sprite2D" parent="."]
+texture = ExtResource("10")
+centered = false
+position = Vector2(614.23, 499.23)
+rotation = 0.26108
+scale = Vector2(0.97717, 0.97717)
+
+[node name="giro_hombro" type="Marker2D" parent="."]
+position = Vector2(655.00, 435.00)
+gizmo_extents = 40.0
+metadata/_edit_lock_ = true
+
+[node name="giro_cadera" type="Marker2D" parent="."]
+position = Vector2(700.00, 700.00)
+gizmo_extents = 40.0
+metadata/_edit_lock_ = true

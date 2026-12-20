@@ -21,6 +21,7 @@ Salida: assets/art/<personaje>/<pieza>.png y <pieza>__halo.png, y scripts/piezas
 Después: `python herramientas/validar_piezas.py` (pivotes, alfa y uniones) y, en Godot,
 `guion=reparto solo=<personaje>` para verlo.
 """
+import json
 import os
 
 import numpy as np
@@ -776,6 +777,13 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
         piezas["forearm_l"] = sin_anillo(piezas["forearm"])
         an["upper_arm_l"], an["forearm_l"] = an["upper_arm"], an["forearm"]
     guardar(personaje, piezas)
+    # montaje a mano en el editor (`montaje_piezas.py`): manda sobre las anclas y los huesos
+    montaje = os.path.join(hp.ORIGEN, personaje, personaje + "_montaje.json")
+    if os.path.exists(montaje):
+        with open(montaje, encoding="utf-8") as f:
+            m = json.load(f)
+        an.update({n: [tuple(a), tuple(b)] for n, (a, b) in m["anclas"].items()})
+        HUESOS.setdefault(personaje, {}).update(m["huesos"])
     return an
 
 
