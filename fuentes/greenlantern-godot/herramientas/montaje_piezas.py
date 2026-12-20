@@ -103,10 +103,12 @@ def colocar(a, b, A, B) -> tuple:
 SUSTITUIR = {
     "kilowog": {"torso": "torso_nuevo", "upper_arm": "upper_arm_nuevo", "forearm_l": "forearm_nuevo"},
     "arisia": {"forearm_l": "forearm_nuevo"},  # antebrazo de atrás con guante, sin anillo
+    "gnort": {"forearm_l": "forearm_nuevo"},  # antebrazo de atrás con la manga y el puño de pelo
 }
 NODOS = {
     "kilowog": {"torso": "torso_nuevo", "upper_arm": "forearm/upper_arm_nuevo", "forearm_l": "forearm_nuevo"},
     "arisia": {"forearm_l": "forearm_nuevo"},
+    "gnort": {"forearm_l": "forearm_nuevo"},
 }
 
 
@@ -136,6 +138,8 @@ def anclas_nueva(pieza: str, ruta: str) -> list:
     if pieza.startswith("upper_arm"):
         return [(cx(h * 0.22), h * 0.22), (cx(h * 0.86), h * 0.86)]
     blanco = op & (a[..., :3].min(axis=2) > 170)
+    if blanco[int(h * 0.75):].sum() < 50:
+        blanco = op  # puño sin guante blanco (G'nort): el centro de lo opaco del cuarto de abajo
     ys, xs = np.nonzero(blanco[int(h * 0.75):])
     return [(cx(h * 0.12), h * 0.12), (float(xs.mean()), float(ys.mean() + int(h * 0.75)))]
 

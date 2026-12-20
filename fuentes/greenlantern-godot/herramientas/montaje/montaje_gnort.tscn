@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/gnort/torso.png" id="8"]
 [ext_resource type="Texture2D" path="res://assets/art/gnort/upper_arm.png" id="9"]
 [ext_resource type="Texture2D" path="res://assets/art/gnort/forearm.png" id="10"]
+[ext_resource type="Texture2D" path="res://herramientas/montaje/gnort/forearm_nuevo.png" id="30"]
 
 [node name="Montaje_gnort" type="Node2D"]
 
@@ -107,3 +108,9 @@ centered = false
 position = Vector2(613.86, 498.92)
 rotation = 0.13885
 scale = Vector2(0.61822, 0.61822)
+
+[node name="forearm_nuevo" type="Sprite2D" parent="."]
+position = Vector2(1000, 450)
+scale = Vector2(0.79, 0.79)
+texture = ExtResource("30")
+centered = false
