@@ -25,14 +25,14 @@ const ANCLAS := {
 	},
 	"arisia": {
 		"torso": [Vector2(108, 95), Vector2(108, 493)],
-		"head": [Vector2(194, 119), Vector2(194, 220)],
-		"upper_arm": [Vector2(49, 54), Vector2(46, 222)],
-		"thigh": [Vector2(69, 55), Vector2(68, 327)],
-		"shin": [Vector2(63, 49), Vector2(58, 338)],
-		"forearm": [Vector2(46, 65), Vector2(86, 402)],
-		"boot": [Vector2(40, 77), Vector2(40, 151)],
-		"upper_arm_l": [Vector2(49, 54), Vector2(46, 222)],
-		"forearm_l": [Vector2(46, 65), Vector2(86, 402)],
+		"head": [Vector2(167, 96), Vector2(167, 197)],
+		"upper_arm": [Vector2(49, 49), Vector2(47, 158)],
+		"thigh": [Vector2(69, 84), Vector2(68, 321)],
+		"shin": [Vector2(64, 56), Vector2(58, 372)],
+		"forearm": [Vector2(41, 93), Vector2(44, 328)],
+		"boot": [Vector2(46, 77), Vector2(46, 151)],
+		"upper_arm_l": [Vector2(49, 54), Vector2(4, 181)],
+		"forearm_l": [Vector2(-8, 9), Vector2(24, 296)],
 	},
 	"katma": {
 		"torso": [Vector2(117, 95), Vector2(117, 500)],
@@ -72,7 +72,7 @@ const ANCLAS := {
 ## Huesos propios del esqueleto (unidades) para los looks con piezas que los necesitan.
 const HUESOS := {
 	"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thigh": 45.9, "shin": 45.3, "upper_arm": 20.7, "fore_arm": 22.4},
-	"arisia": {"upper_arm": 20.5, "fore_arm": 41.5},
+	"arisia": {"upper_arm": 16.5, "fore_arm": 38.2, "thigh": 39.2, "shin": 48.1},
 	"katma": {"upper_arm": 21.2, "fore_arm": 40.8},
 	"chp": {"thigh": 17.0, "shin": 23.3, "upper_arm": 19.2, "fore_arm": 21.8},
 	"gnort": {"upper_arm": 21.8, "fore_arm": 40.2},
@@ -84,5 +84,6 @@ const HUESOS := {
 ## cada miembro.
 const MONTAJE := {
 	"kilowog": {"hombro_off": Vector2(-15.3, 5.2), "hombro_atras": Vector2(30.5, -2.3), "cadera_off": Vector2(-15.4, 0.0), "cadera_atras": Vector2(12.2, 0.0), "cabeza_encima": true, "pierna_encima": false, "orden_pierna": ["boot", "shin", "thigh"], "orden_brazo": ["forearm", "upper_arm"], "orden_brazo_l": ["upper_arm", "forearm"]},
+	"arisia": {"hombro_off": Vector2(-2.1, 0.2), "hombro_atras": Vector2(19.9, -0.7), "cadera_off": Vector2(-5.2, 0.0), "cadera_atras": Vector2(10.8, 0.0), "cabeza_encima": true, "pierna_encima": true, "orden_pierna": ["boot", "shin", "thigh"], "orden_brazo": ["upper_arm", "forearm"], "orden_brazo_l": ["upper_arm", "forearm"]},
 	"chp": {"hombro_off": Vector2(-2.1, 3.0), "hombro_atras": Vector2(29.9, -3.3), "cadera_off": Vector2(-7.0, 0.0), "cadera_atras": Vector2(17.1, 0.0), "cabeza_encima": true, "pierna_encima": true, "orden_pierna": ["thigh", "shin", "boot"], "orden_brazo": ["upper_arm", "forearm"], "orden_brazo_l": ["upper_arm", "forearm"]},
 }

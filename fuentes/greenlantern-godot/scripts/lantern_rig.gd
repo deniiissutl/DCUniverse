@@ -94,6 +94,7 @@ func setup(kind: String) -> LanternRig:
 			masked = true
 			head_r = 13.6
 			torso_len = 54.0
+			arm_max = 1.45  # montada a mano: el brazo no sube por delante de la cara
 		"katma":
 			# korugariana como Sinestro (piel magenta), pelo negro recogido
 			skin = Color("#c04a64")

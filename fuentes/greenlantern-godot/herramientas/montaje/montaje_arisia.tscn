@@ -1,15 +1,15 @@
 [gd_scene format=3 uid="uid://bn13oxitbsptc"]
 
 [ext_resource type="Texture2D" uid="uid://duwkcld8vqx3y" path="res://herramientas/montaje/arisia_referencia.png" id="1"]
-[ext_resource type="Texture2D" uid="uid://cyofsaurx5m5d" path="res://assets/art/arisia/upper_arm_l.png" id="2"]
-[ext_resource type="Texture2D" uid="uid://c0dwnkq6y8rw2" path="res://assets/art/arisia/head.png" id="4"]
-[ext_resource type="Texture2D" uid="uid://bfgu8o4tu7nvc" path="res://assets/art/arisia/thigh.png" id="5"]
-[ext_resource type="Texture2D" uid="uid://bjgugpuy3ti6q" path="res://assets/art/arisia/shin.png" id="6"]
-[ext_resource type="Texture2D" uid="uid://b3lmt42oijdhk" path="res://assets/art/arisia/boot.png" id="7"]
-[ext_resource type="Texture2D" uid="uid://cgc1oywdxxxvs" path="res://assets/art/arisia/torso.png" id="8"]
-[ext_resource type="Texture2D" uid="uid://dtuhfxhi12vr6" path="res://assets/art/arisia/upper_arm.png" id="9"]
-[ext_resource type="Texture2D" uid="uid://c1buu2o713vs8" path="res://assets/art/arisia/forearm.png" id="10"]
-[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia/forearm_nuevo.png" id="30"]
+[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia/upper_arm_l.png" id="2"]
+[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia/head.png" id="4"]
+[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia/thigh.png" id="5"]
+[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia/shin.png" id="6"]
+[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia/boot.png" id="7"]
+[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia/torso.png" id="8"]
+[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia/upper_arm.png" id="9"]
+[ext_resource type="Texture2D" path="res://herramientas/montaje/arisia/forearm.png" id="10"]
+[ext_resource type="Texture2D" uid="uid://bwifgstyaqk3v" path="res://herramientas/montaje/arisia/forearm_nuevo.png" id="30"]
 
 [node name="Montaje_arisia" type="Node2D" unique_id=211730215]
 
@@ -26,6 +26,13 @@ position = Vector2(1227.0001, 438.99994)
 rotation = -0.3403392
 scale = Vector2(0.61002, 0.61002)
 texture = ExtResource("2")
+centered = false
+
+[node name="forearm_nuevo" type="Sprite2D" parent="." unique_id=777312805]
+position = Vector2(1272, 537)
+rotation = 0.108210415
+scale = Vector2(0.6614391, 0.5095734)
+texture = ExtResource("30")
 centered = false
 
 [node name="thigh_atras" type="Sprite2D" parent="." unique_id=74870218]
@@ -95,10 +102,4 @@ position = Vector2(1134.0001, 470)
 rotation = 0.0104719745
 scale = Vector2(0.81180024, 0.66239786)
 texture = ExtResource("10")
-centered = false
-
-[node name="forearm_nuevo" type="Sprite2D" parent="."]
-position = Vector2(1000, 450)
-scale = Vector2(0.81, 0.81)
-texture = ExtResource("30")
 centered = false

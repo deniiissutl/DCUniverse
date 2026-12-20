@@ -1,5 +1,10 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.25 — Arisia montada a mano y sus poses (desarrollo)
+- Arisia de pie sale exactamente como se montó a mano en el editor (`herramientas/montaje/montaje_arisia.tscn`), con un antebrazo de atrás nuevo con guante (`forearm_nuevo`), la pierna y el brazo de atrás adelantados y cabeza y pierna de delante encima del torso.
+- Poses: el brazo, con la inclinación, no sube por delante de la cara (`arm_max` 1,45): en puñetazo, golpe fuerte y vuelo el puño va al frente.
+- `montaje_piezas.py`: torso propio de cada look (`TORSO_PROPIO`) y huesos de Hal por defecto; `validar_piezas.py` no exige que las anclas de las piezas montadas caigan dentro del PNG.
+
 ## 0.3.24 — Kilowog montado a mano y sus poses (desarrollo)
 - Kilowog de pie sale exactamente como se montó a mano en el editor (`herramientas/montaje/montaje_kilowog.tscn`), con tres piezas nuevas de Gemini: torso con la cadera y el pantalón hasta los muslos, brazo de delante y antebrazo de atrás con guante.
 - `montaje_piezas.py`: piezas nuevas que sustituyen a las de la hoja (`SUSTITUIR`, `NODOS`, con sus anclas medidas en el PNG), lectura de la pierna de atrás desde sus propios nodos y orden de dibujo sacado de la escena: cabeza y pierna de delante encima o debajo del torso por separado (`cabeza_encima`, `pierna_encima`) y orden de las piezas de cada miembro (`orden_pierna`, `orden_brazo`, `orden_brazo_l` en `HalRig`).
