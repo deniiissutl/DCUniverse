@@ -116,6 +116,7 @@ func setup(kind: String) -> LanternRig:
 			skin_dk = Color("#6e4a24")
 			masked = true
 			head_r = 21.0
+			arm_max = 1.45  # montado a mano: el brazo no sube por delante de la cara
 		"civil":
 			# civil o superviviente: sin uniforme ni anillo; ropa de trabajo
 			# con colores variados (ver `dress`)

@@ -374,6 +374,29 @@ def leer(p: str) -> None:
         f.write(txt)
 
 
+# borde de abajo que se funde con la pieza de debajo (fracción de su alto opaco), para
+# que el corte entre piezas recortadas a mano no se vea
+DIFUMINAR = {"gnort": {"thigh": 0.14}}
+
+
+def difuminar_abajo(im, frac: float):
+    """Rampa de alfa de 1 a 0 en la franja de abajo (`frac` del alto opaco) de la pieza."""
+    import numpy as np
+    from PIL import Image
+    a = np.array(im.convert("RGBA")).astype(np.float32)
+    filas = np.nonzero(a[..., 3].max(axis=1) > 20)[0]
+    if len(filas) == 0:
+        return im
+    y1 = filas[-1] + 1
+    y0 = max(filas[0], int(y1 - (y1 - filas[0]) * frac))
+    rampa = np.ones(a.shape[0], np.float32)
+    t = (np.arange(y0, y1) - y0) / max(1, y1 - y0)
+    rampa[y0:y1] = (1 - t) ** 1.5
+    rampa[y1:] = 0
+    a[..., 3] *= rampa[:, None]
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA")
+
+
 def aplicar(p: str, piezas: dict, an: dict, retoque=None) -> dict:
     """Aplica el montaje leído (si lo hay) a las piezas recién generadas: guarda una copia sin
     tocar para la escena del editor, reescala las que se estiraron, vacía las que no se usan y
@@ -397,6 +420,8 @@ def aplicar(p: str, piezas: dict, an: dict, retoque=None) -> dict:
                                                    Image.LANCZOS).convert("RGBA")
             if retoque is not None:
                 piezas[n] = retoque(piezas[n])
+    for n, frac in DIFUMINAR.get(p, {}).items():
+        piezas[n] = difuminar_abajo(piezas[n], frac)
     for n in m["vacias"]:
         piezas[n] = Image.new("RGBA", (8, 8))
         an[n] = [(4.0, 0.0), (4.0, 8.0)]

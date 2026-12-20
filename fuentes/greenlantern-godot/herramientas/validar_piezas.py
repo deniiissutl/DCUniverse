@@ -25,6 +25,9 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from montaje_piezas import DIFUMINAR  # noqa: E402
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ARTE = os.path.join(AQUI, "..", "assets", "art")
 ANCLAS_GD = os.path.join(AQUI, "..", "scripts", "piezas_lanterns.gd")
@@ -102,6 +105,10 @@ def validar(personaje: str, anclas: dict, huesos: dict) -> list:
             fundida[:int(a[1]) + 2] = True
         if pieza == "torso":
             fundida[int(b[1] - 0.2 * (b[1] - a[1])):] = True
+        if montado and pieza in DIFUMINAR.get(personaje, {}):
+            # borde de abajo difuminado a propósito (`montaje_piezas.DIFUMINAR`)
+            filas = np.nonzero(al.max(axis=1) > 20)[0]
+            fundida[int(filas[-1] - (filas[-1] - filas[0]) * DIFUMINAR[personaje][pieza]) - 6:] = True
         # agujeros dentro de la silueta (sin la banda del contorno: antialias y trazo del dibujo)
         revisar = ndimage.binary_erosion(ndimage.binary_fill_holes(ndimage.binary_closing(opaco, iterations=2)), iterations=4)
         revisar &= ~fundida

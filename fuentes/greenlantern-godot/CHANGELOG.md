@@ -1,5 +1,11 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.26 — G'nort montado a mano y sus poses (desarrollo)
+- G'nort de pie sale exactamente como se montó a mano en el editor (`herramientas/montaje/montaje_gnort.tscn`), con un antebrazo de atrás nuevo de manga y puño de pelo (`forearm_nuevo`), pierna y brazo de atrás propios y cabeza y pierna de delante encima del torso.
+- Rodilla: el borde de abajo del muslo se funde con la pantorrilla (`DIFUMINAR` en `montaje_piezas.py`), sin corte recto entre las piezas recortadas.
+- Poses: el brazo, con la inclinación, no sube por delante de la cara (`arm_max` 1,45): en vuelo el puño va al frente.
+- `validar_piezas.py` no cuenta como agujero ni cerco el borde difuminado a propósito.
+
 ## 0.3.25 — Arisia montada a mano y sus poses (desarrollo)
 - Arisia de pie sale exactamente como se montó a mano en el editor (`herramientas/montaje/montaje_arisia.tscn`), con un antebrazo de atrás nuevo con guante (`forearm_nuevo`), la pierna y el brazo de atrás adelantados y cabeza y pierna de delante encima del torso.
 - Poses: el brazo, con la inclinación, no sube por delante de la cara (`arm_max` 1,45): en puñetazo, golpe fuerte y vuelo el puño va al frente.
