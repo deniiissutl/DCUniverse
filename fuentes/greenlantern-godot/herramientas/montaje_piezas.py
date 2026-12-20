@@ -102,9 +102,11 @@ def colocar(a, b, A, B) -> tuple:
 # esqueleto sustituyen y en qué nodo están (un hijo, `padre/hijo`).
 SUSTITUIR = {
     "kilowog": {"torso": "torso_nuevo", "upper_arm": "upper_arm_nuevo", "forearm_l": "forearm_nuevo"},
+    "arisia": {"forearm_l": "forearm_nuevo"},  # antebrazo de atrás con guante, sin anillo
 }
 NODOS = {
     "kilowog": {"torso": "torso_nuevo", "upper_arm": "forearm/upper_arm_nuevo", "forearm_l": "forearm_nuevo"},
+    "arisia": {"forearm_l": "forearm_nuevo"},
 }
 
 
