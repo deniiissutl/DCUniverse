@@ -82,6 +82,8 @@ def validar(personaje: str, anclas: dict, huesos: dict) -> list:
         al = px[..., 3]
         h, w = al.shape
         opaco = al > 128
+        if not al.any():
+            continue  # pieza vacía a propósito (montaje: la tapa otra pieza)
         if al[0].any() or al[-1].any() or al[:, 0].any() or al[:, -1].any():
             fallos.append("%s/%s: la pieza toca el borde del PNG (sin margen)" % (personaje, pieza))
         for p in (a, b):

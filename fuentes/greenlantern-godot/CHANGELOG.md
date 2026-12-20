@@ -1,5 +1,11 @@
 # Changelog — Green Lantern (2012)
 
+## 0.3.23 — Ch'p montado a mano y sus poses (desarrollo)
+- Ch'p de pie sale exactamente como se montó a mano en el editor de Godot (`herramientas/montaje/montaje_chp.tscn`): figura de 3/4 con la pierna y el brazo de atrás adelantados, la cabeza y la pierna de delante encima del torso y la bota cubriendo la espinilla.
+- Cabeza nueva de Ch'p, dibujada aparte (`origen/chp/chp_cabeza.png`); `lanterns_piezas.py` la usa en lugar de la de la hoja.
+- `herramientas/montaje_piezas.py leer <personaje>`: convierte el montaje en anclas, huesos y ajustes del esqueleto (`PiezasLanterns.MONTAJE`: hombro y cadera propios y desfase del lado de atrás en `HalRig`), y reescala las piezas estiradas a mano. La escena queda con copias sin reescalar para volver a retocarla.
+- Poses: el brazo de Ch'p, contando la inclinación del cuerpo, no sube del hocico (`arm_max` 1,3) y la cabeza no se inclina sobre el puño (`RigBase.head_max`): en puñetazo, golpe fuerte, caída y rodilla el puño pasa bajo la cara.
+
 ## 0.3.22 — Ch'p: piernas y cuerpo más gruesos, cabeza reubicada (desarrollo)
 - Ch'p de perfil se veía más delgado que su figura de 3/4: muslo y espinilla 1,3 y 1,25 veces más gruesos, brazos 1,15 y el torso algo más ancho por delante (`ENSANCHAR` en `herramientas/lanterns_piezas.py`).
 - Cabeza: baja más bajo el cuello del uniforme (`NECK_ENTRA` 14) y se adelanta 2,5 unidades (`CABEZA_ADELANTE`), como en la referencia, donde el hocico queda por delante del pecho.

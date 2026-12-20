@@ -124,20 +124,29 @@ def crear(p: str) -> None:
 
 
 def nodos(ruta: str) -> dict:
-    out, actual = {}, None
-    for linea in open(ruta, encoding="utf-8"):
-        m = re.match(r'\[node name="(\w+)"', linea)
+    """Transformación global de cada nodo de la escena (un hijo, `padre/hijo`)."""
+    out = {}
+    for bloque in open(ruta, encoding="utf-8").read().split("[node ")[1:]:
+        nombre = re.search(r'name="(\w+)"', bloque).group(1)
+        padre = re.search(r'parent="([^"]*)"', bloque)
+        padre = padre.group(1) if padre else ""
+        t = {"position": (0.0, 0.0), "rotation": 0.0, "scale": (1.0, 1.0)}
+        for k in ("position", "scale"):
+            m = re.search(r"\n%s = Vector2\((-?[\d.e-]+), (-?[\d.e-]+)\)" % k, bloque)
+            if m:
+                t[k] = (float(m.group(1)), float(m.group(2)))
+        m = re.search(r"\nrotation = (-?[\d.e-]+)", bloque)
         if m:
-            actual = out.setdefault(m.group(1), {"position": (0.0, 0.0), "rotation": 0.0, "scale": (1.0, 1.0)})
-            continue
-        if actual is None:
-            continue
-        m = re.match(r"(position|scale) = Vector2\((-?[\d.e-]+), (-?[\d.e-]+)\)", linea)
-        if m:
-            actual[m.group(1)] = (float(m.group(2)), float(m.group(3)))
-        m = re.match(r"rotation = (-?[\d.e-]+)", linea)
-        if m:
-            actual["rotation"] = float(m.group(1))
+            t["rotation"] = float(m.group(1))
+        m = re.search(r'\ntexture = ExtResource\("(\w+)"\)', bloque)
+        t["textura"] = m.group(1) if m else None
+        if padre not in ("", "."):
+            q = out[padre]
+            t["position"] = directa(q, t["position"])
+            t["rotation"] += q["rotation"]
+            t["scale"] = (q["scale"][0] * t["scale"][0], q["scale"][1] * t["scale"][1])
+            nombre = padre + "/" + nombre
+        out[nombre] = t
     return out
 
 
@@ -153,30 +162,100 @@ def inversa(t: dict, w: tuple) -> tuple:
     return ((c * x + n * y) / t["scale"][0], (-n * x + c * y) / t["scale"][1])
 
 
+# Cómo se lee cada montaje: dónde quedan las articulaciones del esqueleto en la figura
+# montada (unidades, con la pelvis en 0,0: x hacia delante, y hacia abajo) y qué nodo de la
+# escena hace de cada pieza. Lo que no se nombra conserva sus anclas de la hoja.
+#   chp: figura de 3/4. La pierna de delante es el muslo con la bota hija (la bota sin
+#   hijo marca la pierna de atrás, que va adelantada); la espinilla la cubre la bota; el
+#   brazo de atrás es el guante que asoma junto al pecho (su brazo va tapado por el torso).
+ESQUELETO = {
+    "chp": {
+        "hombro": (-11.1, -50.0), "codo": -30.8, "mano": -9.0, "hombro_atras": (18.8, -53.3),
+        "cadera": (-7.0, 0.0), "rodilla": 17.0, "pie": 40.3, "cadera_atras": (10.1, 0.0),
+        "encima": True, "vacias": ["shin"],
+        "nodos": {"head": "head", "thigh": "thigh", "boot": "boot/boot", "upper_arm": "upper_arm",
+                  "forearm": "forearm", "forearm_l": "forearm_l"},
+    },
+}
+DEFECTO_HOMBRO = (-9.0, -53.0)  # hombro del esqueleto con piezas, relativo a la pelvis
+
+
 def leer(p: str) -> None:
+    e = ESQUELETO[p]
     an = leer_anclas(p)
-    head_r = HEAD_R[p]
     T = nodos(os.path.join(MONTAJE, "montaje_%s.tscn" % p))
-    # la pelvis y la escala salen del torso tal como quedó; los largos de hueso, de dónde
-    # quedó el extremo de cada pieza (en vertical, como en la postura neutra)
+    # la pelvis y la escala de la escena salen del torso, que no se mueve
     C0, P = directa(T["torso"], an["torso"][0]), directa(T["torso"], an["torso"][1])
     u = math.hypot(C0[0] - P[0], C0[1] - P[1]) / TORSO_LEN
-    base = articulaciones(P, u, {"thigh": 0, "shin": 0, "upper_arm": 0, "fore_arm": 0}, head_r)
 
-    def largo(n, desde):
-        return round((directa(T[n], an[n][1])[1] - desde[1]) / u, 1)
-    h = {"thigh": largo("thigh", base["P"])}
-    h["shin"] = largo("shin", (0, base["P"][1] + h["thigh"] * u))
-    h["upper_arm"] = largo("upper_arm", base["S"])
-    h["fore_arm"] = largo("forearm", (0, base["S"][1] + h["upper_arm"] * u))
-    J = articulaciones(P, u, h, head_r)
-    anclas = {n: [[round(v, 1) for v in inversa(T[n], J[A])], [round(v, 1) for v in inversa(T[n], J[B])]]
-              for n, (A, B) in PARES.items() if n in T}
+    def w(x, y):
+        return (P[0] + x * u, P[1] + y * u)
+    h = {"upper_arm": round(e["codo"] - e["hombro"][1], 1), "fore_arm": round(e["mano"] - e["codo"], 1),
+         "thigh": round(e["rodilla"] - e["cadera"][1], 1), "shin": round(e["pie"] - e["rodilla"], 1)}
+    hx, hy = e["hombro"]
+    bx, by = e["hombro_atras"]
+    cx = e["cadera"][0]
+    head_r = HEAD_R[p]
+    J = {"head": (w(0, -TORSO_LEN - NECK_LEN - head_r), w(0, -TORSO_LEN - NECK_LEN))}
+    J["upper_arm"] = (w(hx, hy), w(hx, e["codo"]))
+    J["forearm"] = (w(hx, e["codo"]), w(hx, e["mano"]))
+    J["forearm_l"] = (w(bx, by + h["upper_arm"]), w(bx, by + h["upper_arm"] + h["fore_arm"]))
+    J["thigh"] = (w(cx, e["cadera"][1]), w(cx, e["rodilla"]))
+    J["boot"] = (w(cx, e["pie"] - BOTA_ALTO), w(cx, e["pie"]))
+    escala, anclas = {}, {}
+    for pieza, nodo in e["nodos"].items():
+        t = dict(T[nodo])
+        sx, sy = t["scale"]
+        s = max(sx, sy)
+        escala[pieza] = [round(sx / s, 5), round(sy / s, 5)]
+        t["scale"] = (s, s)  # la pieza se reescala así al generar y queda con escala uniforme
+        anclas[pieza] = [[round(v, 1) for v in inversa(t, q)] for q in J[pieza]]
+    rig = {"hombro": [round(hx - DEFECTO_HOMBRO[0], 1), round(hy - DEFECTO_HOMBRO[1], 1)],
+           "hombro_atras": [round(bx - hx, 1), round(by - hy, 1)],
+           "cadera": [cx, e["cadera"][1]],
+           "cadera_atras": [round(e["cadera_atras"][0] - cx, 1), round(e["cadera_atras"][1] - e["cadera"][1], 1)],
+           "encima": e["encima"]}
     ruta = os.path.join(ORIGEN, p, p + "_montaje.json")
     with open(ruta, "w", encoding="utf-8") as f:
-        json.dump({"anclas": anclas, "huesos": h}, f, indent=1)
+        json.dump({"escala": escala, "anclas": anclas, "huesos": h, "rig": rig, "vacias": e["vacias"]}, f, indent=1)
     print("escrito", os.path.normpath(ruta))
-    print("huesos", h)
+    print("huesos", h, "rig", rig)
+    # la escena pasa a usar las copias sin reescalar que deja `aplicar` (las de assets/ quedan
+    # reescaladas), para que se pueda volver a abrir, retocar y leer
+    escena = os.path.join(MONTAJE, "montaje_%s.tscn" % p)
+    txt = open(escena, encoding="utf-8").read()
+    txt = re.sub(r'\[ext_resource type="Texture2D"(?: uid="[^"]*")? path="res://assets/art/%s/(\w+)\.png"' % p,
+                 r'[ext_resource type="Texture2D" path="res://herramientas/montaje/%s/\1.png"' % p, txt)
+    with open(escena, "w", encoding="utf-8", newline="\n") as f:
+        f.write(txt)
+
+
+def aplicar(p: str, piezas: dict, an: dict, retoque=None) -> dict:
+    """Aplica el montaje leído (si lo hay) a las piezas recién generadas: guarda una copia sin
+    tocar para la escena del editor, reescala las que se estiraron, vacía las que no se usan y
+    cambia sus anclas (`retoque` limpia el borde de las reescaladas). Devuelve los huesos y los ajustes del esqueleto, o {} sin montaje."""
+    ruta = os.path.join(ORIGEN, p, p + "_montaje.json")
+    if not os.path.exists(ruta):
+        return {}
+    from PIL import Image
+    with open(ruta, encoding="utf-8") as f:
+        m = json.load(f)
+    copia = os.path.join(MONTAJE, p)
+    os.makedirs(copia, exist_ok=True)
+    for n, im in piezas.items():
+        im.save(os.path.join(copia, n + ".png"), optimize=True)
+    for n, (kx, ky) in m["escala"].items():
+        im = piezas[n]
+        if abs(kx - 1) > 1e-4 or abs(ky - 1) > 1e-4:
+            piezas[n] = im.convert("RGBa").resize((round(im.width * kx), round(im.height * ky)),
+                                                   Image.LANCZOS).convert("RGBA")
+            if retoque is not None:
+                piezas[n] = retoque(piezas[n])
+    for n in m["vacias"]:
+        piezas[n] = Image.new("RGBA", (8, 8))
+        an[n] = [(4.0, 0.0), (4.0, 8.0)]
+    an.update({n: [tuple(a), tuple(b)] for n, (a, b) in m["anclas"].items()})
+    return {"huesos": m["huesos"], "rig": m["rig"]}
 
 
 if __name__ == "__main__":

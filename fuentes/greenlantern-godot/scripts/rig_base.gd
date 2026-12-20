@@ -24,6 +24,9 @@ var torso_len: float = 60.0
 ## Ángulo máximo del hombro (rad; 3,14 = brazo recto arriba). Los personajes de cabeza grande lo
 ## bajan para que el brazo levantado pase por delante de la cabeza y no la tape.
 var arm_max: float = 9.0
+## Inclinación máxima de la cabeza hacia delante (rad): con la cabeza grande, al agacharse
+## el hocico no baja sobre el puño.
+var head_max: float = 9.0
 ## Oscurecido de las piezas de las extremidades de atrás (0 = sin oscurecer). Con el guante blanco
 ## un valor alto lo vuelve gris apagado.
 var back_dark: float = 0.32
@@ -112,7 +115,7 @@ func _compute_joints() -> void:
 	var rh: float = pose["r_hip"]
 	var rk: float = pose["r_knee"]
 	var lean: float = pose["lean"]
-	var hd: float = pose["head"]
+	var hd: float = minf(float(pose["head"]), head_max)
 	var ext_l: float = thigh * cos(lh) + shin * cos(lh - lk)
 	var ext_r: float = thigh * cos(rh) + shin * cos(rh - rk)
 	var pelvis := Vector2(0.0, -maxf(ext_l, ext_r) + float(pose["drop"]))
@@ -130,8 +133,8 @@ func _compute_joints() -> void:
 	J["head_up"] = Vector2(sin(lean + hd), -cos(lean + hd))
 	var sh: Vector2 = chest - up * 5.0
 	J["shoulder"] = sh
-	var la: float = minf(float(pose["l_sh"]), arm_max) + lean
-	var ra: float = minf(float(pose["r_sh"]), arm_max) + lean
+	var la: float = minf(float(pose["l_sh"]) + lean, arm_max)
+	var ra: float = minf(float(pose["r_sh"]) + lean, arm_max)
 	J["l_elbow"] = sh + limb_dir(la) * upper_arm
 	J["l_hand"] = J["l_elbow"] + limb_dir(la + float(pose["l_el"])) * fore_arm
 	J["r_elbow"] = sh + limb_dir(ra) * upper_arm

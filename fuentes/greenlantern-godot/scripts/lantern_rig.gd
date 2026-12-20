@@ -83,7 +83,8 @@ func setup(kind: String) -> LanternRig:
 			head_r = 23.0
 			size_mul = 0.56
 			back_dark = 0.16  # el guante blanco de atrás no debe verse gris
-			arm_max = 2.1   # cabeza enorme: el brazo en vuelo sube en diagonal, no sobre la cara
+			arm_max = 1.3   # cabeza enorme: el brazo (con la inclinación) no sube del hocico
+			head_max = 0.0  # ni la cabeza se inclina sobre el puño al agacharse
 		"arisia":
 			skin = Color("#f0d2b8")
 			skin_dk = Color("#b08a6c")
@@ -130,6 +131,9 @@ func setup(kind: String) -> LanternRig:
 		var huesos: Dictionary = PiezasLanterns.HUESOS.get(kind, {})
 		for k: String in huesos:
 			set(k, huesos[k])
+		var montaje: Dictionary = PiezasLanterns.MONTAJE.get(kind, {})
+		for k: String in montaje:
+			set(k, montaje[k])
 	return self
 
 

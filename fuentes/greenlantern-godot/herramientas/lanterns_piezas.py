@@ -29,6 +29,7 @@ from PIL import Image, ImageOps
 from scipy import ndimage
 
 import hal_piezas as hp
+import montaje_piezas as mp
 
 ARTE = os.path.join(hp.AQUI, "..", "assets", "art")
 SCRIPT = os.path.join(hp.AQUI, "..", "scripts", "piezas_lanterns.gd")
@@ -41,6 +42,7 @@ HOJA_V3 = ["chp"]
 NOMBRES_V3 = ["head", "torso", "arm", "arm_l", "thigh", "shin", "boot"]
 CODO_T = 0.45           # fracción del largo hombro-puño donde está el codo de un brazo entero
 CABEZA_ADELANTE = {"chp": 2.5}  # unidades que la cabeza se adelanta respecto al cuello del torso
+CABEZA_ALTO = 300       # px de la cabeza dibujada aparte (la de la hoja de Ch'p mide unos 290)
 NECK_ENTRA = 14.0       # unidades que el cuello de una cabeza sin collar entra bajo el del torso
 CABEZA_SOBRE_HAL = ["tomar_re", "salaak"]
 # huesos propios (unidades) cuando los del dibujo vectorial no casan con la figura ilustrada:
@@ -48,6 +50,8 @@ CABEZA_SOBRE_HAL = ["tomar_re", "salaak"]
 # estrechadas. Medidos en `kilowog_figura.png` respecto al torso (muslo 0,8, espinilla 0,75,
 # brazo 0,6, antebrazo 0,78 y radio de cabeza 0,23 del torso), con algo más de alto total que
 # antes. `LanternRig.setup` los aplica cuando el personaje usa piezas.
+# ajustes del esqueleto que salen del montaje a mano (hombros, caderas, orden de dibujo)
+MONTAJE: dict = {}
 HUESOS = {"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thigh": 46.0,
                       "shin": 43.5, "upper_arm": 35.0, "fore_arm": 45.0}}
 # personaje -> (torso_len, head_r) del esqueleto en `LanternRig.setup` (fijan la escala del
@@ -638,6 +642,23 @@ def partir_brazo(pieza: Image.Image, sufijo: str, t: float = CODO_T, e: float = 
     return piezas, anclas
 
 
+def cabeza_propia(personaje: str) -> Image.Image:
+    """Cabeza dibujada aparte (`origen/<p>/<p>_cabeza.png`, sobre negro), que sustituye a la de
+    la hoja: sin fondo, el negro del cuello del traje opaco, recortada y a `CABEZA_ALTO` px."""
+    ruta = os.path.join(hp.ORIGEN, personaje, personaje + "_cabeza.png")
+    if not os.path.exists(ruta):
+        return None
+    rgb = np.array(Image.open(ruta).convert("RGB")).astype(np.float32)
+    a = hp.quitar_fondo_negro(rgb)
+    negro_opaco(a, rgb)
+    m = mayor(a[..., 3] > 20)
+    a[~ndimage.binary_dilation(m, iterations=3), 3] = 0
+    im = hp.limpiar(recortar(a, a[..., 3] > 0))
+    k = CABEZA_ALTO / im.height
+    im = sangrar(im.convert("RGBa").resize((round(im.width * k), CABEZA_ALTO), Image.LANCZOS).convert("RGBA"))
+    return ImageOps.expand(im, hp.MARGEN)
+
+
 def huesos_de_hoja(an: dict, torso_len: float) -> dict:
     """Largos de hueso (unidades) con las proporciones de la propia hoja: la distancia entre las
     dos anclas de cada miembro, respecto a la del torso (que mide `torso_len`)."""
@@ -702,6 +723,8 @@ def halo(im: Image.Image) -> Image.Image:
     """Aura de neón: línea brillante en el borde de la silueta y resplandor a los dos lados."""
     g = HALO_MARGEN
     m = np.pad(np.array(im)[..., 3] > 128, g)
+    if not m.any():
+        return Image.new("RGBA", m.shape[::-1])
     fuera = ndimage.distance_transform_edt(~m)
     dentro = ndimage.distance_transform_edt(m)
     d = np.where(m, dentro, fuera)
@@ -729,6 +752,9 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
     v3 = personaje in HOJA_V3
     nombres = NOMBRES_V3 if v3 else NOMBRES
     piezas = {n: hp.limpiar(recortar(rgba, m)) for n, m in zip(nombres, componentes(rgba, CORTES.get(personaje, []), nombres))}
+    propia = cabeza_propia(personaje)
+    if propia is not None:
+        piezas["head"] = propia
     if personaje in UNIONES:
         piezas = {n: solidificar(im) for n, im in piezas.items()}
     an_brazos = {}
@@ -776,14 +802,12 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
         piezas["upper_arm_l"] = piezas["upper_arm"]
         piezas["forearm_l"] = sin_anillo(piezas["forearm"])
         an["upper_arm_l"], an["forearm_l"] = an["upper_arm"], an["forearm"]
-    guardar(personaje, piezas)
     # montaje a mano en el editor (`montaje_piezas.py`): manda sobre las anclas y los huesos
-    montaje = os.path.join(hp.ORIGEN, personaje, personaje + "_montaje.json")
-    if os.path.exists(montaje):
-        with open(montaje, encoding="utf-8") as f:
-            m = json.load(f)
-        an.update({n: [tuple(a), tuple(b)] for n, (a, b) in m["anclas"].items()})
-        HUESOS.setdefault(personaje, {}).update(m["huesos"])
+    montaje = mp.aplicar(personaje, piezas, an, sangrar)
+    if montaje:
+        HUESOS.setdefault(personaje, {}).update(montaje["huesos"])
+        MONTAJE[personaje] = montaje["rig"]
+    guardar(personaje, piezas)
     return an
 
 
@@ -820,6 +844,15 @@ def escribir(anclas: dict) -> None:
                "const HUESOS := {"]
     for p, h in HUESOS.items():
         lineas.append('\t"%s": {%s},' % (p, ", ".join('"%s": %.1f' % kv for kv in h.items())))
+    lineas.append("}")
+    lineas += ["", "## Ajustes del esqueleto sacados del montaje a mano (`herramientas/montaje_piezas.py`):",
+               "## hombro y cadera (unidades; x hacia delante, y hacia abajo), desfase del lado de atrás",
+               "## y si la cabeza y la pierna de delante van encima del torso.", "const MONTAJE := {"]
+    for p, r in MONTAJE.items():
+        lineas.append('\t"%s": {"hombro_off": Vector2(%s, %s), "hombro_atras": Vector2(%s, %s), '
+                      '"cadera_off": Vector2(%s, %s), "cadera_atras": Vector2(%s, %s), "piezas_encima": %s},' % (
+                          p, *r["hombro"], *r["hombro_atras"], *r["cadera"], *r["cadera_atras"],
+                          "true" if r["encima"] else "false"))
     lineas.append("}")
     with open(SCRIPT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lineas) + "\n")

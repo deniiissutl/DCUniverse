@@ -46,6 +46,14 @@ const NECK_DROP := 0.0
 ## Con piezas, el hombro va hacia la espalda para dejar ver el emblema (como en el
 ## montaje de referencia); se mueve la articulación, así las construcciones salen del puño.
 const SHOULDER_BACK := 9.0
+## Montaje a mano de las piezas (`PiezasLanterns.MONTAJE`), en unidades (x hacia delante,
+## y hacia abajo): desfase de los hombros, del hombro de atrás respecto al de delante, de
+## las caderas y de la cadera de atrás; y cabeza y pierna de delante encima del torso.
+var hombro_off := Vector2.ZERO
+var hombro_atras := Vector2.ZERO
+var cadera_off := Vector2.ZERO
+var cadera_atras := Vector2.ZERO
+var piezas_encima := false
 ## Usa las piezas PNG del traje de Hal (las subclases con otro aspecto lo apagan).
 var piezas: bool = true
 ## Carpeta de piezas propias del personaje (`assets/art/<carpeta>/`). Solo las piezas que
@@ -104,10 +112,30 @@ func _init() -> void:
 
 func _compute_joints() -> void:
 	super._compute_joints()
+	var fw: Vector2 = J["fwd"]
+	var dn: Vector2 = -(J["up"] as Vector2)
 	if piezas and _ps(0.12):
-		var off: Vector2 = -(J["fwd"] as Vector2) * SHOULDER_BACK
+		var off: Vector2 = -fw * SHOULDER_BACK + fw * hombro_off.x + dn * hombro_off.y
 		for k in ["shoulder", "l_elbow", "l_hand", "r_elbow", "r_hand"]:
 			J[k] = (J[k] as Vector2) + off
+	# hombro y caderas de cada lado (con piezas montadas a mano, el lado de atrás puede ir
+	# desplazado: figura de 3/4)
+	var hb: Vector2 = Vector2.ZERO
+	var cd: Vector2 = Vector2.ZERO
+	var cb: Vector2 = Vector2.ZERO
+	if piezas:
+		hb = fw * hombro_atras.x + dn * hombro_atras.y
+		cd = fw * cadera_off.x + dn * cadera_off.y
+		cb = cd + fw * cadera_atras.x + dn * cadera_atras.y
+	J["hombro_l"] = (J["shoulder"] as Vector2) + hb
+	J["l_elbow"] = (J["l_elbow"] as Vector2) + hb
+	J["l_hand"] = (J["l_hand"] as Vector2) + hb
+	J["cadera_r"] = (J["pelvis"] as Vector2) + cd
+	J["cadera_l"] = (J["pelvis"] as Vector2) + cb
+	for k in ["r_knee", "r_foot"]:
+		J[k] = (J[k] as Vector2) + cd
+	for k in ["l_knee", "l_foot"]:
+		J[k] = (J[k] as Vector2) + cb
 
 
 func _update_extra(delta: float) -> void:
@@ -166,18 +194,18 @@ func _draw_back_layer() -> void:
 
 
 func _draw_body() -> void:
-	var P: Vector2 = J["pelvis"]
-	_leg(P, J["l_knee"], J["l_foot"], true)
-	_arm(J["shoulder"], J["l_elbow"], J["l_hand"], true)
+	_leg(J["cadera_l"], J["l_knee"], J["l_foot"], true)
+	_arm(J["hombro_l"], J["l_elbow"], J["l_hand"], true)
 	# con piezas, cabeza y pierna delantera van debajo del torso: el cuello del traje
-	# tapa el corte del cuello del PNG y la cadera, la parte alta del muslo
-	var under: bool = piezas and _ps(0.86)
+	# tapa el corte del cuello del PNG y la cadera, la parte alta del muslo (salvo que el
+	# montaje a mano las ponga encima)
+	var under: bool = piezas and _ps(0.86) and not piezas_encima
 	if under:
 		_head()
-		_leg(P, J["r_knee"], J["r_foot"], false)
+		_leg(J["cadera_r"], J["r_knee"], J["r_foot"], false)
 	_torso()
 	if not under:
-		_leg(P, J["r_knee"], J["r_foot"], false)
+		_leg(J["cadera_r"], J["r_knee"], J["r_foot"], false)
 		_head()
 	_arm(J["shoulder"], J["r_elbow"], J["r_hand"], false)
 
@@ -397,10 +425,10 @@ func piezas_colocadas() -> Array:
 		var K: Vector2 = J[side + "_knee"]
 		var F: Vector2 = J[side + "_foot"]
 		var lado: String = "_l" if side == "l" else ""
-		out.append(["thigh", P, K])
+		out.append(["thigh", J["cadera_" + side], K])
 		out.append(["shin", K, F])
 		out.append(["boot", F - (F - K).normalized() * 10.0, F])
-		out.append(["upper_arm" + lado, J["shoulder"], J[side + "_elbow"]])
+		out.append(["upper_arm" + lado, J["hombro_l"] if side == "l" else J["shoulder"], J[side + "_elbow"]])
 		out.append(["forearm" + lado, J[side + "_elbow"], J[side + "_hand"]])
 	out.append(["torso", J["chest"], P])
 	out.append(["head", H, H - hu * head_r])

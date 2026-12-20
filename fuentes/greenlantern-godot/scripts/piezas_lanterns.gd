@@ -47,14 +47,14 @@ const ANCLAS := {
 	},
 	"chp": {
 		"torso": [Vector2(268, 70), Vector2(268, 365)],
-		"head": [Vector2(84, 67), Vector2(84, 184)],
-		"upper_arm": [Vector2(77, 31), Vector2(48, 139)],
-		"thigh": [Vector2(76, 31), Vector2(85, 169)],
-		"shin": [Vector2(72, 32), Vector2(50, 189)],
-		"forearm": [Vector2(52, 33), Vector2(87, 164)],
-		"boot": [Vector2(47, 100), Vector2(47, 151)],
+		"head": [Vector2(80, 77), Vector2(80, 205)],
+		"upper_arm": [Vector2(77, 31), Vector2(51, 127)],
+		"thigh": [Vector2(79, 79), Vector2(85, 174)],
+		"shin": [Vector2(4, 0), Vector2(4, 8)],
+		"forearm": [Vector2(61, 44), Vector2(78, 157)],
+		"boot": [Vector2(48, 100), Vector2(48, 147)],
 		"upper_arm_l": [Vector2(55, 28), Vector2(66, 126)],
-		"forearm_l": [Vector2(46, 31), Vector2(108, 150)],
+		"forearm_l": [Vector2(53, 52), Vector2(90, 156)],
 	},
 	"gnort": {
 		"torso": [Vector2(257, 89), Vector2(257, 477)],
@@ -74,6 +74,13 @@ const HUESOS := {
 	"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thigh": 46.0, "shin": 43.5, "upper_arm": 35.0, "fore_arm": 45.0},
 	"arisia": {"upper_arm": 20.5, "fore_arm": 41.5},
 	"katma": {"upper_arm": 21.2, "fore_arm": 40.8},
-	"chp": {"thigh": 27.2, "shin": 31.2, "upper_arm": 21.7, "fore_arm": 26.5},
+	"chp": {"thigh": 17.0, "shin": 23.3, "upper_arm": 19.2, "fore_arm": 21.8},
 	"gnort": {"upper_arm": 21.8, "fore_arm": 40.2},
+}
+
+## Ajustes del esqueleto sacados del montaje a mano (`herramientas/montaje_piezas.py`):
+## hombro y cadera (unidades; x hacia delante, y hacia abajo), desfase del lado de atrás
+## y si la cabeza y la pierna de delante van encima del torso.
+const MONTAJE := {
+	"chp": {"hombro_off": Vector2(-2.1, 3.0), "hombro_atras": Vector2(29.9, -3.3), "cadera_off": Vector2(-7.0, 0.0), "cadera_atras": Vector2(17.1, 0.0), "piezas_encima": true},
 }
