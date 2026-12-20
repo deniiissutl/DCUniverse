@@ -66,17 +66,24 @@ def leer_huesos(p: str) -> dict:
     return {}
 
 
-def articulaciones(P: tuple, u: float, h: dict, head_r: float) -> dict:
+def esqueleto(p: str) -> dict:
+    """Medidas del esqueleto del personaje: las de HalRig con lo que cambian sus HUESOS."""
+    h = {"torso_len": TORSO_LEN, "neck_len": NECK_LEN, "head_r": HEAD_R.get(p, 14.5)}
+    h.update(leer_huesos(p))
+    return h
+
+
+def articulaciones(P: tuple, u: float, h: dict) -> dict:
     """Articulaciones del esqueleto en la postura neutra (pelvis en P, u píxeles por unidad)."""
     def q(x, y):
         return (P[0] + x * u, P[1] + y * u)
     th, sh, ua, fa = h["thigh"], h["shin"], h["upper_arm"], h["fore_arm"]
-    c = -TORSO_LEN
+    c = -h["torso_len"]
     s = (HOMBRO[0], c + HOMBRO[1])
-    hy = c - (NECK_LEN + head_r)
+    hy = c - (h["neck_len"] + h["head_r"])
     return {"P": q(0, 0), "C": q(0, c), "K": q(0, th), "F": q(0, th + sh), "Fb": q(0, th + sh - BOTA_ALTO),
             "S": q(*s), "E": q(s[0], s[1] + ua), "Hd": q(s[0], s[1] + ua + fa),
-            "H": q(0, hy), "Hr": q(0, hy + head_r)}
+            "H": q(0, hy), "Hr": q(0, hy + h["head_r"])}
 
 
 def colocar(a, b, A, B) -> tuple:
@@ -88,36 +95,59 @@ def colocar(a, b, A, B) -> tuple:
     return (A[0] - s * (c * a[0] - n * a[1]), A[1] - s * (n * a[0] + c * a[1])), r, s
 
 
-def crear(p: str) -> None:
-    an, h = leer_anclas(p), leer_huesos(p)
-    head_r = HEAD_R[p]
-    J = articulaciones(PELVIS, U, h, head_r)
+# piezas del lado de atrás en la escena: la pierna de atrás repite las piezas de la de
+# delante (el esqueleto usa las mismas), solo cuenta dónde queda su cadera
+ATRAS = {"thigh_atras": "thigh", "shin_atras": "shin", "boot_atras": "boot"}
+ORDEN_ESCENA = ["upper_arm_l", "forearm_l", "thigh_atras", "shin_atras", "boot_atras", "head",
+                "thigh", "shin", "boot", "torso", "upper_arm", "forearm"]
+
+
+def figura(p: str, J: dict, h: dict) -> list:
+    """Nodo de la figura de referencia: a la altura del personaje, con los pies en el suelo."""
+    from PIL import Image
+    import numpy as np
+    ruta = os.path.join(ORIGEN, p, p + "_figura.png")
+    a = np.array(Image.open(ruta).convert("RGB")).max(axis=2) > 40
+    ys, xs = np.nonzero(a)
+    alto = J["F"][1] - (J["H"][1] - 1.35 * h["head_r"] * U)
+    k = alto / (ys.max() - ys.min())
+    x = PELVIS[0] - (xs.min() + xs.max()) / 2 * k
+    y = J["F"][1] - ys.max() * k
+    return ['[node name="referencia" type="Sprite2D" parent="."]', "modulate = Color(1, 1, 1, 0.5)",
+            'texture = ExtResource("1")', "centered = false", "position = Vector2(%.2f, %.2f)" % (x, y),
+            "scale = Vector2(%.4f, %.4f)" % (k, k), "metadata/_edit_lock_ = true", ""]
+
+
+def crear(p: str, forzar: bool = False) -> None:
+    ruta = os.path.join(MONTAJE, "montaje_%s.tscn" % p)
+    if os.path.exists(ruta) and not forzar:
+        raise SystemExit("ya hay un montaje de %s (%s): no se pisa; usa --forzar para rehacerlo" % (p, ruta))
+    an, h = leer_anclas(p), esqueleto(p)
+    J = articulaciones(PELVIS, U, h)
     os.makedirs(MONTAJE, exist_ok=True)
     ref = "%s_referencia.png" % p
     shutil.copy(os.path.join(ORIGEN, p, p + "_figura.png"), os.path.join(MONTAJE, ref))
-    texturas = ["res://herramientas/montaje/" + ref] + ["res://assets/art/%s/%s.png" % (p, n) for n in ORDEN]
-    lineas = ["[gd_scene format=3]", ""]
-    for i, t in enumerate(texturas):
-        lineas.append('[ext_resource type="Texture2D" path="%s" id="%d"]' % (t, i + 1))
-    lineas += ["", '[node name="Montaje_%s" type="Node2D"]' % p, ""]
-    # figura de referencia: el alto del personaje, con los pies en el suelo del esqueleto
-    alto = J["F"][1] - (J["H"][1] - 1.35 * head_r * U)
-    k = alto / 1040.0
-    lineas += ['[node name="referencia" type="Sprite2D" parent="."]', "modulate = Color(1, 1, 1, 0.5)",
-               'texture = ExtResource("1")', "centered = false",
-               "position = Vector2(%.2f, %.2f)" % (PELVIS[0] - 480 * k, J["F"][1] - 1107 * k),
-               "scale = Vector2(%.4f, %.4f)" % (k, k), "metadata/_edit_lock_ = true", ""]
-    for i, n in enumerate(ORDEN):
-        a, b = an[n]
-        pos, rot, s = colocar(a, b, J[PARES[n][0]], J[PARES[n][1]])
-        lineas += ['[node name="%s" type="Sprite2D" parent="."]' % n, 'texture = ExtResource("%d")' % (i + 2),
-                   "centered = false", "position = Vector2(%.2f, %.2f)" % pos, "rotation = %.5f" % rot,
+    piezas = [n for n in ORDEN if n in an]
+    tex = {n: i + 2 for i, n in enumerate(piezas)}
+    lineas = ["[gd_scene format=3]", "", '[ext_resource type="Texture2D" path="res://herramientas/montaje/%s" id="1"]' % ref]
+    for n in piezas:
+        lineas.append('[ext_resource type="Texture2D" path="res://assets/art/%s/%s.png" id="%d"]' % (p, n, tex[n]))
+    lineas += ["", '[node name="Montaje_%s" type="Node2D"]' % p, ""] + figura(p, J, h)
+    atras = (-6.0 * U, 0.0)  # la pierna de atrás, algo retrasada para que se vea
+    for n in ORDEN_ESCENA:
+        pieza = ATRAS.get(n, n)
+        if pieza not in an:
+            continue
+        a, b = an[pieza]
+        A, B = J[PARES[pieza][0]], J[PARES[pieza][1]]
+        if n in ATRAS:
+            A, B = (A[0] + atras[0], A[1]), (B[0] + atras[0], B[1])
+        pos, rot, s = colocar(a, b, A, B)
+        lineas += ['[node name="%s" type="Sprite2D" parent="."]' % n, 'texture = ExtResource("%d")' % tex[pieza]]
+        if n in ATRAS:
+            lineas.append("self_modulate = Color(0.75, 0.75, 0.75, 1)")
+        lineas += ["centered = false", "position = Vector2(%.2f, %.2f)" % pos, "rotation = %.5f" % rot,
                    "scale = Vector2(%.5f, %.5f)" % (s, s), ""]
-    # cruces fijas (no se mueven): giro del hombro y de la cadera en el esqueleto
-    for n, k in (("giro_hombro", "S"), ("giro_cadera", "P")):
-        lineas += ['[node name="%s" type="Marker2D" parent="."]' % n, "position = Vector2(%.2f, %.2f)" % J[k],
-                   "gizmo_extents = 40.0", "metadata/_edit_lock_ = true", ""]
-    ruta = os.path.join(MONTAJE, "montaje_%s.tscn" % p)
     with open(ruta, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lineas))
     print("escrita", os.path.normpath(ruta))
@@ -177,16 +207,53 @@ ESQUELETO = {
                   "forearm": "forearm", "forearm_l": "forearm_l"},
     },
 }
-DEFECTO_HOMBRO = (-9.0, -53.0)  # hombro del esqueleto con piezas, relativo a la pelvis
+
+
+def deducir(p: str, an: dict, T: dict, P: tuple, u: float, h: dict) -> dict:
+    """Articulaciones del montaje (unidades desde la pelvis) a partir de dónde quedaron las
+    anclas de la hoja de cada pieza: hombro y cadera, el extremo de arriba; codo y rodilla,
+    entre las dos piezas; mano y pie, el extremo de abajo. El esqueleto cuelga cada miembro
+    en vertical desde su hombro o su cadera."""
+    def un(nodo, pieza, i):
+        q = directa(T[nodo], an[pieza][i])
+        return ((q[0] - P[0]) / u, (q[1] - P[1]) / u)
+
+    def medio(q1, q2):
+        return ((q1[0] + q2[0]) / 2, (q1[1] + q2[1]) / 2)
+    e = {"hombro": un("upper_arm", "upper_arm", 0)}
+    e["codo"] = medio(un("upper_arm", "upper_arm", 1), un("forearm", "forearm", 0))[1]
+    e["mano"] = un("forearm", "forearm", 1)[1]
+    # la cadera gira a la altura de la pelvis (así los pies siguen en el suelo); el muslo,
+    # rígido, queda donde se puso
+    e["cadera"] = (un("thigh", "thigh", 0)[0], 0.0)
+    if "shin" in T:
+        e["rodilla"] = medio(un("thigh", "thigh", 1), un("shin", "shin", 0))[1]
+        e["pie"] = un("boot", "boot", 1)[1] if "boot" in T else un("shin", "shin", 1)[1]
+    else:  # sin espinilla: la bota la cubre y la rodilla es donde acaba el muslo
+        e["rodilla"] = un("thigh", "thigh", 1)[1]
+        e["pie"] = un("boot", "boot", 1)[1]
+    e["hombro_atras"] = un("upper_arm_l", "upper_arm_l", 0) if "upper_arm_l" in T else e["hombro"]
+    e["cadera_atras"] = (un("thigh_atras", "thigh", 0)[0], 0.0) if "thigh_atras" in T else e["cadera"]
+    orden = list(T)
+    e["encima"] = "head" in T and orden.index("head") > orden.index("torso")
+    e["vacias"] = [n for n in ("upper_arm", "forearm", "upper_arm_l", "forearm_l", "thigh", "shin", "boot", "head")
+                   if n in an and n not in T]
+    e["nodos"] = {n: n for n in ("head", "upper_arm", "forearm", "upper_arm_l", "forearm_l", "thigh", "shin", "boot")
+                  if n in T}
+    return {k: (tuple(round(c, 1) for c in v) if isinstance(v, tuple) else (round(v, 1) if isinstance(v, float) else v))
+            for k, v in e.items()}
 
 
 def leer(p: str) -> None:
-    e = ESQUELETO[p]
     an = leer_anclas(p)
     T = nodos(os.path.join(MONTAJE, "montaje_%s.tscn" % p))
     # la pelvis y la escala de la escena salen del torso, que no se mueve
+    hs = esqueleto(p)
     C0, P = directa(T["torso"], an["torso"][0]), directa(T["torso"], an["torso"][1])
-    u = math.hypot(C0[0] - P[0], C0[1] - P[1]) / TORSO_LEN
+    u = math.hypot(C0[0] - P[0], C0[1] - P[1]) / hs["torso_len"]
+    # Ch'p se montó antes de que la escena trajera las piezas de atrás: su lectura va escrita a mano
+    e = ESQUELETO[p] if p in ESQUELETO else deducir(p, an, T, P, u, hs)
+    print("articulaciones", e)
 
     def w(x, y):
         return (P[0] + x * u, P[1] + y * u)
@@ -195,11 +262,13 @@ def leer(p: str) -> None:
     hx, hy = e["hombro"]
     bx, by = e["hombro_atras"]
     cx = e["cadera"][0]
-    head_r = HEAD_R[p]
-    J = {"head": (w(0, -TORSO_LEN - NECK_LEN - head_r), w(0, -TORSO_LEN - NECK_LEN))}
+    head_r, cuello, torso_len = hs["head_r"], hs["neck_len"], hs["torso_len"]
+    J = {"head": (w(0, -torso_len - cuello - head_r), w(0, -torso_len - cuello))}
     J["upper_arm"] = (w(hx, hy), w(hx, e["codo"]))
     J["forearm"] = (w(hx, e["codo"]), w(hx, e["mano"]))
+    J["upper_arm_l"] = (w(bx, by), w(bx, by + h["upper_arm"]))
     J["forearm_l"] = (w(bx, by + h["upper_arm"]), w(bx, by + h["upper_arm"] + h["fore_arm"]))
+    J["shin"] = (w(cx, e["rodilla"]), w(cx, e["pie"]))
     J["thigh"] = (w(cx, e["cadera"][1]), w(cx, e["rodilla"]))
     J["boot"] = (w(cx, e["pie"] - BOTA_ALTO), w(cx, e["pie"]))
     escala, anclas = {}, {}
@@ -210,14 +279,14 @@ def leer(p: str) -> None:
         escala[pieza] = [round(sx / s, 5), round(sy / s, 5)]
         t["scale"] = (s, s)  # la pieza se reescala así al generar y queda con escala uniforme
         anclas[pieza] = [[round(v, 1) for v in inversa(t, q)] for q in J[pieza]]
-    rig = {"hombro": [round(hx - DEFECTO_HOMBRO[0], 1), round(hy - DEFECTO_HOMBRO[1], 1)],
+    rig = {"hombro": [round(hx - HOMBRO[0], 1), round(hy - (HOMBRO[1] - torso_len), 1)],
            "hombro_atras": [round(bx - hx, 1), round(by - hy, 1)],
            "cadera": [cx, e["cadera"][1]],
            "cadera_atras": [round(e["cadera_atras"][0] - cx, 1), round(e["cadera_atras"][1] - e["cadera"][1], 1)],
            "encima": e["encima"]}
     ruta = os.path.join(ORIGEN, p, p + "_montaje.json")
     with open(ruta, "w", encoding="utf-8") as f:
-        json.dump({"escala": escala, "anclas": anclas, "huesos": h, "rig": rig, "vacias": e["vacias"]}, f, indent=1)
+        json.dump({"escala": escala, "anclas": anclas, "huesos": h, "rig": rig, "vacias": list(e["vacias"])}, f, indent=1)
     print("escrito", os.path.normpath(ruta))
     print("huesos", h, "rig", rig)
     # la escena pasa a usar las copias sin reescalar que deja `aplicar` (las de assets/ quedan
@@ -259,6 +328,10 @@ def aplicar(p: str, piezas: dict, an: dict, retoque=None) -> dict:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("crear", "leer"):
-        raise SystemExit("uso: montaje_piezas.py crear|leer <personaje>")
-    {"crear": crear, "leer": leer}[sys.argv[1]](sys.argv[2])
+    args = [a for a in sys.argv[1:] if a != "--forzar"]
+    if len(args) != 2 or args[0] not in ("crear", "leer"):
+        raise SystemExit("uso: montaje_piezas.py crear [--forzar]|leer <personaje>")
+    if args[0] == "crear":
+        crear(args[1], "--forzar" in sys.argv)
+    else:
+        leer(args[1])

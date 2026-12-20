@@ -167,6 +167,13 @@ func _compute_joints() -> void:
 	super._compute_joints()
 	if look != "kilowog":
 		return
+	if piezas and PiezasLanterns.MONTAJE.has(look):
+		# montado a mano (`herramientas/montaje_piezas.py`): cabeza y hombros ya van donde se
+		# pusieron; solo falta la boca del cañón
+		if cannon_k > 0.01:
+			var dm: Vector2 = ((J["r_hand"] as Vector2) - (J["r_elbow"] as Vector2)).normalized()
+			J["muzzle"] = (J["r_hand"] as Vector2) + dm * CANNON_LEN * cannon_k
+		return
 	var up: Vector2 = J["up"]
 	var fw: Vector2 = J["fwd"]
 	if piezas:

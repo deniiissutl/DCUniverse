@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://herramientas/montaje/kilowog_referencia.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/kilowog/upper_arm_l.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/art/kilowog/forearm_l.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/art/kilowog/head.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/art/kilowog/thigh.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/art/kilowog/shin.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/art/kilowog/boot.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/art/kilowog/torso.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/art/kilowog/upper_arm.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/art/kilowog/forearm.png" id="10"]
+
+[node name="Montaje_kilowog" type="Node2D"]
+
+[node name="referencia" type="Sprite2D" parent="."]
+modulate = Color(1, 1, 1, 0.5)
+texture = ExtResource("1")
+centered = false
+position = Vector2(345.33, 214.95)
+scale = Vector2(0.8455, 0.8455)
+metadata/_edit_lock_ = true
+
+[node name="upper_arm_l" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+centered = false
+position = Vector2(608.45, 389.45)
+rotation = 0.19186
+scale = Vector2(1.23589, 1.23589)
+
+[node name="forearm_l" type="Sprite2D" parent="."]
+texture = ExtResource("3")
+centered = false
+position = Vector2(615.74, 560.35)
+rotation = 0.19956
+scale = Vector2(1.23896, 1.23896)
+
+[node name="thigh_atras" type="Sprite2D" parent="."]
+texture = ExtResource("5")
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+centered = false
+position = Vector2(604.41, 652.30)
+rotation = 0.00000
+scale = Vector2(0.85185, 0.85185)
+
+[node name="shin_atras" type="Sprite2D" parent="."]
+texture = ExtResource("6")
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+centered = false
+position = Vector2(611.56, 893.67)
+rotation = -0.01521
+scale = Vector2(0.82690, 0.82690)
+
+[node name="boot_atras" type="Sprite2D" parent="."]
+texture = ExtResource("7")
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+centered = false
+position = Vector2(624.24, 1039.87)
+rotation = 0.00000
+scale = Vector2(0.84746, 0.84746)
+
+[node name="head" type="Sprite2D" parent="."]
+texture = ExtResource("4")
+centered = false
+position = Vector2(583.18, 292.33)
+rotation = 0.00000
+scale = Vector2(0.85897, 0.85897)
+
+[node name="thigh" type="Sprite2D" parent="."]
+texture = ExtResource("5")
+centered = false
+position = Vector2(634.41, 652.30)
+rotation = 0.00000
+scale = Vector2(0.85185, 0.85185)
+
+[node name="shin" type="Sprite2D" parent="."]
+texture = ExtResource("6")
+centered = false
+position = Vector2(641.56, 893.67)
+rotation = -0.01521
+scale = Vector2(0.82690, 0.82690)
+
+[node name="boot" type="Sprite2D" parent="."]
+texture = ExtResource("7")
+centered = false
+position = Vector2(654.24, 1039.87)
+rotation = 0.00000
+scale = Vector2(0.84746, 0.84746)
+
+[node name="torso" type="Sprite2D" parent="."]
+texture = ExtResource("8")
+centered = false
+position = Vector2(589.44, 342.82)
+rotation = 0.00000
+scale = Vector2(0.85044, 0.85044)
+
+[node name="upper_arm" type="Sprite2D" parent="."]
+texture = ExtResource("9")
+centered = false
+position = Vector2(588.13, 379.40)
+rotation = -0.01130
+scale = Vector2(0.98864, 0.98864)
+
+[node name="forearm" type="Sprite2D" parent="."]
+texture = ExtResource("10")
+centered = false
+position = Vector2(618.77, 561.70)
+rotation = 0.11747
+scale = Vector2(0.69394, 0.69394)
