@@ -110,7 +110,21 @@
    17.1,
    0.0
   ],
-  "encima": true
+  "cabeza_encima": true,
+  "pierna_encima": true,
+  "orden_pierna": [
+   "thigh",
+   "shin",
+   "boot"
+  ],
+  "orden_brazo": [
+   "upper_arm",
+   "forearm"
+  ],
+  "orden_brazo_l": [
+   "upper_arm",
+   "forearm"
+  ]
  },
  "vacias": [
   "shin"

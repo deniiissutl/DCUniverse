@@ -69,6 +69,8 @@ func setup(kind: String) -> LanternRig:
 			thigh = 34.0
 			shin = 31.0
 			size_mul = 1.45
+			arm_max = 1.2   # montado a mano: el puño, en horizontal, pasa bajo la cara
+			head_max = 0.0
 		"tomar_re":
 			# xudariano: cabeza de ave con pico corto y cresta de plumas
 			skin = Color("#e0a23a")

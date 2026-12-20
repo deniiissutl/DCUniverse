@@ -13,15 +13,15 @@ const ANCLAS := {
 		"head": [Vector2(63, 109), Vector2(63, 183)],
 	},
 	"kilowog": {
-		"torso": [Vector2(130, 79), Vector2(130, 420)],
-		"head": [Vector2(136, 91), Vector2(136, 169)],
-		"upper_arm": [Vector2(67, 57), Vector2(65, 234)],
-		"thigh": [Vector2(77, 56), Vector2(77, 326)],
-		"shin": [Vector2(70, 45), Vector2(66, 308)],
-		"forearm": [Vector2(60, 63), Vector2(98, 385)],
-		"boot": [Vector2(54, 68), Vector2(54, 127)],
-		"upper_arm_l": [Vector2(44, 29), Vector2(71, 168)],
-		"forearm_l": [Vector2(39, 33), Vector2(75, 211)],
+		"torso": [Vector2(285, 98), Vector2(285, 571)],
+		"head": [Vector2(131, 98), Vector2(131, 186)],
+		"upper_arm": [Vector2(124, 87), Vector2(118, 280)],
+		"thigh": [Vector2(77, -6), Vector2(77, 242)],
+		"shin": [Vector2(67, 30), Vector2(127, 326)],
+		"forearm": [Vector2(68, 109), Vector2(69, 223)],
+		"boot": [Vector2(94, 59), Vector2(94, 127)],
+		"upper_arm_l": [Vector2(44, 29), Vector2(62, 120)],
+		"forearm_l": [Vector2(51, 24), Vector2(51, 207)],
 	},
 	"arisia": {
 		"torso": [Vector2(108, 95), Vector2(108, 493)],
@@ -71,7 +71,7 @@ const ANCLAS := {
 
 ## Huesos propios del esqueleto (unidades) para los looks con piezas que los necesitan.
 const HUESOS := {
-	"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thigh": 46.0, "shin": 43.5, "upper_arm": 35.0, "fore_arm": 45.0},
+	"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thigh": 45.9, "shin": 45.3, "upper_arm": 20.7, "fore_arm": 22.4},
 	"arisia": {"upper_arm": 20.5, "fore_arm": 41.5},
 	"katma": {"upper_arm": 21.2, "fore_arm": 40.8},
 	"chp": {"thigh": 17.0, "shin": 23.3, "upper_arm": 19.2, "fore_arm": 21.8},
@@ -80,7 +80,9 @@ const HUESOS := {
 
 ## Ajustes del esqueleto sacados del montaje a mano (`herramientas/montaje_piezas.py`):
 ## hombro y cadera (unidades; x hacia delante, y hacia abajo), desfase del lado de atrás
-## y si la cabeza y la pierna de delante van encima del torso.
+## si la cabeza y la pierna de delante van encima del torso y el orden de las piezas de
+## cada miembro.
 const MONTAJE := {
-	"chp": {"hombro_off": Vector2(-2.1, 3.0), "hombro_atras": Vector2(29.9, -3.3), "cadera_off": Vector2(-7.0, 0.0), "cadera_atras": Vector2(17.1, 0.0), "piezas_encima": true},
+	"kilowog": {"hombro_off": Vector2(-15.3, 5.2), "hombro_atras": Vector2(30.5, -2.3), "cadera_off": Vector2(-15.4, 0.0), "cadera_atras": Vector2(12.2, 0.0), "cabeza_encima": true, "pierna_encima": false, "orden_pierna": ["boot", "shin", "thigh"], "orden_brazo": ["forearm", "upper_arm"], "orden_brazo_l": ["upper_arm", "forearm"]},
+	"chp": {"hombro_off": Vector2(-2.1, 3.0), "hombro_atras": Vector2(29.9, -3.3), "cadera_off": Vector2(-7.0, 0.0), "cadera_atras": Vector2(17.1, 0.0), "cabeza_encima": true, "pierna_encima": true, "orden_pierna": ["thigh", "shin", "boot"], "orden_brazo": ["upper_arm", "forearm"], "orden_brazo_l": ["upper_arm", "forearm"]},
 }

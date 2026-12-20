@@ -847,12 +847,20 @@ def escribir(anclas: dict) -> None:
     lineas.append("}")
     lineas += ["", "## Ajustes del esqueleto sacados del montaje a mano (`herramientas/montaje_piezas.py`):",
                "## hombro y cadera (unidades; x hacia delante, y hacia abajo), desfase del lado de atrás",
-               "## y si la cabeza y la pierna de delante van encima del torso.", "const MONTAJE := {"]
+               "## si la cabeza y la pierna de delante van encima del torso y el orden de las piezas de",
+               "## cada miembro.", "const MONTAJE := {"]
     for p, r in MONTAJE.items():
-        lineas.append('\t"%s": {"hombro_off": Vector2(%s, %s), "hombro_atras": Vector2(%s, %s), '
-                      '"cadera_off": Vector2(%s, %s), "cadera_atras": Vector2(%s, %s), "piezas_encima": %s},' % (
-                          p, *r["hombro"], *r["hombro_atras"], *r["cadera"], *r["cadera_atras"],
-                          "true" if r["encima"] else "false"))
+        def vec(k):
+            return "Vector2(%s, %s)" % tuple(r[k])
+
+        def lista(k):
+            return "[%s]" % ", ".join('"%s"' % n for n in r[k])
+        lineas.append('\t"%s": {"hombro_off": %s, "hombro_atras": %s, "cadera_off": %s, "cadera_atras": %s, '
+                      '"cabeza_encima": %s, "pierna_encima": %s, "orden_pierna": %s, "orden_brazo": %s, '
+                      '"orden_brazo_l": %s},' % (
+                          p, vec("hombro"), vec("hombro_atras"), vec("cadera"), vec("cadera_atras"),
+                          "true" if r["cabeza_encima"] else "false", "true" if r["pierna_encima"] else "false",
+                          lista("orden_pierna"), lista("orden_brazo"), lista("orden_brazo_l")))
     lineas.append("}")
     with open(SCRIPT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lineas) + "\n")

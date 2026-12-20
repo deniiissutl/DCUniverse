@@ -71,6 +71,8 @@ def grosor(opaco: np.ndarray, y: float) -> int:
 
 def validar(personaje: str, anclas: dict, huesos: dict) -> list:
     fallos = []
+    # montado a mano (`montaje_piezas.py`): pivotes y uniones son los que se colocaron en el editor
+    montado = os.path.exists(os.path.join(AQUI, "origen", personaje, personaje + "_montaje.json"))
     huesos = {**HUESOS, **huesos}
     escala = {}
     for pieza, (a, b) in anclas.items():
@@ -89,7 +91,7 @@ def validar(personaje: str, anclas: dict, huesos: dict) -> list:
         for p in (a, b):
             if not (-40 <= p[0] <= w + 40 and -40 <= p[1] <= h + 40):
                 fallos.append("%s/%s: ancla %s fuera del PNG %dx%d" % (personaje, pieza, p, w, h))
-        if pieza != "head":
+        if pieza != "head" and not montado:
             d = ndimage.distance_transform_edt(~opaco)
             ax, ay = int(np.clip(a[0], 0, w - 1)), int(np.clip(a[1], 0, h - 1))
             if d[ay, ax] > PIVOTE_TOL:
@@ -120,7 +122,7 @@ def validar(personaje: str, anclas: dict, huesos: dict) -> list:
         if pieza in HUESOS:
             escala[pieza] = (np.hypot(b[0] - a[0], b[1] - a[1]) / huesos[pieza], opaco, a, b)
     for padre, hijo in (("upper_arm", "forearm"), ("thigh", "shin")):
-        if padre in escala and hijo in escala:
+        if not montado and padre in escala and hijo in escala:
             sp, mp, _, bp = escala[padre]
             sh, mh, ah, _ = escala[hijo]
             gp, gh = grosor(mp, bp[1]) / sp, grosor(mh, ah[1]) / sh

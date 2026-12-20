@@ -48,12 +48,18 @@ const NECK_DROP := 0.0
 const SHOULDER_BACK := 9.0
 ## Montaje a mano de las piezas (`PiezasLanterns.MONTAJE`), en unidades (x hacia delante,
 ## y hacia abajo): desfase de los hombros, del hombro de atrás respecto al de delante, de
-## las caderas y de la cadera de atrás; y cabeza y pierna de delante encima del torso.
+## las caderas y de la cadera de atrás; si la cabeza y la pierna de delante van encima del
+## torso, y el orden de las piezas de cada miembro.
 var hombro_off := Vector2.ZERO
 var hombro_atras := Vector2.ZERO
 var cadera_off := Vector2.ZERO
 var cadera_atras := Vector2.ZERO
-var piezas_encima := false
+var cabeza_encima := false
+var pierna_encima := false
+## Orden de dibujo de las piezas dentro de cada miembro (la última, encima).
+var orden_pierna: Array = ["thigh", "shin", "boot"]
+var orden_brazo: Array = ["upper_arm", "forearm"]
+var orden_brazo_l: Array = ["upper_arm", "forearm"]
 ## Usa las piezas PNG del traje de Hal (las subclases con otro aspecto lo apagan).
 var piezas: bool = true
 ## Carpeta de piezas propias del personaje (`assets/art/<carpeta>/`). Solo las piezas que
@@ -199,13 +205,17 @@ func _draw_body() -> void:
 	# con piezas, cabeza y pierna delantera van debajo del torso: el cuello del traje
 	# tapa el corte del cuello del PNG y la cadera, la parte alta del muslo (salvo que el
 	# montaje a mano las ponga encima)
-	var under: bool = piezas and _ps(0.86) and not piezas_encima
-	if under:
+	var con: bool = piezas and _ps(0.86)
+	var cabeza_bajo: bool = con and not cabeza_encima
+	var pierna_bajo: bool = con and not pierna_encima
+	if cabeza_bajo:
 		_head()
+	if pierna_bajo:
 		_leg(J["cadera_r"], J["r_knee"], J["r_foot"], false)
 	_torso()
-	if not under:
+	if not pierna_bajo:
 		_leg(J["cadera_r"], J["r_knee"], J["r_foot"], false)
+	if not cabeza_bajo:
 		_head()
 	_arm(J["shoulder"], J["r_elbow"], J["r_hand"], false)
 
@@ -233,9 +243,10 @@ func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 			line(P.lerp(K, 0.45) + nn * 6.0, P.lerp(K, 0.75) + nn * 6.0, _c(cloth_dk, back), 3.0)
 		return
 	var dk: float = back_dark if back else 0.0
-	if _pieza("thigh", P, K, dk):
-		_pieza("shin", K, F, dk)
-		_pieza("boot", F - (F - K).normalized() * 10.0, F, dk)
+	if piezas and not outline_pass and _tex_pieza("thigh") != null:
+		var tramos := {"thigh": [P, K], "shin": [K, F], "boot": [F - (F - K).normalized() * 10.0, F]}
+		for n: String in orden_pierna:
+			_pieza(n, tramos[n][0], tramos[n][1], dk)
 		return
 	cap(P, K, 11.5, 9.0, _c(BLACK, back))
 	cap(K, F, 9.0, 7.0, _c(BLACK, back))
@@ -268,8 +279,10 @@ func _arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
 		return
 	# el anillo solo va en la mano derecha (la delantera); la izquierda es otra pieza
 	var lado: String = "_l" if back else ""
-	if _pieza("upper_arm" + lado, S, E, back_dark if back else 0.0):
-		_pieza("forearm" + lado, E, Hd, back_dark if back else 0.0)
+	if piezas and not outline_pass and _tex_pieza("upper_arm" + lado) != null:
+		var tramos := {"upper_arm": [S, E], "forearm": [E, Hd]}
+		for n: String in (orden_brazo_l if back else orden_brazo):
+			_pieza(n + lado, tramos[n][0], tramos[n][1], back_dark if back else 0.0)
 		if not back and ring_glow > 0.01:
 			# el anillo ya brilla en el PNG; con construcciones activas, halo extra
 			draw_circle(Hd + (Hd - E).normalized() * 5.0, 3.0 + ring_glow * 4.0, Color(RING, 0.15 + ring_glow * 0.55))

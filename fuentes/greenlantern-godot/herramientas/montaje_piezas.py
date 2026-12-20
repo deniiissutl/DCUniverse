@@ -95,6 +95,54 @@ def colocar(a, b, A, B) -> tuple:
     return (A[0] - s * (c * a[0] - n * a[1]), A[1] - s * (n * a[0] + c * a[1])), r, s
 
 
+# Piezas nuevas añadidas a mano a la escena (PNG en `herramientas/montaje/<p>/`): qué pieza del
+# esqueleto sustituyen y en qué nodo están (un hijo, `padre/hijo`).
+SUSTITUIR = {
+    "kilowog": {"torso": "torso_nuevo", "upper_arm": "upper_arm_nuevo", "forearm_l": "forearm_nuevo"},
+}
+NODOS = {
+    "kilowog": {"torso": "torso_nuevo", "upper_arm": "forearm/upper_arm_nuevo", "forearm_l": "forearm_nuevo"},
+}
+
+
+def anclas_nueva(pieza: str, ruta: str) -> list:
+    """Anclas de una pieza nueva medidas en su PNG: torso, del cuello del uniforme al borde de
+    abajo del cinturón; brazo, del centro del hombro al del codo; antebrazo, del codo al puño."""
+    from PIL import Image
+    import numpy as np
+    a = np.array(Image.open(ruta).convert("RGBA")).astype(int)
+    op = a[..., 3] > 128
+    h = a.shape[0]
+
+    def cx(y):
+        xs = np.nonzero(op[int(y)])[0]
+        return float((xs.min() + xs.max()) / 2)
+    if pieza == "torso":
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        piel = op & (r > g + 25) & (r > b + 15) & (r > 80)
+        verde = op & (g > r + 40) & (g > b + 20)
+        filas = [y for y in range(int(h * 0.6), h) if verde[y].sum() > 0.45 * max(op[y].sum(), 1)]
+        yb = float(max(filas))
+        ys = np.nonzero(piel.any(axis=1))[0]
+        xs = np.nonzero(piel[ys.max() - 15:ys.max() + 1].any(axis=0))[0]
+        x = float((xs.min() + xs.max()) / 2)
+        ya = float(ys.min() + 0.6 * (ys.max() - ys.min()))  # base del cuello, dentro del uniforme
+        return [(x, ya), (x, yb)]
+    if pieza.startswith("upper_arm"):
+        return [(cx(h * 0.22), h * 0.22), (cx(h * 0.86), h * 0.86)]
+    blanco = op & (a[..., :3].min(axis=2) > 170)
+    ys, xs = np.nonzero(blanco[int(h * 0.75):])
+    return [(cx(h * 0.12), h * 0.12), (float(xs.mean()), float(ys.mean() + int(h * 0.75)))]
+
+
+def anclas_con_nuevas(p: str) -> dict:
+    an = leer_anclas(p)
+    for pieza, png in SUSTITUIR.get(p, {}).items():
+        an[pieza] = anclas_nueva(pieza, os.path.join(MONTAJE, p, png + ".png"))
+    return an
+
+
+
 # piezas del lado de atrás en la escena: la pierna de atrás repite las piezas de la de
 # delante (el esqueleto usa las mismas), solo cuenta dónde queda su cadera
 ATRAS = {"thigh_atras": "thigh", "shin_atras": "shin", "boot_atras": "boot"}
@@ -209,11 +257,17 @@ ESQUELETO = {
 }
 
 
-def deducir(p: str, an: dict, T: dict, P: tuple, u: float, h: dict) -> dict:
+def deducir(p: str, an: dict, T: dict, P: tuple, u: float, h: dict, nodos_orden: list) -> dict:
     """Articulaciones del montaje (unidades desde la pelvis) a partir de dónde quedaron las
     anclas de la hoja de cada pieza: hombro y cadera, el extremo de arriba; codo y rodilla,
     entre las dos piezas; mano y pie, el extremo de abajo. El esqueleto cuelga cada miembro
     en vertical desde su hombro o su cadera."""
+    N = {n: n for n in ("head", "torso", "upper_arm", "forearm", "upper_arm_l", "forearm_l", "thigh", "shin", "boot")}
+    N.update(NODOS.get(p, {}))
+    T = {**T, **{pieza: T[nodo] for pieza, nodo in N.items() if nodo in T}}
+    T = {k: v for k, v in T.items() if k in N.values() or k in N or k in ATRAS or k == "referencia"}
+    orden_nodos = list(T)
+
     def un(nodo, pieza, i):
         q = directa(T[nodo], an[pieza][i])
         return ((q[0] - P[0]) / u, (q[1] - P[1]) / u)
@@ -234,25 +288,33 @@ def deducir(p: str, an: dict, T: dict, P: tuple, u: float, h: dict) -> dict:
         e["pie"] = un("boot", "boot", 1)[1]
     e["hombro_atras"] = un("upper_arm_l", "upper_arm_l", 0) if "upper_arm_l" in T else e["hombro"]
     e["cadera_atras"] = (un("thigh_atras", "thigh", 0)[0], 0.0) if "thigh_atras" in T else e["cadera"]
-    orden = list(T)
-    e["encima"] = "head" in T and orden.index("head") > orden.index("torso")
+    escena = list(nodos_orden)
+
+    def z(pieza):
+        return escena.index(N[pieza]) if N[pieza] in escena else -1
+    e["cabeza_encima"] = z("head") > z("torso")
+    e["pierna_encima"] = z("thigh") > z("torso")
+    e["orden_pierna"] = sorted(("thigh", "shin", "boot"), key=z)
+    e["orden_brazo"] = sorted(("upper_arm", "forearm"), key=z)
+    e["orden_brazo_l"] = [n[:-2] for n in sorted(("upper_arm_l", "forearm_l"), key=z)]
     e["vacias"] = [n for n in ("upper_arm", "forearm", "upper_arm_l", "forearm_l", "thigh", "shin", "boot", "head")
-                   if n in an and n not in T]
-    e["nodos"] = {n: n for n in ("head", "upper_arm", "forearm", "upper_arm_l", "forearm_l", "thigh", "shin", "boot")
-                  if n in T}
+                   if n in an and N[n] not in escena]
+    e["nodos"] = {n: N[n] for n in ("torso", "head", "upper_arm", "forearm", "upper_arm_l", "forearm_l", "thigh", "shin", "boot")
+                  if N[n] in escena}
     return {k: (tuple(round(c, 1) for c in v) if isinstance(v, tuple) else (round(v, 1) if isinstance(v, float) else v))
             for k, v in e.items()}
 
 
 def leer(p: str) -> None:
-    an = leer_anclas(p)
+    an = anclas_con_nuevas(p)
     T = nodos(os.path.join(MONTAJE, "montaje_%s.tscn" % p))
-    # la pelvis y la escala de la escena salen del torso, que no se mueve
+    # la pelvis y la escala de la escena salen del torso
     hs = esqueleto(p)
-    C0, P = directa(T["torso"], an["torso"][0]), directa(T["torso"], an["torso"][1])
+    Tt = T[NODOS.get(p, {}).get("torso", "torso")]
+    C0, P = directa(Tt, an["torso"][0]), directa(Tt, an["torso"][1])
     u = math.hypot(C0[0] - P[0], C0[1] - P[1]) / hs["torso_len"]
     # Ch'p se montó antes de que la escena trajera las piezas de atrás: su lectura va escrita a mano
-    e = ESQUELETO[p] if p in ESQUELETO else deducir(p, an, T, P, u, hs)
+    e = ESQUELETO[p] if p in ESQUELETO else deducir(p, an, T, P, u, hs, list(T))
     print("articulaciones", e)
 
     def w(x, y):
@@ -263,7 +325,7 @@ def leer(p: str) -> None:
     bx, by = e["hombro_atras"]
     cx = e["cadera"][0]
     head_r, cuello, torso_len = hs["head_r"], hs["neck_len"], hs["torso_len"]
-    J = {"head": (w(0, -torso_len - cuello - head_r), w(0, -torso_len - cuello))}
+    J = {"head": (w(0, -torso_len - cuello - head_r), w(0, -torso_len - cuello)), "torso": (w(0, -torso_len), w(0, 0))}
     J["upper_arm"] = (w(hx, hy), w(hx, e["codo"]))
     J["forearm"] = (w(hx, e["codo"]), w(hx, e["mano"]))
     J["upper_arm_l"] = (w(bx, by), w(bx, by + h["upper_arm"]))
@@ -283,7 +345,11 @@ def leer(p: str) -> None:
            "hombro_atras": [round(bx - hx, 1), round(by - hy, 1)],
            "cadera": [cx, e["cadera"][1]],
            "cadera_atras": [round(e["cadera_atras"][0] - cx, 1), round(e["cadera_atras"][1] - e["cadera"][1], 1)],
-           "encima": e["encima"]}
+           "cabeza_encima": e.get("cabeza_encima", e.get("encima")),
+           "pierna_encima": e.get("pierna_encima", e.get("encima")),
+           "orden_pierna": e.get("orden_pierna", ["thigh", "shin", "boot"]),
+           "orden_brazo": e.get("orden_brazo", ["upper_arm", "forearm"]),
+           "orden_brazo_l": e.get("orden_brazo_l", ["upper_arm", "forearm"])}
     ruta = os.path.join(ORIGEN, p, p + "_montaje.json")
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump({"escala": escala, "anclas": anclas, "huesos": h, "rig": rig, "vacias": list(e["vacias"])}, f, indent=1)
@@ -311,6 +377,8 @@ def aplicar(p: str, piezas: dict, an: dict, retoque=None) -> dict:
         m = json.load(f)
     copia = os.path.join(MONTAJE, p)
     os.makedirs(copia, exist_ok=True)
+    for pieza, png in SUSTITUIR.get(p, {}).items():
+        piezas[pieza] = Image.open(os.path.join(copia, png + ".png")).convert("RGBA")
     for n, im in piezas.items():
         im.save(os.path.join(copia, n + ".png"), optimize=True)
     for n, (kx, ky) in m["escala"].items():
