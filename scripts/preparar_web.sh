@@ -17,6 +17,9 @@ set -eu
 cd "$(dirname "$0")/.."
 SALIDA=publico
 LIMITE=26214400   # 25 MiB en bytes
+# Juegos en desarrollo (carpetas de juegos/): siguen en el repositorio, pero no se publican.
+# Su ruta pública redirige a la portada desde _redirects.
+NO_PUBLICAR="greenlantern"
 
 DESTINO=general
 if [ "${1:-}" = "cloudflare" ] || [ "${CF_PAGES:-}" = "1" ]; then
@@ -25,8 +28,17 @@ fi
 
 rm -rf "$SALIDA"
 mkdir -p "$SALIDA"
-cp index.html personajes.html 404.html _headers staticwebapp.config.json robots.txt sitemap.xml "$SALIDA"/
-cp -R Imagenes juegos videos "$SALIDA"/
+cp index.html personajes.html 404.html _headers _redirects staticwebapp.config.json robots.txt sitemap.xml "$SALIDA"/
+cp -R Imagenes "$SALIDA"/
+mkdir -p "$SALIDA/juegos" "$SALIDA/videos"
+for juego in juegos/*/; do
+  nombre=$(basename "$juego")
+  case " $NO_PUBLICAR " in
+    *" $nombre "*) echo "No se publica (en desarrollo): juegos/$nombre" ;;
+    *) cp -R "juegos/$nombre" "$SALIDA/juegos/" ;;
+  esac
+done
+cp videos/*.mp4 "$SALIDA/videos"/   # sin videos/brutos (grabaciones sin editar)
 # Clave de IndexNow (avisa a Bing y otros buscadores de las páginas nuevas)
 cp 79df7e4ef71f8b29afe2e7de418a09bd.txt "$SALIDA"/
 

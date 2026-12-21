@@ -8,6 +8,9 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.19.2 — Dominio propio del Hub
+- **«Volver al Hub» dentro de otra web** (itch.io, Game Jolt): abre `https://www.dcmultiverse.app/`, el dominio propio del Hub, en vez de la dirección de `workers.dev` (que sigue funcionando).
+
 ## v6.19.1 — Preparado para itch.io
 - **«Volver al Hub» dentro de otra web:** cuando el juego va incrustado en un iframe (itch.io
   u otra página), el botón del menú y el enlace de la pantalla de error abren el Hub publicado
