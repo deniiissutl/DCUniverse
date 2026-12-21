@@ -7,7 +7,9 @@
 		<meta name="mobile-web-app-capable" content="yes">
 		<meta name="apple-mobile-web-app-capable" content="yes">
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-		<title>Batman</title>
+		<title>Jugar a Batman: Begins gratis | DC Universe Fase 1</title>
+		<meta name="description" content="Juega gratis a Batman: Begins en el navegador, sin descargas ni registro: 8 capítulos de acción, sigilo e investigación, y Modo Libre. En PC y móvil.">
+		<link rel="canonical" href="https://dcmultiverse.app/juegos/batman/">
 		<!-- Plantilla HTML propia (WayneTech Dark-OS) para la exportación Web.
 		     Se configura en export_presets.cfg → html/custom_html_shell. -->
 		<style>
@@ -92,7 +94,7 @@ body { color: #8FB3C4; background: #020305; overflow: hidden; touch-action: none
 				<i></i><i></i><i></i><i></i>
 				<div class="wt-emblem" aria-hidden="true"></div>
 				<div class="wt-kicker">WAYNETECH DARK-OS v6.19.1</div>
-				<div class="wt-title">BATMAN: BEGINS</div>
+				<h1 class="wt-title">BATMAN: BEGINS</h1>
 				<div class="wt-sub" id="wt-msg">Estableciendo enlace seguro con la Batcueva…</div>
 				<div class="wt-bar indet" id="wt-bar"><b></b></div>
 				<div class="wt-row"><span id="wt-step">INICIANDO</span><span id="wt-pct">··</span></div>
@@ -176,7 +178,7 @@ const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
 		const back = document.createElement('a');
 		let framed = true;
 		try { framed = window.top !== window.self; } catch (e) { /* iframe de otro dominio */ }
-		back.href = framed ? 'https://dcuniverse.esteveabietardenis.workers.dev/' : '../../index.html';
+		back.href = framed ? 'https://dcmultiverse.app/' : '../../index.html';
 		if (framed) { back.target = '_blank'; back.rel = 'noopener'; }
 		back.textContent = 'Volver al Hub DC Universe';
 		errBox.appendChild(back);
