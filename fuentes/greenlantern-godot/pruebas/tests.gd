@@ -2,6 +2,7 @@ extends Node
 ## Pruebas automáticas de lógica (sin plugins): cargan las escenas reales y
 ## comprueban combate, estados, límites del mapa y progresión de capítulo.
 ##   Godot_console.exe --headless --path . res://pruebas/Tests.tscn
+## Solo algunas: `-- solo=cap4_llegada,kilowog_reposo` (nombre de la función sin `_test_`).
 ## Termina con «TESTS OK n» (código 0) o «TESTS FALLIDOS» (código 1).
 ## Cualquier SCRIPT ERROR durante la batería también cuenta como fallo.
 
@@ -38,15 +39,45 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	var solo: String = ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("solo="):
+			solo = a.substr(5)
+	if solo == "":
+		await _todas()
+	else:
+		for n in solo.split(","):
+			await call("_test_" + n)
+	_case = "errores de script"
+	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
+	OS.remove_logger(_log)
+	if _fails == 0:
+		print("TESTS OK %d" % _checks)
+		get_tree().quit(0)
+	else:
+		print("TESTS FALLIDOS %d de %d" % [_fails, _checks])
+		get_tree().quit(1)
+
+
+func _todas() -> void:
 	_test_overlap()
 	_test_difficulty()
 	_test_hal_piezas_y_constructos()
+	_test_poses_apoyadas()
 	_test_retrato_sustituto()
 	await _test_coloso_targets()
 	await _test_hurt_and_retry()
 	await _test_comms_wait_for_cinematic()
 	await _test_portraits()
 	await _test_estela_zona()
+	_test_kilowog_reposo()
+	_test_reparto_reposo()
+	_test_chp_flota()
+	_test_reparto_altura()
+	await _test_chp_cartel()
+	await _test_cap4_llegada()
+	await _test_cap4_kilowog_observa()
+	await _test_cap4_constructos()
 	await _test_chapter_phases()
 	await _test_bounds()
 	await _test_shift_world()
@@ -66,15 +97,25 @@ func _run() -> void:
 	await _test_cap3_training()
 	await _test_sistemas()
 	await _test_audio()
-	_case = "errores de script"
-	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
-	OS.remove_logger(_log)
-	if _fails == 0:
-		print("TESTS OK %d" % _checks)
-		get_tree().quit(0)
-	else:
-		print("TESTS FALLIDOS %d de %d" % [_fails, _checks])
-		get_tree().quit(1)
+	_test_hud_mipmaps()
+	await _test_escena_saltada()
+	await _test_aros_retirados()
+	await _test_golpes_de_otra_fase()
+	await _test_cap4_relevos()
+	await _test_retrato_y_cuadro()
+	await _test_fundido_en_pausa()
+	await _test_crucero()
+	await _test_hub()
+	await _test_rescate()
+	_test_expedientes()
+	await _test_cap5_oa()
+	await _test_cap5_patrulla()
+	await _test_cap5_aros()
+	await _test_cap5_clic_derecho()
+	await _test_cap5_rescate()
+	await _test_cap5_secundarias()
+	await _test_cap5_controles()
+	await _test_menu_operaciones()
 
 
 ## Piezas del traje de Hal, mano izquierda sin anillo, poses de ataque diferenciadas y
@@ -93,6 +134,28 @@ func _test_retrato_sustituto() -> void:
 	_check(Reparto.tex("hal") != t and Reparto.tex("hal__talk") != null, "no vuelve al retrato del proyecto")
 
 
+## Poses de suelo: la cadera y los pies apoyan a la vez, nada cuelga bajo el suelo, y las
+## piezas de los brazos se importan con mipmaps (sin ellos se puntean al reducirse).
+func _test_poses_apoyadas() -> void:
+	_case = "poses apoyadas"
+	var casos: Array = [[AbinRig.new(), AbinRig.POSES["sentado"]], [AbinRig.new(), AbinRig.POSES["ofrece"]],
+		[AbinRig.new(), AbinRig.POSES["muere"]], [HalRig.new(), Hal.POSES["down"]]]
+	for c: Array in casos:
+		var r: HalRig = c[0]
+		r.set_pose(c[1], 100.0)
+		r.snap_pose()
+		r._compute_joints()
+		var cadera: float = (r.J["pelvis"] as Vector2).y
+		_check(cadera > -20.0 and cadera < -8.0, "cadera a %.1f del suelo" % cadera)
+		for k: String in ["l_foot", "r_foot", "l_hand", "r_hand"]:
+			_check((r.J[k] as Vector2).y <= 1.0, "%s bajo el suelo (%.1f)" % [k, (r.J[k] as Vector2).y])
+		r.free()
+	for dir: String in ["hal", "hal_piloto", "abin_sur"]:
+		for part: String in HalRig.PIEZAS.keys():
+			var t: Texture2D = load("res://assets/art/%s/%s.png" % [dir, part])
+			_check(t != null and t.get_image().has_mipmaps(), "%s/%s sin mipmaps: reimportar" % [dir, part])
+
+
 func _test_hal_piezas_y_constructos() -> void:
 	_case = "piezas de Hal y constructos"
 	for part in HalRig.PIEZAS.keys():
@@ -100,7 +163,21 @@ func _test_hal_piezas_y_constructos() -> void:
 	_check(HalRig.PIEZAS.has("forearm_l") and HalRig.PIEZAS.has("upper_arm_l"), "brazo izquierdo propio")
 	var ab := AbinRig.new()
 	var ln := LanternRig.new()
-	_check(not ab.piezas and not ln.piezas, "Abin y los Linternas no usan las piezas de Hal")
+	_check(not ln.piezas and not ln.ropa_png, "un Linterna sin configurar y los civiles siguen en vectores")
+	# Abin Sur: piezas propias; cuando el anillo lo deja, su mano se queda sin él
+	_check(ab.piezas and ab.carpeta == "abin_sur", "Abin usa sus piezas")
+	for part in HalRig.PIEZAS.keys():
+		_check(ab._tex_pieza(part) == RigBase.sprite("res://assets/art/abin_sur/%s.png" % part), "Abin: pieza propia %s" % part)
+		_check(PiezasLanterns.ANCLAS[HalRig.ROPA].has(part) and ResourceLoader.exists("res://assets/art/%s/%s.png" % [HalRig.ROPA, part]), "mono de piloto: pieza %s" % part)
+	var con_anillo: Texture2D = ab._tex_pieza("forearm")
+	ab.wears_ring = false
+	_check(ab._tex_pieza("forearm") != null and ab._tex_pieza("forearm") != con_anillo, "Abin sin anillo en la mano")
+	var hp := HalRig.new()
+	hp.suited = false
+	_check(hp._ropa(), "Hal sin traje usa las piezas del mono de piloto")
+	hp.piezas = false
+	_check(not hp._ropa(), "sin piezas vuelve al mono vectorial")
+	hp.free()
 	ab.free()
 	ln.free()
 	# Sinestro: cabeza propia en assets/art/sinestro/ y el resto del traje con las piezas de Hal
@@ -167,6 +244,278 @@ func _test_hal_piezas_y_constructos() -> void:
 
 # ------------------------------------------------------------ utilidades
 
+## Kilowog de pie baja los brazos (ajuste propio de la pose de reposo), sin tocar la pose
+## común ni las demás poses.
+func _test_kilowog_reposo() -> void:
+	_case = "Kilowog en reposo"
+	var kw := LanternRig.new().setup("kilowog")
+	var si := LanternRig.new().setup("sinestro")
+	var idle: Dictionary = Hal.POSES["idle"]
+	kw.set_pose(idle)
+	si.set_pose(idle)
+	for k: String in ["l_sh", "r_sh"]:
+		_check(float(kw.target_pose[k]) < float(idle[k]), "brazo más bajo en reposo (%s)" % k)
+		_check(is_equal_approx(float(si.target_pose[k]), float(idle[k])), "los demás no cambian (%s)" % k)
+	for p: String in ["ready", "jab_r", "hover"]:
+		kw.set_pose(Hal.POSES[p])
+		_check(is_equal_approx(float(kw.target_pose["r_sh"]), float(Hal.POSES[p]["r_sh"])), "la pose %s no cambia" % p)
+	kw.free()
+	si.free()
+
+
+## Arisia de pie con las manos junto al muslo; G'nort, más bajo que Hal y con las dos patas
+## planas en el suelo.
+func _test_reparto_reposo() -> void:
+	_case = "Arisia y G'nort en reposo"
+	var idle: Dictionary = Hal.POSES["idle"]
+	var ari := LanternRig.new().setup("arisia")
+	ari.set_pose(idle)
+	for lado: String in ["l", "r"]:
+		var antebrazo: float = float(ari.target_pose["lean"]) + float(ari.target_pose[lado + "_sh"]) + float(ari.target_pose[lado + "_el"])
+		_check(antebrazo < 0.25, "antebrazo %s de Arisia casi vertical (%.2f rad)" % [lado, antebrazo])
+	ari.set_pose(Hal.POSES["jab_r"])
+	_check(is_equal_approx(float(ari.target_pose["r_sh"]), float(Hal.POSES["jab_r"]["r_sh"])), "Arisia: el golpe no cambia")
+	var gn := LanternRig.new().setup("gnort")
+	var chp := LanternRig.new().setup("chp")
+	_check(gn.size_mul > chp.size_mul, "G'nort es mayor que Ch'p (%.2f)" % gn.size_mul)
+	gn.set_pose(idle, 100.0)
+	gn.snap_pose()
+	gn._compute_joints()
+	for lado: String in ["l", "r"]:
+		var rodilla: Vector2 = gn.J[lado + "_knee"]
+		var pie: Vector2 = gn.J[lado + "_foot"]
+		_check(absf(rodilla.x - pie.x) < 0.1, "G'nort: espinilla %s vertical, pata plana" % lado)
+		# 0,5: el lean del torso mueve cada cadera una fracción de unidad (menos de un píxel)
+		_check(absf(pie.y) < 0.5, "G'nort: pata %s en el suelo (%.2f)" % [lado, pie.y])
+	ari.free()
+	gn.free()
+	chp.free()
+
+
+## Ch'p no toca el suelo en ninguna pose de pie ni al caminar: flota con vaivén.
+func _test_chp_flota() -> void:
+	_case = "Ch'p flota"
+	var chp := LanternRig.new().setup("chp")
+	var andar := {"lean": 0.08, "head": -0.04, "l_sh": -0.4, "l_el": 0.4, "r_sh": 0.4, "r_el": 0.4,
+		"l_hip": 0.45, "l_knee": 0.1, "r_hip": -0.45, "r_knee": 0.8, "drop": 0.0}
+	for p: Dictionary in [Hal.POSES["idle"], Hal.POSES["ready"], Hal.POSES["kneel"], andar]:
+		chp.set_pose(p, 100.0)
+		chp.snap_pose()
+		for k: String in ["l_hip", "l_knee", "r_hip", "r_knee", "drop"]:
+			_check(is_equal_approx(float(chp.target_pose[k]), float(Hal.POSES["hover"][k])), "piernas de vuelo (%s)" % k)
+		var alturas: Array = []
+		for i in 12:
+			chp._t = i * 0.25
+			chp._compute_joints()
+			var bajo: float = maxf((chp.body_xf * (chp.J["l_foot"] as Vector2)).y, (chp.body_xf * (chp.J["r_foot"] as Vector2)).y)
+			alturas.append(bajo)
+		_check(float(alturas.max()) < -15.0, "los pies no llegan al suelo (%.1f)" % float(alturas.max()))
+		_check(float(alturas.max()) - float(alturas.min()) > 3.0, "vaivén en el aire")
+	chp.set_pose(Hal.POSES["fly"], 100.0)
+	_check(is_equal_approx(float(chp.target_pose["l_knee"]), float(Hal.POSES["fly"]["l_knee"])), "la pose de vuelo no cambia")
+	chp.free()
+
+
+## Alturas medidas sobre los píxeles de las piezas, con Hal como referencia: G'nort casi a la
+## par y con las patas en el suelo; Ch'p flotando con el cuerpo a la altura del pecho de Hal.
+func _test_reparto_altura() -> void:
+	_case = "Altura de G'nort y Ch'p frente a Hal"
+	var medidor: Node = (load("res://herramientas/reparto_rigs.gd") as GDScript).new()
+	var hal := HalRig.new()
+	var gn := LanternRig.new().setup("gnort")
+	var chp := LanternRig.new().setup("chp")
+	var m: Array = []
+	for r: HalRig in [hal, gn, chp]:
+		r.set_pose(Hal.POSES["idle"], 100.0)
+		r.snap_pose()
+		r._compute_joints()
+		m.append(medidor.call("_medir", r))  # Vector2(y más alta, y más baja); suelo = 0
+	var alto_hal: float = (m[0] as Vector2).y - (m[0] as Vector2).x
+	var alto_gn: float = (m[1] as Vector2).y - (m[1] as Vector2).x
+	var centro_chp: float = -((m[2] as Vector2).x + (m[2] as Vector2).y) * 0.5 / alto_hal
+	var cima_chp: float = -(m[2] as Vector2).x / alto_hal
+	print("  alturas: Hal %.0f (bajo %.1f), G'nort %.0f (bajo %.1f), Ch'p centro %.2f cima %.2f" % [alto_hal, (m[0] as Vector2).y, alto_gn, (m[1] as Vector2).y, centro_chp, cima_chp])
+	_check(alto_gn / alto_hal > 0.9 and alto_gn / alto_hal < 1.0, "G'nort casi a la par de Hal (%.2f)" % (alto_gn / alto_hal))
+	_check(absf((m[1] as Vector2).y - (m[0] as Vector2).y) < 5.0, "G'nort pisa donde pisa Hal")
+	_check(centro_chp > 0.62 and centro_chp < 0.8, "Ch'p a la altura del pecho (%.2f)" % centro_chp)
+	_check(cima_chp < 1.02, "Ch'p no sobresale por encima de Hal (%.2f)" % cima_chp)
+	# en vuelo (el actor ya lo sube) la flotación no se suma
+	chp.altura_actor = 200.0
+	chp._compute_joints()
+	_check((medidor.call("_medir", chp) as Vector2).y > -12.0, "en vuelo no se suma la flotación")
+	for n: Node in [medidor, hal, gn, chp]:
+		n.free()
+
+
+## Llegada a la estación del Capítulo 4: frenada continua (sin saltos de velocidad, de giro
+## ni de estación), Sinestro no retrocede y los dos acaban de pie en la cubierta.
+func _test_cap4_llegada() -> void:
+	# Hal en su sitio, rezagado y alto, y adelantado y bajo: [x respecto a la cámara guiada, altura]
+	for caso: Array in [[-450.0, 400.0], [-760.0, 740.0], [520.0, 60.0]]:
+		await _llegada_cap4(caso[0], caso[1])
+	# saltar la escena en plena frenada deja a los dos ya posados
+	_case = "cap4 llegada saltada"
+	var lv: Node = await _load("res://scenes/Cap04.tscn", "cap4")
+	lv.debug_phase("llegada")
+	await _seconds(0.3)
+	lv.phase_t = 15.0
+	await _seconds(0.4)
+	lv.cine.skip()
+	await _frames(3)
+	_check(lv.hal.alt <= 0.5 and lv.hal.state == "free" and lv.sinestro.alt <= 0.5, "saltar la llegada los deja en la cubierta")
+	_check(absf(lv.sinestro.wx - lv.hal.wx) < 600.0, "y juntos")
+	await _unload(lv)
+
+
+## Entrenamiento del Capítulo 4: Kilowog no sigue a Hal, y comenta los eventos del ejercicio
+## solo con la radio libre y pasada su espera.
+func _test_cap4_kilowog_observa() -> void:
+	_case = "cap4 Kilowog observador"
+	var lv: Node = await _load("res://scenes/Cap04.tscn", "cap4")
+	lv.cine.skip()
+	await _frames(3)
+	var h: Hal = lv.hal
+	var kw: Node2D = lv.kilowog
+	var sitio := Vector2(kw.wx, kw.wz)
+	lv._drop_t = 99.0
+	for x: float in [2600.0, 1200.0]:
+		h.wx = x
+		h.alt = 320.0
+		await _seconds(0.8)
+	_check(sitio.is_equal_approx(Vector2(kw.wx, kw.wz)) and kw.alt == 0.0 and not kw.hover, "Kilowog no se mueve de su sitio")
+	_check(kw.facing == 1, "y mira hacia el entrenamiento")
+	h.alt = 0.0
+	# con la frase de la estación en pantalla, el comentario se descarta
+	lv.hud.clear_comms()
+	lv.say("KILOWOG", "Primera.", 3.0)
+	lv._kw_espera = 0.0
+	h.invuln = 0.0
+	h.hurt({"dmg": 1.0, "dir": 1})
+	_check(lv.hud._lines.size() == 1, "no pisa ni encola sobre otra frase")
+	# radio libre: comenta el golpe, y el siguiente evento espera
+	lv.hud.clear_comms()
+	h.invuln = 0.0
+	h.hurt({"dmg": 1.0, "dir": 1})
+	_check(lv.hud._lines.size() == 1 and lv.hud._lines[0][0] == "KILOWOG", "comenta un golpe recibido")
+	lv.hud.clear_comms()
+	lv._al_caer_carga(true)
+	_check(lv.hud._lines.is_empty(), "respeta la espera entre comentarios")
+	# una carga de verdad, sin escudo: llega por el aviso de drop_block
+	lv._kw_espera = 0.0
+	h.invuln = 9.0
+	h.shielding = false
+	lv._drop_t = 0.0
+	await _seconds(1.9)
+	_check(lv.hud._cur.size() > 0 and lv.hud._cur[0] == "KILOWOG", "comenta la carga que se estrella")
+	# estación 2: derribo con blancos pendientes; estación 3: guardia
+	lv._station_b()
+	lv.hud.clear_comms()
+	lv._kw_espera = 0.0
+	lv.enemies[0].take_hit({"dmg": 9999.0, "dir": 1, "c": 3})
+	_check(lv.hud._lines.size() == 1, "comenta un derribo")
+	lv._station_c()
+	lv.hud.clear_comms()
+	lv._kw_espera = 0.0
+	lv.on_guard_blocked()
+	_check(lv.hud._lines.size() == 1, "comenta el golpe contra la guardia")
+	# fuera del entrenamiento no comenta
+	lv.debug_phase("mision")
+	await _frames(3)
+	lv.cine.skip()
+	lv.hud.clear_comms()
+	lv._kw_espera = 0.0
+	lv.on_hal_hurt()
+	_check(lv.hud._lines.is_empty(), "no comenta fuera del entrenamiento")
+	await _unload(lv)
+
+
+## Constructos de Sinestro: ordenados por profundidad (no tapan a quien pasa por delante) y con
+## la placa de las columnas dentro del plano de juego.
+func _test_cap4_constructos() -> void:
+	_case = "cap4 constructos de Sinestro"
+	var lv: Node = await _load("res://scenes/Cap04.tscn", "cap4")
+	lv.debug_phase("evacuacion")
+	await _frames(3)
+	lv.cine.skip()
+	await _frames(3)
+	var fx: Node2D = lv.sinestro.get_meta("holding")
+	lv.hal.wz = 200.0
+	await _frames(3)
+	_check(fx.z_index > lv.sinestro.z_index and fx.z_index < lv.hal.z_index, "columnas entre Sinestro y Hal (%d)" % fx.z_index)
+	_check(ChapterBase.HoldFx.ALTO_PLACA < 640.0, "la placa se ve en el plano de juego")
+	lv.debug_phase("cooperacion")
+	await _frames(3)
+	lv.cine.skip()
+	lv._win_t = 3.5
+	await _frames(4)
+	fx = lv.sinestro.get_meta("holding")
+	_check(fx.z_index > lv.gate.z_index, "la cuña se ve por delante de la compuerta (%d)" % fx.z_index)
+	# derrotar a toda la oleada de un golpe también provoca la explosión que contiene Sinestro
+	lv.debug_phase("combate")
+	await _frames(3)
+	lv.cine.skip()
+	await _frames(3)
+	_check(not lv._blast_done and lv.enemies_alive() == 4, "la explosión espera a la oleada")
+	lv.debug_phase("matar")
+	await _frames(5)
+	_check(lv._blast_done and lv.cine.active, "la explosión salta aunque caigan todos a la vez")
+	lv.cine.skip()
+	await _frames(3)
+	_check(lv.sinestro.has_meta("holding"), "Sinestro la encierra en la burbuja")
+	await _unload(lv)
+
+
+## Una llegada completa con Hal en `rel`/`alto` al empezar a frenar.
+func _llegada_cap4(rel: float, alto: float) -> void:
+	_case = "cap4 llegada (x %.0f, alt %.0f)" % [rel, alto]
+	var lv: Node = await _load("res://scenes/Cap04.tscn", "cap4")
+	lv.debug_phase("llegada")
+	await _seconds(0.5)
+	lv.phase_t = 14.0
+	# a la distancia de crucero: _lead_k al máximo, como tras 15 s de vuelo
+	lv._lead_k = 1.0
+	var h: Hal = lv.hal
+	h.wx = h.guided_cam_x + rel
+	h.alt = alto
+	await _seconds(0.9)
+	var s: Node2D = lv.sinestro
+	var giro: float = 0.0
+	var atras: float = 0.0
+	var salto: float = 0.0
+	var estaciones: int = 0
+	var prev: Array = [h.wx, s.wx, h.rig.root_rot, s.rig.root_rot, lv.cam.position.x]
+	var vel: Array = []
+	var t: float = 0.0
+	var reloj: float = lv.phase_t
+	while t < 5.0:
+		await get_tree().process_frame
+		# el reloj de la fase: el mismo delta con el que se han movido los personajes
+		var d: float = lv.phase_t - reloj
+		reloj = lv.phase_t
+		t += d
+		var now: Array = [h.wx, s.wx, h.rig.root_rot, s.rig.root_rot, lv.cam.position.x]
+		giro = maxf(giro, maxf(absf(now[2] - prev[2]), absf(now[3] - prev[3])))
+		atras = maxf(atras, maxf(prev[0] - now[0], prev[1] - now[1]))
+		var v: Array = [(now[0] - prev[0]) / d, (now[1] - prev[1]) / d, (now[4] - prev[4]) / d]
+		if not vel.is_empty() and d > 0.004:
+			for i in 3:
+				salto = maxf(salto, absf(v[i] - vel[i]))
+		vel = v
+		prev = now
+		estaciones = maxi(estaciones, lv._decor.filter(func(n: Variant) -> bool: return is_instance_valid(n) and n is ChapterBase.StationHull).size())
+	_check(giro < 0.35, "nadie se endereza de golpe (%.2f rad en un fotograma)" % giro)
+	_check(atras < 1.0, "nadie retrocede al aterrizar (%.1f px)" % atras)
+	_check(salto < 500.0, "frenan de forma continua (salto de %.0f px/s)" % salto)
+	_check(estaciones == 1, "una sola estación a la vista (%d)" % estaciones)
+	_check(h.alt <= 0.5 and h.state == "free" and not h.guided, "Hal acaba de pie en la cubierta (alt %.0f, %s)" % [h.alt, h.state])
+	_check(s.alt <= 0.5 and not s.hover, "Sinestro acaba de pie en la cubierta")
+	_check(s.wx > h.wx and h.wx > lv.bounds.x, "Sinestro aterriza por delante de Hal")
+	lv.cine.skip()
+	await _frames(3)
+	_check(lv._goal_check.is_valid(), "al acabar la escena empieza el escaneo")
+	await _unload(lv)
+
+
 ## La estela de Sinestro solo se ve dentro de la zona de vuelo y, al salir, se
 ## apaga y borra su cola (sin restos al volver a entrar).
 func _test_estela_zona() -> void:
@@ -185,7 +534,7 @@ func _test_estela_zona() -> void:
 		await get_tree().process_frame
 	_check(e.activa(), "la estela se ve dentro de la zona de vuelo")
 	en_zona[0] = false
-	await _frames(30)
+	await _seconds(0.5)
 	_check(not e.activa() and not e.visible, "la estela se apaga al salir de la zona de vuelo")
 	_check(e._cola.is_empty(), "al salir de la zona no queda cola residual")
 	en_zona[0] = true
@@ -469,6 +818,16 @@ func _test_intro() -> void:
 	_check(lv.try_interact(), "Interactuar junto a la escalerilla")
 	await _wait_until(func() -> bool: return lv.hal.alt > 40.0, 3.0)
 	_check(lv.hal.alt > 40.0 and not lv.hal.in_jet, "sube por la escalerilla")
+	# se sienta donde luego lo dibuja el caza: al cambiar uno por otro no hay salto
+	var antes: Array = [Vector2.ZERO]
+	while not lv.hal.in_jet and lv.phase == "intro":
+		antes[0] = lv.hal.rig.global_position
+		await get_tree().process_frame
+	await _frames(2)
+	_check(lv.jet.piloto.visible and not lv.hal.rig.visible, "en la cabina lo dibuja el caza")
+	_check(lv.jet.piloto.casco and RigBase.sprite("res://assets/art/hal_piloto/head__casco.png") != null, "con el casco puesto")
+	_check(lv.jet.piloto.global_position.distance_to(antes[0]) < 3.0, "sin salto al sentarse (%.1f px)" % lv.jet.piloto.global_position.distance_to(antes[0]))
+	_check(lv.jet.canopy_open == 0.0 and lv.jet.ladder_k < 0.05, "cabina cerrada y escalerilla recogida")
 	await _wait_until(func() -> bool: return lv.phase == "prologo", 30.0)
 	_check(lv.phase == "prologo" and lv.hal.in_jet and lv.jet.pilot == lv.hal, "termina a bordo, en el vuelo")
 	await _unload(lv)
@@ -481,7 +840,8 @@ func _test_intro() -> void:
 	lv._intro_board()
 	await _wait_until(func() -> bool: return lv.cine.active, 6.0)
 	lv.cine.skip()
-	await _frames(2)
+	# el vuelo se monta cuando el fundido ya ha cerrado la pantalla
+	await _wait_until(func() -> bool: return lv.phase == "prologo", 2.0)
 	_check(lv.phase == "prologo" and not lv.hal.rig.visible, "saltar la torre lleva al vuelo")
 	await _unload(lv)
 
@@ -1160,3 +1520,639 @@ func _test_audio() -> void:
 	Sfx.music("", 0.0)
 	Sfx.ambient("", 0.0)
 	_check(Sfx.musica.tema_actual == "" and Sfx.ambiente.tema_actual == "", "Sfx.music(\"\") apaga")
+
+
+## Saltar una cinemática no deja animaciones a medias que sigan moviendo a Hal en la fase
+## siguiente (con el control ya devuelto al jugador).
+func _test_escena_saltada() -> void:
+	_case = "escena saltada: Abin"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("abin")
+	await _frames(3)
+	lv.cine.skip()
+	var h: Hal = lv.hal
+	var x: float = h.wx
+	_check(lv.phase == "prueba" and lv.abin_rig.life == 0.0, "la prueba empieza con Abin ya caído")
+	await _frames(2)
+	_check(lv.abin_rig.life == 0.0, "y no revive un instante (%.2f)" % lv.abin_rig.life)
+	await _seconds(1.2)
+	_check(absf(h.wx - x) < 2.0, "nada arrastra a Hal tras saltar (se movió %.0f)" % (h.wx - x))
+	await _unload(lv)
+	_case = "escena saltada: juramento"
+	lv = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("juramento")
+	await _frames(3)
+	lv.cine.skip()
+	h = lv.hal
+	_check(lv.phase == "vuelo" and h.state == "free" and h.rig.suit_k == 1.0, "primer vuelo con el traje completo")
+	h.alt = 60.0
+	h.valt = 0.0
+	await _seconds(0.8)
+	_check(h.alt < 130.0, "la altura la manda el jugador (%.0f)" % h.alt)
+	await _unload(lv)
+
+
+## Los aros que ya se están retirando no cuentan en el tramo guiado siguiente.
+func _test_aros_retirados() -> void:
+	_case = "aros retirados"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("vuelo")
+	await _frames(3)
+	lv.debug_phase("ascenso")
+	var antes: int = lv.rings_taken
+	for g: Node in lv.world.get_children():
+		if g is Prop and (g as Prop).kind == "ring":
+			(g as Prop).wx = lv.hal.wx - 10.0
+			(g as Prop).alt = lv.hal.alt + 90.0
+			(g as Prop).wz = lv.hal.wz
+	lv.run_guided()
+	_check(lv.rings_taken == antes, "no suma aros de la fase anterior (+%d)" % (lv.rings_taken - antes))
+	await _frames(3)
+	var quedan: int = 0
+	for g: Node in lv.world.get_children():
+		if g is Prop and (g as Prop).kind == "ring":
+			quedan += 1
+	_check(quedan == 0, "el ascenso empieza sin aros viejos (%d)" % quedan)
+	await _unload(lv)
+
+
+## Los iconos y retratos del HUD se dibujan muy reducidos: sin mipmaps se ven dentados.
+func _test_hud_mipmaps() -> void:
+	_case = "HUD mipmaps"
+	for i in Hal.CONSTRUCTS.size():
+		var t: Texture2D = load("res://scripts/hud.gd").construct_icon_texture(i)
+		_check(t != null and t.get_image().has_mipmaps(), "icono %d con mipmaps: reimportar" % i)
+	for k: String in ["hal", "hal_piloto", "abin_sur", "sinestro", "kilowog"]:
+		var r: Texture2D = Reparto.tex(k)
+		_check(r != null and r.get_image().has_mipmaps(), "retrato %s con mipmaps: reimportar" % k)
+
+
+## Un golpe anunciado (carga que cae, impacto en el suelo) no llega a la fase siguiente.
+func _test_golpes_de_otra_fase() -> void:
+	_case = "golpes de otra fase"
+	var lv: Node = await _load("res://scenes/Cap04.tscn", "cap4")
+	lv.cine.skip()
+	await _frames(3)
+	var h: Hal = lv.hal
+	var cayo: Array = [0]
+	lv.drop_block(300.0, 150.0, 0.5, func(_p: bool) -> void: cayo[0] += 1)
+	lv.strike_at(300.0, 150.0, 0.5, 400.0, 20.0, Color.WHITE)
+	lv.debug_phase("interior")
+	lv.cine.skip()
+	h.wx = 300.0
+	h.wz = 150.0
+	h.alt = 0.0
+	h.invuln = 0.0
+	await _seconds(0.9)
+	_check(cayo[0] == 0, "la carga no cae en la fase nueva")
+	_check(h.hp == h.max_hp, "Hal no recibe daño de la fase anterior (%.0f)" % h.hp)
+	await _unload(lv)
+
+
+## Capítulo 4: Sinestro llega a tiempo a la compuerta desde cualquier zona, y su relevo tras
+## la explosión no se cuela en la fase siguiente.
+func _test_cap4_relevos() -> void:
+	_case = "cap4 compuerta"
+	var lv: Node = await _load("res://scenes/Cap04.tscn", "cap4")
+	lv.debug_phase("llegada")
+	await _seconds(0.3)
+	lv.phase_t = 15.0
+	await _seconds(0.4)
+	lv.cine.skip()
+	await _frames(3)
+	var hx: float = lv.x0 + 3300.0
+	lv.hal.wx = lv.x0 + 900.0
+	lv.sinestro.wx = lv.x0 + 700.0
+	lv._open_hatch()
+	await _seconds(2.0)
+	_check(lv.sinestro.has_meta("holding") and absf(lv.sinestro.wx - (hx - 260.0)) < 40.0, "Sinestro abre la compuerta desde su sitio (a %.0f)" % (lv.sinestro.wx - hx))
+	_check(lv.sinestro.alt < 2.0, "y de pie en la cubierta (%.0f)" % lv.sinestro.alt)
+	await _unload(lv)
+	_case = "cap4 relevo tras la explosión"
+	lv = await _load("res://scenes/Cap04.tscn", "cap4")
+	lv.debug_phase("combate")
+	lv.cine.skip()
+	await _frames(2)
+	lv.debug_phase("matar")
+	await _frames(3)
+	lv.cine.skip()   # la explosión: arranca el temporizador del relevo
+	lv.debug_phase("cooperacion")
+	lv.cine.skip()
+	await _seconds(3.3)
+	_check(lv.phase == "cooperacion" and not lv.allies.has(lv.sinestro), "Sinestro sigue con la compuerta, no ataca")
+	await _unload(lv)
+
+
+## Pausar a mitad del fundido no deja el menú de pausa detrás del negro.
+func _test_fundido_en_pausa() -> void:
+	_case = "fundido en pausa"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("vuelo")
+	await _seconds(1.5)
+	lv.cambio_con_fundido(lv._start_phase.bind("ascenso"))
+	await _seconds(0.15)
+	get_tree().paused = true
+	await get_tree().create_timer(1.2, true).timeout
+	_check(Game._fade.color.a < 0.01, "el negro no tapa el menú de pausa (%.2f)" % Game._fade.color.a)
+	get_tree().paused = false
+	await _frames(3)
+	_check(lv.phase == "ascenso", "y la fase nueva queda montada (%s)" % lv.phase)
+	await _unload(lv)
+
+
+## Retrato y cuadro de diálogo aparecen y desaparecen en el mismo fotograma.
+func _test_retrato_y_cuadro() -> void:
+	_case = "retrato y cuadro"
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	lv.debug_phase("desierto")
+	await _frames(2)
+	lv.cine.play([["wait", 0.1], ["line", "HAL", "Prueba", 0.3], ["wait", 0.3]], Callable(), false)
+	var mal: Array = [0]
+	var ver := func() -> void:
+		if lv.hud._cine_p.visible != (lv.cine.cur_text != ""):
+			mal[0] += 1
+	lv.hud._root.draw.connect(ver)
+	await _seconds(0.8)
+	lv.hud._root.draw.disconnect(ver)
+	_check(mal[0] == 0, "retrato y texto sincronizados (%d fotogramas mal)" % mal[0])
+	await _unload(lv)
+
+
+# ------------------------------------------------------------ Capítulo 5
+
+## Cierra las cinemáticas encadenadas y espera a que termine cualquier fundido.
+func _sin_escena(lv: Node, limite: float = 6.0) -> void:
+	await _wait_until(func() -> bool:
+		if lv.cine.active:
+			lv.cine.skip()
+		return not lv.cine.active and not lv._blacking, limite)
+
+
+## El cartel de «Hablar con Ch'p» baja para no taparlo, que flota donde suele ir; con los demás
+## se queda en su sitio.
+func _test_chp_cartel() -> void:
+	_case = "cartel de Ch'p"
+	for caso: Array in [["oa_laboratorios", "chp", true], ["oa_plataforma", "gnort", false]]:
+		var lv: Node = await _cap5(String(caso[0]))
+		for n: Node2D in lv._npcs:
+			if n.rig.get("look") == caso[1]:
+				lv.place_hal(n.wx - 80.0, n.wz)
+		await _frames(4)
+		_check(String(lv.hud.prompt).begins_with("Hablar con"), "sale el cartel (%s)" % caso[1])
+		_check(bool(lv.hud.get("prompt_bajo")) == bool(caso[2]), "altura del cartel (%s)" % caso[1])
+		await _unload(lv)
+
+
+## Capítulo 5 sin prólogo, en la fase `p`.
+func _cap5(p: String) -> Node:
+	var lv: Node = await _load("res://scenes/Cap05.tscn", "cap5")
+	lv.debug_phase(p)
+	await _sin_escena(lv)
+	return lv
+
+
+## Recorre las zonas de Oa con la puerta de verdad y devuelve cuando se ha montado la nueva.
+func _cruza(lv: Node, zona: String) -> void:
+	for p: Prop in lv.interactables:
+		if String(p.get_meta("id")) == "zona_" + zona:
+			lv.on_interact("zona_" + zona, p)
+			break
+	await _wait_until(func() -> bool: return lv.phase == "oa_" + zona, 4.0)
+	await _sin_escena(lv)
+
+
+## Vuelo de crucero: solo el Linterna veterano, en el aire y sosteniendo el rumbo.
+func _test_crucero() -> void:
+	_case = "crucero"
+	var lv: Node = await _cap5("localizar")
+	var h: Hal = lv.hal
+	await _wait_until(func() -> bool: return lv.input_enabled(), 4.0)
+	Input.action_press("move_right")
+	await _wait_until(func() -> bool: return h.crucero > 0.98, 5.0)
+	_check(h.crucero > 0.98, "se alcanza al sostener el rumbo (%.2f)" % h.crucero)
+	var x0: float = h.wx
+	await _seconds(0.5)
+	_check(h.wx - x0 > 400.0, "va mucho más rápido (%.0f px en 0,5 s)" % (h.wx - x0))
+	Input.action_release("move_right")
+	await _seconds(0.8)
+	_check(h.crucero < 0.05, "se pierde al soltar")
+	h.veterano = false
+	Input.action_press("move_right")
+	await _seconds(0.8)
+	Input.action_release("move_right")
+	_check(h.crucero == 0.0, "sin ser veterano no se activa")
+	_check(h.alt >= 69.0, "en el espacio no baja del cuadro")
+	await _unload(lv)
+
+
+## Sistema Hub: puerta que se abre, charla que cede el turno y paseo.
+func _test_hub() -> void:
+	_case = "hub"
+	var lv: Node = await _cap5("causa")
+	lv.clear_stage()
+	lv.stage("oa", 4000, 500.0, 150.0)
+	lv._goal_check = Callable()
+	var h: Hal = lv.hal
+	var puerta: Hub.Portal = Hub.puerta(lv, "archivo", 2000.0, "Archivo del Cuerpo", "archivo")
+	_check(lv.interactables.any(func(p: Prop) -> bool: return String(p.get_meta("id")) == "zona_archivo"), "la puerta deja su punto de entrada")
+	await _frames(3)
+	_check(puerta.abre == 0.0, "cerrada de lejos")
+	h.wx = 1950.0
+	await _seconds(0.7)
+	_check(puerta.abre > 0.9, "se abre al acercarse")
+	var a: Node2D = lv.npc("alien", 1700.0, 60.0, 1)
+	var b: Node2D = lv.npc("alien", 1850.0, 60.0, -1)
+	await _wait_until(func() -> bool: return lv.hud.radio_libre(), 8.0)
+	var c1: Hub.Charla = Hub.charla(lv, [a, b], [[0, "Hola."], [1, "Hola."]])
+	var c2: Hub.Charla = Hub.charla(lv, [b, a], [[0, "Yo también quiero hablar."]])
+	await _wait_until(func() -> bool: return c1.dichas > 0 or c2.dichas > 0, 3.0)
+	await _seconds(0.4)
+	_check((c1.i >= 0) != (c2.i >= 0), "solo habla una charla a la vez")
+	var habla: Hub.Charla = c1 if c1.i >= 0 else c2
+	_check(habla._globo.modulate.a > 0.5, "el globo se ve")
+	lv.say("ANILLO", "Aviso de prueba.", 1.2)
+	await _seconds(0.5)
+	_check(habla._globo.modulate.a < 0.1, "calla mientras suena la radio")
+	Hub.paseo(lv, a, [[1500.0, 0.2, 1], [1700.0, 0.2, -1]], 400.0)
+	await _seconds(0.5)
+	_check(a.wx < 1690.0, "el paseo mueve al personaje")
+	lv.clear_stage()
+	await _frames(3)
+	_check(not is_instance_valid(puerta) and not is_instance_valid(c1) and Hub.Charla.activa == null, "al salir de la zona no queda nada")
+	await _unload(lv)
+
+
+## Sistema Rescate: ecos, nave, fragmentos desviados o que chocan, y lluvia completa.
+func _test_rescate() -> void:
+	_case = "rescate"
+	var lv: Node = await _cap5("causa")
+	lv.clear_stage()
+	lv.stage("space", 5000, 500.0, 150.0)
+	lv._goal_check = Callable()
+	var h: Hal = lv.hal
+	lv.place_hal(500.0, 150.0, 400.0)
+	var ecos: Array = []
+	var s: Rescate.Senal = Rescate.senal(lv, [[1500.0, 400.0], [4200.0, 300.0]])
+	s.on_eco = func(i: int) -> void: ecos.append(i)
+	await _frames(3)
+	_check(ecos.is_empty() and s.quedan() == 2, "lejos no hay hallazgo")
+	h.wx = 1400.0
+	h.alt = 400.0
+	await _frames(3)
+	_check(ecos == [0] and s.quedan() == 1, "el eco se halla al llegar")
+	var perdida: Array = [0]
+	var n: Rescate.Nave = Rescate.nave(lv, 3000.0, 150.0, 350.0)
+	n.on_lost = func() -> void: perdida[0] += 1
+	var ll: Rescate.Lluvia = Rescate.lluvia(lv, n, [[0.0, 1, 350.0, false], [0.0, -1, 350.0, true]], 900.0)
+	await _wait_until(func() -> bool: return lv.targets.size() >= 2, 3.0)
+	var grande: Rescate.Fragmento = null
+	for f: Variant in lv.targets:
+		if f is Rescate.Fragmento and f.grande:
+			grande = f
+	_check(grande != null, "los fragmentos son objetivos")
+	if grande != null:
+		grande.pulled(h)
+		_check(grande.desviado and not grande.is_target() and ll.resueltos == 1, "el gancho lo desvía")
+	await _wait_until(func() -> bool: return ll.resueltos >= ll.total(), 6.0)
+	_check(ll.impactos == 1 and n.hp < n.max_hp, "el que nadie para golpea la nave")
+	n.golpe(9999.0)
+	n.golpe(9999.0)
+	_check(n.perdida and perdida[0] == 1, "la nave perdida avisa una sola vez")
+	n.giro_meta = 0.0
+	await _seconds(3.2)
+	_check(n.giro == 0.0 and is_zero_approx(n.angulo()), "estabilizada, deja de girar")
+	await _unload(lv)
+
+
+## Expedientes: datos completos, sin repetir y con sitio en su zona; se guardan una vez.
+func _test_expedientes() -> void:
+	_case = "expedientes"
+	var antes: Array = (Game.progress.get(Expedientes.CLAVE, []) as Array).duplicate()
+	var Cap05: GDScript = load("res://scripts/levels/cap05.gd")
+	var k: Dictionary = Cap05.get_script_constant_map()
+	var vistos: Array = []
+	for e: Dictionary in Expedientes.LISTA:
+		_check(not vistos.has(e["id"]) and not String(e["texto"]).is_empty(), "%s: único y con texto" % e["id"])
+		vistos.append(e["id"])
+		_check((k["ANILLO"] as Array).has(e["zona"]) and (k["EXPEDIENTE_X"] as Dictionary).has(e["id"]), "%s: tiene sitio en Oa" % e["id"])
+	for z: String in ["entreno", "archivo", "laboratorios", "plataforma"]:
+		_check(not Expedientes.de_zona(z).is_empty(), "%s: tiene expedientes" % z)
+	Game.progress[Expedientes.CLAVE] = []
+	_check(Expedientes.recoger("luz_solida") and Expedientes.tiene("luz_solida"), "se recoge")
+	_check(not Expedientes.recoger("luz_solida") and Expedientes.recogidos() == 1, "no se repite")
+	_check(not Expedientes.recoger("no_existe"), "uno desconocido no se guarda")
+	Game.progress[Expedientes.CLAVE] = antes
+	Game.save_game()
+
+
+## Oa: el anillo de zonas se recorre por las puertas; los tres avisos abren la reunión y,
+## tras el rescate, hablar con Salaak lleva al cierre.
+func _test_cap5_oa() -> void:
+	_case = "cap5 Oa"
+	var antes: Array = (Game.progress.get(Expedientes.CLAVE, []) as Array).duplicate()
+	Game.progress[Expedientes.CLAVE] = []
+	var lv: Node = await _cap5("oa_plataforma")
+	_check(lv._puertas.size() == 2 and lv._puertas["entreno"].guia, "la puerta hacia el objetivo está marcada")
+	_check(String(lv.hud.objective).contains("0/3"), "tres avisos pendientes")
+	# conversaciones: todas existen en los dos actos y la segunda visita cambia
+	for q: String in lv.QUIEN:
+		for acto in 2:
+			for sufijo: String in ["", "b"]:
+				if q == "salaak" and acto == 1:
+					continue
+				_check(not lv._dialogo("%s_%d%s" % [q, acto, sufijo]).is_empty(), "%s: diálogo del acto %d%s" % [q, acto, sufijo])
+	for z: String in ["entreno", "laboratorios", "archivo"]:
+		await _cruza(lv, z)
+		_check(lv.phase == "oa_" + z, "se entra en %s" % z)
+		_check(lv.hal.wx > lv.bounds.y * 0.5, "entrando por la izquierda se aparece junto a la puerta derecha")
+		for p: Prop in lv.interactables.duplicate():
+			var id: String = String(p.get_meta("id"))
+			if id.begins_with("exp_"):
+				lv.on_poi(id, p)
+				_check(Expedientes.tiene(id.trim_prefix("exp_")), "%s recogido" % id)
+		var aviso: String = {"entreno": "kilowog_0", "laboratorios": "chp_0", "archivo": "tomar_re_0"}[z]
+		for p: Prop in lv.interactables.duplicate():
+			if String(p.get_meta("id")) == "talk_" + aviso:
+				lv.on_interact("talk_" + aviso, p)
+		_check(lv.cine.active, "%s conversa" % aviso)
+		await _sin_escena(lv)
+	_check(String(lv.hud.objective).contains("Cámara"), "con los tres avisos toca ir a la Cámara")
+	await _cruza(lv, "camara")
+	_check(lv.interactables.any(func(p: Prop) -> bool: return String(p.get_meta("id")) == "audiencia"), "la reunión puede empezar")
+	lv._audiencia()
+	await _wait_until(func() -> bool:
+		if lv.cine.active and lv.phase != "sinestro":
+			lv.cine.skip()
+		return lv.phase == "sinestro", 6.0)
+	_check(lv.phase == "sinestro", "tras la reunión, la terraza")
+	await _unload(lv)
+	# acto 1
+	lv = await _cap5("acto1")
+	_check(lv.phase == "oa_plataforma" and String(lv.hud.objective).contains("Salaak"), "tras el rescate, informar a Salaak")
+	var n0: int = lv._npcs.size()
+	lv.on_poi("aviso", null)
+	_check(lv.phase == "aviso" and lv._npcs.size() == n0, "el aviso sigue en la misma escena")
+	_check(lv.interactables.is_empty(), "sin puertas abiertas durante el aviso")
+	await _unload(lv)
+	Game.progress[Expedientes.CLAVE] = antes
+	Game.save_game()
+
+
+## Patrulla: la baliza siete vuelve a su sitio con el gancho, no a golpes.
+func _test_cap5_patrulla() -> void:
+	_case = "cap5 patrulla"
+	var lv: Node = await _cap5("patrulla")
+	lv.debug_phase("cumplir")
+	var siete: Node2D = null
+	for x: Variant in lv.targets:
+		if x.get("en_rumbo") != null:
+			siete = x
+	_check(siete != null and not siete.en_rumbo, "la baliza siete está desplazada")
+	if siete != null:
+		siete.take_hit({"dmg": 20.0, "dir": 1})
+		_check(not siete.en_rumbo, "golpearla no la recoloca")
+		siete.pulled(lv.hal)
+		await _wait_until(func() -> bool: return siete.en_rumbo, 4.0)
+		_check(siete.en_rumbo, "el gancho la recoloca")
+		await _frames(3)
+		_check(String(lv.hud.objective).contains("estación"), "sigue la patrulla")
+	await _unload(lv)
+
+
+## Rescate de la Aurora: los cinco objetivos se encadenan y la nave puede perderse.
+func _test_cap5_rescate() -> void:
+	_case = "cap5 rescate"
+	var lv: Node = await _cap5("localizar")
+	var orden: Array = ["localizar", "fragmentos", "estabilizar", "pasajeros", "causa", "oa_plataforma"]
+	for i in orden.size() - 1:
+		_check(lv.phase == orden[i], "fase %s (es %s)" % [orden[i], lv.phase])
+		_check(not String(lv.hud.objective).is_empty(), "%s: con objetivo" % orden[i])
+		match String(orden[i]):
+			"localizar":
+				lv.place_hal(6000.0, 150.0, 340.0)
+			"estabilizar":
+				var pz: Entorno.Puzle = null
+				for x: Variant in lv._decor:
+					if x is Entorno.Puzle:
+						pz = x
+				_check(pz != null and lv._nave.giro_meta == 1.0, "la nave gira")
+				lv.debug_phase("cumplir")
+			"pasajeros":
+				_check(lv.civs_left() == 5, "cinco pasajeros (%d)" % lv.civs_left())
+				for c: Variant in lv.civs:
+					c.state = "safe"
+			_:
+				lv.debug_phase("cumplir")
+		var sig: String = orden[i + 1]
+		await _wait_until(func() -> bool:
+			if lv.cine.active and lv.phase != sig:
+				lv.cine.skip()
+			return lv.phase == sig, 14.0)
+		await _sin_escena(lv)
+	_check(lv.phase == "oa_plataforma" and lv._acto == 1, "vuelta a Oa tras el rescate")
+	lv.debug_phase("fragmentos")
+	await _sin_escena(lv)
+	lv._nave.golpe(9999.0)
+	await _wait_until(func() -> bool: return lv.deaths > 0, 6.0)
+	_check(lv.deaths > 0 and lv.phase == "fragmentos", "perder la nave reintenta la fase")
+	await _unload(lv)
+
+
+## Historias opcionales: cada una se abre, se completa, se guarda y vuelve a su zona.
+func _test_cap5_secundarias() -> void:
+	var antes: Array = (Game.progress.get("cap5_side", []) as Array).duplicate()
+	Game.progress["cap5_side"] = []
+	var lv: Node = await _load("res://scenes/Cap05.tscn", "cap5")
+	for k: String in lv.SIDES:
+		_case = "cap5 historia " + k
+		lv.debug_phase("side_" + k)
+		await _sin_escena(lv)
+		_check(lv.phase == "side_" + k, "se abre")
+		_check(not String(lv.hud.objective).is_empty(), "tiene objetivo")
+		lv._side_done(k)
+		var zona: String = "oa_" + String(lv.SIDE_ZONA[k])
+		await _wait_until(func() -> bool: return lv.phase == zona, 5.0)
+		await _sin_escena(lv)
+		_check(lv.phase == zona and (Game.progress["cap5_side"] as Array).has(k), "se guarda y vuelve a %s" % zona)
+		_check(lv.interactables.any(func(p: Prop) -> bool: return String(p.get_meta("id")) == "side_" + k and String(p.get_meta("label")).begins_with("Repetir")), "se puede repetir")
+	_case = "cap5 historias"
+	_check((Game.progress["cap5_side"] as Array).size() == 7, "siete historias")
+	await _unload(lv)
+	Game.progress["cap5_side"] = antes
+	Game.save_game()
+
+
+## Pulsa y suelta una acción como un jugador.
+func _pulsa(accion: String, dur: float = 0.08) -> void:
+	# al empezar el fotograma: tras un temporizador, «recién pulsada» ya habría pasado
+	await get_tree().process_frame
+	Input.action_press(accion)
+	await _seconds(dur)
+	Input.action_release(accion)
+	await _seconds(0.12)
+
+
+## Patrulla: los aros cuentan si Hal los atraviesa en pantalla, aunque vuele a otra
+## profundidad o con los pies por debajo del centro.
+func _test_cap5_aros() -> void:
+	_case = "cap5 aros"
+	var lv: Node = await _cap5("patrulla")
+	var h: Hal = lv.hal
+	var ci: Vuelo.Circuito = null
+	for x: Variant in lv._decor:
+		if x is Vuelo.Circuito:
+			ci = x
+	# [caso, profundidad de Hal, altura respecto a la del aro, cuenta]
+	for c: Array in [
+		["centrado", 150.0, -90.0, true],
+		["cuerpo dentro, pies bajo el borde", 150.0, -200.0, true],
+		["cuerpo dentro, pies sobre el centro", 150.0, 45.0, true],
+		["pies en el borde de arriba", 150.0, 105.0, true],
+		["al fondo, alineado en pantalla", 10.0, -230.0, true],
+		["en primer plano, alineado en pantalla", 255.0, 15.0, true],
+		["claramente por encima", 150.0, 180.0, false],
+		["claramente por debajo", 150.0, -330.0, false],
+		["misma altitud pero muy desviado en pantalla", 0.0, 80.0, false],
+	]:
+		ci.reset()
+		var g: Vuelo.Puerta = ci.gates[0]
+		ci._px = g.wx - 40.0
+		h.wx = g.wx + 40.0
+		h.wz = float(c[1])
+		h.alt = g.alt + float(c[2])
+		ci._process(0.016)
+		_check((ci.idx == 1) == bool(c[3]), "aro: %s" % c[0])
+	await _unload(lv)
+
+
+## Patrulla: la baliza siete se recoloca con clic derecho sin elegir PLATAFORMA, mire Hal
+## hacia donde mire; después vuelve la construcción que llevaba.
+func _test_cap5_clic_derecho() -> void:
+	_case = "cap5 clic derecho"
+	var lv: Node = await _cap5("patrulla")
+	lv.debug_phase("cumplir")
+	var h: Hal = lv.hal
+	var siete: Node2D = null
+	for x: Variant in lv.targets:
+		if x.get("en_rumbo") != null:
+			siete = x
+	lv.place_hal(siete.wx - 380.0, 150.0, siete.alt - 110.0)
+	await _wait_until(func() -> bool: return lv.input_enabled(), 4.0)
+	h.set_construct(0)
+	h.facing = -1  # de espaldas a la baliza
+	for i in 4:
+		if siete.en_rumbo:
+			break
+		for down: bool in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_RIGHT
+			ev.pressed = down
+			ev.position = Vector2(960, 540)
+			ev.global_position = ev.position
+			Input.parse_input_event(ev)
+			await _seconds(0.15)
+		await _seconds(1.2)
+	_check(siete.en_rumbo, "el clic derecho lanza el gancho a la baliza siete")
+	_check(h.construct == 0, "vuelve a la construcción de antes (%d)" % h.construct)
+	Controls.using_gamepad = false
+	var pista: String = lv.hud.baliza_text() if lv.hud.has_method("baliza_text") else ""
+	_check(pista.contains("CLIC DERECHO") and pista.contains("K") and not pista.contains("PLATAFORMA"), "la pista pide solo clic derecho o K (%s)" % pista)
+	Controls.using_gamepad = true
+	pista = lv.hud.baliza_text() if lv.hud.has_method("baliza_text") else ""
+	_check(pista.contains("RB") and not pista.contains("CLIC"), "con mando, la pista pide RB (%s)" % pista)
+	Controls.using_gamepad = false
+	_check(lv.hud.gancho_text().contains("PLATAFORMA"), "el rescate sigue pidiendo PLATAFORMA")
+	await _unload(lv)
+
+
+## Los tramos con construcciones se pueden completar con los controles reales.
+func _test_cap5_controles() -> void:
+	_case = "cap5 controles: baliza"
+	var lv: Node = await _cap5("patrulla")
+	lv.debug_phase("cumplir")
+	var h: Hal = lv.hal
+	var siete: Node2D = null
+	for x: Variant in lv.targets:
+		if x.get("en_rumbo") != null:
+			siete = x
+	lv.place_hal(siete.wx - 380.0, 150.0, siete.alt - 110.0)
+	await _wait_until(func() -> bool: return lv.input_enabled(), 4.0)
+	await _pulsa("c5")
+	for i in 4:
+		if not siete.en_rumbo:
+			await _pulsa("attack_heavy", 0.3)
+			await _seconds(1.2)
+	_check(siete.en_rumbo, "el gancho alcanza la baliza siete")
+	await _unload(lv)
+	_case = "cap5 controles: amarres"
+	lv = await _cap5("estabilizar")
+	h = lv.hal
+	var pz: Entorno.Puzle = null
+	for x: Variant in lv._decor:
+		if x is Entorno.Puzle:
+			pz = x
+	await _wait_until(func() -> bool: return lv.input_enabled(), 4.0)
+	for paso: Array in [[960.0, 480.0, "c5", "attack_heavy", 260.0], [1600.0, 20.0, "", "shield", 90.0], [2240.0, 480.0, "c4", "attack_light", 260.0]]:
+		var antes: int = pz.lit_count()
+		lv.place_hal(float(paso[0]) - float(paso[4]), 150.0, maxf(70.0, float(paso[1])))
+		if String(paso[2]) != "":
+			await _pulsa(String(paso[2]))
+		for i in 4:
+			if pz.lit_count() == antes:
+				await _pulsa(String(paso[3]), 1.4 if paso[3] == "shield" else 0.3)
+				await _seconds(0.7)
+		_check(pz.lit_count() == antes + 1, "amarre %.0f con %s (%d)" % [paso[0], paso[3], pz.lit_count()])
+	await _unload(lv)
+	_case = "cap5 controles: puente"
+	lv = await _cap5("pasajeros")
+	lv.place_hal(1930.0, 150.0)
+	await _wait_until(func() -> bool: return lv.input_enabled(), 4.0)
+	await _pulsa("c5")
+	await _pulsa("attack_light")
+	var br: Construcciones.Brecha = null
+	for x: Variant in lv._decor:
+		if x is Construcciones.Brecha:
+			br = x
+	_check(br != null, "hay brecha")
+	await _wait_until(func() -> bool: return br.crossed >= 1, 8.0)
+	_check(br.crossed >= 1, "con el puente cruzan (%d)" % br.crossed)
+	await _unload(lv)
+	_case = "cap5 controles: aros"
+	lv = await _cap5("patrulla")
+	await _wait_until(func() -> bool: return lv.input_enabled(), 4.0)
+	var ci: Vuelo.Circuito = null
+	for x: Variant in lv._decor:
+		if x is Vuelo.Circuito:
+			ci = x
+	lv.hal.alt = 330.0
+	Input.action_press("move_right")
+	await _wait_until(func() -> bool: return ci.idx >= 1, 4.0)
+	Input.action_release("move_right")
+	_check(ci.idx >= 1, "en crucero también cuenta el aro")
+	await _unload(lv)
+
+
+## Menú: Archivo → Operaciones enseña los expedientes y oculta los que faltan.
+func _test_menu_operaciones() -> void:
+	_case = "menú operaciones"
+	var antes: Array = (Game.progress.get(Expedientes.CLAVE, []) as Array).duplicate()
+	Game.progress[Expedientes.CLAVE] = ["luz_solida"]
+	var t: Node = await _load("res://scenes/Title.tscn", "sim")
+	t._archive_tab = "ops"
+	var caja := VBoxContainer.new()
+	t.add_child(caja)
+	var md: Node = t._archive_detail(caja)
+	await _frames(3)
+	var abiertos: int = 0
+	for e: Dictionary in md._items:
+		abiertos += int(not bool(e["locked"]))
+	_check(md._items.size() == Expedientes.LISTA.size() and abiertos == 1, "seis fichas, una abierta (%d, %d)" % [md._items.size(), abiertos])
+	var tabs := UTabs.new()
+	tabs.setup([["A", "a"], ["B", "b"], ["C", "", false], ["D", "d"], ["E", "", false]], "a")
+	t.add_child(tabs)
+	await _frames(2)
+	_check(tabs.button_for("b").find_valid_focus_neighbor(SIDE_RIGHT) == tabs.button_for("d"), "→ salta la pestaña desactivada")
+	_check(tabs.button_for("d").find_valid_focus_neighbor(SIDE_LEFT) == tabs.button_for("b"), "← vuelve a la anterior")
+	await _unload(t)
+	Game.progress[Expedientes.CLAVE] = antes
+	Game.save_game()

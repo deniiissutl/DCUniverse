@@ -67,6 +67,28 @@ const ANCLAS := {
 		"upper_arm_l": [Vector2(65, 56), Vector2(63, 226)],
 		"forearm_l": [Vector2(30, 149), Vector2(30, 405)],
 	},
+	"hal_piloto": {
+		"torso": [Vector2(115, 79), Vector2(115, 446)],
+		"head": [Vector2(51, 105), Vector2(51, 197)],
+		"upper_arm": [Vector2(62, 55), Vector2(62, 232)],
+		"thigh": [Vector2(72, 55), Vector2(72, 335)],
+		"shin": [Vector2(57, 45), Vector2(57, 361)],
+		"forearm": [Vector2(57, 40), Vector2(88, 224)],
+		"boot": [Vector2(68, 59), Vector2(68, 126)],
+		"upper_arm_l": [Vector2(68, 40), Vector2(62, 232)],
+		"forearm_l": [Vector2(58, 56), Vector2(102, 237)],
+	},
+	"abin_sur": {
+		"torso": [Vector2(115, 79), Vector2(115, 446)],
+		"head": [Vector2(42, 101), Vector2(42, 196)],
+		"upper_arm": [Vector2(62, 55), Vector2(62, 232)],
+		"thigh": [Vector2(72, 55), Vector2(72, 335)],
+		"shin": [Vector2(57, 45), Vector2(57, 361)],
+		"forearm": [Vector2(57, 40), Vector2(88, 224)],
+		"boot": [Vector2(68, 59), Vector2(68, 126)],
+		"upper_arm_l": [Vector2(59, 35), Vector2(76, 181)],
+		"forearm_l": [Vector2(48, 48), Vector2(110, 185)],
+	},
 }
 
 ## Huesos propios del esqueleto (unidades) para los looks con piezas que los necesitan.

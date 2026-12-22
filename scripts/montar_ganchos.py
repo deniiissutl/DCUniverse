@@ -32,7 +32,7 @@ VID_Y = 210           # posición vertical del juego en el vídeo final
 
 # En TikTok el enlace del perfil exige 1.000 seguidores: la variante _tiktok
 # escribe la dirección en pantalla.
-URL = "dcuniverse.esteveabietardenis.workers.dev"
+URL = "dcmultiverse.app"
 
 VIDEOS = {
     "g1_ia_batman": {

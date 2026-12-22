@@ -2,9 +2,9 @@
 
 **Juego fan gratuito de Batman que se juega directamente en el navegador, sin descargas (PC y móvil).**
 
-### ▶ [Jugar ahora](https://dcuniverse.esteveabietardenis.workers.dev/)
+### ▶ [Jugar ahora](https://dcmultiverse.app/)
 
-[![Batman: Begins — gratis en el navegador: 8 capítulos, Modo Libre, PC y móvil](Imagenes/Compartir/og_batman_begins.jpg)](https://dcuniverse.esteveabietardenis.workers.dev/)
+[![Batman: Begins — gratis en el navegador: 8 capítulos, Modo Libre, PC y móvil](Imagenes/Compartir/og_batman_begins.jpg)](https://dcmultiverse.app/)
 
 *Batman: Begins* es un juego 2D de acción, sigilo e investigación sobre las primeras semanas de Batman en Gotham. Empieza en 1990, en el Callejón del Crimen. En 2012, Bruce Wayne vuelve a Gotham, se enfrenta al Pingüino en los muelles y persigue a Enygma desde el Museo de Gotham hasta Ace Chemicals.
 

@@ -31,12 +31,14 @@ que hereda de **`ChapterBase`** (`scripts/levels/chapter_base.gd`, sobre `LevelB
   texto, npc)` hace que comente y señale al pasar; `lead_flight(npc)` le pone por delante en el
   vuelo guiado, pasando antes por los aros, con estela (`Streak`).
 - **Gestos**: `npc_act(npc, "hold"|"push"|"point")`; `hold_construct(npc, "pillar"|"bubble"|"pry")`
-  sostiene una construcción con esfuerzo (temblor, inclinación, luz desde las manos, `HoldFx`);
+  sostiene una construcción con esfuerzo (temblor, inclinación, luz desde las manos, `HoldFx`;
+  `prof` = profundidad de lo que sujeta, para el orden de dibujo);
   `release_hold`. `scan_zone` (quedarse dentro para escanear, `ScanZone`).
 - **Decorados nuevos**: `StationHull` (estación exterior con parallax), `HullDeck` (cubierta con
   compuerta), `RingDark` (oscuridad con la luz del anillo).
 - **Civiles**: personajes con ropa y piel variadas (`LanternRig.dress`); los grupos a proteger
-  (`add_ward(..., "group")`) son cuatro civiles que se agachan si hay amenazas.
+  (`add_ward(..., "group")`) son cuatro civiles que se agachan si hay amenazas; con `"recruits"`,
+  tres reclutas del Cuerpo.
 - **Final**: `_end_chapter()` marca `capN_done`, desbloquea expedientes (`files_seen`),
   muestra la cartela de fin y la evaluación (Combate, Construcciones, Exploración,
   Rescate, Objetivos).
@@ -46,7 +48,7 @@ que hereda de **`ChapterBase`** (`scripts/levels/chapter_base.gd`, sobre `LevelB
 | --- | --- | --- |
 | 3 | Bienvenido a Oa (2007) | jornada, historia, rescate, sinestro, sectores, bateria, guardianes, conjunta, companeros, visita, final |
 | 4 | El maestro y el alumno (2007) | entreno, mision, llegada, interior, evacuacion, combate, cooperacion, despues, regreso, ultima |
-| 5 | El guardián del sector (2012) | patrulla, hub, investigacion, rescate, tecnologia, resolucion, companeros, sinestro, destino (+ `side_<id>`) |
+| 5 | El guardián del sector (2012) | prologo, patrulla, oa_plataforma, oa_camara, oa_archivo, oa_laboratorios, oa_entreno, sinestro, localizar, fragmentos, estabilizar, pasajeros, causa, aviso, destino (+ `side_<id>`) |
 | 6 | El mundo de Sinestro (2012) | anomalia, llegada, central, residencial, industrial, comunicaciones, restringido, archivo, palacio, huida, persecucion, final |
 | 7 | Orden absoluto (2012) | audiencia, hub, archivos, respuesta, alcanzar, proteger, motores, inhabilitar, patrulla, evacuar, juicio, problema, final |
 | 8 | La caída del orden (2012) | orden, division, vigilancia, plataforma, transportes, defensas, heridos, zonas, ruta, prisioneros, golpe, caida |
@@ -75,8 +77,14 @@ Mecánicas propias:
   bajo escombros que se paran con el escudo (`FallBlock`) mientras Sinestro sostiene la
   sección; explosión que Sinestro encierra en una burbuja; compuerta cooperativa
   (`CoopGate`) que se entreabre con la cuña de Sinestro.
-- **Cap. 5**: campo de interferencia (no se vuela y las construcciones cuestan más) con
-  generadores; 7 historias opcionales de compañeros guardadas en `progress.cap5_side`.
+- **Cap. 5**: decorados propios en `levels/cap05_decorado.gd`. Prólogo de estampas (`Hitos`);
+  vuelo de crucero (`hal.veterano`, `hal.crucero`); Oa recorrible con `Hub`: cinco zonas en
+  anillo (`ANILLO`), dos actos (`_acto` 0 antes de la reunión, 1 tras el rescate) y diálogos
+  `<personaje>_<acto>` (con «b», las visitas siguientes); rescate de la Aurora con `Rescate`,
+  `Entorno`, `Construcciones` e `Investigacion`; 7 historias opcionales en `progress.cap5_side`
+  y 6 expedientes en `progress.expedientes` (`scripts/expedientes.gd`; el menú los enseña en
+  Archivo → Operaciones; `escena=title guion=operaciones`). Pruebas: `fase=acto1|reunion|side_<id>`; `cada=S saltar=0` captura
+  una cinemática cada S segundos.
 - **Cap. 6**: infiltración con cámaras (`VisionCam`, se desactivan por detrás; si te ven,
   vuelves al principio de la sección); palacio (`Palace`); huida y persecución en vuelo guiado.
 - **Cap. 7**: rescate en 5 pasos con escudo sobre los motores y patrulla de Linternas en

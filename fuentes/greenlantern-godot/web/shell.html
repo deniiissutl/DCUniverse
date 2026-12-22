@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-		<meta name="theme-color" content="#02100a">
+		<meta name="theme-color" content="#000000">
 		<meta name="mobile-web-app-capable" content="yes">
 		<meta name="apple-mobile-web-app-capable" content="yes">
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,64 +15,60 @@ html, body, #canvas { margin: 0; padding: 0; border: 0; }
 /* móvil y tablet: sin scroll, rebote, zoom por doble toque, selección ni menú
    de pulsación larga; el lienzo ocupa siempre la ventana visible (dvh) */
 html, body { width: 100%; height: 100%; height: 100dvh; overscroll-behavior: none; }
-body { color: #9fdcb8; background: #02100a; overflow: hidden; touch-action: none; position: fixed; inset: 0;
+body { color: #e8f2ec; background: #000; overflow: hidden; touch-action: none; position: fixed; inset: 0;
 	-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 #canvas { display: block; touch-action: none; outline: none; }
 
 /* pantallas táctiles en vertical: el juego es apaisado */
 #wt-rotate { display: none; position: fixed; inset: 0; z-index: 20; flex-direction: column; align-items: center;
-	justify-content: center; gap: 18px; background: #02100a; color: #9fdcb8; text-align: center; padding: 24px;
-	font: 500 15px/1.5 Inter, 'Segoe UI', Roboto, Arial, sans-serif; letter-spacing: 0.04em; }
-#wt-rotate b { font: 600 20px/1.2 Inter, 'Segoe UI', Arial, sans-serif; color: #4dff8a; letter-spacing: 0.1em; }
-#wt-rotate svg { width: 84px; height: 84px; animation: wt-turn 2.4s ease-in-out infinite; }
-@keyframes wt-turn { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+	justify-content: center; gap: 10px; background: #000; color: #a9b8b0; text-align: center; padding: 24px;
+	font: 400 15px/1.5 Inter, 'Segoe UI', Roboto, Arial, sans-serif; }
+#wt-rotate b { font-weight: 600; font-size: 20px; color: #fff; }
 @media (orientation: portrait) and (pointer: coarse) { #wt-rotate { display: flex; } }
 #canvas:focus { outline: none; }
 
-#wt-boot {
-	position: fixed; inset: 0; z-index: 10;
-	display: flex; flex-direction: column; align-items: center; justify-content: center;
-	background:
-		radial-gradient(ellipse 70% 55% at 50% 42%, rgba(201,162,75,0.07), transparent 70%),
-		linear-gradient(180deg, #06281a 0%, #02100a 70%);
-	font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif;
-	transition: opacity 0.6s ease;
-}
+/* Pantalla de carga en dos fases. Todo lo gráfico son imágenes de juegos/greenlantern/carga/
+   (logo y título: herramientas/carga_web.py; fondo_bateria.webp: Hal con la batería, 2000x1250):
+   1) #wt-splash: logo de DC sobre negro   2) #wt-boot: imagen a pantalla completa y progreso */
+#wt-boot { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #000;
+	font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif; transition: opacity 0.7s ease; }
 #wt-boot.out { opacity: 0; pointer-events: none; }
-#wt-boot::before {   /* líneas de escaneo muy tenues */
-	content: ''; position: absolute; inset: 0; pointer-events: none;
-	background: repeating-linear-gradient(0deg, rgba(143,179,196,0.025) 0 1px, transparent 1px 4px);
+.wt-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+/* Franja inferior: casi negra detrás del texto y la barra, y se desvanece en ~160 px a 1080p
+   para no apagar la batería. El segundo degradado oscurece el planeta detrás del logotipo. */
+.wt-shade { --franja: max(120px, 15vh); position: absolute; inset: 0; background:
+	linear-gradient(0deg, rgba(0,7,4,0.97) 0, rgba(0,7,4,0.94) calc(var(--franja) * 0.42),
+		rgba(0,7,4,0.7) calc(var(--franja) * 0.64), rgba(0,7,4,0.28) calc(var(--franja) * 0.84), transparent var(--franja)),
+	linear-gradient(90deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.45) 26%, transparent 50%); }
+.wt-info { position: absolute; display: flex; flex-direction: column; align-items: flex-start;
+	left: max(6vw, env(safe-area-inset-left)); right: max(6vw, env(safe-area-inset-right));
+	bottom: max(16px, 2.8vh, env(safe-area-inset-bottom)); }
+.wt-title { display: block; width: clamp(170px, min(31vw, 58vh), 1200px); height: auto;
+	margin-bottom: clamp(28px, 8vh, 130px); font-size: 32px; font-weight: 700; color: #fff; }   /* texto alternativo si falta la imagen */
+.wt-bar { position: relative; width: 100%; height: max(2px, 0.28vh); overflow: hidden; background: rgba(255,255,255,0.26); }
+.wt-bar b { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: #35d683; transition: width 0.25s linear; }
+.wt-bar.indet b { width: 24%; animation: wt-sweep 1.6s ease-in-out infinite; }
+@keyframes wt-sweep { 0% { left: -24%; } 100% { left: 100%; } }
+.wt-row { display: flex; justify-content: space-between; width: 100%; margin-top: clamp(8px, 1.2vh, 20px); color: #eef6f1;
+	font-size: clamp(13px, 0.9vw, 28px); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.wt-ver { position: absolute; top: max(3vh, env(safe-area-inset-top)); right: max(3vw, env(safe-area-inset-right));
+	color: rgba(255,255,255,0.35); font-size: 11px; }
+.wt-error { display: none; max-width: 640px; color: #f1dcdc; font-size: 15px; line-height: 1.5; }
+.wt-error a { display: inline-block; margin-top: 10px; color: #35d683; }
+
+#wt-splash { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+	background: #000; transition: opacity 0.7s ease; }
+#wt-splash.out { opacity: 0; pointer-events: none; }
+#wt-splash img { width: clamp(130px, 27vmin, 340px); height: auto; opacity: 0; }
+#wt-splash.play img { animation: wt-logo 1.8s ease-in-out both; }   /* opacidad: no depende del hilo principal */
+@keyframes wt-logo { 0% { opacity: 0; } 32%, 68% { opacity: 1; } 100% { opacity: 0; } }
+
+@media (max-aspect-ratio: 1/1) {
+	.wt-art { object-position: 74% 0; }
+	.wt-shade { background: linear-gradient(0deg, #000704 0%, rgba(0,7,4,0.8) 26%, transparent 56%); }
+	.wt-info { align-items: center; text-align: center; }
+	.wt-title { width: min(66vw, 44vh); }
 }
-.wt-frame { position: relative; width: min(620px, 86vw); padding: 44px 40px 34px; }
-.wt-frame i { position: absolute; width: 22px; height: 22px; border-color: #4dff8a; border-style: solid; opacity: 0.8; }
-.wt-frame i:nth-child(1) { top: 0; left: 0; border-width: 1px 0 0 1px; }
-.wt-frame i:nth-child(2) { top: 0; right: 0; border-width: 1px 1px 0 0; }
-.wt-frame i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
-.wt-frame i:nth-child(4) { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
-.wt-emblem { width: 110px; height: 110px; margin: 0 auto 22px;   /* emblema del Cuerpo teñido de verde */
-	background: linear-gradient(180deg, #b8ffd0 0%, #4dff8a 55%, #14a04a 100%);
-	-webkit-mask: url(data:image/png;base64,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) center / contain no-repeat;
-	mask: url(data:image/png;base64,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) center / contain no-repeat;
-	filter: drop-shadow(0 0 16px rgba(201,162,75,0.35)); }
-.wt-kicker { font: 500 11px/1 'JetBrains Mono', Consolas, monospace; letter-spacing: 0.32em;
-	color: #9fdcb8; opacity: 0.75; text-align: center; }
-.wt-title { margin: 12px 0 4px; font: 600 clamp(26px, 4.2vw, 40px)/1.1 Inter, 'Segoe UI', Arial, sans-serif;
-	letter-spacing: 0.12em; color: #4dff8a; text-align: center; }
-.wt-sub { font: 400 13px/1.4 Inter, 'Segoe UI', Arial, sans-serif; color: #9fdcb8; opacity: 0.7;
-	text-align: center; letter-spacing: 0.04em; }
-.wt-bar { position: relative; height: 6px; margin: 30px 0 10px; background: rgba(143,179,196,0.10);
-	clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-.wt-bar b { position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
-	background: linear-gradient(90deg, #14a04a, #4dff8a 70%, #c8ffdc); transition: width 0.2s linear;
-	box-shadow: 0 0 12px rgba(201,162,75,0.6); }
-.wt-bar.indet b { width: 28%; animation: wt-sweep 1.3s ease-in-out infinite; }
-@keyframes wt-sweep { 0% { left: -28%; } 100% { left: 100%; } }
-.wt-row { display: flex; justify-content: space-between;
-	font: 500 11px/1 'JetBrains Mono', Consolas, monospace; letter-spacing: 0.14em; color: #9fdcb8; }
-.wt-row span:last-child { color: #4dff8a; }
-.wt-error { display: none; margin-top: 22px; padding: 14px 16px; border-left: 2px solid #DC2626;
-	background: rgba(220,38,38,0.08); color: #e6c9c9; font: 13px/1.45 Inter, 'Segoe UI', Arial, sans-serif; }
-.wt-error a { color: #4dff8a; }
 		</style>
 		$GODOT_HEAD_INCLUDE
 	</head>
@@ -80,22 +76,21 @@ body { color: #9fdcb8; background: #02100a; overflow: hidden; touch-action: none
 		<canvas id="canvas">Tu navegador no admite el elemento canvas.</canvas>
 		<noscript>Este juego necesita JavaScript.</noscript>
 		<div id="wt-rotate" aria-live="polite">
-			<svg viewBox="0 0 64 64" fill="none" stroke="#4dff8a" stroke-width="2.5" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="4"/><circle cx="32" cy="51" r="2" fill="#4dff8a"/></svg>
-			<b>GIRA EL DISPOSITIVO</b>
+			<b>Gira el dispositivo</b>
 			<span>Green Lantern se juega en horizontal.</span>
 		</div>
 
 		<div id="wt-boot">
-			<div class="wt-frame">
-				<i></i><i></i><i></i><i></i>
-				<div class="wt-emblem" aria-hidden="true"></div>
-				<div class="wt-kicker">CAPÍTULO 1 · v0.3.29 · SECTOR 2814</div>
-				<div class="wt-title">GREEN LANTERN (2012)</div>
-				<div class="wt-sub" id="wt-msg">Estableciendo enlace con Oa…</div>
-				<div class="wt-bar indet" id="wt-bar"><b></b></div>
-				<div class="wt-row"><span id="wt-step">INICIANDO</span><span id="wt-pct">··</span></div>
-				<div class="wt-error" id="wt-error"></div>
+			<img class="wt-art" src="carga/fondo_bateria.webp" alt="" draggable="false">
+			<div class="wt-shade"></div>
+			<div class="wt-ver">v0.4.5</div>
+			<div class="wt-info">
+				<img class="wt-title" src="carga/titulo.webp" width="1200" height="828" alt="Green Lantern" draggable="false">
+				<div class="wt-bar indet" id="wt-bar" role="progressbar" aria-label="Carga del juego" aria-valuemin="0" aria-valuemax="100"><b></b></div>
+				<div class="wt-row" id="wt-row"><span id="wt-step">Cargando…</span><span id="wt-pct"></span></div>
+				<div class="wt-error" id="wt-error" role="alert"></div>
 			</div>
+			<div id="wt-splash"><img src="carga/logo_dc.webp" width="800" height="800" alt="DC" fetchpriority="high" draggable="false"></div>
 		</div>
 
 		<script>
@@ -147,27 +142,33 @@ const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
 	const fill = bar.firstElementChild;
 	const pct = document.getElementById('wt-pct');
 	const step = document.getElementById('wt-step');
-	const msg = document.getElementById('wt-msg');
+	const row = document.getElementById('wt-row');
 	const errBox = document.getElementById('wt-error');
-	const LINES = [
-		'Estableciendo enlace con Oa…',
-		'Cargando la Batería Central…',
-		'Sincronizando el anillo con su portador…',
-		'Trazando el Sector 2814…',
-		'Abriendo el Archivo del Cuerpo…',
-	];
-	let line = 0;
-	const ticker = setInterval(() => { line = (line + 1) % LINES.length; msg.textContent = LINES[line]; }, 2200);
+	const splash = document.getElementById('wt-splash');
+	const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+	// Fase 1: logo de DC. Corre a la vez que la descarga del motor. Si la imagen
+	// falta o tarda demasiado, se pasa directamente a la pantalla de carga.
+	let endSplash;
+	const splashDone = new Promise((ok) => { endSplash = ok; });
+	splashDone.then(() => { splash.classList.add('out'); setTimeout(() => splash.remove(), 750); });
+	const logo = splash.firstElementChild;
+	Promise.race([logo.decode().then(() => true, () => false), wait(2500).then(() => false)]).then((ok) => {
+		if (!ok) { endSplash(); return; }
+		logo.addEventListener('animationend', endSplash, { once: true });
+		setTimeout(endSplash, 2400);
+		splash.classList.add('play');
+	});
+
 	let done = false;
 	let shownPct = 0;
 
 	function fail(err) {
 		console.error(err);
 		done = true;
-		clearInterval(ticker);
+		endSplash();
 		bar.style.display = 'none';
-		step.textContent = 'ERROR DE ARRANQUE';
-		pct.textContent = '';
+		row.style.display = 'none';
 		const text = err instanceof Error ? err.message : (typeof err === 'string' ? err : 'Error desconocido.');
 		errBox.textContent = '';
 		text.split('\n').forEach((l) => { errBox.appendChild(document.createTextNode(l)); errBox.appendChild(document.createElement('br')); });
@@ -188,7 +189,6 @@ const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
 			fail('Tu navegador no tiene estas funciones necesarias para el juego:\n' + missing.join('\n'));
 			return;
 		}
-		step.textContent = 'DESCARGANDO';
 		engine.startGame({
 			'onProgress': function (current, total) {
 				if (done) { return; }
@@ -198,8 +198,9 @@ const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
 					bar.classList.remove('indet');
 					fill.style.left = '0';
 					fill.style.width = p + '%';
-					pct.textContent = String(p).padStart(2, '0') + ' %';
-					step.textContent = p >= 100 ? 'INICIANDO MOTOR' : 'DESCARGANDO · ' + (current / 1048576).toFixed(1) + ' / ' + (total / 1048576).toFixed(1) + ' MB';
+					pct.textContent = p + ' %';
+					bar.setAttribute('aria-valuenow', p);
+					step.textContent = p >= 100 ? 'Iniciando…' : 'Cargando…';
 				} else if (shownPct === 0) {
 					bar.classList.add('indet');
 				}
@@ -209,10 +210,15 @@ const WT_VERSION = new URLSearchParams(location.search).get('v') || '';
 			fill.style.left = '0';
 			fill.style.width = '100%';
 			pct.textContent = '100 %';
+			step.textContent = 'Iniciando…';
+			fill.style.transition = 'none';   // el arranque ocupa el hilo principal: barra llena sin animar
 			done = true;
-			clearInterval(ticker);
+			// Con todo en caché el motor puede acabar antes que el logo: se espera a que
+			// termine y a que la pantalla de carga se vea un momento.
+			return splashDone.then(() => wait(1800));
+		}).then(() => {
 			boot.classList.add('out');
-			setTimeout(() => boot.remove(), 700);
+			setTimeout(() => boot.remove(), 750);
 		}, fail);
 	}
 

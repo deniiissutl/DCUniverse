@@ -16,7 +16,7 @@ funciones del capítulo: avisan con Callables `on_*`, así se reutilizan sin toc
 | | | `contencion(level, x, z, need, fuse)` | ESCUDO mantenido junto a algo inestable; si la mecha se agota, estalla y se reinicia |
 | | | `ancla(level, x, z, alt, hazard_x, speed)` | GANCHO sobre algo que deriva hacia un peligro; golpearlo lo empuja más |
 | | ChapterBase | `add_strut` (ya existía) | Sostener una estructura que cede |
-| Vuelo | `vuelo.gd` (`Vuelo`) | `circuito(level, [[x, z, alt, tipo]], limite)` | Puertas en orden y contra reloj. Tipos: `aro` (por dentro), `bajo` (por debajo de una barrera), `alto` (por encima de un muro). Sin tiempo, se reinicia |
+| Vuelo | `vuelo.gd` (`Vuelo`) | `circuito(level, [[x, z, alt, tipo]], limite)` | Puertas en orden y contra reloj. Tipos: `aro` (atravesarlo en pantalla, a cualquier profundidad), `bajo` (por debajo de una barrera), `alto` (por encima de un muro). Sin tiempo, se reinicia |
 | | LevelBase | `begin_guided` (ya existía) | Vuelo guiado con aros y minas |
 | Investigación | `investigacion.gd` (`Investigacion`) | `pista(level, [[x, z, etiqueta]], radio)` | Quedarse quieto: el anillo lanza un pulso que revela rastros ocultos; acercarse a cada uno lo analiza; cada rastro apunta al siguiente |
 | | ChapterBase | `scan_zone`, `look_poi` (ya existían) | Escanear una zona fija · consultar un punto |
@@ -25,6 +25,10 @@ funciones del capítulo: avisan con Callables `on_*`, así se reutilizan sin toc
 | | ChapterBase | `add_rival` (ya existía) | Contener a un Linterna sin herirlo |
 | Cooperación / NPC | `npc.gd` (`Supervision`) | `vigilar(level, npc, dist, altura)` → `Vigia` | El NPC despega, sigue a Hal desde el aire mirándole y comenta (`remark`, una vez por clave); `land()` lo baja |
 | | ChapterBase | `companion`, `react_at`, `lead_flight`, `hold_construct` (ya existían) | Acompañar, reaccionar, abrir camino, sostener construcciones |
+| Hub | `hub.gd` (`Hub`) | `puerta`, `charla`, `paseo`, `despegue`, `practica` | Zonas unidas por puertas (POI `zona_<id>`; `Portal.guia` marca la del objetivo) y vida ambiental. Solo habla una charla a la vez y calla con la radio o una cinemática |
+| Rescate | `rescate.gd` (`Rescate`) | `senal(level, [[x, alt, radio]])` | Seguir los ecos que marca el anillo |
+| | | `nave(level, x, z, alt)`, `lluvia(level, nave, plan)` | Proteger una nave: partir los fragmentos o desviarlos con GANCHO o ESCUDO |
+| | | `armazon(level, nave, puzle)` | Dibuja los amarres de un `Entorno.puzle`; `nave.giro_meta` la va parando |
 
 Índices de construcción (`Entorno.PUNO` … `Entorno.PROPULSOR`): 0 PUÑO, 1 ESPADA,
 2 ESCUDO, 3 CAÑÓN, 4 PLATAFORMA (cargada = GANCHO), 5 PROPULSOR. Todo golpe de Hal llega a
@@ -48,10 +52,13 @@ funciones del capítulo: avisan con Callables `on_*`, así se reutilizan sin toc
   Sinestro (restos → `ancla`) y la supervisión en vuelo (→ `Supervision`) usan ya los
   módulos; sus copias internas se han eliminado.
 
+- Capítulo 5: `Hub`, `Rescate`, `Vuelo.circuito`, `Entorno.puzle`, `Investigacion.pista`,
+  `Construcciones.brecha` y `contencion`.
+
 ## Pendiente (siguientes pasos)
 - Capítulos 9–12: montar cada misión sobre estos módulos.
 - Refactor de tramos repetitivos en 4–8: relés del Cap. 4 (`Relay`) → `Entorno.puzle`;
-  generadores del Cap. 5/6 → `Entorno.puzle` con CAÑÓN; persecuciones del Cap. 6 → `Vuelo.circuito`;
-  investigación del Cap. 5 y archivo del Cap. 6 → `Investigacion.pista`; soldados de Korugar
+  generadores del Cap. 6 → `Entorno.puzle` con CAÑÓN; persecuciones del Cap. 6 → `Vuelo.circuito`;
+  archivo del Cap. 6 → `Investigacion.pista`; soldados de Korugar
   del Cap. 6–8 → `Captura.armado` donde el objetivo sea detener y no abatir.
 - Prioridad 2 del catálogo, cuando la 1 esté asentada en misiones reales.

@@ -49,6 +49,10 @@ lo que hace falta para trabajar en el código.
   Vuelo guiado: `begin_guided` ordena los eventos por tiempo; los aros se añaden como
   `spawn_ring.bind(altura)` (o `_speed_ring.bind`), no como lambda, para que el HUD
   cuente el total del tramo desde el inicio.
+- Cambios de fase: `cambio_con_fundido(build)` monta la fase con la pantalla en negro (no
+  `Game.flash_fade`, que enseña el corte). En `cap01.gd`, los tweens de cinemática que muevan a
+  Hal, Abin, el anillo o el caza se crean con `_tween_escena()`: `_start_phase` los cierra al saltar.
+  Tras un `await`, comprobar que la fase no ha cambiado. Borde difuso: `RigBase.mancha`; velo de rótulos: `UI.velo`.
 - `cinematic.gd`: cinemáticas por pasos (line, wait, cam, cam_free, call, fade, letterbox, walk).
 - `levels/sim.gd` (escena `Sim.tscn`): prueba técnica de Oa (intro → barrera → arena B →
   vuelo guiado → Coloso). Las misiones `vuelo` y `coloso` empiezan en su fase.
@@ -69,16 +73,18 @@ lo que hace falta para trabajar en el código.
   para el Capítulo 9 en adelante y para refactorizar tramos repetitivos. Prioridad 1:
   `Construcciones` (brecha, contención, ancla), `Vuelo` (circuito con maniobras),
   `Investigacion` (escáner por pulso y rastros), `Entorno` (puzles por construcción),
-  `Captura` (desarme y captura) y `Supervision` (NPC que vigila en vuelo y comenta).
+  `Captura` (desarme y captura), `Supervision` (NPC que vigila en vuelo y comenta),
+  `Hub` (zonas recorribles con puertas y vida ambiental) y `Rescate` (señal, nave, fragmentos).
+  Expedientes coleccionables: `scripts/expedientes.gd` (menú, Archivo → Operaciones).
 - Ratón: los clics de ataque los lee `Hal._unhandled_input` (no están en el mapa de
   entradas); un clic sobre la interfaz no ataca.
 - Rigs: `hal_rig.gd` (con el traje puesto dibuja las piezas PNG de `assets/art/hal/`, anclas en
   `HalRig.PIEZAS`, brazo izquierdo `*_l` sin anillo, halo `shaders/halo_piezas.gdshader`, cabeza
-  `head__<expresion>.png`; sin PNG vuelve al vector; `piezas = false` en `abin_rig.gd` y en los looks de `lantern_rig.gd` sin piezas;
+  `head__<expresion>.png`; sin PNG vuelve al vector; sin traje, Hal usa las piezas del mono de piloto `assets/art/hal_piloto/` (`HalRig.ROPA`) y Abin Sur las de `assets/art/abin_sur/`, los dos con los huesos y el despiece de Hal (`cuerpo_clasico`, escenas `montaje_<p>_clasico.tscn`); `piezas = false` en los looks de `lantern_rig.gd` sin piezas;
   piezas por personaje con `carpeta` + `anclas_propias` (lo que falta sale de Hal): Sinestro usa
   `assets/art/sinestro/head.png` y el cuerpo de Hal, `herramientas/sinestro_piezas.py`,
   prompts en `docs/PROMPTS_SINESTRO.md`; en el perfil Bajo el halo son auras PNG por pieza,
-  `<pieza>__halo.png`, alineadas con `herramientas/halo_piezas.py`); el resto del reparto del Cuerpo (Tomar-Re, Salaak, Kilowog, Arisia, Katma, Ch'p, G'nort) se monta igual con `herramientas/lanterns_piezas.py` → `assets/art/<look>/` y `scripts/piezas_lanterns.gd` (anclas generadas, prompts en `docs/PROMPTS_LANTERNS.md`; uniones de Arisia, Katma y Ch'p pulidas con máscaras e inpainting de OpenCV; `herramientas/validar_piezas.py` valida pivotes, alfa y uniones antes de exportar; montaje a mano en el editor con `herramientas/montaje_piezas.py crear|leer <p>` → `herramientas/montaje/montaje_<p>.tscn` y `origen/<p>/<p>_montaje.json`, que manda sobre anclas, huesos y `PiezasLanterns.MONTAJE`, piezas nuevas sueltas con `SUSTITUIR`/`NODOS`; Ch'p, Kilowog, Arisia y G'nort ya van así; `DIFUMINAR` funde el borde de abajo de una pieza con la de debajo); los Guardianes son una figura PNG de frente (`assets/art/guardianes/`, `herramientas/guardianes_png.py`, que también hace sus retratos); `guion=reparto` del ejecutor los captura en fila; `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
+  `<pieza>__halo.png`, alineadas con `herramientas/halo_piezas.py`); el resto del reparto del Cuerpo (Tomar-Re, Salaak, Kilowog, Arisia, Katma, Ch'p, G'nort) se monta igual con `herramientas/lanterns_piezas.py` → `assets/art/<look>/` y `scripts/piezas_lanterns.gd` (anclas generadas; retoques de una pose común por personaje en `LanternRig.POSE_PROPIA`, prompts en `docs/PROMPTS_LANTERNS.md`; uniones de Arisia, Katma y Ch'p pulidas con máscaras e inpainting de OpenCV; `herramientas/validar_piezas.py` valida pivotes, alfa y uniones antes de exportar; montaje a mano en el editor con `herramientas/montaje_piezas.py crear|leer <p>` → `herramientas/montaje/montaje_<p>.tscn` y `origen/<p>/<p>_montaje.json`, que manda sobre anclas, huesos y `PiezasLanterns.MONTAJE`, piezas nuevas sueltas con `SUSTITUIR`/`NODOS`; Ch'p, Kilowog, Arisia y G'nort ya van así; `DIFUMINAR` funde el borde de abajo de una pieza con la de debajo); los Guardianes son una figura PNG de frente (`assets/art/guardianes/`, `herramientas/guardianes_png.py`, que también hace sus retratos); `guion=reparto` del ejecutor los captura en fila; `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
   `jet.gd` es el caza de pruebas del prólogo.
 - Interfaz: `hud.gd`, `pause.gd`, `results.gd` (estilos en `ui.gd`) y el menú principal
   `title.gd` + `scenes/Title.tscn`, hecho con el kit **`universo_ui/`** (estándar de menús
@@ -90,7 +96,7 @@ lo que hace falta para trabajar en el código.
   centrado abajo (iconos PNG en `assets/ui/constructos/icono_<ranura>.png`, con respaldo
   vectorial), pistas arriba al centro. Estela de vuelo de los Linternas:
   `estela_linterna.gd` (`EstelaLinterna`, la usa `ChapterBase.lead_flight`; solo se ve
-  dentro de la zona de vuelo, `zona`: el tramo de vuelo guiado). Encargos de arte pendientes
+  dentro de la zona de vuelo, `zona`: el tramo de vuelo guiado y su frenada). Encargos de arte pendientes
   para Gemini: `docs/gemini_assets_cap4.md`.
 
 ## 4. CANON (no romper)
@@ -107,16 +113,17 @@ lo que hace falta para trabajar en el código.
   Guiones: `combate`, `fases`, `titulo` (con `escena=title`), `tactil` (con `touch=1`);
   Capítulo 1 con `escena=cap1`: `intro`, `juramento`, `capitulo`, `prologo`, `fase fase=NOMBRE`.
   Capítulo 2 con `escena=cap2`: `capitulo2`, `fase fase=NOMBRE`.
-  Capítulos 3–8 con `escena=capN`: `recorrido dur=180` (avanza solo hasta el final), `fase fase=NOMBRE`.
+  Capítulos 3–8 con `escena=capN`: `recorrido dur=180` (avanza solo hasta el final), `fase fase=NOMBRE`; `escena=cap4 guion=aterrizaje` captura la llegada a la estación, `guion=entreno_kilowog` a Kilowog en su puesto y `guion=constructos_sinestro` las construcciones de Sinestro.
   Opciones: `mision=sim|vuelo|coloso`, `dif=0..4`. Con `--headless` solo comprueba errores.
   Shaders (con ventana; en headless no se compilan): `escena=cap1 guion=visual fase=jefe shots=DIR`.
 - Tests de lógica: `Godot_console.exe --headless --path . res://pruebas/Tests.tscn`
+  (`-- solo=cap4_llegada,kilowog_reposo` ejecuta solo esas)
   → «TESTS OK n» y código 0; cualquier `SCRIPT ERROR` durante la batería cuenta como fallo.
 - Shaders en `shaders/` (`centelleo`, `atmosfera`, `transicion`, `halo_piezas`): solo `canvas_item`, sin
   leer la pantalla; los costosos se omiten con `Game.perf() >= 2`.
 - PNG del menú en `assets/ui/` con respaldo dibujado. Lista: `docs/IMAGENES_MENU.md`.
 - Hoja de poses de Hal (`SpriteFrames`): `guion=hoja_hal` (con ventana) → `assets/art/hal_hoja/`.
-- Más guiones del ejecutor: `prologo_fotos`, `abin`, `poses`, `derrota fase=prueba|jefe`
+- Más guiones del ejecutor: `prologo_fotos`, `bajada` (caída del caza y salida de Hal), `abin`, `poses`, `derrota fase=prueba|jefe`
   (con `escena=cap1`), `menu` y `raton` (con `escena=title`; `menu` navega con eventos
   `ui_*` reales como un mando). `--resolution 1200x1000` prueba otras
   proporciones de ventana.
@@ -130,6 +137,8 @@ lo que hace falta para trabajar en el código.
 - Preset `Web` (sin soporte de hilos), plantilla propia `web/shell.html`, salida en
   `../../juegos/greenlantern/index.html`:
   `Godot_console.exe --headless --path . --export-release Web ../../juegos/greenlantern/index.html`
+- Pantalla de carga: splash de DC y carga con imagen; solo imágenes de `juegos/greenlantern/carga/`
+  (`herramientas/carga_web.py`), sin SVG ni gráficos por código.
 - Probar en local con el servidor `universe-local` (`.claude/launch.json` de UNIVERSE).
 - Versión en `project.godot` (`application/config/version`), leída con `Game.version()`;
   si cambia, actualizar también el texto de `web/shell.html` y `CHANGELOG.md`.
@@ -142,10 +151,12 @@ Cada cambio publicado lleva su versión, su entrada en `CHANGELOG.md` y su expor
 - **MENOR (0.3.x → 0.4.0, el parche vuelve a 0):** un hito que cambia lo que se puede
   jugar: un capítulo nuevo jugable de principio a fin, un sistema grande nuevo o el
   reparto completo terminado. Se decide con el usuario antes de subirla.
-  - 0.4.0 prevista: reparto del Cuerpo completo (cuando Kilowog quede bien) o cierre de
-    los capítulos 3–8, lo que el usuario dé por hito.
+  - Cada capítulo que el usuario dé por finalizado sube el MENOR: 0.5.0 al cerrar el 5,
+    0.6.0 el 6, 0.7.0 el 7 y 0.8.0 el 8.
 - **MAYOR (0.x → 1.0.0):** campaña completa y revisada, lista para salir de desarrollo:
   la ficha del Hub deja de estar en «PRÓXIMAMENTE» y se publica. Después, 1.x.0 para
   contenido nuevo (capítulos, modo libre) y 1.0.x para arreglos.
+- **Capítulos finalizados: 1, 2, 3 y 4** (decisión del usuario, 2026-12-22; hito de la 0.4.0).
+  Lo que se toque en ellos desde ahora es arreglo o retoque: PARCHE. Siguen abiertos del 5 al 8.
 - Historial: 0.1.0 prueba técnica · 0.2.0 Capítulo 1 · 0.3.0 revisión del Capítulo 1 y
-  menú principal · 0.3.x parches.
+  menú principal · 0.3.x parches · 0.4.0 capítulos 1 a 4 finalizados.

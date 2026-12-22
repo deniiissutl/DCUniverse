@@ -21,6 +21,23 @@ extends ChapterBase
 
 const RAIDERS := Color(1.0, 0.72, 0.6)
 
+## Puesto de Kilowog en el entrenamiento (x, fondo): esquina izquierda, mirando a la zona.
+const KW_PUESTO := Vector2(250.0, 30.0)
+## Las cargas y los blancos del ejercicio no caen a la izquierda de esta x (deja libre el puesto).
+const KW_MARGEN := 580.0
+## Duración de cada comentario y silencio mínimo hasta el siguiente.
+const KW_DURA := 2.4
+const KW_SILENCIO := 4.5
+## Comentarios de Kilowog por evento del entrenamiento; se turnan (ver `_kw_comenta`).
+const KW_FRASES := {
+	"bloqueo": ["¡Así, poozer! Ese escudo aguanta.", "¡Bien parada! Pies firmes y a por la siguiente."],
+	"fallo": ["¡Esa se te ha escapado! Ponte debajo y levanta el escudo.", "¡Otra al suelo! Mira la marca, no la carga."],
+	"golpe": ["¡Eso duele, poozer! Cúbrete antes, no después.", "¡Arriba! Ahí fuera nadie te va a dar un respiro."],
+	"derribo": ["¡Uno menos! Sigue mirando arriba.", "¡Buen tiro! No bajes la guardia."],
+	"guardia": ["¡De frente no, poozer! Carga el golpe o entra desde arriba.", "¡Le haces cosquillas al escudo! Piensa."],
+	"guardia_rota": ["¡Guardia rota! ¡Ahora, remátalo!"],
+}
+
 var sinestro: Node2D = null
 var kilowog: Node2D = null
 var gate: Node2D = null
@@ -33,6 +50,8 @@ var _sub: int = 0
 var _blast_done: bool = false
 var _win_t: float = 0.0
 var _drop_t: float = 0.0
+var _kw_espera: float = 0.0     # s hasta que Kilowog puede volver a comentar
+var _kw_turno: Dictionary = {}  # evento → siguiente frase de KW_FRASES
 
 
 func phases() -> Array:
@@ -56,6 +75,8 @@ func clear_stage() -> void:
 	dark = null
 	deck = null
 	gate = null
+	estacion = null
+	_frenada = {}
 
 
 # ---------------------------------------------------------------- carga que cae
@@ -71,8 +92,9 @@ func drop_block(x: float, z: float, delay: float = 1.3, on_land: Callable = Call
 	b.alt = 950.0
 	b.dur = delay
 	world.add_child(b)
+	_decor.append(b)   # si la fase cambia mientras cae, desaparece con el decorado
 	await get_tree().create_timer(delay).timeout
-	if not is_inside_tree() or not is_instance_valid(b):
+	if not is_inside_tree() or not is_instance_valid(b) or b.is_queued_for_deletion():
 		return
 	var caught: bool = hal.shielding and absf(hal.wx - x) < 200.0 and absf(hal.wz - z) < 120.0
 	if caught:
@@ -102,8 +124,10 @@ func drop_block(x: float, z: float, delay: float = 1.3, on_land: Callable = Call
 func _ph_entreno() -> void:
 	stage("oa", 3600, 500.0, 150.0)
 	oa_decor(1900.0)
-	kilowog = npc("kilowog", 300.0, 60.0, 1)
-	companion(kilowog, 260.0)
+	# observador: se queda en su puesto (sin `companion`) y comenta los eventos del ejercicio
+	kilowog = npc("kilowog", KW_PUESTO.x, KW_PUESTO.y, 1)
+	_kw_espera = 0.0
+	_kw_turno.clear()
 	catches = 0
 	cine.play([
 		["cam", 900.0, 470.0, 0.95, 1.2],
@@ -125,19 +149,64 @@ func _station_a() -> void:
 
 
 func _tk_entreno(delta: float) -> void:
-	if cine.active or _sub != 1:
+	if cine.active:
+		return
+	_kw_espera = maxf(0.0, _kw_espera - delta)
+	if _sub != 1:
 		return
 	_drop_t -= delta
 	if _drop_t <= 0.0:
 		_drop_t = 3.2 - Game.diff() * 0.2
-		drop_block(clampf(hal.wx + randf_range(-260.0, 260.0), 300.0, 3300.0), clampf(hal.wz + randf_range(-60.0, 60.0), 20.0, 240.0), 1.5)
+		drop_block(clampf(hal.wx + randf_range(-260.0, 260.0), KW_MARGEN, 3300.0), clampf(hal.wz + randf_range(-60.0, 60.0), 20.0, 240.0), 1.5, _al_caer_carga)
+
+
+## Comentario de Kilowog a un evento del ejercicio (clave de KW_FRASES). Es una reacción: si la
+## radio está ocupada o acaba de hablar se descarta, nunca se encola detrás de otra frase.
+func _kw_comenta(evento: String) -> void:
+	if phase != "entreno" or _sub == 0 or cine.active or _kw_espera > 0.0 or not hud.radio_libre():
+		return
+	var frases: Array = KW_FRASES[evento]
+	var i: int = int(_kw_turno.get(evento, 0))
+	_kw_turno[evento] = (i + 1) % frases.size()
+	_kw_espera = KW_DURA + KW_SILENCIO
+	say("KILOWOG", frases[i], KW_DURA)
+	npc_act(kilowog, "point", 1.2)
+
+
+## Aviso de `drop_block`: la carga se ha parado con el escudo o se ha estrellado. La que completa
+## la estación no se comenta: enseguida habla la siguiente.
+func _al_caer_carga(parada: bool) -> void:
+	if _sub == 1 and catches < 3:
+		_kw_comenta("bloqueo" if parada else "fallo")
+
+
+func on_hal_hurt() -> void:
+	super.on_hal_hurt()
+	if hal.hp > 0.0:
+		_kw_comenta("golpe")
+
+
+func on_enemy_down(e: Node, surrendered: bool) -> void:
+	super.on_enemy_down(e, surrendered)
+	if _sub == 2 and enemies_alive() > 0:
+		_kw_comenta("derribo")
+
+
+func on_guard_blocked() -> void:
+	super.on_guard_blocked()
+	_kw_comenta("guardia")
+
+
+func on_guard_broken() -> void:
+	super.on_guard_broken()
+	_kw_comenta("guardia_rota")
 
 
 ## Estación 2: blancos altos y lejos (cañón o vuelo).
 func _station_b() -> void:
 	_sub = 2
 	say("KILOWOG", "¡Ja! Segunda: blancos en el aire. No vas a llegar con el puño.", 3.0)
-	spawn_wave([["drone", hal.wx + 700.0, 60, 520], ["drone", hal.wx + 900.0, 200, 600], ["drone", hal.wx - 700.0, 120, 560]])
+	spawn_wave([["drone", hal.wx + 700.0, 60, 520], ["drone", hal.wx + 900.0, 200, 600], ["drone", maxf(hal.wx - 700.0, KW_MARGEN), 120, 560]])
 	goal("Estación 2 · Derriba los blancos aéreos", func() -> bool: return enemies_alive() == 0, _station_c)
 
 
@@ -203,17 +272,13 @@ func _mision_ready() -> bool:
 # ---------------------------------------------------------------- II. la estación silenciosa
 
 ## Vuelo tras Sinestro (abre camino más rápido y pasa antes por los aros); la
-## estación crece en el horizonte y Hal llega a su casco sin cortes.
+## estación crece en el horizonte y Hal llega a su casco sin cortes: una sola
+## estación, que se acerca durante el vuelo y termina siendo la del casco.
 func _ph_llegada() -> void:
 	stage("space", 3000, 300.0, 150.0)
-	guided_speed = 1050.0
+	guided_speed = CRUCERO
 	sinestro = npc_fly("sinestro", 200.0, 120.0, 400.0, 1)
 	lead_flight(sinestro)
-	var far := StationHull.new()
-	# se acerca despacio durante el vuelo (parallax 0.84)
-	far.par = 0.84
-	far.scale = Vector2(0.55, 0.55)
-	far.modulate = Color(0.75, 0.8, 0.9)
 	var events: Array = []
 	var ev := func(t: float, f: Callable) -> void: events.append([t, f])
 	ev.call(0.6, func() -> void: say("SINESTRO", "Pasa por donde yo paso. Ni más arriba ni más abajo.", 2.8))
@@ -221,59 +286,222 @@ func _ph_llegada() -> void:
 	for i in alts.size():
 		ev.call(1.8 + i * 1.9, spawn_ring.bind(float(alts[i])))
 	ev.call(8.0, func() -> void: say("ANILLO", "Estación a la vista. Sin balizas. Sin tráfico.", 2.6))
-	ev.call(15.0, _arrive)
+	ev.call(T_FRENADA, _arrive)
 	begin_guided(24000.0, events, 400.0)
-	decor(far, 0.0, -80)
-	far.position.y = Actor.FLOOR_Y - 120.0
-	far.base_x = 1700.0 + cam.position.x * 0.16
+	estacion = StationHull.new()
+	estacion.con_parallax = false
+	decor(estacion, 0.0, -75)
+	_acercar_estacion(_escala_en_vuelo(), hal.guided_cam_x + 260.0)
 	hud.objective = "Sigue a Sinestro hasta la estación"
 	hud.hint("guided")
 
 
-## Llegada continua: se acaba el vuelo guiado donde está Hal, aparece la
-## cubierta (fundido suave del suelo) y Sinestro aterriza delante.
+# Llegada: a los T_FRENADA segundos acaba el vuelo guiado y empieza una frenada
+# continua hasta la cubierta. Cada uno sigue una curva de Hermite que arranca con
+# la velocidad que llevaba y termina parada (`_frena`); posición, altura, giro y
+# cámara no dan ningún salto.
+const CRUCERO := 1050.0          # velocidad del vuelo guiado (px/s)
+const T_FRENADA := 15.0
+const DUR_SINESTRO := 2.8        # aterriza primero
+const DUR_CAM := 3.2
+const DUR_HAL := 3.8             # toca la cubierta mientras Sinestro habla
+const POS_HAL := 560.0           # dónde se posan, desde el borde de la cubierta (x0)
+const POS_SINESTRO := 860.0
+const ESCALA_FRENADA := 0.6      # tamaño de la estación al empezar a frenar (1 = en el casco)
+const ACERCA := 0.3              # ritmo al que se acerca en vuelo
+## Toma de tierra: rodillas flexionadas antes de erguirse.
+const POSE_TOMA := {"lean": 0.16, "head": 0.06, "l_sh": 0.0, "l_el": 0.5, "r_sh": 0.3, "r_el": 0.5, "l_hip": 0.1, "l_knee": 0.6, "r_hip": 0.52, "r_knee": 0.8, "drop": 0.0}
+
+var estacion: StationHull = null
+var _frenada: Dictionary = {}    # datos de la frenada en curso (vacío = no hay)
+
+
+## Valor en `t` de una curva que sale de `a` con velocidad `v` y se detiene en `b` a los `dur` s.
+static func _frena(a: float, v: float, b: float, t: float, dur: float) -> float:
+	var u: float = clampf(t / dur, 0.0, 1.0)
+	var k: float = u * u * (3.0 - 2.0 * u)
+	return lerpf(a, b, k) + v * dur * u * (1.0 - u) * (1.0 - u)
+
+
+## Tamaño de la estación durante el vuelo: crece como algo a lo que uno se acerca (1/distancia).
+func _escala_en_vuelo() -> float:
+	return ESCALA_FRENADA / (1.0 + maxf(T_FRENADA - phase_t, 0.0) * ACERCA)
+
+
+## Coloca la estación con tamaño `s` respecto a la cámara (`cx`). Con s = 1 queda en su sitio
+## definitivo; más pequeña, su anillo se ve hacia el centro del horizonte.
+func _acercar_estacion(s: float, cx: float) -> void:
+	if not is_instance_valid(estacion):
+		return
+	var anillo := Vector2(1309.0, -560.0)   # centro del anillo habitable en su dibujo
+	var q: float = (s - 0.1) / 0.9
+	estacion.scale = Vector2(s, s)
+	estacion.position = Vector2(cx + lerpf(560.0, 329.0, q), lerpf(330.0, 140.0, q)) - anillo * s
+	estacion.modulate = Color(0.7, 0.76, 0.88).lerp(Color.WHITE, clampf(q, 0.0, 1.0))
+
+
+func _tk_llegada(delta: float) -> void:
+	if hal.guided:
+		_acercar_estacion(_escala_en_vuelo(), hal.guided_cam_x + 260.0)
+	elif not _frenada.is_empty():
+		_paso_frenada(delta)
+
+
+## Fin del vuelo guiado: la cubierta queda por delante, todavía fuera de plano,
+## y empieza la frenada. La estela dura hasta que Sinestro se endereza.
 func _arrive() -> void:
 	if phase != "llegada" or not hal.guided:
 		return
+	var rot: float = wrapf(hal.rig.root_rot, -PI, PI)
+	var vh: float = CRUCERO + hal.vx
+	var va: float = hal.valt
+	var cx: float = hal.guided_cam_x + 260.0
 	end_guided()
 	clear_guided_props()
-	x0 = hal.wx - 300.0
-	for d in _decor:
-		if is_instance_valid(d) and d is StationHull:
-			var tw0 := create_tween()
-			tw0.tween_property(d, "modulate:a", 0.0, 1.2)
-			tw0.tween_callback(d.queue_free)
-	_leader = null
+	hal.rig.root_rot = rot
+	hal.state = "cutscene"
+	hal.shielding = false
+	hal.rot_escena = rot
+	hal.vx = 0.0
+	hal.valt = 0.0
+	_lead_frena = true
+	var medio: float = get_viewport_rect().size.x * 0.5
+	x0 = cx + medio + 60.0
 	sky("hull")
-	bounds = Vector2(x0, x0 + 3600.0)
-	hal.state = "free"
-	hal.rig.root_rot = 0.0
-	_floor.modulate.a = 0.0
-	create_tween().tween_property(_floor, "modulate:a", 1.0, 1.4)
-	var st := StationHull.new()
-	st.par = 0.35
-	st.base_x = x0 - 300.0 - cam.position.x * 0.35
-	st.modulate.a = 0.0
-	decor(st, 0.0, -75)
-	create_tween().tween_property(st, "modulate:a", 1.0, 1.4)
 	deck = HullDeck.new()
 	deck.set("length", 3600.0)
 	deck.set("hatch_x", 3300.0)
 	decor(deck, x0, -65)
-	var r: RigBase = sinestro.get("rig")
-	r.root_rot = 0.0
+	var rs: RigBase = sinestro.get("rig")
+	_frenada = {"t": 0.0, "cam": cx, "cam_y": cam.position.y, "cam_fin": x0 + medio - CAM_MARGIN,
+		"hal": hal.wx, "hal_v": vh, "hal_alt": hal.alt, "hal_va": va, "hal_z": hal.wz, "hal_rot": rot,
+		"sin": sinestro.wx, "sin_alt": sinestro.alt, "sin_z": sinestro.wz, "sin_rot": rs.root_rot,
+		"escala": _escala_en_vuelo()}
+	cine.play([
+		["wait", 3.0],
+		["line", "SINESTRO", "Aterriza. A partir de aquí, a pie: si hay alguien dentro, no quiero que nos vea llegar como un meteorito."],
+	], _fin_llegada, false)
+	# la cámara sigue la misma curva de frenada que los personajes
+	cine.cam_override = true
+	cine.cam_zoom = 1.0
+	cine.cam_speed = 1000000.0
+	cine.cam_target = Vector2(cx, cam.position.y)
+
+
+func _paso_frenada(delta: float) -> void:
+	var f: Dictionary = _frenada
+	if float(f["t"]) == 0.0:
+		# la cámara y Sinestro ya avanzaron en este fotograma; Hal (que va después), no
+		f["cam"] -= CRUCERO * delta
+		f["sin"] -= CRUCERO * delta
+	f["t"] += delta
+	var t: float = f["t"]
+	# cámara y estación
+	var cx: float = _frena(f["cam"], CRUCERO, f["cam_fin"], t, DUR_CAM)
+	cine.cam_target = Vector2(cx, lerpf(f["cam_y"], 560.0, smoothstep(0.0, DUR_CAM, t)))
+	if is_instance_valid(estacion) and not estacion.con_parallax:
+		var s0: float = f["escala"]
+		_acercar_estacion(_frena(s0, s0 * ACERCA, 1.0, t, DUR_CAM), cx)
+		if t >= DUR_CAM:
+			estacion.soltar(cx)
+			bounds = Vector2(x0, x0 + 3600.0)
+	# Sinestro
+	if is_instance_valid(sinestro) and bool(sinestro.get("hover")):
+		var rs: RigBase = sinestro.get("rig")
+		sinestro.wx = _frena(f["sin"], CRUCERO, x0 + POS_SINESTRO, t, DUR_SINESTRO)
+		sinestro.alt = _frena(f["sin_alt"], 0.0, 0.0, t, DUR_SINESTRO)
+		sinestro.wz = _frena(f["sin_z"], 0.0, 100.0, t, DUR_SINESTRO)
+		var us: float = t / DUR_SINESTRO
+		rs.root_rot = _giro_frenada(f["sin_rot"], us)
+		_pose_frenada(rs, us)
+		if us > 0.45:
+			_leader = null
+			_lead_frena = false
+		if us >= 1.0:
+			_posar_sinestro()
+	# Hal
+	var uh: float = t / DUR_HAL
+	hal.wx = _frena(f["hal"], f["hal_v"], x0 + POS_HAL, t, DUR_HAL)
+	hal.alt = maxf(0.0, _frena(f["hal_alt"], f["hal_va"], 0.0, t, DUR_HAL))
+	hal.wz = _frena(f["hal_z"], 0.0, 130.0, t, DUR_HAL)
+	hal.rot_escena = _giro_frenada(f["hal_rot"], uh)
+	_pose_frenada(hal.rig, uh)
+	if uh >= 1.0:
+		_posar_hal()
+
+
+## De tumbado en vuelo a erguido: se echa un poco atrás para frenar y se posa recto.
+func _giro_frenada(rot: float, u: float) -> float:
+	return lerpf(lerpf(rot, -0.14, smoothstep(0.1, 0.66, u)), 0.0, smoothstep(0.66, 1.0, u))
+
+
+func _pose_frenada(r: RigBase, u: float) -> void:
+	if u < 0.3:
+		r.set_pose(Hal.POSES["fly"], 10.0)
+	elif u < 0.88:
+		r.set_pose(Hal.POSES["hover"], 4.0)
+	else:
+		r.set_pose(POSE_TOMA, 9.0)
+
+
+func _posar_sinestro() -> void:
+	_leader = null
+	_lead_frena = false
+	if not is_instance_valid(sinestro):
+		return
+	var rs: RigBase = sinestro.get("rig")
+	sinestro.wx = x0 + POS_SINESTRO
+	sinestro.alt = 0.0
+	sinestro.wz = 100.0
 	sinestro.set("hover", false)
 	sinestro.set("pose", Hal.POSES["idle"])
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(sinestro, "wx", x0 + 900.0, 1.4)
-	tw.tween_property(sinestro, "alt", 0.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(sinestro, "wz", 120.0, 1.4)
-	r.set_pose(Hal.POSES["idle"], 4.0)
+	rs.root_rot = 0.0
+	rs.set_pose(Hal.POSES["idle"], 5.0)
 	companion(sinestro, -170.0)
-	cine.play([
-		["wait", 1.5],
-		["line", "SINESTRO", "Aterriza. A partir de aquí, a pie: si hay alguien dentro, no quiero que nos vea llegar como un meteorito."],
-	], _hull_scan, false)
+
+
+func _posar_hal() -> void:
+	_frenada = {}
+	hal.wx = x0 + POS_HAL
+	hal.alt = 0.0
+	hal.wz = 130.0
+	hal.vx = 0.0
+	hal.valt = 0.0
+	hal.rot_escena = 0.0
+	hal.state = "free"
+
+
+## Acaba la escena de llegada. Si se saltó en plena frenada (la salta un fundido),
+## los dos quedan ya posados y la estación en su sitio.
+func _fin_llegada() -> void:
+	if not _frenada.is_empty() and float(_frenada["t"]) < DUR_CAM:
+		var cx: float = _frenada["cam_fin"]
+		cam.position.x = cx
+		if is_instance_valid(estacion):
+			_acercar_estacion(1.0, cx)
+			estacion.soltar(cx)
+		bounds = Vector2(x0, x0 + 3600.0)
+		if bool(sinestro.get("hover")):
+			_posar_sinestro()
+		_posar_hal()
+	_hull_scan()
+
+
+## La cubierta de la estación empieza en `x0`: el suelo no se dibuja antes del borde.
+func _draw_ground(a: float, b: float, back: float, front: float) -> void:
+	if sky_mode == "hull" and phase == "llegada":
+		a = maxf(a, x0)
+		if a >= b:
+			return
+	super._draw_ground(a, b, back, front)
+
+
+func _draw_under(a: float, b: float, front: float) -> void:
+	if sky_mode == "hull" and phase == "llegada":
+		a = maxf(a, x0)
+		if a >= b:
+			return
+	super._draw_under(a, b, front)
 
 
 func _hull_scan() -> void:
@@ -299,11 +527,11 @@ func _open_hatch() -> void:
 	cine.play([
 		["call", func() -> void:
 			_companions.clear()
-			sinestro.call("walk_to", hx - 260.0, 320.0, 1)],
+			_sinestro_a_la_compuerta(hx - 260.0)],
 		["cam", hx - 200.0, 460.0, 1.0, 1.0],
 		["wait", 1.6],
 		["call", func() -> void:
-			hold_construct(sinestro, "pry", wpos(hx, 30.0, 150.0), 140.0)
+			hold_construct(sinestro, "pry", wpos(hx, 30.0, 150.0), 140.0, 30.0)
 			create_tween().tween_property(deck, "hatch_open", 1.0, 1.6).set_delay(0.6)],
 		["line", "SINESTRO", "Bloqueada desde dentro. Esto requiere paciencia, no fuerza."],
 		["wait", 1.2],
@@ -313,6 +541,28 @@ func _open_hatch() -> void:
 			hal.facing = 1],
 		["line", "SINESTRO", "Tú primero. Y enciende el anillo: ahí dentro no hay luz."],
 	], leave.bind("walk", "INTERIOR · SIN ENERGÍA"))
+
+
+## Las zonas se escanean en cualquier orden: si Sinestro está lejos, llega volando a ras de
+## cubierta (la escena le da 1,6 s antes de abrir); cerca, va andando.
+func _sinestro_a_la_compuerta(x: float) -> void:
+	if absf(x - sinestro.wx) < 460.0:
+		sinestro.call("walk_to", x, 320.0, 1)
+		return
+	var s: Node2D = sinestro
+	s.call("stop_walk")
+	s.set("hover", true)
+	s.set("facing", 1 if x > s.wx else -1)
+	(s.get("rig") as RigBase).set_pose(Hal.POSES["hover"], 8.0)
+	var tw := s.create_tween()
+	tw.tween_property(s, "wx", x, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(s, "alt", 130.0, 0.4).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(s, "alt", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_delay(0.95)
+	tw.tween_callback(func() -> void:
+		s.set("hover", false)
+		s.set("facing", 1)
+		if not s.has_meta("holding"):
+			(s.get("rig") as RigBase).set_pose(Hal.POSES["idle"], 6.0))
 
 
 ## A oscuras: solo alumbra el anillo. Dos relés devuelven la energía si se
@@ -464,7 +714,9 @@ func _ph_combate() -> void:
 
 
 func _tk_combate(_d: float) -> void:
-	if cine.active or _blast_done or enemies.is_empty():
+	# con el objetivo ya puesto la oleada está en juego; no vale mirar si `enemies` está vacía:
+	# si los últimos caen del mismo golpe la explosión no saltaría y la fase no acabaría
+	if cine.active or _blast_done or not _goal_done.is_valid():
 		return
 	if enemies_alive() <= 1:
 		_blast_done = true
@@ -481,14 +733,15 @@ func _tk_combate(_d: float) -> void:
 				tw.tween_property(sinestro, "alt", 220.0, 0.7)
 				sinestro.set("facing", 1)],
 			["wait", 0.7],
-			["call", func() -> void: hold_construct(sinestro, "bubble", wpos(x, 120.0, 200.0), 230.0)],
+			["call", func() -> void: hold_construct(sinestro, "bubble", wpos(x, 120.0, 200.0), 230.0, 120.0)],
 			["wait", 1.6],
 			["line", "SINESTRO", "¡Concéntrate! Te has centrado en derribarlos y casi te llevas media sección por delante."],
 			["line", "SINESTRO", "Yo contengo esto. Tú acaba con calma."],
 		], func() -> void:
 			spawn_real([["infantry", 2600, 80], ["heavy", 2800, 160]], RAIDERS)
 			get_tree().create_timer(3.0).timeout.connect(func() -> void:
-				if is_instance_valid(sinestro):
+				# si entretanto cambió o se reintentó la fase, ese Sinestro ya no está
+				if phase == "combate" and is_instance_valid(sinestro) and sinestro.has_meta("holding"):
 					release_hold(sinestro)
 					ally_fight(sinestro, 3.0, 9.0)))
 
@@ -534,7 +787,7 @@ func _tk_cooperacion(delta: float) -> void:
 			for e in enemies:
 				if is_instance_valid(e) and not e.dead and e.kind == "heavy":
 					e.guard_broken_t = maxf(e.guard_broken_t, 2.0)
-					beam(Vector3(sinestro.wx, sinestro.wz, sinestro.alt + 120.0), Vector3(e.wx, e.wz, e.alt + 90.0), Color(0.45, 1.0, 0.6))
+					beam(Vector3(sinestro.wx, sinestro.wz, sinestro.alt + 120.0), Vector3(e.wx, e.wz, e.alt + 90.0), Color(0.45, 1.0, 0.6), true)
 					say_once("kw_guard", "SINESTRO", "¡Su guardia está abierta!", 1.6)
 					break
 		return
@@ -545,7 +798,7 @@ func _tk_cooperacion(delta: float) -> void:
 	var open: bool = fmod(_win_t, period) > period - 2.6
 	if open and not bool(gate.get("open")):
 		say("SINESTRO", "¡Ahora, Hal!", 1.2)
-		hold_construct(sinestro, "pry", wpos(1900.0, 130.0, 260.0), 200.0)
+		hold_construct(sinestro, "pry", wpos(1900.0, 130.0, 260.0), 200.0, 130.0)
 	elif not open and bool(gate.get("open")):
 		release_hold(sinestro)
 	gate.set("open", open)

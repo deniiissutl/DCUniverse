@@ -17,7 +17,8 @@ extends LevelBase
 ## juramento (cinemática) → vuelo (vuelo libre) → ascenso (vuelo guiado hacia
 ## el espacio) → final.
 
-const NIGHT := Color(0.36, 0.4, 0.62)
+## Luz de luna sobre las mesetas. Más clara que antes: la noche se leía como negro puro.
+const NIGHT := Color(0.5, 0.56, 0.86)
 # índices de las capas de fondo (ver _bg_layers)
 const BG_DUSK := 0
 const BG_NIGHT := 1
@@ -61,6 +62,8 @@ var _crash_stop_t: float = 0.0
 var _dust_t: float = 0.0
 var _from_crash: bool = false
 var _ground_shift: float = 0.0     # desplazamiento del dibujo del suelo (ver _shift_world)
+var _bruma: Node2D = null
+var _hundido: float = 0.0          # px que han bajado las mesetas en el ascenso
 var _night_k: float = 0.0          # 0 atardecer .. 1 noche (cielo, mesetas y suelo)
 
 
@@ -95,6 +98,10 @@ func _setup() -> void:
 		"all_constructs": ["HAL", "Puño, escudo, propulsor... Esto podría acostumbrarme.", 3.0],
 	}
 	_bg_state("dusk")
+	_bruma = Bruma.new()
+	_bruma.level = self
+	_bruma.z_index = -97   # entre el cielo y las mesetas
+	add_child(_bruma)
 	_streak = Streak.new()
 	_streak.z_index = -97
 	add_child(_streak)
@@ -108,7 +115,18 @@ func results_info() -> Dictionary:
 
 # ---------------------------------------------------------------- fondo y suelo
 
+## Hunde las mesetas `px` píxeles: al ascender quedan abajo, en vez de seguir a la altura de
+## Hal con el borde inferior de la imagen a la vista.
+func _hundir_desierto(px: float) -> void:
+	_hundido = px
+	for i in [BG_FAR, BG_NEAR]:
+		if i < _bg.size():
+			var spr: Sprite2D = (_bg[i] as Node).get_child(0)
+			spr.position.y = float((_bg_layers()[i][2] as Vector2).y) + px
+
+
 func _bg_state(which: String) -> void:
+	_hundir_desierto(0.0)
 	match which:
 		"dusk":
 			night = false
@@ -184,7 +202,28 @@ func _draw_bounds(back: float, front: float) -> void:
 
 # ---------------------------------------------------------------- fases
 
+## Animaciones de cinemática que mueven a Hal, a Abin, al anillo o al caza. Al saltar la
+## escena pueden quedar a medias: _start_phase las lleva a su final para que no sigan
+## tirando de Hal cuando el jugador ya tiene el control.
+var _tws_escena: Array[Tween] = []
+
+
+func _tween_escena() -> Tween:
+	var tw := create_tween()
+	_tws_escena.append(tw)
+	return tw
+
+
+func _cerrar_tweens() -> void:
+	for tw in _tws_escena:
+		if tw != null and tw.is_valid():
+			tw.custom_step(60.0)
+			tw.kill()
+	_tws_escena.clear()
+
+
 func _start_phase(p: String) -> void:
+	_cerrar_tweens()
 	phase = p
 	phase_t = 0.0
 	if p != "intro":
@@ -277,6 +316,9 @@ func _phase_intro() -> void:
 	jet.alt = 0.0
 	jet.canopy_open = 1.0
 	jet.ladder = true
+	jet.ladder_k = 1.0
+	jet.seated = false
+	hal.rig.casco = false
 	# aparcado: Hal (que se acerca por el lado cercano) se dibuja delante
 	jet.layer_z = int(jet.wz) + 4
 	jet.sync_pos()
@@ -309,6 +351,7 @@ func _intro_player_turn() -> void:
 		_board_poi.queue_free()
 	_board_poi = add_poi("embarque", jet.wx + BOARD_DX, jet.wz + BOARD_DZ, "Subir a la cabina")
 	_board_poi.set_meta("look", "none")
+	_board_poi.draw_shadow = false
 
 
 ## Ya a bordo: comprobación de sistemas con la torre y despegue.
@@ -386,6 +429,8 @@ func _show_year_card() -> void:
 	v.custom_minimum_size = Vector2(1000, 0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var velo := UI.velo(470.0, -20.0)
+	_intro_card.add_child(velo)
 	_intro_card.add_child(v)
 	var y := UI.label("2007", 150, UI.GREEN)
 	y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -397,10 +442,13 @@ func _show_year_card() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	v.modulate.a = 0.0
+	velo.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(v, "modulate:a", 1.0, 0.9)
+	tw.parallel().tween_property(velo, "modulate:a", 1.0, 0.7)
 	tw.tween_interval(2.4)
 	tw.tween_property(v, "modulate:a", 0.0, 0.9)
+	tw.parallel().tween_property(velo, "modulate:a", 0.0, 0.9)
 	tw.tween_callback(_hide_year_card)
 
 
@@ -410,65 +458,155 @@ func _hide_year_card() -> void:
 	_intro_card = null
 
 
-## Hal se coloca al pie de la escalerilla, sube peldaño a peldaño, pasa la
-## pierna por el borde de la cabina y se sienta; la cabina se cierra.
+## Hal se coloca al pie de la escalerilla, sube con manos y pies en los peldaños, pasa por
+## encima del borde, se sienta y se pone el casco; la cabina se cierra.
 func _intro_board() -> void:
 	hud.objective = ""
 	hud.prompt = ""
 	hal.state = "cutscene"
 	hal.vx = 0.0
 	hal.facing = 1
-	# sube hasta tener el borde de la cabina a la cintura
-	var top: float = Jet.LADDER_H * 0.7
 	var tw := create_tween()
-	tw.tween_property(hal, "wx", jet.wx + BOARD_DX - 6.0, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(hal, "wx", jet.wx + BOARD_DX - 29.0, 0.35).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(hal, "wz", jet.wz + BOARD_DZ, 0.35)
-	var rungs: int = 4
-	for i in rungs:
-		var k: float = float(i + 1) / rungs
-		tw.tween_callback(func() -> void:
-			hal.rig.set_pose(_climb_pose(i % 2 == 0), 14.0)
-			Sfx.play("ui_move", -14.0, 0.1))
-		tw.tween_property(hal, "alt", top * k, 0.32).set_trans(Tween.TRANS_SINE)
-		tw.parallel().tween_property(hal, "wx", jet.wx + BOARD_DX - 6.0 + 14.0 * k, 0.32)
-	# pasa la pierna por el borde y se deja caer en el asiento: el fuselaje
-	# (que ahora se dibuja delante) le tapa las piernas
+	for i in Jet.RUNGS:
+		tw.tween_callback(func() -> void: Sfx.play("ui_move", -14.0, 0.1))
+		tw.tween_method(_board_climb, float(i), float(i + 1), 0.25)
+	# pasa por encima del borde: cuando ya no hay pierna por delante del fuselaje, el caza
+	# se dibuja delante y le va tapando las piernas al sentarse
+	tw.tween_method(_board_over, 0.0, 1.0, 0.5)
 	tw.tween_callback(func() -> void:
-		hal.rig.set_pose(Hal.POSES["hover"], 8.0)
-		jet.layer_z = 200)
-	tw.tween_property(hal, "wx", jet.wx + Jet.SEAT_DX, 0.4).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(hal, "alt", top + 14.0, 0.4)
-	tw.tween_property(hal, "alt", top - 50.0, 0.35).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(hal.rig, "modulate:a", 0.0, 0.35)
-	tw.tween_callback(func() -> void:
-		hal.rig.visible = false
-		hal.rig.modulate.a = 1.0
+		jet.layer_z = 200
 		hal.draw_shadow = false
+		_board_from = hal.rig.pose.duplicate())
+	tw.tween_method(_board_sit, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# las manos a la cabeza: se pone el casco
+	tw.tween_callback(func() -> void:
+		hal.rig.set_pose(HELMET_HANDS, 12.0)
+		var tl := create_tween()
+		tl.tween_property(jet, "ladder_k", 0.0, 0.4).set_trans(Tween.TRANS_SINE))
+	tw.tween_interval(0.32)
+	tw.tween_callback(func() -> void:
+		hal.rig.casco = true
+		Sfx.play("ui_move", -8.0, 0.0, 0.7))
+	tw.tween_interval(0.12)
+	tw.tween_callback(func() -> void: hal.rig.set_pose(Jet.SEATED, 10.0))
+	tw.tween_property(jet, "canopy_open", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func() -> void:
+		# desde aquí lo dibuja el propio caza, en la misma postura
+		hal.rig.visible = false
+		hal.rig.casco = false
 		hal.in_jet = true
 		jet.seated = true
 		jet.ladder = false
-		jet.layer_z = 200
-		hal.alt = 0.0)
-	tw.tween_property(jet, "canopy_open", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func() -> void: _intro_tower())
+		hal.alt = 0.0
+		_intro_tower())
 
 
-## Postura de subir la escalerilla (alterna brazo y pierna en cada peldaño).
-func _climb_pose(a: bool) -> Dictionary:
-	var p: Dictionary = (Hal.POSES["idle"] as Dictionary).duplicate()
-	var sgn: float = 1.0 if a else -1.0
-	# manos por delante agarrando los largueros (una más alta que la otra)
-	p["lean"] = 0.12
-	p["l_sh"] = 2.0 + 0.35 * sgn
-	p["l_el"] = 0.7
-	p["r_sh"] = 2.0 - 0.35 * sgn
-	p["r_el"] = 0.7
-	# una rodilla sube al peldaño siguiente
-	p["l_hip"] = 0.1 + 0.8 * maxf(sgn, 0.0)
-	p["l_knee"] = 0.2 + 1.1 * maxf(sgn, 0.0)
-	p["r_hip"] = 0.1 + 0.8 * maxf(-sgn, 0.0)
-	p["r_knee"] = 0.2 + 1.1 * maxf(-sgn, 0.0)
-	return p
+var _board_from: Dictionary = {}
+## Manos a la cabeza para ponerse o quitarse el casco.
+const HELMET_HANDS := {"l_sh": 2.0, "l_el": 1.5, "r_sh": 1.9, "r_el": 1.6}
+
+## Punto del caza en (x, altura) para Hal, que está más cerca de la cámara.
+func _board_pt(v: Vector2) -> Vector2:
+	var g: Vector2 = jet.punto(v)
+	return Vector2(g.x, Actor.FLOOR_Y + hal.wz - g.y)
+
+
+## Peldaño `n` (0 = suelo, RUNGS = borde de arriba).
+func _rung(n: float) -> Vector2:
+	return _board_pt(Jet.LADDER_FOOT.lerp(Jet.LADDER_TOP, n / Jet.RUNGS))
+
+
+## Altura de cada pie al subir: los impares los pisa un pie y los pares el otro.
+static func _rung_of(k: float, odd: bool) -> float:
+	var i: float = floorf(k)
+	var f: float = smoothstep(0.0, 1.0, k - i)
+	var moves: bool = (int(i) % 2 == 0) == odd   # el paso i lleva un pie al peldaño i + 1
+	return lerpf(maxf(i - 1.0, 0.0), i + 1.0, f) if moves else i
+
+
+func _board_climb(k: float) -> void:
+	k = minf(k, Jet.RUNGS - 0.001)
+	var fl: Vector2 = _rung(_rung_of(k, true))
+	var fr: Vector2 = _rung(_rung_of(k, false))
+	# manos: agarran la escalerilla a la altura del pecho y, arriba, el marco del parabrisas
+	var hands: Array = []
+	for odd: bool in [false, true]:
+		var n: float = _rung_of(k, odd) + 6.0
+		var top: float = Jet.RUNGS
+		hands.append(_rung(n) if n <= top else _rung(top).lerp(_board_pt(Jet.FRAME), clampf((n - top) / 4.0, 0.0, 1.0)))
+	var u: float = k / Jet.RUNGS
+	var hip: Vector2 = (fl + fr) * 0.5 + Vector2(-20.0, lerpf(80.0, 62.0, u))
+	_pose_ik(hip, lerpf(0.16, 0.5, u * u), fl, fr, hands[0], hands[1])
+
+
+func _board_over(k: float) -> void:
+	var n: float = Jet.RUNGS
+	var rim: Vector2 = _board_pt(Jet.RIM)
+	var a: Vector2 = _rung(n)
+	var b: Vector2 = _rung(n - 1.0)
+	var e1: float = smoothstep(0.0, 0.6, k)
+	var e2: float = smoothstep(0.35, 1.0, k)
+	# primero una pierna y luego la otra, las dos por encima del borde
+	var f1: Vector2 = b.lerp(rim + Vector2(12.0, 3.0), e1) + Vector2(0.0, sin(e1 * PI) * 26.0)
+	var f2: Vector2 = a.lerp(rim + Vector2(-6.0, 3.0), e2) + Vector2(0.0, sin(e2 * PI) * 16.0)
+	var hip0: Vector2 = (a + b) * 0.5 + Vector2(-20.0, 62.0)
+	var hip: Vector2 = hip0.lerp(rim + Vector2(-6.0, 62.0), smoothstep(0.0, 1.0, k))
+	var h: Vector2 = _board_pt(Jet.FRAME)
+	_pose_ik(hip, 0.5, f2, f1, h, h)
+
+
+## Del borde (0) al asiento (1), partiendo de la pose `_board_from`.
+func _board_sit(k: float) -> void:
+	var p: Dictionary = {}
+	for key: String in Jet.SEATED:
+		p[key] = lerpf(float(_board_from[key]), float(Jet.SEATED[key]), k)
+	var s: float = hal.depth_scale()
+	var from: Vector2 = _board_pt(Jet.RIM) + Vector2(-6.0, 62.0)
+	var hip: Vector2 = from.lerp(_board_pt(Jet.SEAT) + Vector2(0.0, _hip_h(Jet.SEATED) * s), k)
+	hal.rig.set_pose(p, 1000.0)
+	hal.wx = hip.x
+	hal.alt = hip.y - _hip_h(p) * s
+
+
+## Altura de la cadera sobre el origen del esqueleto en esa postura.
+func _hip_h(p: Dictionary) -> float:
+	var r: RigBase = hal.rig
+	var lh: float = p["l_hip"]
+	var rh: float = p["r_hip"]
+	return maxf(r.thigh * cos(lh) + r.shin * cos(lh - float(p["l_knee"])),
+		r.thigh * cos(rh) + r.shin * cos(rh - float(p["r_knee"]))) - float(p["drop"])
+
+
+## Coloca a Hal con la cadera en `hip` y los pies y las manos en puntos del mundo
+## (x, altura): cinemática inversa de dos huesos sobre los ángulos de la pose.
+func _pose_ik(hip: Vector2, lean: float, foot_l: Vector2, foot_r: Vector2, hand_l: Vector2, hand_r: Vector2) -> void:
+	var r: RigBase = hal.rig
+	var s: float = hal.depth_scale()
+	var up := Vector2(sin(lean), -cos(lean))
+	var sh: Vector2 = up * (r.torso_len - 5.0) - Vector2(-up.y, up.x) * HalRig.SHOULDER_BACK
+	var p: Dictionary = {"lean": lean, "head": -lean * 0.6, "drop": 0.0}
+	for side: Array in [["l", foot_l, hand_l], ["r", foot_r, hand_r]]:
+		var fv: Vector2 = ((side[1] as Vector2) - hip) / s
+		var leg: Vector3 = _two_bone(Vector2(fv.x, -fv.y), r.thigh, r.shin)
+		p[side[0] + "_hip"] = leg.x + leg.y
+		p[side[0] + "_knee"] = leg.y + leg.z
+		var hv: Vector2 = ((side[2] as Vector2) - hip) / s
+		var arm: Vector3 = _two_bone(Vector2(hv.x, -hv.y) - sh, r.upper_arm, r.fore_arm)
+		p[side[0] + "_sh"] = arm.x - arm.y - lean
+		p[side[0] + "_el"] = arm.y + arm.z
+	r.set_pose(p, 1000.0)
+	hal.wx = hip.x
+	hal.alt = hip.y - _hip_h(p) * s
+
+
+## Dos huesos `a` y `b` que alcanzan `d`: dirección hacia `d` (0 = abajo, positivo = delante)
+## y ángulos con ella del primer hueso y del segundo.
+static func _two_bone(d: Vector2, a: float, b: float) -> Vector3:
+	var l: float = clampf(d.length(), absf(a - b) + 1.0, a + b - 0.5)
+	return Vector3(atan2(d.x, d.y), acos(clampf((a * a + l * l - b * b) / (2.0 * a * l), -1.0, 1.0)),
+		acos(clampf((b * b + l * l - a * a) / (2.0 * b * l), -1.0, 1.0)))
 
 
 ## Rueda por la pista y despega hacia la derecha, el sentido del vuelo de pruebas.
@@ -477,7 +615,7 @@ func _intro_takeoff() -> void:
 	Sfx.play("whoosh", -2.0, 0.0, 0.6)
 	shake(6.0)
 	var x0: float = jet.wx
-	var tw := create_tween()
+	var tw := _tween_escena()
 	tw.tween_property(jet, "wx", x0 + 900.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(jet, "wx", x0 + 2600.0, 1.2)
 	tw.parallel().tween_property(jet, "alt", 520.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -485,6 +623,12 @@ func _intro_takeoff() -> void:
 
 
 func _intro_done() -> void:
+	if phase == "intro":
+		cambio_con_fundido(_empezar_prologo)
+
+
+## Con la pantalla en negro: recoge la base y deja el caza listo para volar.
+func _empezar_prologo() -> void:
 	_hide_year_card()
 	_clear_ferris()
 	if jet != null and is_instance_valid(jet):
@@ -492,9 +636,7 @@ func _intro_done() -> void:
 		jet.seated = false
 		jet.ladder = false
 		jet.layer_z = 200
-	if phase == "intro":
-		Game.flash_fade(0.5)
-		_start_phase("prologo")
+	_start_phase("prologo")
 
 
 ## Plataforma y pista de Ferris Aircraft (asfalto con marcas), solo en la intro.
@@ -550,6 +692,9 @@ func _phase_prologo() -> void:
 		jet.level = self
 		world.add_child(jet)
 	jet.pilot = hal
+	jet.layer_z = 200
+	jet.piloto.casco = true
+	jet.piloto.set_pose(Jet.SEATED)
 	jet.trouble = 0.0
 	jet.canopy_open = 0.0
 	jet.alt = hal.alt + 70.0
@@ -709,6 +854,14 @@ func _crash_process(delta: float) -> void:
 			if st2 > 0.9 and jet.canopy_open <= 0.0:
 				jet.canopy_open = 0.01
 				create_tween().tween_property(jet, "canopy_open", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+				# se quita el casco mientras se abre la cabina
+				var tc := create_tween()
+				tc.tween_interval(0.4)
+				tc.tween_callback(jet.piloto.set_pose.bind(HELMET_HANDS, 12.0))
+				tc.tween_interval(0.32)
+				tc.tween_callback(func() -> void:
+					jet.piloto.casco = false
+					jet.piloto.set_pose(Jet.SEATED, 12.0))
 				Sfx.play("whoosh", -10.0, 0.0, 0.7)
 			if st2 > 2.0:
 				_crash_hal_out()
@@ -726,6 +879,7 @@ func _crash_process(delta: float) -> void:
 func _crash_touchdown() -> void:
 	_crash_stage = 1
 	jet.pilot = null
+	jet.seated = true   # sigue dentro hasta que baja
 	jet.alt = 0.0
 	jet.wz = 60.0
 	_crash_v = 760.0
@@ -746,16 +900,23 @@ func _crash_hal_out() -> void:
 	hal.draw_shadow = true
 	hal.set_suited(false)
 	hal.facing = 1
-	hal.wx = jet.wx + 100.0
-	hal.wz = 150.0
-	hal.alt = 90.0
-	hal.rig.set_pose(Hal.POSES["idle"], 100.0)
-	# salta de la cabina al suelo; la cámara pasa a los límites del desierto
+	jet.seated = false
+	hal.wz = jet.wz + BOARD_DZ
+	_board_from = Hal.POSES["hover"]
+	_board_sit(1.0)
+	hal.rig.snap_pose()
+	# se levanta en la cabina (el fuselaje le tapa las piernas) y salta por el borde; la
+	# cámara pasa a los límites del desierto
 	var tw := create_tween()
-	tw.tween_property(hal, "wx", jet.wx + 230.0, 0.4)
-	tw.parallel().tween_property(hal, "alt", 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_method(func(k: float) -> void: _board_sit(1.0 - k), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func() -> void:
+		jet.layer_z = int(jet.wz) + 4
+		hal.rig.set_pose(Hal.POSES["hover"], 12.0))
+	tw.tween_property(hal, "wx", jet.wx + 230.0, 0.45)
+	tw.parallel().tween_property(hal, "wz", 150.0, 0.45)
+	tw.parallel().tween_property(hal, "alt", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void: Sfx.play("stomp", -10.0))
 	bounds = Vector2(0, 3500)
-	Sfx.play("stomp", -10.0)
 
 
 ## Paso gradual de atardecer (0) a noche (1): cielo, mesetas y suelo.
@@ -800,6 +961,8 @@ func _phase_desierto() -> void:
 		cam.position.x = 960.0
 	if jet != null and is_instance_valid(jet):
 		jet.pilot = null
+		jet.seated = false
+		jet.layer_z = 64   # aparcado: Hal, más cerca, pasa por delante
 		jet.wx = 160.0
 		jet.wz = 60.0
 		jet.alt = 0.0
@@ -882,7 +1045,7 @@ func _spawn_abin() -> void:
 	abin_rig.facing = -1
 	abin.add_child(abin_rig)
 	# sentado contra el casco, con las piernas extendidas
-	abin_rig.set_pose({"lean": -0.38, "head": 0.25, "l_sh": 0.25, "l_el": 0.6, "r_sh": 0.6, "r_el": 1.6, "l_hip": 1.45, "l_knee": 0.15, "r_hip": 1.3, "r_knee": 0.5, "drop": 0.0}, 100.0)
+	abin_rig.set_pose(AbinRig.POSES["sentado"], 100.0)
 	abin_rig.snap_pose()
 	abin.sync_pos()
 
@@ -896,7 +1059,7 @@ func _phase_abin() -> void:
 	# la muerte: la cámara se acerca a los dos y el ritmo se frena
 	# Hal se acerca por la misma franja de profundidad que Abin (que está
 	# sentado contra el casco en wz 40): así quedan a la misma altura en plano
-	var tz := create_tween()
+	var tz := _tween_escena()
 	tz.tween_property(hal, "wz", ABIN_WZ_HAL, 1.2).set_trans(Tween.TRANS_SINE)
 	cine.play([
 		["walk", 3440.0],
@@ -959,7 +1122,7 @@ func _phase_abin() -> void:
 func _abin_offers_ring() -> void:
 	if abin_rig == null:
 		return
-	abin_rig.set_pose({"lean": -0.3, "head": 0.15, "l_sh": 0.25, "l_el": 0.6, "r_sh": 1.25, "r_el": 0.35, "l_hip": 1.45, "l_knee": 0.15, "r_hip": 1.3, "r_knee": 0.5, "drop": 0.0}, 3.0)
+	abin_rig.set_pose(AbinRig.POSES["ofrece"], 3.0)
 
 
 ## Momento íntimo: baja la música y se oscurece un poco el fondo.
@@ -982,7 +1145,7 @@ func _ring_pulse() -> void:
 func _hal_kneels() -> void:
 	hal.state = "cutscene"
 	hal.facing = 1
-	var tw := create_tween()
+	var tw := _tween_escena()
 	tw.tween_property(hal, "wx", ABIN_X - 150.0, 0.8).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(hal, "wz", ABIN_WZ_HAL, 0.8)
 	hal.rig.set_pose(Hal.POSES["kneel"], 3.0)
@@ -999,6 +1162,8 @@ var _float_ring: Actor = null
 ## El anillo sale de la mano de Abin Sur y queda flotando, latiendo.
 func _ring_rises() -> void:
 	_free_float_ring()
+	if abin_rig != null:
+		abin_rig.wears_ring = false
 	_float_ring = FloatRing.new()
 	_float_ring.level = self
 	_float_ring.wx = ABIN_X - 55.0
@@ -1006,7 +1171,7 @@ func _ring_rises() -> void:
 	_float_ring.alt = 60.0
 	world.add_child(_float_ring)
 	_float_ring.sync_pos()
-	var tw := create_tween()
+	var tw := _tween_escena()
 	tw.tween_property(_float_ring, "alt", 170.0, 1.4).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(_float_ring, "wx", ABIN_X - 120.0, 1.4).set_trans(Tween.TRANS_SINE)
 	Sfx.play("ring", -6.0, 0.0, 0.8)
@@ -1017,11 +1182,11 @@ func _hal_backs_off() -> void:
 	hal.state = "cutscene"
 	hal.facing = 1
 	hal.rig.set_pose(Hal.POSES["block"], 8.0)
-	var tw := create_tween()
+	var tw := _tween_escena()
 	tw.tween_property(hal, "wx", ABIN_X - 420.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(hal, "wz", ABIN_WZ_HAL + 24.0, 0.9)
 	if _float_ring != null and is_instance_valid(_float_ring):
-		var tr := create_tween()
+		var tr := _tween_escena()
 		tr.tween_interval(0.3)
 		tr.tween_property(_float_ring, "wx", ABIN_X - 300.0, 1.0).set_trans(Tween.TRANS_SINE)
 		tr.parallel().tween_property(_float_ring, "wz", ABIN_WZ_HAL + 24.0, 1.0)
@@ -1032,7 +1197,7 @@ func _hal_backs_off() -> void:
 func _ring_follows() -> void:
 	if _float_ring == null or not is_instance_valid(_float_ring):
 		return
-	var tw := create_tween()
+	var tw := _tween_escena()
 	tw.tween_property(_float_ring, "wx", hal.wx + 34.0, 1.0).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(_float_ring, "wz", hal.wz, 1.0)
 	tw.parallel().tween_property(_float_ring, "alt", 98.0, 1.0)
@@ -1069,9 +1234,9 @@ func _ring_to_hal() -> void:
 func _abin_dies() -> void:
 	if abin_rig == null:
 		return
-	var tw := create_tween()
+	var tw := _tween_escena()
 	tw.tween_property(abin_rig, "life", 0.0, 1.6)
-	abin_rig.set_pose({"lean": -0.55, "head": 0.7, "l_sh": 0.05, "l_el": 0.3, "r_sh": 0.2, "r_el": 0.6, "l_hip": 1.45, "l_knee": 0.1, "r_hip": 1.4, "r_knee": 0.2, "drop": 0.0}, 2.0)
+	abin_rig.set_pose(AbinRig.POSES["muere"], 2.0)
 	add_score("objectives", 500)
 
 
@@ -1084,6 +1249,7 @@ func _phase_prueba() -> void:
 	tint_bg(BG_FAR, NIGHT.lerp(Color(1.0, 0.6, 0.3), 0.15))
 	if abin_rig != null:
 		abin_rig.life = 0.0
+		abin_rig.wears_ring = false
 	test_step = 0
 	_next_test_step()
 
@@ -1270,7 +1436,7 @@ func _transform(step: int) -> void:
 	_suit_tw = create_tween()
 	_suit_tw.tween_property(hal.rig, "suit_k", float(goals[step]), 2.6 if step < 3 else 1.6).set_trans(Tween.TRANS_SINE)
 	hal.rig.ring_glow = 1.0
-	create_tween().tween_property(hal, "alt", 40.0 + step * 60.0, 1.4).set_trans(Tween.TRANS_SINE)
+	_tween_escena().tween_property(hal, "alt", 40.0 + step * 60.0, 1.4).set_trans(Tween.TRANS_SINE)
 	burst("ring", hal.wx, hal.wz, 60.0 + step * 50.0, Color(0.5, 1.0, 0.65), 1.2 + step * 0.4)
 	burst("spark", hal.wx, hal.wz, 100.0 + step * 50.0, Color(0.6, 1.0, 0.7), 0.8)
 	shake(3.0 + step * 2.0)
@@ -1332,7 +1498,7 @@ func _flight_process() -> void:
 			add_score("flight", 200)
 			Sfx.play("ring", -4.0)
 	if hal.wx > 9000.0 and not cine.active:
-		_start_phase("ascenso")
+		cambio_con_fundido(_start_phase.bind("ascenso"))
 
 
 func on_boulder_bounce() -> void:
@@ -1349,6 +1515,7 @@ func on_boulder_broken(_b: Prop) -> void:
 
 func _phase_ascenso() -> void:
 	clear_enemies()
+	clear_guided_props()
 	for g in _gates:
 		if is_instance_valid(g):
 			g.queue_free()
@@ -1382,6 +1549,7 @@ func _phase_ascenso() -> void:
 ## Durante el ascenso el cielo nocturno da paso al espacio y aparece la Tierra.
 func _ascent_sky() -> void:
 	var k: float = clampf(phase_t / 16.0, 0.0, 1.0)
+	_hundir_desierto(130.0 + phase_t * 110.0)
 	tint_bg(BG_NIGHT, Color(1, 1, 1, 1.0 - k))
 	tint_bg(BG_FAR, Color(NIGHT, clampf(1.0 - k * 2.5, 0.0, 1.0)))
 	tint_bg(BG_NEAR, Color(NIGHT.darkened(0.25), clampf(1.0 - k * 3.0, 0.0, 1.0)))
@@ -1493,6 +1661,9 @@ func debug_phase(p: String) -> void:
 	if p == "embarcar":
 		try_interact()
 		return
+	if p == "aterrizar":
+		_land()
+		return
 	if cine.active:
 		cine.skip()
 	match p:
@@ -1586,8 +1757,8 @@ class Streak extends Node2D:
 		else:
 			# resplandor del impacto tras las mesetas
 			var f: float = clampf(1.0 - (t - 1.6) / 1.6, 0.0, 1.0)
-			draw_circle(b + Vector2(0, 40), 160.0 * (1.0 + (1.0 - f)), Color(0.4, 1.0, 0.55, 0.25 * f))
-			draw_circle(b + Vector2(0, 40), 60.0, Color(0.8, 1.0, 0.85, 0.5 * f))
+			RigBase.mancha(self, b + Vector2(0, 40), 170.0 * (1.0 + (1.0 - f)), Color(0.4, 1.0, 0.55, 0.45 * f))
+			RigBase.mancha(self, b + Vector2(0, 40), 66.0, Color(0.8, 1.0, 0.85, 0.7 * f))
 
 
 ## Base de Ferris Aircraft (2007) en vectores 2D: hangares, torre de control,
@@ -1656,7 +1827,7 @@ class FerrisBase extends Node2D:
 		for px in [920.0, 1880.0]:
 			draw_line(Vector2(px, Y0), Vector2(px, Y0 - 330), Color("#3e3b39"), 5.0)
 			draw_rect(Rect2(px - 26, Y0 - 346, 52, 18), Color("#2f2d2c"))
-			draw_circle(Vector2(px, Y0 - 330), 36.0, Color(1.0, 0.9, 0.65, 0.12))
+			RigBase.mancha(self, Vector2(px, Y0 - 330), 46.0, Color(1.0, 0.9, 0.65, 0.3))
 			draw_rect(Rect2(px - 22, Y0 - 332, 44, 6), Color(1.0, 0.94, 0.78, 0.9))
 		# manga de viento
 		draw_line(Vector2(2420, Y0), Vector2(2420, Y0 - 210), Color("#8a8580"), 4.0)
@@ -1683,7 +1854,12 @@ class Crew extends Actor:
 	func _process(delta: float) -> void:
 		t += delta
 		if role == "walker":
+			# va y viene sin pasar por detrás del caza de Hal (se confundían en la cabina)
 			wx += 70.0 * delta * float(facing)
+			if wx > INTRO_JET_X - 380.0:
+				facing = -1
+			elif wx < 420.0:
+				facing = 1
 		sync_pos()
 
 	func _limb(a: Vector2, b: Vector2, c: Vector2, col: Color, w: float) -> void:
@@ -1787,3 +1963,36 @@ class FloatRing extends Actor:
 		draw_arc(Vector2.ZERO, 17.0, 0, TAU, 28, Color(0.9, 1.0, 0.92, glow), 2.4, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		draw_rect(Rect2(Vector2(-7, -19), Vector2(14, 9)), Color(0.6, 1.0, 0.75, glow))
+
+
+## Claridad de la noche en el horizonte: separa la silueta de las mesetas del cielo, que
+## antes se fundían en negro. Un degradado barato, sin luces ni aditivo.
+class Bruma extends Node2D:
+	const COL := Color(0.17, 0.25, 0.45)
+	const ALTO := 620.0
+	var level: Node
+
+	func _process(_delta: float) -> void:
+		visible = float(level.get("_night_k")) > 0.01
+		if visible:
+			queue_redraw()
+
+	func _draw() -> void:
+		var vr: Rect2 = level.call("_visible_rect")
+		var a: float = float(level.get("_night_k"))
+		if String(level.get("phase")) == "ascenso":
+			a *= clampf(1.0 - float(level.get("phase_t")) / 6.0, 0.0, 1.0)
+		if a <= 0.0:
+			return
+		var base: float = Actor.FLOOR_Y - 20.0 + float(level.get("_hundido"))
+		var x0: float = vr.position.x - 60.0
+		var x1: float = vr.end.x + 60.0
+		var medio: float = base - ALTO * 0.45
+		var c0 := Color(COL, 0.0)
+		var c1 := Color(COL, 0.34 * a)
+		var c2 := Color(COL.lightened(0.06), 0.8 * a)
+		draw_primitive(PackedVector2Array([Vector2(x0, base - ALTO), Vector2(x1, base - ALTO), Vector2(x1, medio), Vector2(x0, medio)]), PackedColorArray([c0, c0, c1, c1]), PackedVector2Array())
+		draw_primitive(PackedVector2Array([Vector2(x0, medio), Vector2(x1, medio), Vector2(x1, base), Vector2(x0, base)]), PackedColorArray([c1, c1, c2, c2]), PackedVector2Array())
+		# por debajo del horizonte no hay corte (se ve al ascender, sin suelo)
+		if vr.end.y > base:
+			draw_rect(Rect2(x0, base, x1 - x0, vr.end.y - base + 60.0), c2)

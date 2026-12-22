@@ -11,13 +11,18 @@ config_version=5
 [application]
 
 config/name="Green Lantern (2012)"
-config/version="0.3.29"
 config/description="GREEN LANTERN (2012) — DCU NV. Prototipo jugable: Centro de entrenamiento de Oa."
+config/version="0.4.5"
 run/main_scene="res://scenes/Title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.png"
 boot_splash/bg_color=Color(0.0078, 0.0627, 0.0392, 1)
 boot_splash/image="res://splash.png"
+config/icon="res://icon.png"
+
+[audio]
+
+driver/output_latency.web=60
+driver/mix_rate.web=44100
 
 [autoload]
 
@@ -34,25 +39,16 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[dotnet]
+
+project/assembly_name="Green Lantern (2012)"
+
 [gui]
 
 theme/custom_font="res://fonts/Inter-Bold.otf"
-
-[input_devices]
-
-pointing/emulate_touch_from_mouse=false
-pointing/emulate_mouse_from_touch=true
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/canvas_textures/default_texture_filter=1
 environment/defaults/default_clear_color=Color(0.012, 0.045, 0.032, 1)
-anti_aliasing/quality/msaa_2d=0
-
-[audio]
-
-driver/mix_rate=44100
-driver/mix_rate.web=44100
-driver/output_latency.web=60

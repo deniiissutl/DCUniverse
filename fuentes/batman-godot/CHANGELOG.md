@@ -8,6 +8,22 @@ Cada versión publicada lleva su etiqueta `vX.Y.Z` en git.
 - **MENOR:** capítulo, sistema o combate nuevo / rediseñado.
 - **PARCHE:** correcciones y pulido sin contenido nuevo.
 
+## v6.19.4 — Fondo nuevo en la portada
+- **Batseñal:** foco difuso sobre las nubes y haz con niebla, sin anillos ni cono de borde duro.
+- **Gotham en tres planos** (lejano, medio y tejados cercanos) separados por niebla: torres góticas y art déco, depósitos de agua y ventanas agrupadas. Cada plano es una sola malla (`TitleSkyline`).
+- **Luna** con relieve, halo y jirones de nube que la cruzan. Las nubes ya no se rompen en bloques (ruido con hash entero en `title_noise.gdshaderinc`).
+- **Cornisa (`TitleLedge`):** el Batman del juego en silueta, con luz de contorno desde la luna.
+- **Lluvia en tres cortinas** con tamaño, inclinación y opacidad variables, rachas de viento y humo a ras de tejados.
+- **Viñeta direccional** bajo el menú y la columna de capítulos. La maquetación no cambia.
+- El fondo vive en `TitleBackground` y se adapta a ultrawide y a los perfiles Medio y Aula.
+
+## v6.19.3 — Pantalla de carga web en dos fases
+- **Splash:** logo de DC monocromo sobre negro (1,8 s de fundido) mientras el motor se descarga en segundo plano.
+- **Carga:** Batman sobre la gárgola a pantalla completa, título en imagen, barra fina con el porcentaje real y franja inferior oscura. Fuera el emblema, los corchetes, las frases rotatorias y el SVG del aviso de girar el móvil. Imágenes en `juegos/batman/carga/`.
+
+## v6.19.2 — Dominio propio del Hub
+- **«Volver al Hub» dentro de otra web** (itch.io, Game Jolt): abre `https://www.dcmultiverse.app/`, el dominio propio del Hub, en vez de la dirección de `workers.dev` (que sigue funcionando).
+
 ## v6.19.1 — Preparado para itch.io
 - **«Volver al Hub» dentro de otra web:** cuando el juego va incrustado en un iframe (itch.io
   u otra página), el botón del menú y el enlace de la pantalla de error abren el Hub publicado

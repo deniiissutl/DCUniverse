@@ -32,6 +32,7 @@ const PIEZAS_SINESTRO := {
 func _init() -> void:
 	super()
 	piezas = false
+	ropa_png = false
 	suited = true
 	suit_k = 1.0
 	wears_ring = true
@@ -84,6 +85,7 @@ func setup(kind: String) -> LanternRig:
 			masked = true
 			head_r = 23.0
 			size_mul = 0.56
+			flota = true
 			back_dark = 0.16  # el guante blanco de atrás no debe verse gris
 			arm_max = 1.3   # cabeza enorme: el brazo (con la inclinación) no sube del hocico
 			head_max = 0.0  # ni la cabeza se inclina sobre el puño al agacharse
@@ -116,6 +118,7 @@ func setup(kind: String) -> LanternRig:
 			skin_dk = Color("#6e4a24")
 			masked = true
 			head_r = 21.0
+			size_mul = 1.2   # casi a la par de Hal (sus huesos de base son cortos)
 			arm_max = 1.45  # montado a mano: el brazo no sube por delante de la cara
 		"civil":
 			# civil o superviviente: sin uniforme ni anillo; ropa de trabajo
@@ -139,6 +142,40 @@ func setup(kind: String) -> LanternRig:
 		for k: String in montaje:
 			set(k, montaje[k])
 	return self
+
+
+## Retoques propios de una pose común de `Hal.POSES` (solo los ángulos que cambian).
+## Kilowog de pie: brazos caídos y codos casi estirados, no adelantados como los de Hal.
+## Arisia: con el antebrazo mucho más largo que el brazo, la flexión común le levanta las manos.
+## G'nort: espinillas verticales, porque el pie sigue a la espinilla y las patas grandes se
+## clavaban de punta en el suelo.
+## Se suman al montaje a mano, que se hizo con la pose de reposo común.
+const POSE_PROPIA := {
+	"kilowog": {"idle": {"l_sh": -0.04, "l_el": 0.14, "r_sh": 0.04, "r_el": 0.18}},
+	"arisia": {"idle": {"l_sh": -0.02, "l_el": 0.1, "r_sh": 0.06, "r_el": 0.12}},
+	"gnort": {"idle": {"l_hip": 0.0, "l_knee": 0.0, "r_hip": 0.0, "r_knee": 0.0}},
+}
+
+## Personaje que nunca se apoya (Ch'p): todo el cuerpo va subido hasta `FLOTA_ALTO` (su cuerpo
+## queda a la altura del pecho de Hal) con un vaivén y, salvo en vuelo, las piernas son las de
+## flotar. La sombra se queda en el suelo.
+var flota: bool = false
+## Altura a la que ya lo tiene su actor (`alt`): en vuelo no se le suma la flotación.
+var altura_actor: float = 0.0
+const FLOTA_ALTO := 92.0
+const FLOTA_VAIVEN := 4.0
+const FLOTA_PIERNAS: Array[String] = ["l_hip", "l_knee", "r_hip", "r_knee", "drop"]
+
+
+func set_pose(p: Dictionary, speed: float = 16.0) -> void:
+	super.set_pose(p, speed)
+	var propias: Dictionary = POSE_PROPIA.get(look, {})
+	for n: String in propias:
+		if p == Hal.POSES[n]:
+			super.set_pose(propias[n], speed)
+	if flota and p != Hal.POSES["fly"]:
+		for k: String in FLOTA_PIERNAS:
+			target_pose[k] = Hal.POSES["hover"][k]
 
 
 ## Ropa de civil: [tela, cinturón/calzado]. Monos de técnico, chaquetas y
@@ -169,6 +206,9 @@ const KW_CABEZA := Vector2(3.0, 0.0)
 ## (no centrada sobre la espalda), y el hombro se adelanta con el pecho.
 func _compute_joints() -> void:
 	super._compute_joints()
+	if flota:
+		var alto: float = maxf(0.0, FLOTA_ALTO - altura_actor) + sin(_t * 2.4) * FLOTA_VAIVEN
+		body_xf = Transform2D(0.0, Vector2(0.0, -alto)) * body_xf
 	if look != "kilowog":
 		return
 	if piezas and PiezasLanterns.MONTAJE.has(look):

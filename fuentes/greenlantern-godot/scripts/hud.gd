@@ -55,6 +55,9 @@ var _sb_sel: StyleBoxFlat
 
 func _ready() -> void:
 	layer = 10
+	# después del nivel y de la cinemática: el retrato y el cuadro se dibujan con el mismo
+	# estado (antes, uno de los dos iba un fotograma por detrás)
+	process_priority = 10
 	_font = load("res://fonts/Inter-Bold.otf")
 	_mono = load("res://fonts/JetBrainsMono.ttf")
 	if ResourceLoader.exists(RING_ICON):
@@ -62,6 +65,8 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# iconos y retratos se dibujan muy reducidos: con mipmaps no salen dentados
+	_root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_root.draw.connect(_draw_hud)
 	add_child(_root)
 	_cine_p = _make_portrait("CinePortrait", CINE_HALF)
@@ -81,6 +86,11 @@ func _make_portrait(n: String, half: float) -> LanternPortrait:
 ## Línea de radio: `expr` es la expresión del retrato (ver Reparto.EXPRESSIONS).
 func say(who: String, text: String, dur: float, expr: String = "neutral") -> void:
 	_lines.append([who, text, dur, expr])
+
+
+## Ni frase en pantalla ni en cola: momento de soltar un comentario prescindible.
+func radio_libre() -> bool:
+	return _cur.is_empty() and _lines.is_empty()
 
 
 func hint(key: String) -> void:
@@ -285,7 +295,7 @@ func _draw_selector(hal: Hal) -> void:
 	var panel := Rect2(first.position, Vector2(_slot_rect(un.size() - 1, un.size()).end.x - first.position.x, SLOT)).grow(8.0)
 	if _sb_panel == null:
 		_sb_panel = StyleBoxFlat.new()
-		_sb_panel.bg_color = Color(0.0, 0.05, 0.03, 0.62)
+		_sb_panel.bg_color = Color(0.0, 0.05, 0.03, 0.78)
 		_sb_panel.set_corner_radius_all(int(panel.size.y * 0.5))
 		_sb_panel.anti_aliasing = true
 		_sb_sel = StyleBoxFlat.new()
@@ -300,7 +310,7 @@ func _draw_selector(hal: Hal) -> void:
 		if on:
 			r.draw_style_box(_sb_sel, rc)
 			r.draw_rect(Rect2(rc.position.x + 14.0, rc.end.y - 4.0, rc.size.x - 28.0, 3.0), G)
-		draw_construct_icon(r, i, rc.get_center(), 20.0 if on else 16.0, Color(0.92, 1.0, 0.94, 1.0 if on else 0.45))
+		draw_construct_icon(r, i, rc.get_center(), 20.0 if on else 17.5, Color(0.92, 1.0, 0.94, 1.0 if on else 0.7))
 		if is_instance_valid(boss) and boss is Coloso and (boss as Coloso).adapted == i:
 			r.draw_line(rc.position + Vector2(12, 12), rc.end - Vector2(12, 12), Color(0.8, 0.5, 1.0), 4.0, true)
 	# nombre de la activa, pequeño y encima de su casilla
@@ -493,12 +503,16 @@ func _draw_civil(vp: Vector2) -> void:
 		_draw_hint(vp)
 
 
+## El interlocutor flota a la altura del cartel: este baja por debajo de los pies.
+var prompt_bajo: bool = false
+
+
 ## Aviso de interacción: icono del botón + acción.
 func _draw_prompt(vp: Vector2) -> void:
 	var r := _root
 	var key: String = Controls.label_for("interact")
 	var w: float = _font.get_string_size(prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	var c := Vector2(vp.x * 0.5, vp.y * 0.62)
+	var c := Vector2(vp.x * 0.5, vp.y * (0.78 if prompt_bajo else 0.62))
 	var kw: float = maxf(44.0, _mono.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 20.0)
 	var tw: float = kw + 16.0 + w
 	var x: float = c.x - tw * 0.5
@@ -538,6 +552,23 @@ func _wrap(text: String, w: float, size: int) -> PackedStringArray:
 	return out
 
 
+## Golpe fuerte en el Capítulo 5: con ratón manda el clic derecho y la tecla queda de reserva.
+func _boton_fuerte() -> String:
+	var boton: String = Controls.label_for("attack_heavy")
+	if not Controls.using_gamepad and not Game.touch_visible():
+		boton = "CLIC DERECHO (o %s)" % boton
+	return boton
+
+
+func gancho_text() -> String:
+	return "PLATAFORMA + %s: gancho" % _boton_fuerte()
+
+
+## La baliza no pide elegir PLATAFORMA (ver Hal._gancho_solo).
+func baliza_text() -> String:
+	return "%s: gancho a la baliza" % _boton_fuerte()
+
+
 func _draw_hint(vp: Vector2) -> void:
 	var touch: bool = Game.touch_visible() and not Controls.using_gamepad
 	var K := func(a: String) -> String: return Controls.label_for(a)
@@ -557,6 +588,10 @@ func _draw_hint(vp: Vector2) -> void:
 			txt = "PLATAFORMA + %s sobre el hueco: puente de luz" % K.call("attack_light")
 		"hook":
 			txt = "PLATAFORMA + %s: gancho · engancha y trae a la orilla" % K.call("attack_heavy")
+		"gancho":
+			txt = gancho_text()
+		"baliza":
+			txt = baliza_text()
 		"guided":
 			txt = "%s: altura · %s: disparar · %s: ráfaga · %s: tonel" % [alt_keys, K.call("attack_light"), K.call("attack_heavy"), K.call("dodge")]
 		"jet":
@@ -577,6 +612,9 @@ func _draw_hint(vp: Vector2) -> void:
 			txt = "%s: esquiva" % K.call("dodge")
 		"counter":
 			txt = "Mantén %s y suelta tras bloquear: contraataque" % K.call("shield")
+		"crucero":
+			var rumbo: String = "Stick ← →" if (touch or Controls.using_gamepad) else "%s / %s" % [K.call("move_left"), K.call("move_right")]
+			txt = "Mantén %s en el aire: vuelo de crucero" % rumbo
 		"speed":
 			var lr: String = "Stick ← →" if (touch or Controls.using_gamepad) else "%s / %s" % [K.call("move_left"), K.call("move_right")]
 			txt = "%s: frenar / acelerar · %s: altura · %s: disparar" % [lr, alt_keys, K.call("attack_light")]

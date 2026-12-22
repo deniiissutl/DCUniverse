@@ -39,10 +39,27 @@ NOMBRES = ["head", "torso", "upper_arm", "forearm", "thigh", "shin", "boot"]
 # y la cola pegada al torso. El generador parte cada brazo por el codo y saca los huesos
 # (muslo, espinilla, brazo y antebrazo) de las proporciones de la propia hoja.
 HOJA_V3 = ["chp"]
+# Capítulo 1: Hal con el mono de piloto y Abin Sur llevan el esqueleto de Hal tal cual (el mono se
+# cambia por el traje pieza a pieza y sus poses están hechas con esos huesos): los largos no salen
+# de la hoja; cada miembro se ajusta a lo ancho para conservar el grosor que tiene en ella.
+HUESOS_HAL = {"upper_arm": 32.0, "forearm": 30.0, "thigh": 45.0, "shin": 44.0}
+CON_HUESOS_HAL = ["hal_piloto", "abin_sur"]
+# Hoja calcada del despiece de Hal (`hal_piezas_hoja.png`: mismas siete piezas, sitio y tamaño) y el
+# brazo izquierdo aparte (`<p>_brazo_izq.png`): piernas, botas y antebrazo llevan las anclas de
+# `HalRig.PIEZAS`. (Su primera hoja, con brazos enteros y cadera, queda en `_piezas_hoja_v3.png`.)
+ANCLAS_CLASICAS = {"torso": [(115, 79), (115, 446)], "upper_arm": [(62, 55), (62, 232)], "forearm": [(57, 40), (88, 224)],
+                   "thigh": [(72, 55), (72, 335)], "shin": [(57, 45), (57, 361)], "boot": [(68, 59), (68, 126)]}
+# cabeza: centro y radio de la de Hal, a la escala de la hoja (1,24 veces su PNG)
+CABEZA_CLASICA = {"hal_piloto": [(51, 105), (51, 197)], "abin_sur": [(42, 101), (42, 196)]}
+# antebrazo acortado por tramos (como `hal_piezas.TRAMOS_ANTEBRAZO`): más la manga que la mano
+TRAMOS_CLASICOS = {"hal_piloto": [(0, 40, 1.0), (40, 290, 0.42), (290, 345, 0.75), (345, None, 0.88)],
+                   "abin_sur": hp.TRAMOS_ANTEBRAZO}
+SIN_ANILLO = ["abin_sur"]  # además, el antebrazo sin el anillo (`forearm__sin.png`)
 NOMBRES_V3 = ["head", "torso", "arm", "arm_l", "thigh", "shin", "boot"]
 CODO_T = 0.45           # fracción del largo hombro-puño donde está el codo de un brazo entero
-CABEZA_ADELANTE = {"chp": 2.5}  # unidades que la cabeza se adelanta respecto al cuello del torso
+CABEZA_ADELANTE = {"chp": 2.5, "hal_piloto": 6.5, "abin_sur": 6.0}  # unidades que la cabeza se adelanta respecto al cuello del torso
 CABEZA_ALTO = 300       # px de la cabeza dibujada aparte (la de la hoja de Ch'p mide unos 290)
+NECK_ENTRA_PROPIO = {"hal_piloto": 9.5, "abin_sur": 11.0}  # el mentón asoma sobre el cuello
 NECK_ENTRA = 14.0       # unidades que el cuello de una cabeza sin collar entra bajo el del torso
 CABEZA_SOBRE_HAL = ["tomar_re", "salaak"]
 # huesos propios (unidades) cuando los del dibujo vectorial no casan con la figura ilustrada:
@@ -57,7 +74,8 @@ HUESOS = {"kilowog": {"torso_len": 58.0, "head_r": 13.4, "neck_len": -5.5, "thig
 # personaje -> (torso_len, head_r) del esqueleto en `LanternRig.setup` (fijan la escala del
 # torso y el tamaño de la cabeza de su hoja; si cambian allí, cambiarlos aquí)
 CUERPO_PROPIO = {"kilowog": (HUESOS["kilowog"]["torso_len"], HUESOS["kilowog"]["head_r"]), "arisia": (54.0, 13.6), "katma": (55.0, 13.8),
-                 "chp": (58.0, 23.0), "gnort": (58.0, 21.0)}
+                 "chp": (58.0, 23.0), "gnort": (58.0, 21.0),
+                 "hal_piloto": (58.0, 14.5), "abin_sur": (58.0, 15.0)}
 # Complexión de las figuras de referencia (`<p>_figura.png`): Ch'p y G'nort son achaparrados, de
 # cabeza grande, cuerpo ancho y miembros gruesos, y las piezas de la hoja salían delgadas y
 # con la cabeza pequeña (cabeza = 17 y 15 unidades; en la figura son 23 y 21). `torso` =
@@ -85,12 +103,16 @@ TORSO_SIN_CUELLO = ["kilowog"]
 #   parte más baja de la pieza (en Arisia, las puntas del pelo);
 # - los extremos de arriba de brazo, antebrazo y espinilla se funden con la pieza de debajo
 #   (sin la tapa redonda dura en hombro, codo y rodilla).
-UNIONES = ["arisia", "katma", "chp", "gnort"]
+UNIONES = ["arisia", "katma", "chp", "gnort", "hal_piloto", "abin_sur"]
 # torso con el muñón del cuello cortado en plano (piel o granate sobre el cuello del traje)
 # y la cara de corte de la pierna del maillot: se quita el muñón y la cara se pinta como la
 # malla negra de la pierna, fundida por abajo con el muslo
 SIN_MUNON = ["arisia", "katma", "gnort"]
-CADERA = ["arisia", "katma"]
+CADERA = ["arisia", "katma", "hal_piloto", "abin_sur"]
+# fracción de arriba de la bota que se quita (la bola del tobillo que Gemini dibuja sobre la
+# caña: la espinilla ya trae esa parte) y nuca recta, sin la base ancha del cuello asomando
+BOTA_SIN_BOLA = {"hal_piloto": 0.205, "abin_sur": 0.17}
+NUCA_RECTA = {"abin_sur": 0.70, "hal_piloto": 0.76}
 NECK_LEN = 8.0          # HalRig: unidades entre el pecho y la cabeza (neck_len + head_r)
 CABEZA_BAJO_CUELLO = 1.5  # unidades que el cuello de la cabeza entra bajo el del torso
 BRAZO_IZQ_CODO = 0.07    # radio (fracción del largo del brazo) del disco que redondea el codo
@@ -99,7 +121,7 @@ SOLIDO_DESDE = 3        # píxeles desde el exterior a partir de los que el negr
 NEGRO_FONDO = 6         # canal máximo (mediana) de un hueco que es fondo y no traje negro
 # cabeza encajada también en altura en el cuello del torso; Ch'p, sin cuello, la conserva
 # (más baja, el brazo le taparía el hocico al golpear) y solo se centra
-CABEZA_EN_ALTURA = ["arisia", "katma", "chp", "gnort"]
+CABEZA_EN_ALTURA = ["arisia", "katma", "chp", "gnort", "hal_piloto", "abin_sur"]
 # brazo con el reparto de largo de la hoja: Gemini dibuja el antebrazo (con el guante) casi
 # el doble de largo que el brazo; estirados a los huesos de Hal (32 y 30), el antebrazo
 # quedaba con la mitad de grosor que el brazo en el codo (escalón y brazo deformado al
@@ -460,6 +482,25 @@ def cadera(im: Image.Image, muslo: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+def bota_sin_bola(im: Image.Image, k: float) -> Image.Image:
+    a = np.array(im)
+    y0, y1 = caja_y(a[..., 3] > 40)
+    a[:int(y0 + k * (y1 - y0)), :, 3] = 0
+    return Image.fromarray(a)
+
+
+def nuca_recta(im: Image.Image, k: float) -> Image.Image:
+    """Por debajo de la fracción `k` del alto, el cuello no se abre hacia la espalda."""
+    a = np.array(im)
+    vis = a[..., 3] > 128
+    y0, y1 = caja_y(vis)
+    y = int(y0 + k * (y1 - y0))
+    x = int(np.nonzero(vis[y])[0].min())
+    a[y:, :x, 3] = 0
+    a[y:, x:x + 2, 3] //= 2
+    return Image.fromarray(a)
+
+
 def cuello_uniforme(im: Image.Image, desde: float) -> tuple:
     """(x media, y de arriba) del verde del cuello del uniforme bajo `desde` (fracción del
     alto de la pieza)."""
@@ -493,7 +534,7 @@ def encajar_cabeza(piezas: dict, an: dict, torso_len: float, head_r: float, en_a
         y0, y1 = caja_y(m)
         cuello = m.copy()
         cuello[:int(y1 - 0.12 * (y1 - y0))] = False
-        hx, hy = centroide(cuello)[0], y1 - NECK_ENTRA * s
+        hx, hy = centroide(cuello)[0], y1 - NECK_ENTRA_PROPIO.get(personaje, NECK_ENTRA) * s
     else:
         hx, hy = cuello_uniforme(piezas["head"], 0.6)
     cx = hx + (tx - kx) - CABEZA_ADELANTE.get(personaje, 0.0) * s
@@ -599,7 +640,7 @@ def engrosar(im: Image.Image, an: list, k: float) -> tuple:
     return sangrar(im2), [(x * k, y) for x, y in an]
 
 
-def partir_brazo(pieza: Image.Image, sufijo: str, t: float = CODO_T, e: float = 1.0) -> tuple:
+def partir_brazo(pieza: Image.Image, sufijo: str, t: float = CODO_T, e: float = 1.0, codo_ancho: bool = False) -> tuple:
     """Parte un brazo entero (una pieza RGBA de la hoja, de hombro redondo arriba a puño
     blanco abajo) en `upper_arm<sufijo>` y `forearm<sufijo>` por el codo, a la fracción `t` del
     largo hombro-puño, con el codo redondeado en las dos y el corte horizontal por el codo.
@@ -614,6 +655,8 @@ def partir_brazo(pieza: Image.Image, sufijo: str, t: float = CODO_T, e: float = 
     arriba[y0 + int(0.09 * largo):] = False
     hombro = (float(np.nonzero(arriba)[1].mean()), y0 + 0.06 * largo)
     blanco = solido & (a[..., :3].min(axis=2) > 150)
+    if blanco.sum() < 0.01 * solido.sum():
+        blanco = solido & piel(a.astype(np.int32))  # mano desnuda (Hal con el mono de piloto)
     blanco[:y1 - int(0.25 * largo)] = False
     py, px = np.nonzero(blanco)
     puno = (float(px.mean()), float(py.mean()))
@@ -623,7 +666,9 @@ def partir_brazo(pieza: Image.Image, sufijo: str, t: float = CODO_T, e: float = 
     h, w = solido.shape
     yy, xx = np.mgrid[0:h, 0:w]
     lado = yy - codo[1]  # corte horizontal: el brazo de la hoja va inclinado y torcido
-    disco = (xx - codo[0]) ** 2 + (yy - codo[1]) ** 2 <= (BRAZO_IZQ_CODO * largo) ** 2
+    # `codo_ancho`: el disco del codo ocupa todo el ancho de la manga (sin esquinas al doblar)
+    radio = fila.sum() * 0.5 if codo_ancho else BRAZO_IZQ_CODO * largo
+    disco = (xx - codo[0]) ** 2 + (yy - codo[1]) ** 2 <= radio ** 2
     piezas, anclas = {}, {}
     for nombre, mask, (pa, pb) in (("upper_arm" + sufijo, (lado < 0) | disco, (hombro, codo)),
                                    ("forearm" + sufijo, (lado >= 0) | disco, (codo, puno))):
@@ -743,6 +788,53 @@ def guardar(personaje: str, piezas: dict) -> None:
         halo(img).save(os.path.join(out, nombre + "__halo.png"), optimize=True)
 
 
+def cuello_sin_trazo(im: Image.Image) -> Image.Image:
+    """Quita el trazo negro del corte del cuello de piel del torso: funde su borde de arriba con
+    el cuello de la cabeza, que va debajo."""
+    a = np.array(im)
+    p = (a[..., 3] > 128) & piel(a.astype(np.int32))
+    p[int(0.25 * a.shape[0]):] = False
+    p = mayor(p)
+    for x in np.nonzero(p.any(axis=0))[0]:
+        y = int(np.nonzero(p[:, x])[0].min())
+        a[:y + 3, x, 3] = 0
+        a[y + 3:y + 11, x, 3] = (a[y + 3:y + 11, x, 3] * np.linspace(0.1, 1.0, 8)).astype(np.uint8)
+    return Image.fromarray(a)
+
+
+def cuerpo_clasico(personaje: str, torso_len: float, head_r: float) -> dict:
+    """Personaje con la hoja calcada de la de Hal (ver `ANCLAS_CLASICAS`)."""
+    rgb = np.array(Image.open(os.path.join(hp.ORIGEN, personaje, personaje + "_piezas_hoja.png"))
+                   .convert("RGB")).astype(np.float32)
+    rgba = hp.quitar_fondo_negro(rgb)
+    negro_opaco(rgba, rgb)
+    piezas = {n: solidificar(hp.limpiar(recortar(rgba, m))) for n, m in zip(NOMBRES, componentes(rgba, []))}
+    an = anclas_hoja(piezas, torso_len, head_r)
+    an.update({n: list(a) for n, a in ANCLAS_CLASICAS.items()})
+    piezas["forearm"] = sangrar(hp.acortar(piezas["forearm"], TRAMOS_CLASICOS[personaje]))
+    if personaje == "hal_piloto":
+        piezas["torso"] = cuello_sin_trazo(piezas["torso"])
+    rgb = np.array(Image.open(os.path.join(hp.ORIGEN, personaje, personaje + "_brazo_izq.png"))
+                   .convert("RGB")).astype(np.float32)
+    brazo = hp.quitar_fondo_negro(rgb)
+    negro_opaco(brazo, rgb)
+    brazo = solidificar(hp.limpiar(recortar(brazo, brazo[..., 3] > 20)))
+    izq, an_izq = partir_brazo(brazo, "_l", 32.0 / 62.0, codo_ancho=True)
+    piezas.update(izq)
+    an.update(an_izq)
+    an["head"] = list(CABEZA_CLASICA[personaje])
+    for nombre, k in FUNDIR.items():
+        piezas[nombre] = fundir_tapa(piezas[nombre], an[nombre][0][1], k)
+    montaje = mp.aplicar(personaje, piezas, an, sangrar)
+    if montaje:
+        HUESOS.setdefault(personaje, {}).update(montaje["huesos"])
+        MONTAJE[personaje] = montaje["rig"]
+    guardar(personaje, piezas)
+    if personaje in SIN_ANILLO:
+        sin_anillo(piezas["forearm"]).save(os.path.join(ARTE, personaje, "forearm__sin.png"), optimize=True)
+    return an
+
+
 def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
     rgb = np.array(Image.open(os.path.join(hp.ORIGEN, personaje, personaje + "_piezas_hoja.png"))
                    .convert("RGB")).astype(np.float32)
@@ -760,7 +852,10 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
     an_brazos = {}
     if v3:
         for n, suf in (("arm", ""), ("arm_l", "_l")):
-            sp, sa = partir_brazo(piezas.pop(n), suf)
+            t = CODO_T
+            if personaje in CON_HUESOS_HAL:
+                t = HUESOS_HAL["upper_arm"] / (HUESOS_HAL["upper_arm"] + HUESOS_HAL["forearm"])
+            sp, sa = partir_brazo(piezas.pop(n), suf, t, codo_ancho=personaje in CON_HUESOS_HAL)
             piezas.update(sp)
             an_brazos.update(sa)
     an = anclas_hoja(piezas, torso_len, head_r)
@@ -772,9 +867,20 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
         piezas["torso"] = torso_sin_munon(piezas["torso"])
     if personaje in CADERA:
         piezas["torso"] = cadera(piezas["torso"], piezas["thigh"])
+    if personaje in BOTA_SIN_BOLA:
+        piezas["boot"] = bota_sin_bola(piezas["boot"], BOTA_SIN_BOLA[personaje])
+    if personaje in NUCA_RECTA:
+        piezas["head"] = nuca_recta(piezas["head"], NUCA_RECTA[personaje])
     if personaje in COLA:
         piezas["torso"] = cola_cerrada(piezas["torso"])
-    if v3:
+    if personaje in CON_HUESOS_HAL:
+        s = (an["torso"][1][1] - an["torso"][0][1]) / torso_len
+        for nombre in ("upper_arm", "forearm", "upper_arm_l", "forearm_l", "thigh", "shin"):
+            largo = float(np.hypot(*np.subtract(an[nombre][1], an[nombre][0])))
+            k = largo / HUESOS_HAL[nombre.removesuffix("_l")] / s
+            print("  %s %s: ancho x%.2f" % (personaje, nombre, k))
+            piezas[nombre], an[nombre] = engrosar(piezas[nombre], an[nombre], k)
+    elif v3:
         HUESOS[personaje] = huesos_de_hoja(an, torso_len)
     elif personaje in BRAZO_HOJA:
         largo = {n: float(np.hypot(*np.subtract(an[n][1], an[n][0]))) for n in ("upper_arm", "forearm")}
@@ -808,6 +914,8 @@ def cuerpo_propio(personaje: str, torso_len: float, head_r: float) -> dict:
         HUESOS.setdefault(personaje, {}).update(montaje["huesos"])
         MONTAJE[personaje] = montaje["rig"]
     guardar(personaje, piezas)
+    if personaje in SIN_ANILLO:
+        sin_anillo(piezas["forearm"]).save(os.path.join(ARTE, personaje, "forearm__sin.png"), optimize=True)
     return an
 
 
@@ -873,7 +981,7 @@ def main() -> None:
         anclas[p] = cabeza_sobre_hal(p, hoja_hal)
         print(p, "cabeza", anclas[p]["head"])
     for p, (torso_len, head_r) in CUERPO_PROPIO.items():
-        anclas[p] = cuerpo_propio(p, torso_len, head_r)
+        anclas[p] = (cuerpo_clasico if p in CON_HUESOS_HAL else cuerpo_propio)(p, torso_len, head_r)
         print(p, {k: [tuple(round(c) for c in q) for q in v] for k, v in anclas[p].items() if k in ("head", "torso")})
     escribir(anclas)
     print("escrito", os.path.normpath(SCRIPT))

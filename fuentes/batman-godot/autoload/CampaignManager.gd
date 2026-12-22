@@ -339,7 +339,7 @@ func complete_chapter(n: int) -> void:
 ## Ruta del Hub DC Universe relativa a la exportación web (juegos/batman/index.html).
 const HUB_URL := "../../index.html"
 ## Hub publicado (cuando el juego va incrustado en otra web, p. ej. itch.io).
-const HUB_URL_PUBLIC := "https://dcuniverse.esteveabietardenis.workers.dev/"
+const HUB_URL_PUBLIC := "https://www.dcmultiverse.app/"
 
 
 ## El botón «Volver al Hub DC Universe» solo funciona dentro del navegador.

@@ -19,7 +19,7 @@ const POSES := {
 	"jab_r": {"lean": 0.2, "head": -0.1, "l_sh": 0.5, "l_el": 1.9, "r_sh": 1.6, "r_el": 0.05, "l_hip": -0.3, "l_knee": 0.2, "r_hip": 0.45, "r_knee": 0.3, "drop": 4.0},
 	"jab_l": {"lean": 0.22, "head": -0.1, "l_sh": 1.6, "l_el": 0.05, "r_sh": 0.5, "r_el": 1.9, "l_hip": -0.3, "l_knee": 0.2, "r_hip": 0.45, "r_knee": 0.3, "drop": 4.0},
 	"big": {"lean": 0.32, "head": -0.15, "l_sh": -0.4, "l_el": 0.6, "r_sh": 1.5, "r_el": 0.0, "l_hip": -0.45, "l_knee": 0.15, "r_hip": 0.6, "r_knee": 0.45, "drop": 10.0},
-	"raise": {"lean": -0.2, "head": 0.1, "l_sh": 0.3, "l_el": 1.2, "r_sh": 2.9, "r_el": 0.35, "l_hip": -0.2, "l_knee": 0.3, "r_hip": 0.3, "r_knee": 0.2, "drop": 0.0},
+	"raise": {"lean": -0.2, "head": 0.1, "l_sh": 0.3, "l_el": 1.2, "r_sh": 2.4, "r_el": 0.62, "l_hip": -0.2, "l_knee": 0.3, "r_hip": 0.3, "r_knee": 0.2, "drop": 0.0},
 	"slam": {"lean": 0.45, "head": -0.25, "l_sh": 0.6, "l_el": 0.8, "r_sh": 1.1, "r_el": 0.1, "l_hip": -0.5, "l_knee": 0.4, "r_hip": 0.7, "r_knee": 0.9, "drop": 18.0},
 	"slash_a": {"lean": 0.1, "head": 0.0, "l_sh": 0.4, "l_el": 1.6, "r_sh": 2.7, "r_el": 0.4, "l_hip": -0.25, "l_knee": 0.2, "r_hip": 0.35, "r_knee": 0.2, "drop": 2.0},
 	"slash_b": {"lean": 0.35, "head": -0.1, "l_sh": 0.2, "l_el": 1.4, "r_sh": 0.9, "r_el": 0.05, "l_hip": -0.4, "l_knee": 0.2, "r_hip": 0.55, "r_knee": 0.4, "drop": 8.0},
@@ -37,8 +37,9 @@ const POSES := {
 	"dodge": {"lean": 0.5, "head": -0.3, "l_sh": -0.6, "l_el": 0.5, "r_sh": -0.4, "r_el": 0.6, "l_hip": -0.6, "l_knee": 1.0, "r_hip": 0.2, "r_knee": 1.2, "drop": 0.0},
 	# de rodillas junto a Abin Sur (cinemática), una mano tendida hacia él: rodilla derecha y
 	# pie izquierdo en el suelo (drop negativo: con 58 la rodilla se hundía bajo el suelo)
-	"kneel": {"lean": 0.3, "head": 0.3, "l_sh": 0.35, "l_el": 0.5, "r_sh": 1.05, "r_el": 0.35, "l_hip": 1.45, "l_knee": 2.1, "r_hip": -0.15, "r_knee": 1.7, "drop": -4.0},
-	"down": {"lean": -1.3, "head": 0.3, "l_sh": -2.0, "l_el": 0.3, "r_sh": -1.6, "r_el": 0.5, "l_hip": 0.0, "l_knee": 0.2, "r_hip": 0.3, "r_knee": 0.4, "drop": 60.0},
+	"kneel": {"lean": 0.3, "head": 0.3, "l_sh": 0.35, "l_el": 0.5, "r_sh": 1.05, "r_el": 0.35, "l_hip": 1.45, "l_knee": 2.1, "r_hip": -0.15, "r_knee": 1.9, "drop": -8.0},
+	# derrotado: tumbado boca arriba, con cadera, talones y manos en la línea de suelo
+	"down": {"lean": -1.3, "head": -0.1, "l_sh": 2.75, "l_el": 0.1, "r_sh": 2.5, "r_el": 0.1, "l_hip": 1.5, "l_knee": 0.1, "r_hip": 1.55, "r_knee": 0.25, "drop": -4.0},
 }
 
 var rig: HalRig
@@ -68,11 +69,18 @@ var will_delay: float = 0.0
 var shielding: bool = false
 var shield_fx: ConstructFx = null
 var block_t: float = -10.0
-var _shield_prev: int = -1          # construcción a la que vuelve el escudo rápido
+var _shield_prev: int = -1          # construcción a la que vuelven el escudo rápido y el gancho solo
 var flight_disabled: bool = false
 var max_alt: float = 640.0
+## Vuelo de crucero del Linterna veterano (Capítulo 5): sosteniendo el rumbo en el aire, la
+## velocidad sube sola hasta CRUCERO_VEL. No usa teclas nuevas. Los demás capítulos no lo activan.
+const CRUCERO_VEL := 1180.0
+var veterano: bool = false
+var crucero: float = 0.0            # 0..1 cuánto se ha acelerado
 var guided: bool = false
 var guided_cam_x: float = 0.0
+## Giro del cuerpo mientras una escena lo mueve (estado «cutscene»); 0 = erguido.
+var rot_escena: float = 0.0
 var fizzle_t: float = 0.0
 var _time: float = 0.0
 var _hit_once: Dictionary = {}
@@ -287,7 +295,26 @@ func _read_actions() -> void:
 		_start_attack(false)
 	elif pressed_now("attack_heavy") or (buffer == "H" and buffer_t > 0.0):
 		buffer = ""
-		_start_attack(true)
+		if not _gancho_solo():
+			_start_attack(true)
+
+
+## Golpe fuerte junto a algo que solo se mueve con el GANCHO (la baliza del Capítulo 5): sale
+## el gancho sin elegir PLATAFORMA, mire Hal hacia donde mire, y al terminar vuelve la
+## construcción de antes. Sin voluntad para pagarlo, sigue el golpe fuerte normal.
+func _gancho_solo() -> bool:
+	if not unlocked.has(4) or will < float(COST[4][1]) * cost_mul:
+		return false
+	var t: Object = level.nearest_target(self, 0, 650.0, 140.0)
+	if t == null or not t.has_method("pide_gancho"):
+		return false
+	var caja: Array = t.box()
+	facing = 1 if (float(caja[0]) + float(caja[1])) * 0.5 >= wx else -1
+	if construct != 4:
+		_shield_prev = construct
+		construct = 4
+	_start_attack(true)
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -352,6 +379,11 @@ func _physics(delta: float, ix: float, iz: float, up: bool, dn: bool) -> void:
 	var sx: float = 610.0 if air else 440.0
 	var sz: float = 320.0 if air else 270.0
 	var acc: float = 2600.0 if air else 3600.0
+	if veterano:
+		var sostiene: bool = air and absf(ix) > 0.6 and state == "free" and not shielding and signf(vx) == signf(ix)
+		crucero = clampf(crucero + (delta / 1.3 if sostiene else -delta * 2.6), 0.0, 1.0)
+		if air:
+			sx = lerpf(sx, CRUCERO_VEL, crucero * crucero)
 	vx = move_toward(vx, ix * sx, acc * delta)
 	vz = move_toward(vz, iz * sz, acc * delta)
 	var fly_ok: bool = not flight_disabled and can_fly
@@ -856,7 +888,9 @@ func reset_motion() -> void:
 	vx = 0.0
 	vz = 0.0
 	valt = 0.0
+	crucero = 0.0
 	auto_x = INF
+	rot_escena = 0.0
 	_click.clear()
 	_click_held.clear()
 	rig.visible = true
@@ -933,6 +967,8 @@ func _animate(delta: float) -> void:
 		rig.root_rot = lerpf(rig.root_rot, rr, clampf(delta * 8.0, 0, 1))
 		return
 	match state:
+		"cutscene":
+			rr = rot_escena
 		"free":
 			if is_air():
 				var sp: float = absf(vx)

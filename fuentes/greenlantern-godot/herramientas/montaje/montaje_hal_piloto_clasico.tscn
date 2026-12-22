@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://herramientas/montaje/hal_piloto_referencia.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/hal_piloto/upper_arm_l.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/art/hal_piloto/forearm_l.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/art/hal_piloto/head.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/art/hal_piloto/thigh.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/art/hal_piloto/shin.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/art/hal_piloto/boot.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/art/hal_piloto/torso.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/art/hal_piloto/upper_arm.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/art/hal_piloto/forearm.png" id="10"]
+
+[node name="Montaje_hal_piloto" type="Node2D"]
+
+[node name="referencia" type="Sprite2D" parent="."]
+modulate = Color(1, 1, 1, 0.5)
+texture = ExtResource("1")
+centered = false
+position = Vector2(310.22, 130.92)
+scale = Vector2(0.9161, 0.9161)
+metadata/_edit_lock_ = true
+
+[node name="upper_arm_l" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+centered = false
+position = Vector2(1147.35, 403.47)
+rotation = -0.03124
+scale = Vector2(0.83293, 0.83293)
+
+[node name="forearm_l" type="Sprite2D" parent="upper_arm_l"]
+texture = ExtResource("3")
+centered = false
+position = Vector2(22.38, 164.88)
+rotation = 0.26971
+scale = Vector2(0.96680, 0.96680)
+
+[node name="thigh_atras" type="Sprite2D" parent="."]
+texture = ExtResource("5")
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+centered = false
+position = Vector2(1162.14, 655.80)
+rotation = 0.00000
+scale = Vector2(0.80357, 0.80357)
+
+[node name="shin_atras" type="Sprite2D" parent="thigh_atras"]
+texture = ExtResource("6")
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+centered = false
+position = Vector2(22.62, 296.01)
+rotation = 0.00000
+scale = Vector2(0.86639, 0.86639)
+
+[node name="boot_atras" type="Sprite2D" parent="thigh_atras"]
+texture = ExtResource("7")
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+centered = false
+position = Vector2(8.85, 491.76)
+rotation = 0.00000
+scale = Vector2(0.92869, 0.92869)
+
+[node name="head" type="Sprite2D" parent="."]
+texture = ExtResource("4")
+centered = false
+position = Vector2(1209.81, 214.76)
+rotation = 0.00000
+scale = Vector2(0.78804, 0.78804)
+
+[node name="thigh" type="Sprite2D" parent="."]
+texture = ExtResource("5")
+centered = false
+position = Vector2(1192.14, 655.80)
+rotation = 0.00000
+scale = Vector2(0.80357, 0.80357)
+
+[node name="shin" type="Sprite2D" parent="thigh"]
+texture = ExtResource("6")
+centered = false
+position = Vector2(22.62, 296.01)
+rotation = 0.00000
+scale = Vector2(0.86639, 0.86639)
+
+[node name="boot" type="Sprite2D" parent="thigh"]
+texture = ExtResource("7")
+centered = false
+position = Vector2(8.85, 491.76)
+rotation = 0.00000
+scale = Vector2(0.92869, 0.92869)
+
+[node name="torso" type="Sprite2D" parent="."]
+texture = ExtResource("8")
+centered = false
+position = Vector2(1159.13, 347.57)
+rotation = 0.00000
+scale = Vector2(0.79019, 0.79019)
+
+[node name="upper_arm" type="Sprite2D" parent="."]
+texture = ExtResource("9")
+centered = false
+position = Vector2(1148.95, 385.28)
+rotation = 0.00000
+scale = Vector2(0.90395, 0.90395)
+
+[node name="forearm" type="Sprite2D" parent="upper_arm"]
+texture = ExtResource("10")
+centered = false
+position = Vector2(17.92, 188.50)
+rotation = 0.16691
+scale = Vector2(0.88930, 0.88930)

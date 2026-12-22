@@ -1,5 +1,117 @@
 # Changelog — Green Lantern (2012)
 
+## 0.4.5 — La baliza siete sin elegir PLATAFORMA (desarrollo)
+- **Capítulo 5:** junto a la baliza desplazada, el golpe fuerte (clic derecho o K, RB en mando, FUERTE en táctil) lanza el gancho con cualquier construcción y mire Hal hacia donde mire; luego vuelve la que llevaba. El resto del gancho, como antes.
+
+## 0.4.4 — Capítulo 5: aros de vuelo y clic derecho en la baliza (desarrollo)
+- **Aros** (patrulla y repetidor de Katma): cuentan si Hal los atraviesa en pantalla, vuele a la profundidad que vuele y aunque el cuerpo entre descentrado. Las barreras de «pasar por debajo» y «por encima» no cambian.
+- **Gancho:** con ratón, la pista pide CLIC DERECHO (la K sigue valiendo); con mando y táctil, igual que antes.
+
+## 0.4.3 — G'nort a la par de Hal y Ch'p a la altura del pecho (desarrollo)
+- **G'nort:** casi tan alto como Hal (antes dos tercios), con las patas en el suelo y sombra más ancha.
+- **Ch'p:** mismo tamaño; flota con el cuerpo a la altura del pecho de Hal, con sombra pequeña y tenue en el suelo. En vuelo no se le suma altura.
+- **Cartel de «Hablar con Ch'p»:** baja por debajo de los pies para no taparlo.
+
+## 0.4.2 — Reposo de G'nort, Ch'p y Arisia (desarrollo)
+- **G'nort:** más bajo (dos tercios de Hal) y con las dos patas planas en el suelo al estar de pie.
+- **Ch'p:** ya no se apoya nunca; flota con un vaivén, también al caminar y en las cinemáticas. Su sombra se queda en el suelo.
+- **Arisia:** brazos bajados en reposo, con las manos junto al muslo.
+
+## 0.4.1 — Capítulo 5 rehecho: El guardián del sector (desarrollo)
+- **Prólogo 2007-2012:** voz de Hal sobre negro, seis estampas de los cinco años y cartel de título.
+- **Patrulla del sector 2814:** balizas entre asteroides, estación comercial y una baliza a la deriva que se recoloca con el GANCHO.
+- **Vuelo de crucero** (solo Capítulo 5): sosteniendo el rumbo en el aire, Hal acelera solo hasta casi el triple. Sin teclas nuevas.
+- **Oa recorrible:** plataforma, Cámara, archivo, laboratorios y centro de entrenamiento, unidos por puertas en anillo. Conversaciones ambientales, paseos, despegues y prácticas; la puerta hacia el objetivo queda marcada.
+- **Sinestro:** discos de luz y charla en la terraza tras la reunión.
+- **Rescate de la Aurora** en cinco objetivos: localizar la nave, frenar los fragmentos, estabilizarla con tres amarres, sacar a los pasajeros e investigar la causa.
+- **Siete historias opcionales** desde la zona de cada compañero; se pueden repetir.
+- **Archivo del Cuerpo → Operaciones:** seis expedientes que se recogen por Oa y quedan guardados.
+- **Cierre:** encargo de Salaak y viaje de Hal a Korugar.
+- **Menú:** con teclado o mando, ← → pasan de una pestaña activa a la siguiente aunque haya desactivadas en medio.
+- Sistemas nuevos `Hub` y `Rescate`, con pruebas. Se retiran del capítulo el campo de interferencia y sus generadores.
+
+## 0.4.0 — Capítulos 1 a 4 finalizados (desarrollo)
+- **Hito:** los capítulos 1, 2, 3 y 4 se dan por terminados. Reúne todo lo hecho en las versiones 0.3.x; no cambia nada jugable respecto a la 0.3.40.
+- Desde aquí, cada capítulo que se cierre sube el número del medio (0.5.0 el Capítulo 5, y así hasta la 0.8.0). Los capítulos 5 a 8 siguen abiertos.
+
+## 0.3.40 — Carga web con Hal y la batería (desarrollo)
+- Fondo definitivo de la pantalla de carga: Hal con la batería de poder (`carga/fondo_bateria.webp`).
+- Franja inferior oscura de unos 160 px: estado, barra y porcentaje legibles sin apagar la batería. Al terminar la descarga siempre pone «Iniciando…».
+
+## 0.3.39 — Carga web sin subtítulo (desarrollo)
+- Fuera la línea «CAPÍTULO 1 · SECTOR 2814» de la pantalla de carga.
+
+## 0.3.38 — Pantalla de carga web en dos fases (desarrollo)
+- **Splash:** logo de DC monocromo sobre negro (1,8 s de fundido) mientras el motor se descarga en segundo plano.
+- **Carga:** imagen de Hal a pantalla completa con viñeta, logotipo «Green Lantern», subtítulo y barra fina con el porcentaje real. Fuera el emblema, los corchetes, las frases rotatorias y el SVG del aviso de girar el móvil.
+- Imágenes en `juegos/greenlantern/carga/`, sacadas del póster y del logo del repositorio con `herramientas/carga_web.py`.
+
+## 0.3.37 — Casco de piloto de Hal (desarrollo)
+- **Casco nuevo:** al ponérselo en la cabina, Hal pasa a llevar el casco verde con visera y máscara de oxígeno (`assets/art/hal_piloto/head__casco.png`), también en vuelo y hasta que se lo quita en el desierto. Se recorta de la imagen original con `herramientas/casco_hal.py`.
+- Hal se sienta algo más alto y el cristal de la cabina es más claro, para que se vean el casco y la máscara.
+
+## 0.3.36 — Hal sube y baja del caza de verdad (desarrollo)
+- **Subida al Prototipo 7:** Hal trepa con las manos y los pies en los peldaños (cinemática inversa sobre las poses, sin tocar el esqueleto), pasa por encima del borde, se sienta y se pone el casco. Antes subía con los brazos en alto, saltaba de golpe detrás del avión y se desvanecía.
+- **Cabina nueva:** burbuja transparente que se desliza sobre el lomo, con parabrisas fijo y asiento. Antes se estiraba como una pirámide opaca.
+- **Piloto:** dentro del caza va el propio Hal con casco (`Jet.piloto`), también en vuelo y durante el derrape, en lugar de una bola blanca.
+- **Bajada en el desierto:** se quita el casco, se levanta en la cabina y salta al suelo.
+- La escalerilla se recoge en vez de desaparecer, el punto de embarque ya no deja una sombra suelta y el técnico del fondo no pasa por detrás de la cabina.
+- Ejecutor: guion `bajada` (con `escena=cap1`).
+
+## 0.3.35 — Revisión general: contraste, transiciones y fallos de fase (desarrollo)
+**Fallos corregidos** (reproducidos antes con pruebas)
+- **Saltar cinemáticas del Capítulo 1:** las animaciones a medias seguían moviendo a Hal con el control ya devuelto (Abin Sur y juramento). `_tween_escena` las registra y `_start_phase` las lleva a su final.
+- **Golpes de la fase anterior:** una carga (`drop_block`) o un impacto anunciado (`strike_at`) podían caer y quitar vida tras cambiar de fase.
+- **Relevo de Sinestro (Capítulo 4):** tras la explosión, su temporizador podía ponerlo a atacar en la fase de la compuerta.
+- **Compuerta de la estación:** si la última zona escaneada quedaba lejos, Sinestro la abría desde fuera de cuadro; ahora llega volando a ras de cubierta. `Npc.walk_to` cancela el paseo anterior.
+- **Contador de aros:** ya no suma aros que se están retirando («7/6» en el ascenso).
+- **Diálogos:** retrato y cuadro aparecen y desaparecen a la vez (antes, un fotograma de diferencia).
+
+**Mejoras visuales**
+- **Noche del desierto:** bruma azul en el horizonte (`Bruma`) y mesetas algo más claras; las siluetas ya no se funden en negro.
+- **Interior y cubierta de la estación:** pared con luz de zócalo y suelo con degradado; los trajes negros se separan del fondo.
+- Humo de la nave y del caza, resplandores de la estación, farolas y caída de la nave, con borde difuso (`RigBase.mancha`).
+- **Rótulos** de año y capítulo con velo oscuro (`UI.velo`).
+- **HUD:** iconos y retratos con mipmaps; selector con fondo más opaco e iconos inactivos más visibles.
+- **Puño en alto (`raise`):** el brazo ya no tapa la cara de Hal; solo cambian ángulos de la pose.
+- **Transiciones:** intro → vuelo de pruebas y primer vuelo → ascenso cambian con la pantalla en negro (`LevelBase.cambio_con_fundido`); en el ascenso las mesetas se hunden sin enseñar el borde de la imagen.
+- Pausar durante el fundido no deja el menú tapado por el negro.
+- Siete pruebas nuevas: `fundido_en_pausa`, `hud_mipmaps`, `escena_saltada`, `aros_retirados`, `golpes_de_otra_fase`, `cap4_relevos` y `retrato_y_cuadro`.
+
+## 0.3.34 — Hal piloto y Abin Sur con el despiece de Green Lantern (desarrollo)
+- Piezas nuevas del usuario calcadas de la hoja de Hal (torso hasta el cinturón, brazo y antebrazo sueltos) y brazo izquierdo aparte: llevan las mismas anclas, proporciones y orden de capas que el traje (`cuerpo_clasico` en `lanterns_piezas.py`). La primera hoja queda en `origen/<p>/<p>_piezas_hoja_v3.png`.
+- Escenas de montaje `montaje_hal_piloto_clasico.tscn` y `montaje_abin_sur_clasico.tscn`, con antebrazo, espinilla y bota colgados de su miembro; `montaje_piezas.py leer` admite piezas colgadas.
+
+## 0.3.33 — Rigs de Hal piloto y Abin Sur apoyados y comparados (desarrollo)
+- **Abin Sur junto a la nave:** ya no flota; cadera, talones y mano apoyan en el suelo en las tres poses de la escena, que pasan de `cap01.gd` a `AbinRig.POSES`.
+- **Hal de rodillas (`kneel`):** la bota de atrás ya no se hunde.
+- **Hal derrotado (`down`):** tumbado boca arriba; antes las piernas colgaban unas 60 unidades por debajo del suelo.
+- **Brazo izquierdo de Hal y Sinestro:** se veía punteado porque `forearm_l` y `upper_arm_l` estaban importados sin mipmaps en la caché; reimportados. Piezas y anclas sin tocar.
+- `guion=reparto comparar=1`: Hal, Sinestro, Hal piloto y Abin Sur en 14 poses sobre su línea de suelo, con medidas. Pruebas nuevas de poses apoyadas y mipmaps.
+
+## 0.3.32 — Hal piloto y Abin Sur ilustrados (desarrollo)
+- **Hal con el mono de piloto** y **Abin Sur** dejan el dibujo vectorial: piezas PNG propias a partir de las figuras y hojas del usuario hechas en Gemini (`herramientas/origen/hal_piloto/` y `abin_sur/`), en `assets/art/hal_piloto/` y `assets/art/abin_sur/`. Los civiles siguen en vectores.
+- Los dos usan los huesos de Hal (`CON_HUESOS_HAL` en `lanterns_piezas.py`): en el juramento, el traje sustituye al mono pieza a pieza sin saltos de tamaño.
+- Los brazos vienen enteros en la hoja y la herramienta los parte por el codo, redondeado a todo el ancho de la manga; reconoce también el puño desnudo.
+- Uniones: bota sin la bola del tobillo, cadera sin cara de corte y nuca recta bajo el cuello.
+- **Anillo de Abin:** cuando se suelta para buscar a Hal, su guante se queda sin él (`forearm__sin.png`); su halo se apaga con la vida.
+- `guion=reparto` admite `solo=hal_piloto` y `solo=abin_sur`.
+
+## 0.3.31 — Kilowog observa el entrenamiento y constructos de Sinestro más legibles (desarrollo)
+- **Kilowog en el entrenamiento del Capítulo 4:** deja de seguir a Hal; se queda en su puesto, en la esquina izquierda (`KW_PUESTO`), mirando a la zona. Las cargas y los blancos no aparecen sobre él.
+- **Comentarios por eventos** (`_kw_comenta`, frases en `KW_FRASES`): carga parada o estrellada, golpe recibido, derribo, golpe contra la guardia y guardia rota. Solo habla con la radio libre (`Hud.radio_libre`) y tras 4,5 s de silencio; si no, el comentario se descarta en vez de encolarse.
+- **Constructos de Sinestro** (`HoldFx`: columnas, burbuja y cuña): contorno oscuro, cuerpo verde con base que apaga el fondo, núcleo claro y halo suave sin aditivo. La placa de las columnas baja hasta el plano de juego. Sus rayos llevan el mismo contorno.
+- Los constructos se ordenan por profundidad (antes `z_index` fijo de 2800): ya no tapan a quien pasa por delante.
+- **Arreglo:** en la fase `combate`, derrotar a los últimos asaltantes con un mismo golpe dejaba la misión bloqueada (la explosión no saltaba).
+- Pruebas `cap4_kilowog_observa` y `cap4_constructos`; guiones `entreno_kilowog` y `constructos_sinestro` del ejecutor.
+
+## 0.3.30 — Kilowog relajado en reposo y llegada continua a la estación (desarrollo)
+- **Kilowog de pie:** brazos más bajos y codos casi estirados (`LanternRig.POSE_PROPIA`, solo en `idle`; andar, atacar y volar no cambian).
+- **Llegada a la estación K-7 (Capítulo 4):** el corte al acabar el vuelo pasa a ser una frenada continua de unos 3 s (`cap04.gd`, `_paso_frenada`): Hal, Sinestro y la cámara conservan la velocidad que llevaban y se detienen con suavidad, se enderezan poco a poco y se posan los dos en la cubierta (antes Hal se quedaba flotando junto a la estación).
+- Una sola estación, que crece en el horizonte hasta ser la del casco (antes se fundían dos a distinta escala); la cubierta entra en plano por la derecha en vez de aparecer de golpe.
+- La estela de Sinestro dura hasta que se endereza para aterrizar, y ya no retrocede al posarse.
+- Pruebas `kilowog_reposo` y `cap4_llegada`, opción `solo=` en `pruebas/Tests.tscn` y guion `aterrizaje` del ejecutor.
+
 ## 0.3.29 — Cabecera sin retrato, iconos nuevos y estela solo en la zona de vuelo (desarrollo)
 - **Cabecera:** fuera el retrato circular de arriba a la izquierda; las barras de salud y voluntad se desplazan a la izquierda (`Hud.BAR_X`) con sus iconos delante. También la barra del HUD de piloto.
 - **Iconos nuevos** (arte del usuario hecho en Gemini, recortado sobre transparente): los 6 del selector en `assets/ui/constructos/icono_<ranura>.png`, el Anillo de poder en la barra de voluntad (`assets/ui/hud/icono_anillo.png`) y el retrato del ANILLO en los diálogos (`assets/art/retratos/anillo.png`).

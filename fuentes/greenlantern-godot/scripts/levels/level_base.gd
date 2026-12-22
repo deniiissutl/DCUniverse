@@ -217,8 +217,10 @@ func tint_bg(i: int, col: Color) -> void:
 ## Golpe de área anunciado: aviso en el suelo y, tras `delay`, impacto.
 func strike_at(x: float, z: float, delay: float, r: float, dmg: float, col: Color) -> void:
 	telegraph_world(x, z, 0.0, delay, col)
+	var ph: String = phase
 	await get_tree().create_timer(delay).timeout
-	if not is_inside_tree() or finished:
+	# anunciado en otra fase: ya no cae
+	if not is_inside_tree() or finished or phase != ph:
 		return
 	burst("boom", x, z, 30.0, col, 0.9)
 	Sfx.play("explode", -10.0, 0.1, 1.4)
@@ -535,6 +537,8 @@ func run_guided() -> void:
 	for t in world.get_children():
 		if t is Prop:
 			var pr: Prop = t
+			if pr.is_queued_for_deletion():
+				continue   # de un tramo anterior: se libera al acabar el fotograma
 			if pr.kind == "ring" and not pr.taken and not pr.missed:
 				if hal.wx >= pr.wx:
 					if ring_aligned(pr):
@@ -1139,6 +1143,27 @@ func retry_phase() -> void:
 	end_guided()
 
 
+var _cambiando: bool = false
+
+## Cambio de escenario con fundido: `build` monta la fase nueva cuando la pantalla ya está
+## en negro (con Game.flash_fade se vería el corte antes de cerrarse). No hace nada si la
+## fase cambió por otro lado mientras se cerraba.
+func cambio_con_fundido(build: Callable, cierra: float = 0.3, abre: float = 0.5) -> void:
+	if _cambiando:
+		return
+	_cambiando = true
+	lock_input(cierra + 0.1)
+	var ph: String = phase
+	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)   # en pausa, el negro taparía el menú
+	tw.tween_property(Game._fade, "color:a", 1.0, cierra)
+	tw.tween_callback(func() -> void:
+		_cambiando = false
+		if phase == ph:
+			build.call())
+	tw.tween_property(Game._fade, "color:a", 0.0, abre)
+
+
 # ---------------------------------------------------------------- final
 
 ## Datos para la pantalla de resultados.
@@ -1200,7 +1225,8 @@ func _update_camera(delta: float) -> void:
 		target.y = 560.0 - (hal.alt - 330.0) * 0.55
 		cam.position.x = target.x
 	else:
-		var focus: float = hal.wx + hal.facing * 120.0
+		# en crucero la cámara se adelanta: se ve antes lo que viene
+		var focus: float = hal.wx + hal.facing * (120.0 + 300.0 * hal.crucero)
 		var lo: float = hal.wx
 		var hi: float = hal.wx
 		var n: int = 0

@@ -162,9 +162,16 @@ func _draw_ground(a: float, b: float, back: float, front: float) -> void:
 	match sky_mode:
 		"inside", "korugar", "hull":
 			var ins: bool = sky_mode != "korugar"
-			_floor.draw_rect(Rect2(a, back, b - a, front - back), Color(0.05, 0.06, 0.07) if ins else Color(0.16, 0.07, 0.07))
+			if ins:
+				# metal con algo de luz al frente: el traje negro ya no se funde con el suelo
+				var s0 := Color(0.085, 0.1, 0.118)
+				var s1 := Color(0.145, 0.165, 0.188)
+				_floor.draw_primitive(PackedVector2Array([Vector2(a, back), Vector2(b, back), Vector2(b, front), Vector2(a, front)]), PackedColorArray([s0, s0, s1, s1]), PackedVector2Array())
+			else:
+				_floor.draw_rect(Rect2(a, back, b - a, front - back), Color(0.16, 0.07, 0.07))
 			var step: float = 160.0 if ins else 220.0
-			var x: float = floorf(a / step) * step
+			# las juntas van inclinadas 45 px: la primera no asoma por el borde izquierdo
+			var x: float = ceilf((a + 45.0) / step) * step
 			while x < b:
 				_floor.draw_line(Vector2(x, back), Vector2(x - 45.0, front), Color(0.4, 0.6, 0.7, 0.08) if ins else Color(1.0, 0.7, 0.4, 0.07), 2.0)
 				x += step
@@ -267,6 +274,7 @@ func clear_stage() -> void:
 	_companions.clear()
 	_reacts.clear()
 	_leader = null
+	_lead_frena = false
 	hud.clear_comms(false)
 	civs.clear()
 	struts.clear()
@@ -326,10 +334,24 @@ func npc(kind: String, x: float, z: float, face: int = -1, opts: Dictionary = {}
 	n.wx = x
 	n.wz = z
 	n.facing = face
-	n.shadow_r = {"kilowog": 56.0, "chp": 24.0}.get(kind, 40.0)
+	n.shadow_r = {"kilowog": 56.0, "chp": 18.0, "gnort": 48.0}.get(kind, 40.0)
+	if r.flota:
+		n.shadow_alpha = 0.3   # en el aire: sombra pequeña y tenue, separada del cuerpo
 	world.add_child(n)
 	_npcs.append(n)
 	return n
+
+
+## Si la conversación activa es con un personaje que flota (Ch'p), el cartel baja.
+func _update_interactables() -> void:
+	super._update_interactables()
+	var bajo: bool = false
+	if _poi_near != null:
+		for n in _npcs:
+			if is_instance_valid(n) and n.rig is LanternRig and (n.rig as LanternRig).flota \
+					and absf(n.wx - _poi_near.wx) < 90.0:
+				bajo = true
+	hud.prompt_bajo = bajo
 
 
 ## Personaje que flota a `a` de altura (Linterna en vuelo).
@@ -671,17 +693,20 @@ func _ally_process(delta: float) -> void:
 		fx.a = hand
 		fx.b = wpos(best.wx, best.wz, best.alt + 90.0)
 		fx.col = Color(0.45, 1.0, 0.6)
+		fx.contorno = rg is LanternRig and (rg as LanternRig).look == "sinestro"
 		world.add_child(fx)
 		Sfx.play("shot", -12.0, 0.1, 1.2)
 		best.take_hit({"dmg": float(d[2]), "dir": int(n.get("facing")), "heavy": false})
 
 
-## Rayo de luz entre dos puntos del mundo (x, z, altura).
-func beam(a: Vector3, b: Vector3, col: Color) -> void:
+## Rayo de luz entre dos puntos del mundo (x, z, altura); con `contorno`, borde oscuro
+## para que destaque sobre fondos claros (los de Sinestro).
+func beam(a: Vector3, b: Vector3, col: Color, contorno: bool = false) -> void:
 	var fx := Beam.new()
 	fx.a = Vector2(a.x, FLOOR_Y + a.y - a.z)
 	fx.b = Vector2(b.x, FLOOR_Y + b.y - b.z)
 	fx.col = col
+	fx.contorno = contorno
 	world.add_child(fx)
 	Sfx.play("shot", -12.0, 0.1, 1.2)
 
@@ -749,6 +774,9 @@ func title_card(big: String, mid: String, small: String) -> void:
 	v.custom_minimum_size = Vector2(1120, 0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var velo := UI.velo(440.0, -30.0)
+	velo.modulate.a = 0.0
+	card.add_child(velo)
 	card.add_child(v)
 	for spec in [[big, 120, UI.GREEN], [mid, 38, Color(1.0, 0.97, 0.92)], [small, 26, Color(0.85, 1.0, 0.9)]]:
 		var l := UI.label(String(spec[0]), int(spec[1]), spec[2])
@@ -757,8 +785,10 @@ func title_card(big: String, mid: String, small: String) -> void:
 	v.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(v, "modulate:a", 1.0, 0.9)
+	tw.parallel().tween_property(velo, "modulate:a", 1.0, 0.7)
 	tw.tween_interval(2.2)
 	tw.tween_property(v, "modulate:a", 0.0, 0.9)
+	tw.parallel().tween_property(velo, "modulate:a", 0.0, 0.9)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(card):
 			card.queue_free())
@@ -1049,6 +1079,7 @@ var _companions: Array = []      # [npc, distancia]
 var _reacts: Array = []          # [x, quién, texto, npc]
 var _leader: Node2D = null       # abre camino en el vuelo guiado
 var _lead_k: float = 0.0
+var _lead_frena: bool = false    # el tramo guiado ya acabó, pero `_leader` aún vuela frenando
 
 ## El personaje acompaña a Hal: andando a su lado (o flotando si vuela).
 func companion(n: Node2D, dist: float = 170.0) -> void:
@@ -1068,8 +1099,8 @@ func lead_flight(n: Node2D) -> void:
 	n.set("hover", true)
 	var tr := EstelaLinterna.new()
 	tr.target = n
-	# zona de vuelo: solo mientras dura el vuelo guiado y `n` abre camino
-	tr.zona = func() -> bool: return hal.guided and _leader == n
+	# zona de vuelo: solo mientras dura el vuelo guiado (y su frenada) y `n` abre camino
+	tr.zona = func() -> bool: return (hal.guided or _lead_frena) and _leader == n
 	world.add_child(tr)
 	_decor.append(tr)
 
@@ -1159,14 +1190,16 @@ func npc_act(n: Variant, act: String, dur: float = 0.0) -> void:
 ##   "pillar": columnas de luz de las manos al techo (sostener una sección)
 ##   "bubble": burbuja en `target` (contener una explosión)
 ##   "pry":    cuña de luz en `target` (abrir una compuerta)
+## `prof` es la profundidad (wz) de lo que sujeta, para el orden de dibujo.
 ## Devuelve el efecto; `release_hold(n)` lo quita.
-func hold_construct(n: Node2D, mode: String, target: Vector2 = Vector2.ZERO, size: float = 160.0) -> Node2D:
+func hold_construct(n: Node2D, mode: String, target: Vector2 = Vector2.ZERO, size: float = 160.0, prof: float = 0.0) -> Node2D:
 	release_hold(n)
 	var fx := HoldFx.new()
 	fx.who = n
 	fx.mode = mode
 	fx.target = target
 	fx.size = size
+	fx.prof = prof
 	world.add_child(fx)
 	_decor.append(fx)
 	n.set_meta("holding", fx)
@@ -1294,7 +1327,7 @@ class Strut extends Actor:
 ## Algo que proteger: nave civil, motores, grupo de civiles, edificio. Pierde
 ## integridad mientras haya enemigos cerca (menos con el escudo de Hal).
 class Ward extends Actor:
-	var kind: String = "ship"       # ship, engines, group, building
+	var kind: String = "ship"       # ship, engines, group, recruits, building
 	var hp: float = 100.0
 	var max_hp: float = 100.0
 	var radius: float = 650.0
@@ -1306,7 +1339,7 @@ class Ward extends Actor:
 	var _people: Array = []
 
 	func _ready() -> void:
-		draw_shadow = kind in ["group", "building"]
+		draw_shadow = kind in ["group", "recruits", "building"]
 		shadow_r = 120.0
 		if kind == "group":
 			# grupo de civiles: personajes con ropa y piel variadas, agachados
@@ -1319,6 +1352,19 @@ class Ward extends Actor:
 				r.dress(i + 1)
 				r.position = Vector2(-95.0 + i * 62.0, float(i % 2) * 8.0)
 				r.facing = -1 if i % 2 == 0 else 1
+				add_child(r)
+				r.set_pose(Hal.POSES["idle"], 100.0)
+				r.snap_pose()
+				_people.append(r)
+		elif kind == "recruits":
+			# reclutas del Cuerpo: se cubren, pero no se arrodillan
+			var pieles: Array = [Color("#8fa0d8"), Color("#d08a8a"), Color("#7ac8a0")]
+			for i in 3:
+				var r := LanternRig.new().setup("alien")
+				r.skin = pieles[i]
+				r.skin_dk = (pieles[i] as Color).darkened(0.45)
+				r.crest = i % 2 == 0
+				r.position = Vector2(-90.0 + i * 85.0, float(i % 2) * 10.0)
 				add_child(r)
 				r.set_pose(Hal.POSES["idle"], 100.0)
 				r.snap_pose()
@@ -1336,7 +1382,9 @@ class Ward extends Actor:
 			hp -= n * drain * k * delta
 			for i in _people.size():
 				var r: RigBase = _people[i]
-				if n > 0:
+				if n > 0 and kind == "recruits":
+					r.set_pose(Hal.POSES["block"], 6.0)
+				elif n > 0:
 					r.set_pose({"lean": 0.5, "head": 0.25, "l_sh": 2.0, "l_el": 1.6, "r_sh": 2.1, "r_el": 1.7, "l_hip": 1.2, "l_knee": 1.9, "r_hip": 1.0, "r_knee": 2.0, "drop": 28.0}, 6.0)
 				else:
 					r.set_pose(Hal.POSES["idle"], 4.0)
@@ -1468,6 +1516,7 @@ class Beam extends Node2D:
 	var a := Vector2.ZERO
 	var b := Vector2.ZERO
 	var col := Color.GREEN
+	var contorno: bool = false
 	var t: float = 0.0
 
 	func _ready() -> void:
@@ -1482,6 +1531,9 @@ class Beam extends Node2D:
 	func _draw() -> void:
 		var k: float = 1.0 - t / 0.3
 		draw_line(a, b, Color(col, 0.35 * k), 16.0 * k + 2.0, true)
+		if contorno:
+			draw_line(a, b, Color(HoldFx.CONTORNO, 0.9 * k), 13.0, true)
+			draw_line(a, b, Color(HoldFx.VERDE, 0.95 * k), 8.0, true)
 		draw_line(a, b, Color(0.9, 1.0, 0.92, 0.9 * k), 4.0, true)
 		draw_circle(b, 14.0 * k + 4.0, Color(col, 0.6 * k))
 
@@ -1501,14 +1553,21 @@ class StationInterior extends Node2D:
 		var x: float = -400.0
 		var i: int = 0
 		while x < length + 400.0:
-			draw_rect(Rect2(x, -1100, 380, 1080), Color(0.07, 0.08, 0.1))
+			# panel con luz de zócalo: abajo, donde están los personajes, el fondo es más
+			# claro que sus trajes negros; hacia el techo se pierde en la sombra
+			var alto := Color(0.075, 0.088, 0.108)
+			var bajo := Color(0.235, 0.27, 0.31)
+			draw_primitive(PackedVector2Array([Vector2(x, -1100), Vector2(x + 380, -1100), Vector2(x + 380, -20), Vector2(x, -20)]), PackedColorArray([alto, alto, bajo, bajo]), PackedVector2Array())
 			draw_rect(Rect2(x + 10, -1090, 360, 6), Color(0.3, 0.4, 0.5, 0.3))
+			draw_rect(Rect2(x + 24, -470, 332, 3), Color(0.55, 0.68, 0.8, 0.16))
+			draw_rect(Rect2(x, -34, 380, 10), Color(0.62, 0.78, 0.9, 0.22))
 			if i % 3 == 0:
 				draw_rect(Rect2(x + 60, -900, 260, 300), Color(0.01, 0.01, 0.03))
 				for s in 8:
 					draw_circle(Vector2(x + 80 + (s * 37) % 240, -880 + (s * 71) % 260), 1.6, Color(1, 1, 1, 0.7))
 			var on: bool = fmod(t + i * 0.37, 1.6) < 0.9
-			draw_circle(Vector2(x + 190, -1040), 14.0, Color(1.0, 0.45, 0.2, 0.8 if on else 0.2))
+			RigBase.mancha(self, Vector2(x + 190, -1040), 62.0, Color(1.0, 0.45, 0.2, 0.34 if on else 0.06))
+			draw_circle(Vector2(x + 190, -1040), 9.0, Color(1.0, 0.62, 0.36, 0.9 if on else 0.25))
 			x += 400.0
 			i += 1
 		draw_rect(Rect2(-400, -1500, length + 800, 1520), Color(0, 0, 0, dark * 0.6))
@@ -1580,7 +1639,13 @@ class Archive extends Node2D:
 ## ChapterBase.hold_construct): el personaje tiembla y se inclina, y la luz
 ## sale de sus manos hacia lo que sostiene.
 class HoldFx extends Node2D:
+	const VERDE := Color(0.27, 0.95, 0.5)
+	const CONTORNO := Color(0.0, 0.1, 0.05)
+	## Altura de la placa de las columnas: justo bajo los ventanales, dentro del plano de juego.
+	const ALTO_PLACA := 590.0
+
 	var who: Node2D
+	var prof: float = 0.0   # profundidad (wz) de lo que sujeta
 	var mode: String = "pillar"
 	var target := Vector2.ZERO
 	var size: float = 160.0
@@ -1589,7 +1654,15 @@ class HoldFx extends Node2D:
 	var _out: bool = false
 
 	func _ready() -> void:
-		z_index = 2800
+		_ordenar()
+
+	## Orden por profundidad, como los personajes: por delante de quien lo sostiene y de lo
+	## que sujeta, por detrás de quien pasa más cerca de la cámara.
+	func _ordenar() -> void:
+		var z: float = prof
+		if is_instance_valid(who):
+			z = maxf(z, float(who.get("wz")))
+		z_index = clampi(int(z) + 11, -100, 4000)
 
 	func fade_out() -> void:
 		_out = true
@@ -1613,6 +1686,7 @@ class HoldFx extends Node2D:
 			var rig: RigBase = who.get("rig")
 			rig.set_pose(base, 18.0)
 			rig.root_offset = Vector2(sin(t * 31.0) * 1.2, 0.0)
+		_ordenar()
 		queue_redraw()
 
 	func _hands() -> Array:
@@ -1621,46 +1695,86 @@ class HoldFx extends Node2D:
 		var rig: RigBase = who.get("rig")
 		return [to_local(rig.joint_global("l_hand")), to_local(rig.joint_global("r_hand"))]
 
+	## Trazo de luz sólida: halo suave, contorno oscuro que lo separa del fondo, cuerpo verde
+	## y núcleo claro. Mezcla normal, sin aditivo: el brillo no se quema al solaparse.
+	func _trazo(pts: PackedVector2Array, ancho: float) -> void:
+		draw_polyline(pts, Color(VERDE, 0.10 * k), ancho + 26.0, true)
+		draw_polyline(pts, Color(VERDE, 0.16 * k), ancho + 14.0, true)
+		draw_polyline(pts, Color(CONTORNO, 0.9 * k), ancho + 6.0, true)
+		draw_polyline(pts, Color(VERDE, (0.9 + 0.08 * sin(t * 6.0)) * k), ancho, true)
+		draw_polyline(pts, Color(ConstructFx.CORE, 0.9 * k), maxf(1.5, ancho * 0.3), true)
+
+	## Cuerpo translúcido: base oscura que apaga lo de detrás y luz verde encima.
+	func _cuerpo(pts: PackedVector2Array, a: float = 1.0) -> void:
+		draw_colored_polygon(pts, Color(CONTORNO, 0.42 * a * k))
+		draw_colored_polygon(pts, Color(VERDE, 0.30 * a * k))
+
+	func _forma(pts: PackedVector2Array, ancho: float) -> void:
+		_cuerpo(pts)
+		var borde := pts.duplicate()
+		borde.append(pts[0])
+		borde.append(pts[1])   # repite el primer lado: la esquina de cierre queda unida
+		_trazo(borde, ancho)
+
 	func _draw() -> void:
 		var hs: Array = _hands()
 		if hs.is_empty():
 			return
-		var c := Color(0.4, 1.0, 0.6, 0.5 * k + 0.08 * sin(t * 6.0))
-		var hi := Color(0.85, 1.0, 0.9, 0.75 * k)
 		var mid: Vector2 = (hs[0] + hs[1]) * 0.5
 		match mode:
 			"pillar":
-				var top := Vector2(mid.x, Actor.FLOOR_Y - 880.0)
-				# columnas que se abren hacia una placa que apuntala el techo
-				var poly := PackedVector2Array([hs[0] + Vector2(-8, 0), hs[1] + Vector2(8, 0), top + Vector2(size, 0), top + Vector2(-size, 0)])
-				draw_colored_polygon(poly, Color(c, 0.16 * k))
-				draw_line(hs[0], top + Vector2(-size, 0), c, 7.0, true)
-				draw_line(hs[1], top + Vector2(size, 0), c, 7.0, true)
-				draw_rect(Rect2(top + Vector2(-size - 30.0, -26.0), Vector2(size * 2.0 + 60.0, 26.0)), Color(c, 0.4 * k))
-				draw_rect(Rect2(top + Vector2(-size - 30.0, -26.0), Vector2(size * 2.0 + 60.0, 26.0)), hi, false, 3.0)
+				# dos columnas que se abren hasta una placa, y de ella dos puntales al techo
+				var top := Vector2(mid.x, Actor.FLOOR_Y - ALTO_PLACA)
+				var izq: Vector2 = hs[0] if hs[0].x < hs[1].x else hs[1]
+				var der: Vector2 = hs[1] if hs[0].x < hs[1].x else hs[0]
+				_cuerpo(PackedVector2Array([izq + Vector2(-8, 0), der + Vector2(8, 0), top + Vector2(size, 0), top + Vector2(-size, 0)]), 0.7)
 				for i in 4:
-					var y: float = lerpf(mid.y, top.y, (float(i) + fmod(t * 0.8, 1.0)) / 4.0)
-					var w: float = lerpf(20.0, size, (mid.y - y) / maxf(1.0, mid.y - top.y))
-					draw_line(Vector2(mid.x - w, y), Vector2(mid.x + w, y), Color(hi, 0.35 * k), 2.0)
+					var f: float = (float(i) + fmod(t * 0.8, 1.0)) / 4.0
+					var y: float = lerpf(mid.y, top.y, f)
+					var w: float = lerpf(8.0, size, f)
+					draw_line(Vector2(mid.x - w, y), Vector2(mid.x + w, y), Color(ConstructFx.EDGE, 0.55 * k * sin(f * PI)), 3.0)
+				for lado: float in [-1.0, 1.0]:
+					var x: float = top.x + lado * size * 0.72
+					_forma(PackedVector2Array([Vector2(x - 20, top.y - 26), Vector2(x - 20, top.y - 900), Vector2(x + 20, top.y - 900), Vector2(x + 20, top.y - 26)]), 4.0)
+				_trazo(PackedVector2Array([izq, top + Vector2(-size, 0)]), 9.0)
+				_trazo(PackedVector2Array([der, top + Vector2(size, 0)]), 9.0)
+				_forma(PackedVector2Array([top + Vector2(-size - 30, -30), top + Vector2(size + 30, -30), top + Vector2(size + 30, 0), top + Vector2(-size - 30, 0)]), 5.0)
 			"bubble":
 				var r: float = size * (0.9 + 0.05 * sin(t * 9.0)) * k
-				draw_circle(target, r, Color(c, 0.18 * k))
-				draw_arc(target, r, 0.0, TAU, 48, hi, 5.0, true)
-				for i in 6:
-					var a: float = t * 0.7 + i * TAU / 6.0
-					draw_line(target + Vector2(cos(a), sin(a)) * r * 0.5, target + Vector2(cos(a), sin(a)) * r, Color(c, 0.5 * k), 2.0)
-				draw_line(hs[0], target, Color(c, 0.6 * k), 5.0, true)
-				draw_line(hs[1], target, Color(c, 0.6 * k), 5.0, true)
+				if r < 4.0:
+					return
+				for h: Vector2 in hs:
+					_trazo(PackedVector2Array([h, target + (h - target).limit_length(r)]), 7.0)
+				_cuerpo(_elipse(r, r), 0.8)
+				# meridianos que giran: da volumen a la esfera sin taparla
+				for i in 3:
+					var giro: float = cos(t * 0.7 + i * PI / 3.0)
+					draw_polyline(_elipse(r * absf(giro), r), Color(ConstructFx.EDGE, 0.4 * k), 2.5, true)
+				draw_polyline(_elipse(r, r * 0.3), Color(ConstructFx.EDGE, 0.4 * k), 2.5, true)
+				_trazo(_elipse(r, r), 9.0)
+				draw_arc(target, r * 0.84, PI * 1.12, PI * 1.42, 14, Color(ConstructFx.CORE, 0.75 * k), 6.0, true)
 			"pry":
-				# cuña de luz que separa las hojas de la compuerta
+				# cuña de luz que separa las hojas de la compuerta; los haces la empujan por
+				# el canto que da a Sinestro
 				var w: float = 26.0 + 30.0 * k
-				var wedge := PackedVector2Array([target + Vector2(-w, -size), target + Vector2(w, -size), target + Vector2(6, size * 0.4), target + Vector2(-6, size * 0.4)])
-				draw_colored_polygon(wedge, Color(c, 0.45 * k))
-				draw_polyline(PackedVector2Array([wedge[0], wedge[1], wedge[2], wedge[3], wedge[0]]), hi, 3.0, true)
-				draw_line(hs[0], target + Vector2(-w, -size * 0.3), c, 6.0, true)
-				draw_line(hs[1], target + Vector2(w, -size * 0.3), c, 6.0, true)
-		draw_circle(hs[0], 12.0 * k, Color(hi, 0.5 * k))
-		draw_circle(hs[1], 12.0 * k, Color(hi, 0.5 * k))
+				var lado: float = signf(mid.x - target.x)
+				var alto: Vector2 = target + Vector2(lado * lerpf(w, 6.0, 0.2), -size * 0.72)
+				var bajo: Vector2 = target + Vector2(lado * lerpf(w, 6.0, 0.62), -size * 0.13)
+				var arriba: Vector2 = hs[0] if hs[0].y < hs[1].y else hs[1]
+				var abajo: Vector2 = hs[1] if hs[0].y < hs[1].y else hs[0]
+				_trazo(PackedVector2Array([arriba, alto]), 7.0)
+				_trazo(PackedVector2Array([abajo, bajo]), 7.0)
+				_forma(PackedVector2Array([target + Vector2(-w, -size), target + Vector2(w, -size), target + Vector2(6, size * 0.4), target + Vector2(-6, size * 0.4)]), 6.0)
+		for h: Vector2 in hs:
+			draw_circle(h, 17.0 * k, Color(VERDE, 0.22 * k))
+			draw_circle(h, 9.0 * k, Color(ConstructFx.CORE, 0.85 * k))
+
+	func _elipse(rx: float, ry: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for i in 49:
+			var a: float = TAU * float(i) / 48.0
+			pts.append(target + Vector2(cos(a) * rx, sin(a) * ry))
+		return pts
 
 
 ## Zona que el anillo escanea mientras Hal se queda dentro (ver scan_zone).
@@ -1722,14 +1836,21 @@ class StationHull extends Node2D:
 	var base_x: float = 0.0
 	var anomaly_x: float = 2900.0
 	var dmg_x: float = 1100.0
+	## false: la fase la coloca a mano (aproximación en vuelo); `soltar` devuelve el parallax.
+	var con_parallax: bool = true
 	var t: float = 0.0
 
 	func _process(delta: float) -> void:
 		t += delta
 		var c: Camera2D = get_viewport().get_camera_2d()
-		if c != null:
+		if c != null and con_parallax:
 			position.x = base_x + c.position.x * par
 		queue_redraw()
+
+	## Vuelve al parallax normal desde donde está, sin salto (`cam_x`: cámara actual).
+	func soltar(cam_x: float) -> void:
+		base_x = position.x - cam_x * par
+		con_parallax = true
 
 	func _module(x: float, y: float, w: float, h: float, col: Color) -> void:
 		draw_rect(Rect2(x, y, w, h), col)
@@ -1799,8 +1920,8 @@ class StationHull extends Node2D:
 		var mx: float = anomaly_x * (1.0 - par)
 		_module(mx - 160.0, y0 - 20.0, 320.0, 120.0, hull.darkened(0.12))
 		var g: float = 0.5 + 0.5 * sin(t * 2.6)
-		draw_circle(Vector2(mx, y0 + 40.0), 90.0 + 20.0 * g, Color(0.75, 0.35, 1.0, 0.12 + 0.1 * g))
-		draw_circle(Vector2(mx, y0 + 40.0), 26.0, Color(0.85, 0.6, 1.0, 0.6 + 0.3 * g))
+		RigBase.mancha(self, Vector2(mx, y0 + 40.0), 110.0 + 24.0 * g, Color(0.75, 0.35, 1.0, 0.24 + 0.16 * g))
+		RigBase.mancha(self, Vector2(mx, y0 + 40.0), 26.0, Color(0.85, 0.6, 1.0, 0.6 + 0.3 * g))
 
 
 ## Cubierta exterior de la estación: barandillas, focos y una compuerta.

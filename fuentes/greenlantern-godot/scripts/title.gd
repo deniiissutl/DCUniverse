@@ -187,7 +187,7 @@ func _build_challenges(page: VBoxContainer) -> Control:
 
 func _build_archive(page: VBoxContainer) -> Control:
 	var tabs := UTabs.new()
-	tabs.setup([["Expedientes", "files"], ["Tecnología", "tech"], ["Sectores", "", false], ["Operaciones", "", false],
+	tabs.setup([["Expedientes", "files"], ["Tecnología", "tech"], ["Sectores", "", false], ["Operaciones", "ops"],
 		["Rankings", "", false], ["Historia", "", false], ["Clasificados", "", false]], _archive_tab)
 	page.add_child(tabs)
 	var gap := Control.new()
@@ -218,6 +218,13 @@ func _archive_detail(page: VBoxContainer) -> UMasterDetail:
 				"hero": {"eyebrow": String(f["sub"]), "title": nm, "chips": chips, "lock_text": "Se desbloquea durante la campaña",
 					"body": "" if locked else String(f["text"]),
 					"art_make": func() -> Control: return PortraitFrame.make(key, nm, 220.0, locked)}})
+	elif _archive_tab == "ops":
+		# expedientes que se recogen por Oa (Capítulo 5 en adelante)
+		for e: Dictionary in Expedientes.LISTA:
+			var falta: bool = not Expedientes.tiene(String(e["id"]))
+			items.append({"title": e["titulo"], "caption": e["sub"], "locked": falta,
+				"hero": {"eyebrow": e["sub"], "title": e["titulo"], "lock_text": "Se recoge recorriendo Oa",
+					"body": "" if falta else String(e["texto"])}})
 	else:
 		for t in TECH:
 			items.append({"title": t[0], "caption": t[1], "hero": {"eyebrow": "Tecnología  ·  %s" % t[1], "title": t[0], "body": t[2]}})

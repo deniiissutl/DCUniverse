@@ -89,10 +89,14 @@ const FASES := {
 		"ultima": ["cierre", 1.0],
 	},
 	5: {
-		"patrulla": ["cuerpo_2012", 0.6], "hub": ["exploracion", 0.5], "investigacion": ["tension", 0.4],
-		"rescate": ["combate", 0.7], "tecnologia": ["tension", 0.6], "resolucion": ["cuerpo_2012", 1.0],
-		"companeros": ["cierre", 0.6], "side_*": ["cuerpo_2012", 0.5], "sinestro": ["tension", 0.3],
-		"destino": ["cierre", 1.0],
+		"prologo": ["cierre", 0.4], "patrulla": {"tema": "cuerpo_2012", "i": 0.5, "amb": "amb_espacio"},
+		"oa_plataforma": {"tema": "exploracion", "i": 0.5, "amb": "amb_oa"}, "oa_camara": {"tema": "exploracion", "i": 0.3, "amb": "amb_oa"},
+		"oa_entreno": {"tema": "entrenamiento", "i": 0.4, "amb": "amb_oa"}, "oa_archivo": {"tema": "exploracion", "i": 0.4, "amb": "amb_oa"},
+		"oa_laboratorios": {"tema": "exploracion", "i": 0.6, "amb": "amb_oa"},
+		"sinestro": {"tema": "cierre", "i": 0.4, "amb": "amb_oa"}, "localizar": {"tema": "tension", "i": 0.3, "amb": "amb_espacio"},
+		"fragmentos": ["crisis", 0.6], "estabilizar": ["tension", 0.6], "pasajeros": ["tension", 0.5],
+		"causa": ["tension", 0.2], "aviso": {"tema": "exploracion", "i": 0.3, "amb": "amb_oa"},
+		"destino": {"tema": "cierre", "i": 1.0, "amb": "amb_espacio"}, "side_*": ["cuerpo_2012", 0.5],
 	},
 	6: {
 		"anomalia": {"tema": "tension", "i": 0.4, "amb": "amb_espacio"}, "llegada": ["korugar", 0.2],

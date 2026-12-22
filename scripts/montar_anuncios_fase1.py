@@ -21,7 +21,7 @@ OUT = sys.argv[1]
 WORK = os.path.join(OUT, "_trabajo_anuncios")
 os.makedirs(WORK, exist_ok=True)
 W, H = 1080, 1920
-URL = "dcuniverse.esteveabietardenis.workers.dev"
+URL = "dcmultiverse.app"
 GOLD = (201, 162, 75)
 LEGAL = "Proyecto fan sin ánimo de lucro · Personajes © DC Comics / Warner Bros. Discovery"
 

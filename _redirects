@@ -1,0 +1,9 @@
+# Redirecciones por ruta para Cloudflare (Workers con recursos estáticos o Pages) y Netlify.
+# scripts/preparar_web.sh copia este archivo a la carpeta publico/.
+# No admite reglas por dominio: www -> dcmultiverse.app se configura en el panel (Rules -> Redirect Rules).
+
+# Green Lantern (2012) sigue en desarrollo y no se publica: su ruta vuelve a la portada.
+# 302 (temporal) para que los navegadores no la recuerden cuando salga.
+# Al publicarlo: borra estas dos líneas y quita «greenlantern» de NO_PUBLICAR en scripts/preparar_web.sh.
+/juegos/greenlantern / 302
+/juegos/greenlantern/* / 302

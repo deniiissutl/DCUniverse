@@ -1345,6 +1345,7 @@ class Npc extends Actor:
 	var pose: Dictionary = {}
 	var hover: bool = false     # en vuelo: el nivel le pone la pose; aquí solo flota
 	var _walk_t: float = 0.0
+	var _walk_tw: Tween = null
 	var _t: float = 0.0
 	var _ph: float = 0.0
 
@@ -1357,6 +1358,7 @@ class Npc extends Actor:
 
 	## Camina hasta x (velocidad en px/s) y se queda mirando a `face` (0 = igual).
 	func walk_to(x: float, speed: float, face: int = 0) -> void:
+		stop_walk()   # un paseo a medias no compite con el nuevo
 		var d: float = absf(x - wx)
 		if d < 10.0:
 			if face != 0:
@@ -1364,14 +1366,25 @@ class Npc extends Actor:
 			return
 		facing = 1 if x > wx else -1
 		_walk_t = d / speed
-		var tw := create_tween()
-		tw.tween_property(self, "wx", x, _walk_t)
+		_walk_tw = create_tween()
+		_walk_tw.tween_property(self, "wx", x, _walk_t)
 		if face != 0:
-			tw.tween_callback(func() -> void: facing = face)
+			_walk_tw.tween_callback(func() -> void: facing = face)
+
+	## Se para donde está (antes de moverlo de otra manera).
+	func stop_walk() -> void:
+		if _walk_tw != null and _walk_tw.is_valid():
+			_walk_tw.kill()
+		_walk_tw = null
+		if _walk_t > 0.0:
+			_walk_t = 0.0
+			rig.set_pose(pose if not pose.is_empty() else Hal.POSES["idle"], 6.0)
 
 	func _process(delta: float) -> void:
 		_t += delta
 		rig.facing = facing
+		if rig is LanternRig:
+			(rig as LanternRig).altura_actor = alt
 		if _walk_t > 0.0:
 			_walk_t -= delta
 			var s: float = sin(_t * 8.0)

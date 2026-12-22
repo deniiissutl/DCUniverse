@@ -36,7 +36,7 @@ HOMBRO = (-9.0, 5.0)
 BOTA_ALTO = 10.0
 # torso propio de cada look en `lantern_rig.gd` (si no lo pisan sus HUESOS)
 TORSO_PROPIO = {"arisia": 54.0, "katma": 55.0}
-HEAD_R = {"chp": 23.0, "gnort": 21.0, "arisia": 13.6, "katma": 13.8, "kilowog": 13.4}
+HEAD_R = {"chp": 23.0, "gnort": 21.0, "arisia": 13.6, "katma": 13.8, "kilowog": 13.4, "abin_sur": 15.0}
 U = 5.0                 # píxeles de la escena por unidad del esqueleto
 PELVIS = (700.0, 700.0)  # dónde va la pelvis en la escena
 # orden de dibujo del esqueleto: brazo de atrás, cabeza, pierna, torso, brazo de delante
@@ -159,6 +159,22 @@ ORDEN_ESCENA = ["upper_arm_l", "forearm_l", "thigh_atras", "shin_atras", "boot_a
                 "thigh", "shin", "boot", "torso", "upper_arm", "forearm"]
 
 
+# las piezas se dejan a la derecha de la figura de referencia, no encima (`leer` toma la
+# pelvis del torso, así que da igual dónde estén)
+AL_LADO = 550.0
+
+
+# nombre de la escena cuando no es `montaje_<p>.tscn` (las de estos dos eran de su primera hoja)
+ESCENA = {"hal_piloto": "hal_piloto_clasico", "abin_sur": "abin_sur_clasico"}
+# piezas que cuelgan de otra en la escena, para mover el miembro entero de una vez
+PADRE = {"forearm": "upper_arm", "forearm_l": "upper_arm_l", "shin": "thigh", "boot": "thigh",
+         "shin_atras": "thigh_atras", "boot_atras": "thigh_atras"}
+
+
+def ruta_escena(p: str) -> str:
+    return os.path.join(MONTAJE, "montaje_%s.tscn" % ESCENA.get(p, p))
+
+
 def figura(p: str, J: dict, h: dict) -> list:
     """Nodo de la figura de referencia: a la altura del personaje, con los pies en el suelo."""
     from PIL import Image
@@ -176,7 +192,7 @@ def figura(p: str, J: dict, h: dict) -> list:
 
 
 def crear(p: str, forzar: bool = False) -> None:
-    ruta = os.path.join(MONTAJE, "montaje_%s.tscn" % p)
+    ruta = ruta_escena(p)
     if os.path.exists(ruta) and not forzar:
         raise SystemExit("ya hay un montaje de %s (%s): no se pisa; usa --forzar para rehacerlo" % (p, ruta))
     an, h = leer_anclas(p), esqueleto(p)
@@ -190,7 +206,9 @@ def crear(p: str, forzar: bool = False) -> None:
     for n in piezas:
         lineas.append('[ext_resource type="Texture2D" path="res://assets/art/%s/%s.png" id="%d"]' % (p, n, tex[n]))
     lineas += ["", '[node name="Montaje_%s" type="Node2D"]' % p, ""] + figura(p, J, h)
+    J = articulaciones((PELVIS[0] + AL_LADO, PELVIS[1]), U, h)
     atras = (-6.0 * U, 0.0)  # la pierna de atrás, algo retrasada para que se vea
+    puestas = {}
     for n in ORDEN_ESCENA:
         pieza = ATRAS.get(n, n)
         if pieza not in an:
@@ -200,7 +218,12 @@ def crear(p: str, forzar: bool = False) -> None:
         if n in ATRAS:
             A, B = (A[0] + atras[0], A[1]), (B[0] + atras[0], B[1])
         pos, rot, s = colocar(a, b, A, B)
-        lineas += ['[node name="%s" type="Sprite2D" parent="."]' % n, 'texture = ExtResource("%d")' % tex[pieza]]
+        puestas[n] = {"position": pos, "rotation": rot, "scale": (s, s)}
+        padre = PADRE.get(n, ".")
+        if padre != ".":
+            q = puestas[padre]
+            pos, rot, s = inversa(q, pos), rot - q["rotation"], s / q["scale"][0]
+        lineas += ['[node name="%s" type="Sprite2D" parent="%s"]' % (n, padre), 'texture = ExtResource("%d")' % tex[pieza]]
         if n in ATRAS:
             lineas.append("self_modulate = Color(0.75, 0.75, 0.75, 1)")
         lineas += ["centered = false", "position = Vector2(%.2f, %.2f)" % pos, "rotation = %.5f" % rot,
@@ -272,6 +295,8 @@ def deducir(p: str, an: dict, T: dict, P: tuple, u: float, h: dict, nodos_orden:
     entre las dos piezas; mano y pie, el extremo de abajo. El esqueleto cuelga cada miembro
     en vertical desde su hombro o su cadera."""
     N = {n: n for n in ("head", "torso", "upper_arm", "forearm", "upper_arm_l", "forearm_l", "thigh", "shin", "boot")}
+    # una pieza puede estar suelta o colgada de otra (`thigh/shin`)
+    N = {n: next((k for k in T if k.split("/")[-1] == n), n) for n in N}
     N.update(NODOS.get(p, {}))
     T = {**T, **{pieza: T[nodo] for pieza, nodo in N.items() if nodo in T}}
     T = {k: v for k, v in T.items() if k in N.values() or k in N or k in ATRAS or k == "referencia"}
@@ -316,7 +341,7 @@ def deducir(p: str, an: dict, T: dict, P: tuple, u: float, h: dict, nodos_orden:
 
 def leer(p: str) -> None:
     an = anclas_con_nuevas(p)
-    T = nodos(os.path.join(MONTAJE, "montaje_%s.tscn" % p))
+    T = nodos(ruta_escena(p))
     # la pelvis y la escala de la escena salen del torso
     hs = esqueleto(p)
     Tt = T[NODOS.get(p, {}).get("torso", "torso")]
@@ -366,7 +391,7 @@ def leer(p: str) -> None:
     print("huesos", h, "rig", rig)
     # la escena pasa a usar las copias sin reescalar que deja `aplicar` (las de assets/ quedan
     # reescaladas), para que se pueda volver a abrir, retocar y leer
-    escena = os.path.join(MONTAJE, "montaje_%s.tscn" % p)
+    escena = ruta_escena(p)
     txt = open(escena, encoding="utf-8").read()
     txt = re.sub(r'\[ext_resource type="Texture2D"(?: uid="[^"]*")? path="res://assets/art/%s/(\w+)\.png"' % p,
                  r'[ext_resource type="Texture2D" path="res://herramientas/montaje/%s/\1.png"' % p, txt)

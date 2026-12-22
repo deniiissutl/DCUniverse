@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Green Lantern (2012) · Galería y Antes vs Ahora</title>
+<style>
+:root{--bg:#000;--oa:#2fbf71;--oa2:#7dffb0;--pan:#041a0e;--line:#0f4a2a;--txt:#e8fff2;--mut:#79b08f;--warn:#ffd24a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:#000c;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0;color:var(--oa2);letter-spacing:.08em;text-transform:uppercase}
+.seg{display:inline-flex;border:1px solid var(--oa);border-radius:8px;overflow:hidden}
+.seg button,.chip{background:transparent;color:var(--oa2);border:0;padding:8px 14px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--oa);color:#00180a;font-weight:700}
+button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.sp{flex:1}main{padding:20px;max-width:1700px;margin:auto}
+h2{color:var(--oa2);border-left:4px solid var(--oa);padding-left:12px;margin:28px 0 12px}
+.frameWrap{display:flex;justify-content:center}
+.frame{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:all .25s}
+.frame.f169{aspect-ratio:16/9;width:min(100%,calc((100vh - 130px)*16/9))}
+.frame.f916{aspect-ratio:9/16;height:calc(100vh - 130px);max-width:100%}
+.picker{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+.cmp{position:relative;flex:1;min-height:0;background:#000;border-radius:8px;overflow:hidden;touch-action:none;cursor:ew-resize;user-select:none}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cmp .top{clip-path:inset(0 50% 0 0)}
+.cmp .bar{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--oa2);box-shadow:0 0 12px var(--oa)}
+.cmp .bar::after{content:"◀ ▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--oa);color:#00180a;border-radius:20px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.tag{position:absolute;top:10px;padding:4px 12px;border-radius:6px;background:#000b;border:1px solid var(--oa);font-weight:700;letter-spacing:.1em}
+.tag.l{left:10px}.tag.r{right:10px;color:#00180a;background:var(--oa)}
+.meta{color:var(--mut);font-size:13px}
+.side .cmp{cursor:default}.sidebox{display:flex;gap:10px;flex:1;min-height:0}.sidebox figure{flex:1;margin:0;position:relative;background:#000;border-radius:8px;overflow:hidden}
+.sidebox img{width:100%;height:100%;object-fit:contain;display:block}
+.f916 .sidebox{flex-direction:column}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.filters .chip{font-size:15px;padding:8px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:zoom-in;display:flex;flex-direction:column}
+.card:hover{border-color:var(--oa)}.card .im{aspect-ratio:1;background:#000 center/contain no-repeat}
+.card .im img{width:100%;height:100%;object-fit:contain;display:block}
+.card .tx{padding:8px 10px}.card b{display:block}.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:5px;margin:4px 4px 0 0;border:1px solid}
+.b-ok{color:var(--oa2);border-color:var(--oa)}.b-no{color:var(--mut);border-color:#2b4d39}.b-wip{color:var(--warn);border-color:var(--warn)}
+.empty{color:var(--mut);padding:20px}
+dialog{width:min(96vw,1400px);height:94vh;background:#000;color:var(--txt);border:1px solid var(--oa);border-radius:12px;padding:0}
+dialog::backdrop{background:#000d}
+.mh{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mv{height:calc(100% - 56px);overflow:auto;display:grid;place-items:center;background:repeating-conic-gradient(#06150c 0 25%,#030b06 0 50%) 0 0/24px 24px}
+.mv img{display:block;transform-origin:center}
+.mv.pix img{image-rendering:pixelated}
+#inv{display:block;overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;color:var(--mut)}td,th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left}
+</style></head><body>
+<header><h1>Green Lantern · Galería</h1>
+<span class="seg" role="group" aria-label="Encuadre"><button data-f="f169" aria-pressed="true">16:9 devlog</button><button data-f="f916" aria-pressed="false">9:16 Shorts</button></span>
+<span class="sp"></span><span class="meta">Teclas: 1/2 encuadre · ←/→ cambiar pareja · Esc cerrar</span></header>
+<main>
+<h2>Antes vs Ahora</h2>
+<div class="frameWrap"><section class="frame f169" id="frame">
+ <div class="ctl"><div class="picker" id="picker" role="tablist"></div>
+  <span class="seg" role="group" aria-label="Vista"><button data-v="slider" aria-pressed="true">Slider</button><button data-v="side" aria-pressed="false">Lado a lado</button></span></div>
+ <div id="stage" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
+ <div class="meta" id="ref"></div>
+</section></div>
+
+<h2>Todos los personajes</h2>
+<div class="filters" id="filters" role="group" aria-label="Filtro por estado"></div>
+<div class="grid" id="grid"></div>
+
+<h2>Inventario (datos reales de disco)</h2>
+<table id="inv"></table>
+</main>
+<dialog id="dlg"><div class="mh"><b id="dt"></b><span class="sp"></span>
+ <button class="chip" id="zo">−</button><button class="chip" id="zi">+</button><button class="chip" id="z1">100%</button>
+ <button class="chip" id="px" aria-pressed="false">Píxeles</button><button class="chip" id="dx">Cerrar ✕</button></div>
+ <div class="mv" id="mv"><img id="di" alt="" hidden></div></dialog>
+<script>
+const DATA={"chars": [{"id": "hal", "name": "Hal Jordan", "kind": "retrato", "now": "hal_ahora.png", "before": "hal_antes.png", "info": {"w": 512, "h": 512, "kb": 207.3, "mtime": "2026-12-15", "md5": "36a59505"}, "commits": 4, "beforeRef": "97f6a75 · 2026-12-12 · Green Lantern (2012): Capítulo 1 «El último vuelo» v0.2.0 (desarrollo)"}, {"id": "hal_piloto", "name": "Hal Jordan (piloto)", "kind": "retrato", "now": "hal_piloto_ahora.png", "before": "hal_piloto_antes.png", "info": {"w": 512, "h": 512, "kb": 244.1, "mtime": "2026-12-15", "md5": "f4f9fe33"}, "commits": 4, "beforeRef": "97f6a75 · 2026-12-12 · Green Lantern (2012): Capítulo 1 «El último vuelo» v0.2.0 (desarrollo)"}, {"id": "sinestro", "name": "Sinestro", "kind": "retrato", "now": "sinestro_ahora.png", "before": "sinestro_antes.png", "info": {"w": 512, "h": 512, "kb": 190.5, "mtime": "2026-12-15", "md5": "77ebcd9f"}, "commits": 2, "beforeRef": "53a2030 · 2026-12-14 · Green Lantern (2012): bloque 2, escala de Hal, Guardianes de frente, K"}, {"id": "kilowog", "name": "Kilowog", "kind": "retrato", "now": "kilowog_ahora.png", "before": "kilowog_antes.png", "info": {"w": 512, "h": 512, "kb": 305.9, "mtime": "2026-12-15", "md5": "a93d3f78"}, "commits": 4, "beforeRef": "97f6a75 · 2026-12-12 · Green Lantern (2012): Capítulo 1 «El último vuelo» v0.2.0 (desarrollo)"}, {"id": "tomar_re", "name": "Tomar-Re", "kind": "retrato", "now": "tomar_re_ahora.png", "before": null, "info": {"w": 512, "h": 512, "kb": 207.9, "mtime": "2026-12-15", "md5": "1abf56e4"}, "commits": 1}, {"id": "arisia", "name": "Arisia Rrab", "kind": "retrato", "now": "arisia_ahora.png", "before": null, "info": {"w": 512, "h": 512, "kb": 291.3, "mtime": "2026-12-15", "md5": "07c0318c"}, "commits": 1}, {"id": "katma_tui", "name": "Katma Tui", "kind": "retrato", "now": "katma_tui_ahora.png", "before": null, "info": {"w": 512, "h": 512, "kb": 226.6, "mtime": "2026-12-15", "md5": "4df10e4b"}, "commits": 1}, {"id": "chp", "name": "Ch'p", "kind": "retrato", "now": "chp_ahora.png", "before": null, "info": {"w": 512, "h": 512, "kb": 305.8, "mtime": "2026-12-15", "md5": "9de3171c"}, "commits": 1}, {"id": "gnort", "name": "G'nort", "kind": "retrato", "now": "gnort_ahora.png", "before": null, "info": {"w": 512, "h": 512, "kb": 287.4, "mtime": "2026-12-15", "md5": "a0d5356f"}, "commits": 1}, {"id": "guardianes", "name": "Guardianes", "kind": "retrato", "now": "guardianes_ahora.png", "before": "guardianes_antes.png", "info": {"w": 512, "h": 512, "kb": 236.9, "mtime": "2026-12-17", "md5": "e33d5b80"}, "commits": 3, "beforeRef": "53a2030 · 2026-12-14 · Green Lantern (2012): bloque 2, escala de Hal, Guardianes de frente, K"}, {"id": "guardian_anciano", "name": "Guardián anciano", "kind": "retrato", "now": "guardian_anciano_ahora.png", "before": null, "info": {"w": 512, "h": 512, "kb": 264.1, "mtime": "2026-12-17", "md5": "fee75943"}, "commits": 1}, {"id": "salaak", "name": "Salaak", "kind": "retrato", "now": "salaak_ahora.png", "before": null, "info": {"w": 512, "h": 512, "kb": 219.6, "mtime": "2026-12-15", "md5": "2c80060a"}, "commits": 1}, {"id": "abin_sur", "name": "Abin Sur", "kind": "retrato", "now": "abin_sur_ahora.png", "before": "abin_sur_antes.png", "info": {"w": 512, "h": 512, "kb": 244.1, "mtime": "2026-12-15", "md5": "72cdd87c"}, "commits": 4, "beforeRef": "97f6a75 · 2026-12-12 · Green Lantern (2012): Capítulo 1 «El último vuelo» v0.2.0 (desarrollo)"}, {"id": "torre", "name": "Torre de control", "kind": "retrato", "now": "torre_ahora.png", "before": "torre_antes.png", "info": {"w": 512, "h": 512, "kb": 273.2, "mtime": "2026-12-15", "md5": "2b2dfd76"}, "commits": 2, "beforeRef": "97f6a75 · 2026-12-12 · Green Lantern (2012): Capítulo 1 «El último vuelo» v0.2.0 (desarrollo)"}, {"id": "anillo", "name": "Anillo", "kind": "retrato", "now": "anillo_ahora.png", "before": null, "info": {"w": 512, "h": 512, "kb": 110.0, "mtime": "2026-12-15", "md5": "9adcd583"}, "commits": 1}], "bodies": [{"id": "cuerpo_hal_cuerpo", "char": "hal", "name": "Hal Jordan", "now": "cuerpo_hal_cuerpo_ahora.png", "before": null, "info": {"w": 864, "h": 1152, "kb": 258.4, "mtime": "2026-12-16", "md5": "d325e844"}, "src": "herramientas/origen/hal_figura_gemini.png"}, {"id": "cuerpo_kilowog_cuerpo", "char": "kilowog", "name": "Kilowog", "now": "cuerpo_kilowog_cuerpo_ahora.png", "before": null, "info": {"w": 864, "h": 1152, "kb": 443.8, "mtime": "2026-12-17", "md5": "73d098e8"}, "src": "herramientas/origen/kilowog/kilowog_figura.png"}, {"id": "cuerpo_arisia_cuerpo", "char": "arisia", "name": "Arisia Rrab", "now": "cuerpo_arisia_cuerpo_ahora.png", "before": "cuerpo_arisia_cuerpo_antes.png", "info": {"w": 864, "h": 1152, "kb": 309.5, "mtime": "2026-12-17", "md5": "b7f7870d"}, "src": "herramientas/origen/arisia/arisia_figura.png", "beforeRef": "arisia_figura_v1.png → arisia_figura.png (versiones de la figura en origen/)"}, {"id": "cuerpo_katma_tui_cuerpo", "char": "katma_tui", "name": "Katma Tui", "now": "cuerpo_katma_tui_cuerpo_ahora.png", "before": "cuerpo_katma_tui_cuerpo_antes.png", "info": {"w": 864, "h": 1152, "kb": 296.5, "mtime": "2026-12-17", "md5": "f8bcf4a5"}, "src": "herramientas/origen/katma/katma_figura.png", "beforeRef": "katma_figura_v1.png → katma_figura.png (versiones de la figura en origen/)"}, {"id": "cuerpo_chp_cuerpo", "char": "chp", "name": "Ch'p", "now": "cuerpo_chp_cuerpo_ahora.png", "before": null, "info": {"w": 864, "h": 1152, "kb": 664.2, "mtime": "2026-12-17", "md5": "86883a7a"}, "src": "herramientas/origen/chp/chp_figura.png"}, {"id": "cuerpo_gnort_cuerpo", "char": "gnort", "name": "G'nort", "now": "cuerpo_gnort_cuerpo_ahora.png", "before": null, "info": {"w": 864, "h": 1152, "kb": 571.5, "mtime": "2026-12-17", "md5": "ba950af6"}, "src": "herramientas/origen/gnort/gnort_figura.png"}, {"id": "cuerpo_tomar_re_cuerpo", "char": "tomar_re", "name": "Tomar-Re", "now": "cuerpo_tomar_re_cuerpo_ahora.png", "before": null, "info": {"w": 864, "h": 1152, "kb": 307.4, "mtime": "2026-12-17", "md5": "ae018ccc"}, "src": "herramientas/origen/tomar_re/tomar_re_figura.png"}, {"id": "cuerpo_salaak_cuerpo", "char": "salaak", "name": "Salaak", "now": "cuerpo_salaak_cuerpo_ahora.png", "before": null, "info": {"w": 864, "h": 1152, "kb": 305.6, "mtime": "2026-12-17", "md5": "d4385287"}, "src": "herramientas/origen/salaak/salaak_figura.png"}, {"id": "cuerpo_guardianes_cuerpo", "char": "guardianes", "name": "Guardián", "now": "cuerpo_guardianes_cuerpo_ahora.png", "before": null, "info": {"w": 864, "h": 1152, "kb": 514.4, "mtime": "2026-12-17", "md5": "70d8df44"}, "src": "herramientas/origen/guardianes/guardian_figura.png"}, {"id": "cuerpo_guardian_anciano_cuerpo", "char": "guardian_anciano", "name": "Guardián anciano", "now": "cuerpo_guardian_anciano_cuerpo_ahora.png", "before": null, "info": {"w": 864, "h": 1152, "kb": 552.0, "mtime": "2026-12-17", "md5": "58d1f1e9"}, "src": "herramientas/origen/guardianes/guardian_anciano_figura.png"}, {"id": "cuerpo_hal_poses", "char": "hal", "name": "Hal Jordan · hoja de 19 poses", "now": "cuerpo_hal_poses_ahora.png", "before": null, "info": {"w": 3520, "h": 1560, "kb": 776.0, "mtime": "2026-12-16", "md5": "eb790976"}, "src": "assets/art/hal_hoja/hoja_poses.png"}]};
+const WIP={gnort:"Montaje a mano en curso: escena en herramientas, aún sin exportar al juego",chp:"Montaje a mano en curso: cabeza nueva sin versionar (chp_head.png)"};
+const $=s=>document.querySelector(s);
+const items=[];
+DATA.bodies.forEach(b=>items.push({key:b.id,char:b.char,title:b.name+(b.id.endsWith('poses')?'':' · cuerpo completo'),now:b.now,before:b.before,ref:b.before?'Antes → Ahora: '+b.beforeRef:'',extra:`${b.info.w}×${b.info.h} · ${b.info.kb} KB · ${b.info.mtime} · origen: ${b.src.split('/').pop()}`,body:1}));
+DATA.chars.forEach(c=>items.unshift({key:c.id,char:c.id,title:c.name,now:c.now,before:c.before,ref:c.before?`Antes: ${c.beforeRef}`:'',extra:`${c.info.w}×${c.info.h} · ${c.info.kb} KB · ${c.info.mtime} · ${c.commits} commit(s)`}));
+const ORD=['hal','hal_piloto','kilowog','arisia','katma_tui','chp','gnort','sinestro','guardianes','abin_sur','torre','tomar_re','salaak','guardianes','guardian_anciano','anillo'];const rk=i=>{const x=ORD.indexOf(i.char);return (x<0?99:x)+(i.body?.5:0)};items.sort((a,b)=>rk(a)-rk(b)||(a.body?1:0)-(b.body?1:0));
+const pairs=items.filter(i=>i.before);let cur=0,view='slider',pos=50;
+const img=(s,c='')=>`<img class="${c}" src="showcase_gl/${s}" alt="">`;
+function tabs(){$('#picker').innerHTML=pairs.map((p,i)=>`<button class="chip" role="tab" aria-pressed="${i==cur}" data-i="${i}">${p.title}</button>`).join('')}
+function show(){const p=pairs[cur];tabs();
+ $('#stage').innerHTML=view=='slider'?`<div class="cmp" id="cmp">${img(p.now)}${img(p.before,'top')}<div class="bar"></div><span class="tag l">ANTES</span><span class="tag r">AHORA</span></div>`
+ :`<div class="sidebox"><figure>${img(p.before)}<span class="tag l">ANTES</span></figure><figure>${img(p.now)}<span class="tag r" style="right:10px">AHORA</span></figure></div>`;
+ $('#ref').textContent=p.ref.replace('\n',' → ')+'  ·  '+p.extra;move(pos)}
+function move(v){pos=Math.max(0,Math.min(100,v));const c=$('#cmp');if(!c)return;c.querySelector('.top').style.clipPath=`inset(0 ${100-pos}% 0 0)`;c.querySelector('.bar').style.left=pos+'%'}
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('#cmp');if(!c)return;const f=ev=>{const r=c.getBoundingClientRect();move((ev.clientX-r.left)/r.width*100)};f(e);const up=()=>{removeEventListener('pointermove',f);removeEventListener('pointerup',up)};addEventListener('pointermove',f);addEventListener('pointerup',up)});
+$('#picker').onclick=e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;show()}};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x==b));show()});
+function frame(f){$('#frame').className='frame '+f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==f))}
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>frame(b.dataset.f));
+// grid
+let filt='all';const F=[['all','Todos'],['cmp','Con comparativa'],['wip','Pendientes de revisión'],['nop','Sin versión previa confirmada']];
+$('#filters').innerHTML=F.map(([k,t])=>`<button class="chip" data-k="${k}" aria-pressed="${k=='all'}">${t}</button>`).join('');
+$('#filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.k;document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x==b));grid()};
+function grid(){const l=items.filter(i=>filt=='all'||(filt=='cmp'&&i.before)||(filt=='wip'&&WIP[i.char])||(filt=='nop'&&!i.before));
+ $('#grid').innerHTML=l.length?l.map(i=>`<div class="card" tabindex="0" data-k="${i.key}"><div class="im">${img(i.now)}</div><div class="tx"><b>${i.title}</b>
+ ${i.before?'<span class="badge b-ok">Con comparativa</span>':'<span class="badge b-no">Sin versión previa confirmada</span>'}${WIP[i.char]?`<span class="badge b-wip" title="${WIP[i.char]}">Pendiente de revisión</span>`:''}
+ <div class="meta">${i.extra}</div></div></div>`).join(''):'<div class="empty">Nada en este filtro.</div>'}
+$('#grid').onclick=e=>{const c=e.target.closest('.card');if(c)open(c.dataset.k)};
+$('#grid').onkeydown=e=>{if(e.key=='Enter'){const c=e.target.closest('.card');if(c)open(c.dataset.k)}};
+// modal
+let z=1;const dlg=$('#dlg');
+function open(k){const i=items.find(x=>x.key==k);$('#dt').textContent=i.title+(WIP[i.char]?' — '+WIP[i.char]:'');$('#di').hidden=false;$('#di').src=i.now;z=1;setz();dlg.showModal()}
+function setz(){const d=$('#di');d.style.width=(z*100)+'%';d.style.maxWidth=z<=1?'100%':'none';d.style.maxHeight=z<=1?'100%':'none'}
+$('#zi').onclick=()=>{z=Math.min(8,z*1.5);setz()};$('#zo').onclick=()=>{z=Math.max(.25,z/1.5);setz()};$('#z1').onclick=()=>{z=1;setz()};
+$('#px').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!='true';e.target.setAttribute('aria-pressed',on);$('#mv').classList.toggle('pix',on)};
+$('#dx').onclick=()=>dlg.close();
+$('#mv').addEventListener('wheel',e=>{e.preventDefault();z=Math.max(.25,Math.min(8,z*(e.deltaY<0?1.15:1/1.15)));setz()},{passive:false});
+addEventListener('keydown',e=>{if(dlg.open)return;if(e.key=='1')frame('f169');if(e.key=='2')frame('f916');if(e.key=='ArrowRight'){cur=(cur+1)%pairs.length;show()}if(e.key=='ArrowLeft'){cur=(cur-1+pairs.length)%pairs.length;show()}});
+$('#inv').innerHTML='<tr><th>Archivo</th><th>Tamaño px</th><th>KB</th><th>Modificado</th><th>md5</th><th>Commits</th><th>Previa</th></tr>'+DATA.chars.map(c=>`<tr><td>${c.id}.png</td><td>${c.info.w}×${c.info.h}</td><td>${c.info.kb}</td><td>${c.info.mtime}</td><td>${c.info.md5}</td><td>${c.commits}</td><td>${c.before?'sí':'no'}</td></tr>`).join('');
+show();grid();
+</script></body></html>

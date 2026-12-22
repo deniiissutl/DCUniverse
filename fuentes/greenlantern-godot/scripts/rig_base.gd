@@ -194,6 +194,17 @@ static func sprite(path: String) -> Texture2D:
 	return _tex_cache[path]
 
 
+## Mancha redonda de borde difuso (humo, resplandores): sustituye a draw_circle donde el
+## borde duro cantaba. `r` es el radio aparente. Mezcla normal, no aditiva.
+static func mancha(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	var g: Texture2D = sprite("res://assets/art/glow.png")
+	if g == null:
+		ci.draw_circle(c, r, col)
+		return
+	var h: float = r * 1.8
+	ci.draw_texture_rect(g, Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false, col)
+
+
 ## Medidas en unidades de juego de cada PNG: [ancho, margen sobre la articulación].
 const LIMB_TEX := {"upper_arm": [26.0, 11.0], "forearm": [30.0, 13.0], "thigh": [32.0, 13.0], "shin": [28.0, 10.0]}
 

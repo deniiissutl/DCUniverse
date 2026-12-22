@@ -38,6 +38,10 @@ var cloth_dk := FLIGHT_DK
 var cloth_hi := FLIGHT_HI
 var belt := LEATHER
 var patch_on: bool = true
+## Casco de vuelo y máscara de oxígeno (Hal en la cabina del caza): cambia la cabeza por
+## `head__casco.png` (`herramientas/casco_hal.py`, que da las anclas); sin PNG, casco vectorial.
+var casco: bool = false
+const CASCO := [Vector2(65.8, 148.5), Vector2(65.8, 301.8)]
 var hand_col := SKIN
 var _t: float = 0.0
 ## Cuánto baja la cabeza PNG respecto a la articulación (unidades de juego); la figura
@@ -62,6 +66,10 @@ var orden_brazo: Array = ["upper_arm", "forearm"]
 var orden_brazo_l: Array = ["upper_arm", "forearm"]
 ## Usa las piezas PNG del traje de Hal (las subclases con otro aspecto lo apagan).
 var piezas: bool = true
+## Sin traje, usa las piezas PNG del mono de piloto (`assets/art/hal_piloto/`); los civiles,
+## que visten otros colores, lo apagan y siguen en vectores.
+var ropa_png: bool = true
+const ROPA := "hal_piloto"
 ## Carpeta de piezas propias del personaje (`assets/art/<carpeta>/`). Solo las piezas que
 ## están en `anclas_propias` (y tienen PNG) salen de ahí; el resto usa las de Hal.
 var carpeta: String = "hal"
@@ -120,7 +128,7 @@ func _compute_joints() -> void:
 	super._compute_joints()
 	var fw: Vector2 = J["fwd"]
 	var dn: Vector2 = -(J["up"] as Vector2)
-	if piezas and _ps(0.12):
+	if piezas and (_ps(0.12) or _ropa()):
 		var off: Vector2 = -fw * SHOULDER_BACK + fw * hombro_off.x + dn * hombro_off.y
 		for k in ["shoulder", "l_elbow", "l_hand", "r_elbow", "r_hand"]:
 			J[k] = (J[k] as Vector2) + off
@@ -205,7 +213,8 @@ func _draw_body() -> void:
 	# con piezas, cabeza y pierna delantera van debajo del torso: el cuello del traje
 	# tapa el corte del cuello del PNG y la cadera, la parte alta del muslo (salvo que el
 	# montaje a mano las ponga encima)
-	var con: bool = piezas and _ps(0.86)
+	var ropa: bool = _ropa()
+	var con: bool = piezas and (_ps(0.86) or ropa)
 	var cabeza_bajo: bool = con and not cabeza_encima
 	var pierna_bajo: bool = con and not pierna_encima
 	if cabeza_bajo:
@@ -225,12 +234,23 @@ func _ps(th: float) -> bool:
 	return suited and suit_k >= th
 
 
+## ¿Lo que aún no lleva el traje se dibuja con las piezas del mono de piloto?
+func _ropa() -> bool:
+	return piezas and ropa_png and RigBase.sprite("res://assets/art/%s/torso.png" % ROPA) != null
+
+
 func _c(col: Color, back: bool) -> Color:
 	return col.darkened(0.32) if back else col
 
 
 func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 	if not _ps(0.68 if back else 0.58):
+		if _ropa() and not outline_pass:
+			var dc: float = back_dark if back else 0.0
+			_pieza("thigh", P, K, dc, ROPA)
+			_pieza("shin", K, F, dc, ROPA)
+			_pieza("boot", F - (F - K).normalized() * 10.0, F, dc, ROPA)
+			return
 		cap(P, K, 12.0, 9.5, _c(cloth, back))
 		cap(K, F, 9.5, 7.5, _c(cloth, back))
 		var bt: Vector2 = K.lerp(F, 0.62)
@@ -264,14 +284,20 @@ func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 
 func _arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
 	if not _ps(0.3 if back else 0.12):
-		cap(S, E, 10.5, 9.0, _c(cloth, back))
-		cap(E, Hd, 9.0, 7.5, _c(cloth, back))
 		var dd: Vector2 = (Hd - E).normalized()
 		var nn: Vector2 = dd.orthogonal()
-		if patch_on and not back and not outline_pass:
-			# parche naranja del hombro
-			draw_circle(S.lerp(E, 0.3) + nn * 2.0, 5.0, shade(PATCH))
-		draw_hand(Hd, dd, 8.0, _c(hand_col, back))
+		if _ropa() and not outline_pass:
+			var ld: String = "_l" if back else ""
+			var dc: float = back_dark if back else 0.0
+			_pieza("upper_arm" + ld, S, E, dc, ROPA)
+			_pieza("forearm" + ld, E, Hd, dc, ROPA)
+		else:
+			cap(S, E, 10.5, 9.0, _c(cloth, back))
+			cap(E, Hd, 9.0, 7.5, _c(cloth, back))
+			if patch_on and not back and not outline_pass:
+				# parche naranja del hombro
+				draw_circle(S.lerp(E, 0.3) + nn * 2.0, 5.0, shade(PATCH))
+			draw_hand(Hd, dd, 8.0, _c(hand_col, back))
 		if wears_ring and not back and not outline_pass:
 			var rq: Vector2 = Hd + dd * 6.0 + nn * 3.0
 			draw_circle(rq, 4.2 + ring_glow * 3.0, Color(RING, 0.3 + ring_glow * 0.6))
@@ -315,6 +341,8 @@ func _torso() -> void:
 		C + fw * 17.0 - up * 16.0, C + fw * 15.0 + up * 2.0, C + fw * 8.0 + up * 8.0,
 		C - fw * 10.0 + up * 7.0, C - fw * 16.0 - up * 8.0, P - fw * 14.0 + up * 26.0])
 	if not _ps(0.42):
+		if _ropa() and _pieza("torso", C, P, 0.0, ROPA):
+			return
 		poly(body, cloth)
 		if outline_pass:
 			return
@@ -348,17 +376,41 @@ func _torso() -> void:
 	line(C + fw * 15.0 - up * 2.0, C + fw * 16.5 - up * 14.0, GREEN_HI, 2.0)
 
 
+## Casco blanco con franja naranja, visera subida, auricular y barbuquejo: deja la cara libre.
+func _casco(H: Vector2, hu: Vector2, hf: Vector2, r: float) -> void:
+	var q := func(x: float, y: float) -> Vector2: return H + (hf * x + hu * y) * r
+	var shell := PackedVector2Array()
+	# de la frente a la nuca por arriba, y vuelta por delante de la oreja
+	for i in 13:
+		var a: float = lerpf(0.42, PI + 0.55, i / 12.0)
+		shell.append(q.call(-0.1 + cos(a) * 1.2, 0.22 + sin(a) * 1.18))
+	shell.append(q.call(-0.35, -0.62))
+	shell.append(q.call(0.12, -0.3))
+	shell.append(q.call(0.2, 0.4))
+	poly(shell, Color("#dfe3e2"))
+	line(q.call(-0.95, 0.95), q.call(0.35, 1.28), PATCH, 3.0)
+	poly(PackedVector2Array([q.call(0.3, 1.22), q.call(0.85, 0.98), q.call(1.1, 0.62), q.call(0.45, 0.7)]), Color("#27333c"))
+	draw_circle(q.call(-0.12, 0.0), r * 0.34, shade(Color("#3a444b")))
+	line(q.call(0.0, -0.35), q.call(0.5, -0.85), Color("#3a444b"), 2.0)
+
+
 func _head() -> void:
 	var C: Vector2 = J["chest"]
 	var hu: Vector2 = J["head_up"]
 	var H: Vector2 = J["head"]
-	if piezas and _ps(0.86):
+	if piezas and (_ps(0.86) or _ropa()):
 		# la cabeza PNG trae su propio cuello: se baja para que asiente en el cuello
 		# del traje (también el halo, para que lo siga)
 		H -= hu * NECK_DROP
 	var hf := Vector2(-hu.y, hu.x)
 	var r: float = head_r
 	if _ps(0.86) and _pieza("head", H, H - hu * r):
+		return
+	if casco and not _ps(0.86) and _ropa() and _pieza("head__casco", H, H - hu * r, 0.0, ROPA):
+		return
+	if not _ps(0.86) and _ropa() and _pieza("head", H, H - hu * r, 0.0, ROPA):
+		if casco:
+			_casco(H, hu, hf, r)
 		return
 	# cuello
 	cap(C + J["up"] * 2.0, H - hu * r * 0.6, 6.5, 6.0, SKIN)
@@ -389,13 +441,14 @@ func _head() -> void:
 
 ## Dibuja una pieza del traje haciendo coincidir sus dos anclas con `a` y `b`.
 ## Devuelve false si no hay que usarla (pasada del halo vectorial o PNG ausente).
-func _pieza(part: String, a: Vector2, b: Vector2, darken: float = 0.0) -> bool:
+## `ropa` = carpeta del mono de piloto, en vez de las piezas del traje.
+func _pieza(part: String, a: Vector2, b: Vector2, darken: float = 0.0, ropa: String = "") -> bool:
 	if outline_pass or not piezas:
 		return false
-	var t: Texture2D = _tex_pieza(part)
+	var t: Texture2D = _tex_pieza(part) if ropa == "" else RigBase.sprite("res://assets/art/%s/%s.png" % [ropa, part])
 	if t == null:
 		return false
-	draw_set_transform_matrix(_xf_pieza(part, a, b))
+	draw_set_transform_matrix(_xf_pieza(part, a, b, ropa))
 	draw_texture(t, Vector2.ZERO, _tex_mod(darken))
 	draw_set_transform_matrix(body_xf)
 	return true
@@ -407,6 +460,11 @@ func _tex_pieza(part: String) -> Texture2D:
 		var v: Texture2D = RigBase.sprite("res://assets/art/%s/head__%s.png" % [dir, expresion])
 		if v != null:
 			return v
+	if part == "forearm" and not wears_ring:
+		# el anillo ya no está en su mano (Abin Sur, cuando busca a Hal)
+		var sin: Texture2D = RigBase.sprite("res://assets/art/%s/forearm__sin.png" % dir)
+		if sin != null:
+			return sin
 	return RigBase.sprite("res://assets/art/%s/%s.png" % [dir, part])
 
 
@@ -418,8 +476,14 @@ func _carpeta_de(part: String) -> String:
 	return "hal"
 
 
-func _xf_pieza(part: String, a: Vector2, b: Vector2) -> Transform2D:
-	var anc: Array = anclas_propias[part] if _carpeta_de(part) != "hal" else PIEZAS[part]
+func _xf_pieza(part: String, a: Vector2, b: Vector2, ropa: String = "") -> Transform2D:
+	var anc: Array
+	if part == "head__casco":
+		anc = CASCO
+	elif ropa != "":
+		anc = PiezasLanterns.ANCLAS[ropa][part]
+	else:
+		anc = anclas_propias[part] if _carpeta_de(part) != "hal" else PIEZAS[part]
 	var pa: Vector2 = anc[0]
 	var pb: Vector2 = anc[1]
 	var ds: Vector2 = pb - pa

@@ -3,13 +3,17 @@ extends RefCounted
 ## Sistema de VUELO: circuitos con maniobras (Prioridad 1).
 ## Un circuito es una serie de puertas en el espacio 2.5D que se cruzan en
 ## orden y contra reloj. Cada puerta pide una maniobra:
-##   "aro"   · pasar por dentro (altura de la puerta ± 110).
+##   "aro"   · atravesarlo en pantalla (cuerpo de Hal contra el aro), a cualquier profundidad.
 ##   "bajo"  · pasar por DEBAJO de una barrera (alt < altura de la puerta).
 ##   "alto"  · pasar por ENCIMA de un muro (alt > altura de la puerta).
 ## Cruzar una puerta sin la maniobra correcta cuenta como fallo de esa puerta
 ## (hay que volver a pasarla). Si se acaba el tiempo, el circuito se reinicia.
 
 const VERDE := Color(0.5, 1.0, 0.7)
+const CUERPO := 90.0          # centro del cuerpo de Hal sobre sus pies
+# cuánto puede quedar el centro del cuerpo por debajo / por encima del centro del aro
+const ARO_DEBAJO := 150.0     # radio del aro (110) más lo que asoma el cuerpo
+const ARO_ENCIMA := 200.0     # los pies llegan hasta el borde de arriba
 
 
 ## `gates`: [[x, z, alt, tipo], ...]. `limit` = segundos (0 = sin límite).
@@ -70,9 +74,11 @@ class Circuito extends Node:
 					on_fail.call()
 				return
 		var g: Puerta = gates[idx]
-		# cruce del plano de la puerta (en cualquier sentido)
-		if signf(_px - g.wx) != signf(h.wx - g.wx) and absf(h.wz - g.wz) < 110.0:
-			if g.accepts(h.alt):
+		# cruce del plano de la puerta (en cualquier sentido). En el aro no se mira la
+		# profundidad: manda lo que se ve en pantalla (ver Puerta.accepts)
+		var aro: bool = g.kind == "aro"
+		if signf(_px - g.wx) != signf(h.wx - g.wx) and (aro or absf(h.wz - g.wz) < 110.0):
+			if g.accepts(h):
 				g.state = "done"
 				g.flash = 1.0
 				level.burst("ring", g.wx, g.wz, g.alt, VERDE, 1.2)
@@ -88,7 +94,7 @@ class Circuito extends Node:
 						on_done.call()
 				else:
 					gates[idx].state = "next"
-			elif absf(h.alt - g.alt) < 420.0:
+			elif absf(g.desvio(h) if aro else h.alt - g.alt) < 420.0:
 				g.flash = 1.0
 				g.state = "miss"
 				Sfx.play("hurt", -10.0, 0.1, 1.3)
@@ -108,13 +114,18 @@ class Puerta extends Actor:
 	var flash: float = 0.0
 	var _t: float = 0.0
 
-	func accepts(a: float) -> bool:
+	func accepts(h: Actor) -> bool:
 		match kind:
 			"bajo":
-				return a < alt
+				return h.alt < alt
 			"alto":
-				return a > alt
-		return absf(a - alt) < 110.0
+				return h.alt > alt
+		var d: float = desvio(h)
+		return d > -ARO_DEBAJO and d < ARO_ENCIMA
+
+	## Cuánto queda en pantalla el cuerpo de Hal por encima del centro de la puerta.
+	func desvio(h: Actor) -> float:
+		return Actor.screen_y(wz, alt) - Actor.screen_y(h.wz, h.alt + CUERPO)
 
 	func _process(delta: float) -> void:
 		_t += delta

@@ -27,7 +27,7 @@ FONT_B = os.path.join(GL, "fonts", "Inter-Bold.otf")
 FONT_R = os.path.join(GL, "fonts", "Inter-Regular.otf")
 FPS = 30
 GREEN = (70, 255, 140)
-URL = "dcuniverse.esteveabietardenis.workers.dev"
+URL = "dcmultiverse.app"
 LEGAL = "Juego fan sin ánimo de lucro · Green Lantern y DC © DC Comics / Warner Bros. Discovery"
 
 CLIPS_GUIONES = {

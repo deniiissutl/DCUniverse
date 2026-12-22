@@ -91,8 +91,10 @@ def validar(personaje: str, anclas: dict, huesos: dict) -> list:
             continue  # pieza vacía a propósito (montaje: la tapa otra pieza)
         if al[0].any() or al[-1].any() or al[:, 0].any() or al[:, -1].any():
             fallos.append("%s/%s: la pieza toca el borde del PNG (sin margen)" % (personaje, pieza))
+        # el pie de la espinilla cae bajo su PNG (lo tapa la bota): en la de Hal, 76 px
+        bajo = 80 if pieza == "shin" else 40
         for p in (a, b):
-            if not montado and not (-40 <= p[0] <= w + 40 and -40 <= p[1] <= h + 40):
+            if not montado and not (-40 <= p[0] <= w + 40 and -40 <= p[1] <= h + bajo):
                 fallos.append("%s/%s: ancla %s fuera del PNG %dx%d" % (personaje, pieza, p, w, h))
         if pieza != "head" and not montado:
             d = ndimage.distance_transform_edt(~opaco)

@@ -295,7 +295,7 @@ func _draw_wreck(g: Texture2D) -> void:
 	# humo
 	for i in 5:
 		var k: float = fmod(t * 0.25 + i * 0.2, 1.0)
-		draw_circle(Vector2(140 + i * 12.0, -200 - k * 380.0), 30.0 + k * 60.0, Color(0.12, 0.12, 0.14, 0.4 * (1.0 - k)))
+		RigBase.mancha(self, Vector2(140 + i * 12.0, -200 - k * 380.0), 42.0 + k * 74.0, Color(0.23, 0.25, 0.31, 0.85 * (1.0 - k)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

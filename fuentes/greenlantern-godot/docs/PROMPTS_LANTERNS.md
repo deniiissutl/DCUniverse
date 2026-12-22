@@ -13,6 +13,7 @@ Originales en `herramientas/origen/<personaje>/`, sobre fondo negro:
 | Tomar-Re, Salaak | `<p>_figura.png` | Cabeza recortada de la figura con los cortes de Hal; cuerpo de Hal |
 | Kilowog | `kilowog_figura.png`, `kilowog_piezas_hoja.png`, `kilowog_brazo_izq.png` | Piezas propias |
 | Arisia, Katma Tui | `<p>_figura_v3.png` (la buena), `<p>_piezas_hoja.png`, `<p>_referencia.png` | Piezas propias |
+| Hal piloto, Abin Sur (Capítulo 1) | `<p>_figura.png`, `<p>_piezas_hoja.png` (plantilla v3) | Piezas propias con los huesos de Hal |
 | Ch'p, G'nort | `<p>_figura.png`, `<p>_piezas_hoja.png`, `<p>_referencia.png` | Piezas propias |
 
 Pasos de cada personaje:

@@ -22,7 +22,7 @@ for f in ("Inter-Bold.otf", "Inter-Regular.otf", "Cinzel.ttf"):
     shutil.copy(os.path.join(ROOT, "fuentes", "batman-godot", "fonts", f), os.path.join(WORK, f))
 shutil.copy(os.path.join(ROOT, "Imagenes", "Compartir", "og_batman_begins.jpg"), os.path.join(WORK, "tarjeta.jpg"))
 
-URL = "dcuniverse.esteveabietardenis.workers.dev"
+URL = "dcmultiverse.app"
 END = 3.2  # segundos de la tarjeta final
 
 # segmentos: ("clip", archivo, inicio, duración, recorte x) o ("img", ruta, duración)

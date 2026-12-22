@@ -33,6 +33,17 @@ func setup(tabs: Array, current_id: String) -> void:
 			changed.emit(b.id))
 		add_child(b)
 		buttons.append(b)
+	# ← → van a la siguiente pestaña activa: con varias desactivadas en medio, el
+	# foco automático saltaba al contenido
+	var prev: _Tab = null
+	for b: _Tab in buttons:
+		if not b.enabled:
+			continue
+		b.focus_neighbor_right = NodePath(".")
+		if prev != null:
+			prev.focus_neighbor_right = prev.get_path_to(b)
+			b.focus_neighbor_left = b.get_path_to(prev)
+		prev = b
 
 
 func button_for(id: String) -> Button:

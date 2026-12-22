@@ -1,0 +1,107 @@
+[gd_scene format=3 uid="uid://dwcwqxck7spla"]
+
+[ext_resource type="Texture2D" uid="uid://clk6fxbrfcoef" path="res://herramientas/montaje/hal_piloto_referencia.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://r4jonl6hlss2" path="res://assets/art/hal_piloto/upper_arm_l.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://dhkidwimrikq5" path="res://assets/art/hal_piloto/forearm_l.png" id="3"]
+[ext_resource type="Texture2D" uid="uid://cd4y3jkj8ide7" path="res://assets/art/hal_piloto/head.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://stpdg73y261" path="res://assets/art/hal_piloto/thigh.png" id="5"]
+[ext_resource type="Texture2D" uid="uid://b0n4xwq38fpme" path="res://assets/art/hal_piloto/shin.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://b4wgyvxbou11g" path="res://assets/art/hal_piloto/boot.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://bnyw3gcfa200" path="res://assets/art/hal_piloto/torso.png" id="8"]
+[ext_resource type="Texture2D" uid="uid://bfksluagj06rq" path="res://assets/art/hal_piloto/upper_arm.png" id="9"]
+[ext_resource type="Texture2D" uid="uid://c5vwbfuk7o8h4" path="res://assets/art/hal_piloto/forearm.png" id="10"]
+
+[node name="Montaje_hal_piloto" type="Node2D" unique_id=1861976696]
+
+[node name="referencia" type="Sprite2D" parent="." unique_id=524771224]
+modulate = Color(1, 1, 1, 0.5)
+position = Vector2(310.22, 130.92)
+scale = Vector2(0.9161, 0.9161)
+texture = ExtResource("1")
+centered = false
+metadata/_edit_lock_ = true
+
+[node name="upper_arm_l" type="Sprite2D" parent="." unique_id=1859491886]
+position = Vector2(1259.0001, 387.00003)
+rotation = -0.04712389
+scale = Vector2(1.0864, 1.0864)
+texture = ExtResource("2")
+centered = false
+
+[node name="forearm_l" type="Sprite2D" parent="upper_arm_l" unique_id=825557968]
+position = Vector2(23.565308, 126.27194)
+rotation = 0.18723999
+scale = Vector2(0.96980846, 0.96980846)
+texture = ExtResource("3")
+centered = false
+
+[node name="thigh_atras" type="Sprite2D" parent="." unique_id=1851735220]
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+position = Vector2(1213, 610)
+rotation = -0.008929984
+scale = Vector2(1.0044202, 1.0044202)
+texture = ExtResource("5")
+centered = false
+
+[node name="shin_atras" type="Sprite2D" parent="thigh_atras" unique_id=1580271004]
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+position = Vector2(-1.2526855, 237.26953)
+rotation = -0.039899994
+scale = Vector2(0.8224446, 0.8224446)
+texture = ExtResource("6")
+centered = false
+
+[node name="boot_atras" type="Sprite2D" parent="thigh_atras" unique_id=306250053]
+self_modulate = Color(0.75, 0.75, 0.75, 1)
+position = Vector2(13.9904785, 288.5417)
+rotation = 0.008929999
+scale = Vector2(0.97607577, 0.97607577)
+texture = ExtResource("7")
+centered = false
+
+[node name="torso" type="Sprite2D" parent="." unique_id=195262746]
+position = Vector2(1150.07, 339.46)
+scale = Vector2(0.97973, 0.97973)
+texture = ExtResource("8")
+centered = false
+
+[node name="head" type="Sprite2D" parent="." unique_id=242704076]
+position = Vector2(1207, 207.36)
+scale = Vector2(0.9294869, 0.9790385)
+texture = ExtResource("4")
+centered = false
+
+[node name="thigh" type="Sprite2D" parent="." unique_id=1035161197]
+position = Vector2(1159, 611)
+rotation = -0.00893
+scale = Vector2(1.00442, 1.00442)
+texture = ExtResource("5")
+centered = false
+
+[node name="shin" type="Sprite2D" parent="thigh" unique_id=322596637]
+position = Vector2(-1.2526855, 237.26953)
+rotation = -0.039899997
+scale = Vector2(0.82244474, 0.82244474)
+texture = ExtResource("6")
+centered = false
+
+[node name="boot" type="Sprite2D" parent="thigh" unique_id=1062285791]
+position = Vector2(13.990601, 288.5417)
+rotation = 0.00893
+scale = Vector2(0.9760757, 0.9760757)
+texture = ExtResource("7")
+centered = false
+
+[node name="upper_arm" type="Sprite2D" parent="." unique_id=572369876]
+position = Vector2(1123, 385)
+rotation = -0.21816616
+scale = Vector2(1.0261, 1.0261)
+texture = ExtResource("9")
+centered = false
+
+[node name="forearm" type="Sprite2D" parent="upper_arm" unique_id=305851525]
+position = Vector2(19.880371, 130.8883)
+rotation = 0.33804002
+scale = Vector2(0.97516805, 0.97516805)
+texture = ExtResource("10")
+centered = false

@@ -1,16 +1,15 @@
 extends Control
-## Pantalla de título: cielo tormentoso, horizonte, lluvia, menú principal.
+## Pantalla de título: menú principal y capítulos sobre TitleBackground.
 
 const GOLD := Color("#C9A24B")
 const STEEL := Color("#8FB3C4")
 
 var menu: VBoxContainer
-var deco: Control
+var background: TitleBackground
 var fade: ColorRect
 var _t: float = 0.0
 var _flash: float = 0.0
 var _next_flash: float = 4.0
-var sky_mat: ShaderMaterial
 var controls_panel: PanelContainer
 var chapters_panel: PanelContainer
 var chapter_selector: ChapterSelector
@@ -27,35 +26,8 @@ func _ready() -> void:
 	get_tree().paused = false
 	GameState.reset_time()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var sky := ColorRect.new()
-	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sky_mat = ShaderMaterial.new()
-	sky_mat.shader = load("res://scenes/shaders/sky.gdshader")
-	sky_mat.set_shader_parameter("moon_pos", Vector2(0.955, 0.36))   # fuera del panel de capítulos
-	sky.material = sky_mat
-	add_child(sky)
-
-	deco = Control.new()
-	deco.set_anchors_preset(Control.PRESET_FULL_RECT)
-	deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	deco.draw.connect(_draw_deco)
-	add_child(deco)
-
-	var rain := CPUParticles2D.new()
-	rain.amount = 900
-	rain.lifetime = 0.8
-	rain.preprocess = 1.0
-	rain.position = Vector2(1000, -60)
-	rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	rain.emission_rect_extents = Vector2(1300, 10)
-	rain.direction = Vector2(-0.15, 1.0)
-	rain.spread = 2.0
-	rain.initial_velocity_min = 1600.0
-	rain.initial_velocity_max = 2000.0
-	rain.texture = FX.streak_texture()
-	rain.particle_flag_align_y = true
-	rain.color = Color(0.68, 0.76, 0.86, 0.3)
-	add_child(rain)
+	background = TitleBackground.new()
+	add_child(background)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -419,87 +391,11 @@ func _process(delta: float) -> void:
 		_flash = 1.0
 		get_tree().create_timer(0.8).timeout.connect(func() -> void: AudioManager.play("thunder", Vector2.INF, -6.0))
 	_flash = maxf(0.0, _flash - delta * 2.5)
-	sky_mat.set_shader_parameter("flash", _flash * (0.6 + 0.4 * sin(_t * 40.0)))
-	sky_mat.set_shader_parameter("cam_x", _t * 30.0)
-	deco.queue_redraw()
+	background.flash = _flash * (0.6 + 0.4 * sin(_t * 40.0))
 	_sound_refresh -= delta
 	if _sound_refresh <= 0.0:
 		_sound_refresh = 1.0
 		_refresh_sound()
-
-
-func _draw_deco() -> void:
-	var s: Vector2 = deco.size
-	_draw_bat_signal(s)
-	var r := RandomNumberGenerator.new()
-	r.seed = 77
-	# dos capas de horizonte
-	for layer in 2:
-		var col: Color = Color("#0a0d14") if layer == 0 else Color("#05070b")
-		var base: float = s.y * (0.78 if layer == 0 else 0.9)
-		var x: float = -40.0
-		while x < s.x + 40.0:
-			var w: float = r.randf_range(60.0, 170.0)
-			var h: float = r.randf_range(120.0, 420.0) * (1.0 if layer == 0 else 0.7)
-			deco.draw_rect(Rect2(x, base - h, w, s.y), col)
-			if r.randf() < 0.25:
-				deco.draw_colored_polygon(PackedVector2Array([Vector2(x + w * 0.5 - 6, base - h), Vector2(x + w * 0.5, base - h - 90), Vector2(x + w * 0.5 + 6, base - h)]), col)
-			if layer == 0:
-				var wy: float = base - h + 16.0
-				while wy < base:
-					if r.randf() < 0.08:
-						deco.draw_rect(Rect2(x + r.randf_range(8, w - 14), wy, 6, 9), Color(0.85, 0.62, 0.32, 0.35))
-					wy += 20.0
-			x += w + r.randf_range(-10.0, 20.0)
-	# silueta original del protagonista sobre una cornisa
-	var c := Vector2(s.x * 0.94, s.y * 0.7)   # en el borde derecho, sin tapar el selector
-	deco.draw_rect(Rect2(c.x - 80, c.y + 8, 200, 30), Color("#06080c"))
-	var sway: float = sin(_t * 1.3) * 6.0
-	var cape := PackedVector2Array([c + Vector2(-14, -150), c + Vector2(18, -150), c + Vector2(40 + sway, 0), c + Vector2(-60 + sway * 1.4, 4), c + Vector2(-34 + sway, -40)])
-	deco.draw_colored_polygon(cape, Color("#04060a"))
-	deco.draw_colored_polygon(PackedVector2Array([c + Vector2(-22, -150), c + Vector2(22, -150), c + Vector2(16, -60), c + Vector2(-16, -60)]), Color("#070a0f"))
-	deco.draw_rect(Rect2(c + Vector2(-16, -62), Vector2(12, 64)), Color("#070a0f"))
-	deco.draw_rect(Rect2(c + Vector2(4, -62), Vector2(12, 64)), Color("#070a0f"))
-	deco.draw_circle(c + Vector2(0, -170), 17.0, Color("#070a0f"))
-	deco.draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -186), c + Vector2(-26, -172), c + Vector2(-12, -160)]), Color("#070a0f"))
-	var g: float = 0.7 + 0.3 * sin(_t * 2.0)
-	deco.draw_line(c + Vector2(2, -172), c + Vector2(15, -173), Color(0.56, 0.7, 0.77, 0.25 * g), 7.0)
-	deco.draw_line(c + Vector2(2, -172), c + Vector2(15, -173), Color(0.7, 0.85, 0.95, g), 2.0)
-
-
-
-## Bat-señal sutil en el cielo, entre el menú y el panel derecho: haz de luz
-## que sube desde la ciudad y se difumina en la niebla con la lluvia delante.
-func _draw_bat_signal(s: Vector2) -> void:
-	var tex: Texture2D = UIKit.logo_texture()
-	var k: float = 0.85 + 0.15 * sin(_t * 0.7) + _flash * 0.25   # respira y se aviva con los relámpagos
-	var src := Vector2(s.x * 0.5, s.y * 0.82)
-	var c := Vector2(s.x * 0.415, s.y * 0.135)   # hueco entre el emblema/menú y el panel, sobre el título
-	var rad := Vector2(118.0, 70.0)
-	# haz: triángulo con alfa que se desvanece hacia la base
-	var dir: Vector2 = (c - src).normalized()
-	var nrm := Vector2(-dir.y, dir.x)
-	var beam := PackedVector2Array([src - nrm * 14.0, src + nrm * 14.0, c + nrm * rad.x * 0.8, c - nrm * rad.x * 0.8])
-	var bc := PackedColorArray([Color(0.75, 0.8, 0.85, 0.0), Color(0.75, 0.8, 0.85, 0.0), Color(0.78, 0.83, 0.88, 0.045 * k), Color(0.78, 0.83, 0.88, 0.045 * k)])
-	deco.draw_polygon(beam, bc)
-	# halo difuso por capas en la niebla
-	for i in 6:
-		var f: float = 1.0 + i * 0.22
-		_ellipse(c, rad * f, Color(0.8, 0.84, 0.88, 0.028 * k / f))
-	_ellipse(c, rad, Color(0.82, 0.86, 0.9, 0.07 * k))
-	# murciélago recortado dentro del óvalo
-	if tex != null:
-		var w: float = rad.x * 1.5
-		var h: float = w * 468.0 / 896.0
-		deco.draw_texture_rect_region(tex, Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h)), Rect2(64, 22, 896, 468), Color(0.02, 0.03, 0.05, 0.28 * k))
-
-
-func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 40:
-		var a: float = TAU * float(i) / 40.0
-		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
-	deco.draw_colored_polygon(pts, col)
 
 
 ## Entrada del menú principal: solo texto; la activa (foco o ratón) en dorado

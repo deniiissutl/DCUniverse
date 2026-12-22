@@ -40,6 +40,7 @@ var progress := {
 	"cap7_done": false,
 	"cap8_done": false,
 	"cap5_side": [],          # historias opcionales completadas en el Capítulo 5
+	"expedientes": [],        # expedientes recogidos en Oa (ver scripts/expedientes.gd)
 	"best": {},               # misión -> {"rank": "A", "score": 12345}
 	"seen_files": [],
 }

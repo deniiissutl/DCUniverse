@@ -314,3 +314,64 @@ Las dos se ven en el cuadro de diálogo del propio juego. Para la A se grabó el
 - **`s2_antes_ahora`:** sigue como borrador privado. El 18 dic a las 18:00 ya está programado el Short de Batman del instituto.
 
 Responde a los primeros comentarios y fija uno con «¿A o B?» para animar la votación.
+
+---
+
+## Gameplay del capítulo 1 de Batman: Begins (vídeo largo de YouTube)
+
+Primer vídeo largo de gameplay, para ver si este formato funciona tan bien como los Shorts. Enseña el hub, el menú del juego y el capítulo 1 completo, sin cortes. Es horizontal, a 1920×1080 y 60 fps, y dura unos 4:30.
+
+- **Grabación original:** `videos/brutos/batmancap1.mkv`. No se sube a git.
+- **Cómo se regenera:** `python scripts/montar_gameplay_cap1.py`. Sale a `difusion/videos/gameplay_cap1/batman_cap1_gameplay.mp4`.
+- **Montaje:**
+  - **Hub y menú:** empieza con el paseo por el hub y sigue con el menú del juego. En la grabación el hub no tiene sonido, así que debajo suena `music_explore.ogg` del juego.
+  - **Final del capítulo:** corta en el rótulo «Capítulo 1 completado», que se queda congelado 3 s más. El arranque del capítulo 2 no sale.
+  - **Seis rótulos** arriba a la derecha, para no tapar los diálogos:
+    - Hub (0:01).
+    - «¿Tienes ideas? Recomendaciones o comentarios» (0:22).
+    - Presentación del capítulo 1 sobre el menú (0:57).
+    - «Suscríbete» (1:51).
+    - Enlace para jugar (2:51).
+    - «Proyecto en desarrollo, habrá mejoras» (3:41).
+  - **Pantalla final de 15 s** con la música del menú. Pide suscribirse, jugar gratis, apoyar el proyecto y dejar recomendaciones, y avisa de que habrá mejoras. La mitad derecha queda libre para los elementos de pantalla final de YouTube (botón de suscribirse y otro vídeo).
+
+**Título:** Batman: Begins | Capítulo 1 completo · Juego fan GRATIS en el navegador
+
+**Descripción:**
+
+```
+Te enseño el hub DC Multiverse, el menú y el capítulo 1 completo de Batman: Begins, un juego fan 2D de sigilo y combate que se juega gratis en el navegador, sin descargar nada, en PC y móvil.
+
+▶ Juega gratis: https://www.dcmultiverse.app/
+▶ También en itch.io: https://deniiissutl.itch.io/batman-begins-fan-game
+☕ Apoya el proyecto: https://buymeacoffee.com/deniiissutl
+
+El proyecto sigue en desarrollo: habrá nuevas versiones, mejoras y más capítulos. Déjame en los comentarios qué mejorarías, qué te ha gustado y qué te gustaría ver. Leo todas las recomendaciones.
+
+Si te ha gustado, suscríbete y dale a me gusta para no perderte los siguientes capítulos.
+
+Capítulos
+0:00 El hub DC Multiverse
+0:54 Menú del juego
+1:11 El teatro y el callejón
+2:19 Santuario de la Liga de las Sombras
+2:50 Prueba 1: sigilo en el santuario
+3:24 Prueba 2: duelo con Henri Ducard
+4:09 Final del capítulo 1
+
+Código y arte hechos con ayuda de Claude; historia y dirección mías. Hecho en Godot 4.
+Proyecto fan sin ánimo de lucro. Batman y DC © DC Comics / Warner Bros. Discovery.
+
+#batman #gameplay #fangame #indiegame #godot #juegosgratis
+```
+
+**Comentario fijado:**
+
+```
+¿Qué le mejorarías al juego? Estoy preparando nuevas versiones y más capítulos, así que todas las ideas cuentan 👇 Juega gratis aquí: https://www.dcmultiverse.app/
+```
+
+**Ajustes al subir:**
+- Miniatura: un fotograma del duelo o del santuario con el texto «CAPÍTULO 1».
+- Pantalla final: plantilla con «Suscribirse» y «Vídeo más reciente», colocada sobre la mitad derecha.
+- Añadir el vídeo a una lista «Batman: Begins».

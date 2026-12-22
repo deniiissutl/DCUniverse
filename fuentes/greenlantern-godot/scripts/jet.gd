@@ -16,11 +16,20 @@ const SIZE := 2.0
 ## Elevación del fuselaje para que el ala no se hunda en el suelo al aparcar.
 const LIFT := -26.0
 ## Escalerilla de embarque (aparcado): pie y cima en coordenadas del dibujo
-## (sin escalar). LADDER_H es la altura que sube Hal; SEAT_DX, la x del asiento.
+## (sin escalar), y número de tramos entre peldaños.
 const LADDER_FOOT := Vector2(30, 42)
 const LADDER_TOP := Vector2(44, -14)
-const LADDER_H := (LADDER_FOOT.y - LADDER_TOP.y) * SIZE
-const SEAT_DX := 56.0 * SIZE
+const RUNGS := 7
+## Borde de la cabina por donde entra Hal y marco del parabrisas donde se agarra.
+const RIM := Vector2(56, -19)
+const FRAME := Vector2(80, -36)
+## Asiento: dónde cae la cadera del piloto y su escala respecto al dibujo (la que iguala
+## su tamaño con el de Hal de pie junto al caza).
+const SEAT := Vector2(54, 4.5)
+const PILOT_K := 0.53
+## Postura del piloto sentado, con las manos en los mandos.
+const SEATED := {"lean": -0.06, "head": 0.04, "l_sh": 0.55, "l_el": 1.0, "r_sh": 0.45, "r_el": 1.05,
+	"l_hip": 1.7, "l_knee": 0.12, "r_hip": 1.75, "r_knee": 0.12, "drop": 0.0}
 
 var pilot: Hal = null
 var trouble: float = 0.0
@@ -31,6 +40,10 @@ var engine_on: bool = false
 var seated: bool = false
 ## Escalerilla puesta junto a la cabina (introducción).
 var ladder: bool = false
+## 1 = escalerilla desplegada; 0 = recogida en el fuselaje.
+var ladder_k: float = 1.0
+## Hal dentro de la cabina: el mismo personaje (con casco), dibujado detrás del fuselaje.
+var piloto: HalRig
 ## Orden de dibujo: el caza de Hal va delante de todo; los aparcados de la
 ## base, detrás de los personajes.
 var layer_z: int = 200
@@ -44,6 +57,15 @@ func _ready() -> void:
 	shadow_r = 90.0 * SIZE
 	shadow_alpha = 0.3
 	z_index = layer_z
+	piloto = HalRig.new()
+	piloto.suited = false
+	piloto.wears_ring = false
+	piloto.casco = true
+	piloto.show_behind_parent = true
+	piloto.set_pose(SEATED)
+	piloto.snap_pose()
+	piloto.visible = false
+	add_child(piloto)
 
 
 func _process(delta: float) -> void:
@@ -67,15 +89,30 @@ func _process(delta: float) -> void:
 	_smoke = _smoke.filter(func(s): return s[2] < 1.2)
 	sync_pos()
 	z_index = layer_z
+	piloto.visible = pilot != null or seated
+	if piloto.visible:
+		piloto.transform = _xf() * Transform2D(0.0, Vector2(PILOT_K, PILOT_K), 0.0, SEAT)
+
+
+## Transformación del dibujo: elevación, cabeceo, tamaño y tonel.
+func _xf() -> Transform2D:
+	var sy: float = cos(_roll)
+	if absf(sy) <= 0.15:
+		sy = 0.15 * signf(sy if sy != 0.0 else 1.0)
+	return Transform2D(_pitch, Vector2(SIZE, SIZE * sy), 0.0, Vector2(0, LIFT))
+
+
+## Punto del dibujo (sin escalar) en coordenadas del mundo.
+func punto(v: Vector2) -> Vector2:
+	return position + (_xf() * v) * depth_scale()
 
 
 func _draw() -> void:
 	super()
 	for s in _smoke:
 		var k: float = float(s[2]) / 1.2
-		draw_circle(s[0], float(s[1]) * (1.0 + k * 1.5), Color(0.15, 0.14, 0.16, 0.45 * (1.0 - k)))
-	var sy: float = cos(_roll)
-	draw_set_transform(Vector2(0, LIFT), _pitch, Vector2(SIZE, SIZE * (sy if absf(sy) > 0.15 else 0.15 * signf(sy if sy != 0.0 else 1.0))))
+		RigBase.mancha(self, s[0], float(s[1]) * (1.1 + k * 1.6), Color(0.15, 0.14, 0.16, 0.6 * (1.0 - k)))
+	draw_set_transform_matrix(_xf())
 	# llama del motor
 	if pilot != null or engine_on:
 		var fl: float = 0.8 + 0.2 * sin(t * 40.0)
@@ -83,6 +120,8 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-150, -5), Vector2(-150 - 36 * fl, 0), Vector2(-150, 5)]), Color(1.0, 0.95, 0.8, 0.9))
 	# ala trasera (lado lejano)
 	draw_colored_polygon(PackedVector2Array([Vector2(-20, -4), Vector2(-90, -34), Vector2(-120, -34), Vector2(-70, -4)]), BODY_DK.darkened(0.2))
+	# respaldo del asiento, asomando tras el piloto
+	draw_colored_polygon(PackedVector2Array([Vector2(33, -14), Vector2(34, -34), Vector2(37, -37), Vector2(42, -36), Vector2(43, -14)]), Color("#23292e"))
 	# fuselaje
 	var body := PackedVector2Array([Vector2(170, 4), Vector2(120, -12), Vector2(40, -20), Vector2(-60, -18), Vector2(-150, -12),
 		Vector2(-150, 12), Vector2(-60, 16), Vector2(60, 16), Vector2(130, 10)])
@@ -99,16 +138,23 @@ func _draw() -> void:
 	# toma de aire y franja naranja
 	draw_colored_polygon(PackedVector2Array([Vector2(60, -2), Vector2(20, -6), Vector2(20, 10), Vector2(60, 8)]), Color("#3a4248"))
 	draw_line(Vector2(150, 2), Vector2(-140, 0), Color(STRIPE, 0.8), 3.0, true)
-	if ladder and pilot == null and not seated:
+	if ladder and ladder_k > 0.02 and pilot == null:
 		_draw_ladder()
-	# cabina
-	var lift: float = canopy_open * 24.0
-	draw_colored_polygon(PackedVector2Array([Vector2(110, -12), Vector2(80, -30 - lift), Vector2(40, -32 - lift), Vector2(20, -20), Vector2(40, -18)]), GLASS)
-	draw_line(Vector2(80, -28 - lift), Vector2(44, -30 - lift), Color(1, 1, 1, 0.5), 2.0, true)
-	if pilot != null or seated:
-		# casco del piloto dentro de la cabina
-		draw_circle(Vector2(56, -24), 8.0, Color("#d8d8d0"))
-		draw_rect(Rect2(Vector2(58, -27), Vector2(9, 5)), Color("#20303a"))
+	# borde de la cabina
+	draw_line(Vector2(16, -19), Vector2(82, -16), Color("#2b3238"), 2.5, true)
+	# cabina: burbuja que se desliza hacia atrás sobre el lomo y parabrisas fijo
+	var glass := Color(GLASS, 0.2)
+	var d := Vector2(-60.0, -2.0) * canopy_open
+	var hood := PackedVector2Array([Vector2(16, -19), Vector2(24, -32), Vector2(36, -41), Vector2(50, -45), Vector2(64, -44),
+		Vector2(80, -37), Vector2(80, -16)])
+	for i in hood.size():
+		hood[i] += d
+	draw_colored_polygon(hood, glass)
+	draw_polyline(hood, BODY_DK, 1.8, true)
+	draw_line(Vector2(38, -38) + d, Vector2(62, -41) + d, Color(1, 1, 1, 0.45), 1.8, true)
+	draw_colored_polygon(PackedVector2Array([Vector2(80, -37), Vector2(94, -26), Vector2(112, -12), Vector2(80, -16)]), glass)
+	draw_line(Vector2(80, -37), Vector2(112, -12), BODY_DK, 1.8, true)
+	draw_line(Vector2(80, -37), Vector2(80, -16), BODY_DK, 2.2, true)
 	# luces de navegación
 	var blink: float = 1.0 if int(t * 2.0) % 2 == 0 else 0.25
 	draw_circle(Vector2(-96, 42), 3.0, Color(0.3, 1.0, 0.4, blink))
@@ -124,10 +170,10 @@ func _draw_ladder() -> void:
 	var dk := Color("#8a6d1f")
 	var side := Vector2(7, 0)
 	var a: Vector2 = LADDER_TOP
-	var b: Vector2 = LADDER_FOOT
+	var b: Vector2 = LADDER_TOP.lerp(LADDER_FOOT, ladder_k)
 	draw_line(a - side, b - side, dk, 2.5, true)
-	for i in range(1, 7):
-		var k: float = float(i) / 7.0
+	for i in range(1, RUNGS):
+		var k: float = float(i) / RUNGS
 		draw_line(a.lerp(b, k) - side, a.lerp(b, k) + side, col, 2.0, true)
 	draw_line(a + side, b + side, col, 2.5, true)
 	draw_line(a - side + Vector2(-2, 0), a + side + Vector2(4, 0), dk, 3.0, true)

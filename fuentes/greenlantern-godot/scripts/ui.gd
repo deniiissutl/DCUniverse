@@ -80,6 +80,32 @@ static func button(text: String, cb: Callable, size: int = 30) -> Button:
 	return b
 
 
+## Velo oscuro de borde difuso tras un rótulo a pantalla completa: se lee sobre cualquier
+## decorado. `alto` en píxeles, centrado en `cy` respecto al centro de la pantalla.
+static func velo(alto: float = 460.0, cy: float = 0.0, fuerza: float = 0.62) -> TextureRect:
+	var gr := Gradient.new()
+	gr.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+	gr.colors = PackedColorArray([Color(0, 0.02, 0.015, 0.0), Color(0, 0.02, 0.015, fuerza), Color(0, 0.02, 0.015, fuerza), Color(0, 0.02, 0.015, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.width = 4
+	gt.height = 256
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	var t := TextureRect.new()
+	t.texture = gt
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.anchor_left = 0.0
+	t.anchor_right = 1.0
+	t.anchor_top = 0.5
+	t.anchor_bottom = 0.5
+	t.offset_top = cy - alto * 0.5
+	t.offset_bottom = cy + alto * 0.5
+	return t
+
+
 static func label(text: String, size: int = 26, col: Color = TEXT, mono: bool = false) -> Label:
 	var l := Label.new()
 	l.text = text

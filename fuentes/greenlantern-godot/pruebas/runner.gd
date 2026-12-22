@@ -10,6 +10,9 @@ extends Node
 ##   o guion=capitulo2 (todas las fases seguidas, con capturas)
 ##   Capítulos 3-8: escena=cap3..cap8 guion=recorrido (todo el capítulo) | guion=fase fase=NOMBRE
 ##   Capítulo 3, vuelo de la prueba conjunta y llegada (escena=cap3 guion=conjunta)
+##   Capítulo 4, llegada a la estación K-7 (escena=cap4 guion=aterrizaje)
+##   Capítulo 4, constructos de Sinestro (escena=cap4 guion=constructos_sinestro)
+##   Capítulo 4, Kilowog en el entrenamiento (escena=cap4 guion=entreno_kilowog)
 ##   Capítulo 3, ejercicios de Sinestro (escena=cap3 guion=sinestro_ajustes): cápsula
 ##   del desvío (amenaza, protección, daño), cuerda del GANCHO y aterrizaje de Hal
 ##   Menú principal (escena=title): guion=menu (teclado/mando) | guion=raton
@@ -128,8 +131,8 @@ func _plan(n: String) -> Array:
 			var it: Array = [[5.0, "call:ir_caza"], [12.5, "call:embarcar"]]
 			for i in 34:
 				it.append([0.8 + i * 1.0, "shot"])
-			for i in 8:
-				it.append([12.9 + i * 0.35, "shot"])
+			for i in 34:
+				it.append([12.6 + i * 0.15, "shot"])
 			it.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
 			it.append([36.0, "end"])
 			return it
@@ -154,6 +157,13 @@ func _plan(n: String) -> Array:
 				pp.append([49.0 + i * 0.6, "shot"])
 			pp.append([66.0, "end"])
 			return pp
+		"bajada":
+			# caída del caza y Hal saliendo de la cabina (escena=cap1)
+			var bj: Array = [[1.0, "call:aterrizar"]]
+			for i in 60:
+				bj.append([3.0 + i * 0.15, "shot"])
+			bj.append([12.5, "end"])
+			return bj
 		"poses":
 			# postura de Hal: reposo, caminando y guardia de combate (escena=cap1)
 			return [[0.5, "call:desierto"], [0.8, "call:skip"], [2.0, "shot"], [2.2, "move_right", true], [2.7, "shot"], [2.85, "shot"],
@@ -189,6 +199,27 @@ func _plan(n: String) -> Array:
 				[4.4, "ui:ui_up"], [4.5, "ui:ui_right"], [4.6, "ui:ui_accept"], [5.1, "shot"],
 				[5.2, "ui:ui_cancel"], [5.3, "ui:ui_down"], [5.4, "ui:ui_accept"], [5.5, "ui:ui_down"], [5.6, "ui:ui_down"], [5.7, "ui:ui_down"], [6.2, "shot"],
 				[6.3, "ui:ui_cancel"], [6.4, "ui:ui_down"], [6.9, "shot"], [7.2, "end"]]
+		"amarres":
+			# Capítulo 5 (escena=cap5): los tres amarres de la Aurora, uno a uno, con la nave girando
+			var am: Array = [[0.5, "call:estabilizar"], [1.0, "call:skip"], [1.2, "call:plano_nave"], [1.6, "shot"]]
+			for i in 3:
+				am.append([2.0 + i * 2.4, "call:amarre_%d" % i])
+				for k in 4:
+					am.append([2.25 + i * 2.4 + k * 0.55, "shot"])
+			am.append([10.0, "end"])
+			return am
+		"recuerdos":
+			# Capítulo 5 (escena=cap5): los recuerdos de Abin Sur, con Hal andando de uno a otro
+			var rm: Array = [[0.5, "call:side_tomar_re"], [1.0, "call:skip"], [1.8, "shot"], [2.0, "move_right", true]]
+			for i in 14:
+				rm.append([3.0 + i * 1.5, "shot"])
+			rm.append([24.5, "end"])
+			return rm
+		"operaciones":
+			# Archivo del Cuerpo → pestaña Operaciones (escena=title), con navegación ui_*
+			return [[0.6, "call:expedientes"], [1.2, "ui:ui_down"], [1.3, "ui:ui_down"], [1.4, "ui:ui_down"], [1.5, "ui:ui_accept"], [1.9, "shot"],
+				[2.0, "ui:ui_right"], [2.1, "ui:ui_right"], [2.2, "ui:ui_accept"], [2.8, "shot"], [2.9, "ui:ui_down"], [3.4, "shot"],
+				[3.5, "ui:ui_down"], [3.6, "ui:ui_down"], [4.1, "shot"], [4.3, "end"]]
 		"raton":
 			# estados de ratón del menú (escena=title): encima de un elemento del
 			# menú lateral y de una tarjeta de capítulo (el panel la previsualiza)
@@ -211,6 +242,14 @@ func _plan(n: String) -> Array:
 		"fase":
 			# salta a la fase indicada con fase=NOMBRE y la deja correr unos segundos
 			var fp: Array = [[0.5, "call:" + String(args.get("fase", "desierto"))], [2.0, "shot"], [6.0, "shot"], [12.0, "shot"], [18.0, "shot"], [float(args.get("dur", "8")), "end"]]
+			if args.has("cada"):
+				# cada=S: una captura cada S segundos (para seguir una cinemática con saltar=0)
+				fp = [fp[0]]
+				var tc: float = 1.5
+				while tc < float(args.get("dur", "8")):
+					fp.append([tc, "shot"])
+					tc += float(args["cada"])
+				fp.append([float(args.get("dur", "8")), "end"])
 			if String(args.get("saltar", "1")) == "1":
 				fp.insert(1, [1.0, "call:skip"])
 			return fp
@@ -220,6 +259,24 @@ func _plan(n: String) -> Array:
 			# Capítulo 3 (escena=cap3): vuelo de la prueba conjunta por tramos y llegada a la estación
 			return [[0.5, "call:conjunta"], [3.0, "shot"], [11.0, "shot"], [16.0, "shot"], [23.0, "shot"],
 				[31.0, "shot"], [40.0, "shot"], [47.0, "shot"], [53.5, "shot"], [56.0, "shot"], [58.0, "end"]]
+		"aterrizaje":
+			# Capítulo 4 (escena=cap4): vuelo tras Sinestro, frenada, aterrizaje en la estación y primeros pasos
+			var at: Array = [[0.5, "call:llegada"], [14.0, "shot"]]
+			for i in 24:
+				at.append([15.3 + i * 0.25, "shot"])
+			at.append([float(args.get("dur", "26")), "end"])
+			return at
+		"entreno_kilowog":
+			# Capítulo 4 (escena=cap4): Kilowog en su puesto y comentando mientras Hal entrena
+			return [[0.5, "call:skip"], [1.2, "shot"], [4.0, "shield", true], [4.6, "shot"], [5.4, "shot"], [6.4, "shot"], [7.0, "shield", false],
+				[7.2, "move_right", true], [9.0, "shot"], [9.4, "move_right", false], [9.6, "shot"], [10.0, "end"]]
+		"constructos_sinestro":
+			# Capítulo 4 (escena=cap4): columnas, burbuja, cuña de la compuerta blindada y de la escotilla
+			return [[0.5, "call:evacuacion"], [2.4, "shot"], [3.0, "shot"],
+				[3.5, "call:combate"], [3.8, "call:skip"], [4.4, "call:matar"], [6.2, "shot"], [7.0, "shot"],
+				[8.8, "shot"], [9.0, "call:cooperacion"], [9.3, "call:skip"], [13.6, "shot"], [14.2, "shot"],
+				[15.0, "call:llegada"], [15.3, "call:avanza"], [15.5, "call:avanza"], [15.7, "call:avanza"], [16.1, "call:skip"],
+				[16.6, "call:cumplir"], [19.4, "shot"], [20.2, "shot"], [20.4, "end"]]
 		"sinestro_ajustes":
 			return [[0.5, "call:desvio"], [1.0, "call:skip"], [3.6, "shot"], [4.4, "shot"],
 				[5.0, "call:capsula_protegida"], [5.05, "shot"], [5.2, "call:capsula_dano"], [5.6, "shot"],
@@ -297,6 +354,15 @@ func _call(what: String) -> void:
 		"skip":
 			if level.get("cine") != null:
 				level.cine.skip()
+		"plano_nave":
+			level.cine.play([["cam", 1600.0, 420.0, 0.74, 0.3], ["wait", 60.0]])
+		"amarre_0", "amarre_1", "amarre_2":
+			for n: Variant in level._decor:
+				if is_instance_valid(n) and n is Entorno.Puzle:
+					n.nodes[int(what.right(1))].turn_on()
+		"expedientes":
+			# la mitad recogidos, solo en memoria (guion=operaciones)
+			Game.progress[Expedientes.CLAVE] = ["sector_2814", "estacion_k7", "luz_solida"]
 		"iris":
 			# congela la transición a medias para capturarla (iris=0..1)
 			Game._fade.color.a = float(args.get("iris", "0.5"))
