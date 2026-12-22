@@ -662,7 +662,7 @@ const CONFIG_PROYECTOS = [
                 tituloOficial: 'BATMAN (2012)',
                 subtitulo: 'El Caballero Oscuro de Gotham',
                 estado: 'DISPONIBLE', // 'DISPONIBLE' o 'PRÓXIMAMENTE'
-                urlArchivo: 'juegos/batman/index.html?v=6.19.2', // <-- Exportación web de Godot 4 (BATMAN: BEGINS); ?v= evita la caché antigua del hosting: cámbialo en cada exportación
+                urlArchivo: 'juegos/batman/index.html?v=6.19.4', // <-- Exportación web de Godot 4 (BATMAN: BEGINS); ?v= evita la caché antigua del hosting: cámbialo en cada exportación
                 imagenPoster: 'Imagenes/Posters/poster_batman.jpg',
                 encuadrePoster: '28% 50%',
                 colorAcento: 'amber',
@@ -873,11 +873,11 @@ const VERSION_POSTERS = '2';
    Al publicar cambios, escribe los nuevos (máximo tres, una frase cada uno) y sube «version»: así vuelven a salir una vez.
    proyecto (opcional): id del juego que da su color al titular. */
 const NOVEDADES = {
-  version: '2026.12',
-  fecha: ['2026-12', 'Diciembre de 2026'],
+  version: '2026.12.22',
+  fecha: ['2026-12-22', '22 de diciembre de 2026'],
   cambios: [
-    {titulo: 'Portada nueva', texto: 'Elige cualquiera de los siete juegos para ver su historia, sus personajes y su estado.'},
-    {titulo: 'Green Lantern, en desarrollo', texto: 'Ya puedes leer sus 12 capítulos y conocer al Cuerpo. Todavía no se puede jugar.', proyecto: 'green_lantern'},
+    {titulo: 'Batman: Begins estrena menú', texto: 'Gotham bajo la lluvia, la batseñal entre las nubes y Batman vigilando desde la cornisa.', proyecto: 'batman'},
+    {titulo: 'Pantalla de carga nueva', texto: 'Batman sobre la gárgola te espera mientras se descarga el juego.', proyecto: 'batman'},
     {titulo: 'Dirección nueva: dcmultiverse.app', texto: 'Las partidas se guardan por dirección: si jugabas en otra, tu progreso sigue allí.'}
   ]
 };

@@ -2,7 +2,7 @@
 
 Fuente única: `application/config/version` en project.godot. Este script la
 sube y sincroniza el resto de sitios donde aparece:
-  - web/shell.html ............ rótulo de la pantalla de carga (DARK-OS vX.Y.Z)
+  - web/shell.html ............ rótulo de la pantalla de carga (vX.Y.Z, arriba a la derecha)
   - autoload/CinematicManager .. rol del Visor WayneTech (DARK-OS vX.Y)
   - scenes/ui/ghost_ledger.gd .. terminal de Lucius (DARK-OS vX.Y)
   - ../../index.html (Hub) ..... ?v=X.Y.Z en urlArchivo (anticaché de GitHub Pages)
@@ -71,7 +71,7 @@ def main() -> None:
     corta = ".".join(nueva.split(".")[:2])
     print(f"Versión {actual} -> {nueva}")
     sustituir(PROYECTO, r'(?m)^config/version="[^"]*"', f'config/version="{nueva}"')
-    sustituir(RAIZ / "web" / "shell.html", r"DARK-OS v\d+\.\d+(\.\d+)?", f"DARK-OS v{nueva}")
+    sustituir(RAIZ / "web" / "shell.html", r'(class="wt-ver">)v[\d.]+', rf"\g<1>v{nueva}")
     sustituir(RAIZ / "autoload" / "CinematicManager.gd", r"DARK-OS v\d+\.\d+(\.\d+)?", f"DARK-OS v{corta}")
     sustituir(RAIZ / "scenes" / "ui" / "ghost_ledger.gd", r"DARK-OS v\d+\.\d+(\.\d+)?", f"DARK-OS v{corta}")
     sustituir(HUB, r"(juegos/batman/index\.html\?v=)[^']*", rf"\g<1>{nueva}")
