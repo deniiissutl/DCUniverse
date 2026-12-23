@@ -16,6 +16,7 @@ var _lines: Array = []          # cola de [quién, texto, duración]
 var _line_t: float = 0.0
 var _cur: Array = []
 var _hint: String = ""
+var _a_hud: float = 1.0         # 0 = apartado por una cartela
 var _hint_t: float = 0.0
 var _adapt_t: float = 0.0
 var _t: float = 0.0
@@ -31,6 +32,8 @@ var _cine_p: LanternPortrait
 var _comm_p: LanternPortrait
 
 const CINE_HALF := 76.0   # retrato de 152 px en las cinemáticas
+const CINE_AIRE := 22.0   # margen del retrato con el cuadro (el marco sobresale unos 9 px)
+const CINE_BAJO := 24.0   # del cuadro al borde inferior de la pantalla
 const COMM_HALF := 34.0   # retrato de 68 px en la radio
 
 const G := Color(0.35, 1.0, 0.55)
@@ -98,6 +101,18 @@ func hint(key: String) -> void:
 	_hint_t = 7.0
 
 
+## Fase nueva: la pista de la anterior ya no enseña nada (en cinemáticas no caduca, y
+## reaparecía en la escena siguiente: la del vuelo, con Hal a pie).
+func quita_pista() -> void:
+	_hint_t = 0.0
+
+
+## Hay una cartela a la vista (título del capítulo, año, cierre). Las cartelas se apuntan al
+## grupo «rotulo»; mientras dure una, se apartan objetivo, barras, ayudas y selector.
+func rotulo_activo() -> bool:
+	return is_inside_tree() and get_tree().get_first_node_in_group(&"rotulo") != null
+
+
 ## Vacía las comunicaciones pendientes (y la pista, si `hint`): al reintentar
 ## una sección o al empezar una cinemática no se arrastran mensajes viejos.
 func clear_comms(hint_too: bool = true) -> void:
@@ -128,8 +143,11 @@ func _process(delta: float) -> void:
 	_shown_hp = lerpf(_shown_hp, hal.hp, clampf(delta * 6.0, 0, 1))
 	_shown_will = lerpf(_shown_will, hal.will, clampf(delta * 10.0, 0, 1))
 	_root.queue_redraw()
-	# en cinemáticas no se dibujan ni la radio ni las pistas: quedan en espera
-	if not level.cine.active:
+	var rotulo: bool = rotulo_activo()
+	_a_hud = move_toward(_a_hud, 0.0 if rotulo else 1.0, delta * 5.0)
+	_root.modulate.a = 1.0 if level.cine.active else _a_hud
+	# en cinemáticas y con una cartela no se dibujan ni la radio ni las pistas: quedan en espera
+	if not level.cine.active and not rotulo:
 		_hint_t = maxf(0.0, _hint_t - delta)
 		if _line_t > 0.0:
 			_line_t -= delta
@@ -164,7 +182,7 @@ func _place_portraits() -> void:
 			_cine_p.setup(key, cine.cur_expr)
 		_cine_p.expression = cine.cur_expr
 		_cine_p.talking = cine.cur_shown < 1.0
-		_center(_cine_p, Vector2(box.position.x + 105.0, box.position.y + box.size.y * 0.5), CINE_HALF)
+		_center(_cine_p, box.position + Vector2(CINE_AIRE + CINE_HALF, box.size.y * 0.5), CINE_HALF)
 	else:
 		_cine_p.set_meta("who", "")
 	if show_comm:
@@ -216,7 +234,7 @@ func _slot_rect(k: int, n: int = 6) -> Rect2:
 
 ## ¿Se ve el selector de construcciones? (con anillo y fuera del vuelo guiado)
 func _selector_visible() -> bool:
-	return level != null and level.hal != null and level.hal.has_ring and not level.hal.guided and not level.cine.active
+	return level != null and level.hal != null and level.hal.has_ring and not level.hal.guided and not level.cine.active and not rotulo_activo()
 
 
 func _draw_hud() -> void:
@@ -447,8 +465,8 @@ func _comms(vp: Vector2) -> void:
 func _dialog_box(vp: Vector2, text: String) -> Rect2:
 	var w: float = minf(1320.0, vp.x - 120.0)
 	var lines: PackedStringArray = _wrap(text, w - 260.0, 30)
-	var h: float = maxf(CINE_HALF * 2.0 + 18.0, 74.0 + lines.size() * 38.0)
-	return Rect2(vp.x * 0.5 - w * 0.5, vp.y - h - 40.0, w, h)
+	var h: float = maxf((CINE_HALF + CINE_AIRE) * 2.0, 104.0 + lines.size() * 38.0)
+	return Rect2(vp.x * 0.5 - w * 0.5, vp.y - h - CINE_BAJO, w, h)
 
 
 func _dialog(vp: Vector2, cine: Cinematic) -> void:
@@ -458,31 +476,39 @@ func _dialog(vp: Vector2, cine: Cinematic) -> void:
 	var y: float = box.position.y
 	var w: float = box.size.x
 	var h: float = box.size.y
+	var tx: float = x + CINE_AIRE * 2.0 + CINE_HALF * 2.0 + 10.0
 	var lines: PackedStringArray = _wrap(cine.cur_text, w - 260.0, 30)
 	var c: Dictionary = Reparto.cast(cast_key(cine.cur_who))
 	var col: Color = c.get("color", G)
+	# la franja de cine sube en degradado hasta el cuadro: así no se ve partido entre escena y franja
+	var velo := Color(0.0, 0.0, 0.0, 0.92 * cine.bars)
+	var nada := Color(0.0, 0.0, 0.0, 0.0)
+	var ya: float = y - 70.0
+	var yb: float = vp.y - 110.0 * cine.bars
+	if yb > ya:
+		r.draw_polygon(PackedVector2Array([Vector2(0, ya), Vector2(vp.x, ya), Vector2(vp.x, yb), Vector2(0, yb)]), PackedColorArray([nada, nada, velo, velo]))
 	r.draw_rect(Rect2(x, y, w, h), Color(0.0, 0.05, 0.03, 0.88))
 	r.draw_rect(Rect2(x, y, w, 3), Color(col, 0.8))
-	# el retrato (LanternPortrait) se dibuja encima, centrado en (x + 105, y + h / 2)
+	# el retrato (LanternPortrait) se dibuja encima (`_place_portraits`)
 	var nm: String = String(c["name"]).to_upper()
-	r.draw_string(_mono, Vector2(x + 210, y + 44), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col)
+	r.draw_string(_mono, Vector2(tx, y + 50), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col)
 	var role: String = String(c.get("role", ""))
 	if role != "":
 		var nw: float = _mono.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		r.draw_string(_mono, Vector2(x + 230 + nw, y + 43), role, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.7, 0.95, 0.8, 0.55))
+		r.draw_string(_mono, Vector2(tx + 20 + nw, y + 49), role, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.7, 0.95, 0.8, 0.55))
 	var total: int = int(cine.cur_text.length() * cine.cur_shown)
 	var used: int = 0
 	for i in lines.size():
 		var ln: String = lines[i]
 		var take: int = clampi(total - used, 0, ln.length())
 		used += ln.length() + 1
-		r.draw_string(_font, Vector2(x + 210, y + 88 + i * 38), ln.substr(0, take), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.95, 1.0, 0.96))
+		r.draw_string(_font, Vector2(tx, y + 96 + i * 38), ln.substr(0, take), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.95, 1.0, 0.96))
 	var touch: bool = Game.touch_visible() and not Controls.using_gamepad
 	var hint: String = ("Toca: continuar  ·  ESQUIVA: saltar escena" if touch else "%s / %s: continuar  ·  mantén %s: saltar escena" % [Controls.label_for("ascend"), Controls.label_for("attack_light"), Controls.label_for("pause")])
 	var hw: float = _mono.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	r.draw_string(_mono, Vector2(x + w - hw - 20, y + h - 16), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.7, 0.95, 0.8, 0.55 + 0.25 * sin(_t * 3.0)))
+	r.draw_string(_mono, Vector2(x + w - hw - 20, y + h - 20), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.7, 0.95, 0.8, 0.55 + 0.25 * sin(_t * 3.0)))
 	if cine.skip_progress > 0.0:
-		r.draw_rect(Rect2(x + w - hw - 20, y + h - 8, hw * cine.skip_progress, 3), G)
+		r.draw_rect(Rect2(x + w - hw - 20, y + h - 12, hw * cine.skip_progress, 3), G)
 
 
 ## HUD de Hal sin anillo (piloto): solo objetivo, salud y diálogos.
@@ -552,7 +578,7 @@ func _wrap(text: String, w: float, size: int) -> PackedStringArray:
 	return out
 
 
-## Golpe fuerte en el Capítulo 5: con ratón manda el clic derecho y la tecla queda de reserva.
+## Golpe fuerte (Capítulo 5 en adelante): con ratón manda el clic derecho y la tecla queda de reserva.
 func _boton_fuerte() -> String:
 	var boton: String = Controls.label_for("attack_heavy")
 	if not Controls.using_gamepad and not Game.touch_visible():
@@ -569,7 +595,20 @@ func baliza_text() -> String:
 	return "%s: gancho a la baliza" % _boton_fuerte()
 
 
+## Pistas que solo valen en vuelo guiado, y las que solo valen fuera de él.
+const PISTAS_GUIADO := ["guided", "speed"]
+const PISTAS_LIBRE := ["move", "walk", "fly", "crucero", "vigilancia", "bridge", "platform"]
+
+
+func pista_vale() -> bool:
+	if level.hal.guided:
+		return _hint not in PISTAS_LIBRE
+	return _hint not in PISTAS_GUIADO
+
+
 func _draw_hint(vp: Vector2) -> void:
+	if not pista_vale():
+		return
 	var touch: bool = Game.touch_visible() and not Controls.using_gamepad
 	var K := func(a: String) -> String: return Controls.label_for(a)
 	var stick: String = "Stick" if (touch or Controls.using_gamepad) else "WASD"
@@ -592,6 +631,10 @@ func _draw_hint(vp: Vector2) -> void:
 			txt = gancho_text()
 		"baliza":
 			txt = baliza_text()
+		"vigilancia":
+			txt = "Evita la luz · %s: gancho, apaga cámaras y drones · soldados: por la espalda" % _boton_fuerte()
+		"impulso":
+			txt = "Columna verde: entra y te lanza al otro lado"
 		"guided":
 			txt = "%s: altura · %s: disparar · %s: ráfaga · %s: tonel" % [alt_keys, K.call("attack_light"), K.call("attack_heavy"), K.call("dodge")]
 		"jet":

@@ -3,6 +3,7 @@ extends Node
 ## capturas. Uso:
 ##   Godot --path . res://pruebas/Runner.tscn -- mision=sim guion=combate shots=DIR
 ##   Capítulo 1: escena=cap1 guion=capitulo | guion=prologo | guion=intro (los demás empiezan en el vuelo)
+##   Aeródromo del Capítulo 1 por tramos: escena=cap1 guion=aerodromo (perf=2 para el perfil Bajo)
 ##   Shaders: escena=cap1 guion=visual fase=jefe (con ventana)
 ##   Retratos del Capítulo 1: escena=cap1 guion=retratos (estado de cada PNG y
 ##   una captura de cada uno en el diálogo y en la radio)
@@ -55,7 +56,7 @@ func _ready() -> void:
 		Game.settings["touch_tutorial_done"] = true
 	script_name = String(args.get("guion", "combate"))
 	# el Capítulo 1 empieza en el vuelo salvo en el guion de la introducción
-	if script_name != "intro" and String(args.get("intro", "0")) != "1":
+	if script_name not in ["intro", "aerodromo"] and String(args.get("intro", "0")) != "1":
 		Game.set_meta("gl_sin_intro", true)
 	var scenes := {"title": "res://scenes/Title.tscn", "sim": "res://scenes/Sim.tscn", "cap1": "res://scenes/Cap01.tscn", "cap2": "res://scenes/Cap02.tscn"}
 	for n in range(3, 9):
@@ -92,6 +93,10 @@ func _plan(n: String) -> Array:
 				[6.0, "c3", true], [6.05, "c3", false], [6.1, "attack_heavy", true], [6.6, "shot"], [7.0, "attack_heavy", false],
 				[7.2, "c6", true], [7.25, "c6", false], [7.3, "attack_heavy", true], [7.45, "shot"], [7.5, "attack_heavy", false],
 				[8.5, "shot"], [9.0, "end"]]
+		"escudo":
+			# la cúpula en el suelo, cómo se cierra al despegar y la esfera en vuelo
+			return [[0.5, "call:intocable"], [2.6, "shield", true], [3.1, "shot"], [3.2, "shield", false], [3.6, "ascend", true], [4.0, "shield", true], [4.08, "shot"], [4.2, "ascend", false],
+				[4.9, "shot"], [5.0, "shield", false], [5.3, "descend", true], [5.5, "shield", true], [6.0, "shot"], [6.6, "end"]]
 		"constructos":
 			# las 6 construcciones, ligero y fuerte, con captura en el instante del golpe
 			# Hal invulnerable: un disparo enemigo no interrumpe el ataque que se captura
@@ -128,14 +133,23 @@ func _plan(n: String) -> Array:
 		"intro":
 			# introducción del Capítulo 1 (2007, Hal sube al caza) sin saltar
 			# el jugador camina hasta la escalerilla (auto) y sube con Interactuar
-			var it: Array = [[5.0, "call:ir_caza"], [12.5, "call:embarcar"]]
-			for i in 34:
-				it.append([0.8 + i * 1.0, "shot"])
-			for i in 34:
-				it.append([12.6 + i * 0.15, "shot"])
+			var it: Array = [[9.4, "call:ir_caza"], [19.4, "call:embarcar"]]
+			for i in 48:
+				it.append([0.6 + i * 1.0, "shot"])
+			for i in 22:
+				it.append([19.5 + i * 0.2, "shot"])
 			it.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
-			it.append([36.0, "end"])
+			it.append([49.0, "end"])
 			return it
+		"aerodromo":
+			# primera zona del Capítulo 1 por tramos (escena=cap1): una captura en cada parada
+			var ae: Array = [[0.4, "call:skip"]]
+			var paradas: Array = [330, 760, 1100, 1500, 1900, 2250, 2560, 2760, 3300]
+			for i in paradas.size():
+				ae.append([1.4 + i * 1.5, "call:hal_x_%d" % paradas[i]])
+				ae.append([2.7 + i * 1.5, "shot"])
+			ae.append([3.0 + paradas.size() * 1.5, "end"])
+			return ae
 		"juramento":
 			# juramento sin saltar: transformación y retroceso de cámara
 			var jp: Array = [[0.5, "call:juramento"]]
@@ -208,13 +222,37 @@ func _plan(n: String) -> Array:
 					am.append([2.25 + i * 2.4 + k * 0.55, "shot"])
 			am.append([10.0, "end"])
 			return am
+		"recuerdos_borde":
+			# Capítulo 5 (escena=cap5): el único cristal sin abrir queda fuera de cuadro (flecha en el borde)
+			return [[0.5, "call:side_tomar_re"], [1.0, "call:skip"], [2.0, "call:recuerdo_1"], [2.1, "call:recuerdo_2"], [2.2, "call:fin_archivo"], [5.0, "shot"], [5.3, "end"]]
+		"amarre_gancho":
+			# Capítulo 5 (escena=cap5): Hal engancha el amarre izquierdo con sus controles y la nave recibe un golpe
+			return [[0.5, "call:estabilizar"], [1.0, "call:skip"], [2.6, "call:ante_amarre"], [2.8, "c5", true], [2.9, "c5", false],
+				[3.2, "attack_heavy", true], [3.5, "attack_heavy", false], [3.45, "shot"], [3.6, "shot"], [3.8, "shot"], [4.6, "shot"],
+				[5.0, "call:golpe_nave"], [5.1, "shot"], [5.25, "shot"], [5.6, "end"]]
 		"recuerdos":
 			# Capítulo 5 (escena=cap5): los recuerdos de Abin Sur, con Hal andando de uno a otro
-			var rm: Array = [[0.5, "call:side_tomar_re"], [1.0, "call:skip"], [1.8, "shot"], [2.0, "move_right", true]]
-			for i in 14:
-				rm.append([3.0 + i * 1.5, "shot"])
-			rm.append([24.5, "end"])
-			return rm
+			return [[0.5, "call:side_tomar_re"], [1.0, "call:skip"], [2.6, "shot"], [2.7, "move_right", true], [4.1, "move_right", false], [4.3, "shot"],
+				[4.4, "interact", true], [4.5, "interact", false], [5.6, "shot"], [5.7, "move_right", true], [8.2, "shot"], [10.2, "shot"],
+				[12.6, "shot"], [12.7, "move_right", false], [12.8, "call:recuerdo_1"], [12.9, "call:recuerdo_2"], [14.5, "shot"], [15.0, "end"]]
+		"viaje":
+			# transición entre planetas (escena=cap5): planeta=CLAVE de Viaje.PLANETAS, a=FASE de llegada
+			var vj: Array = [[0.5, "call:causa"], [1.0, "call:skip"], [2.0, "call:viaje"]]
+			for i in 20:
+				vj.append([2.2 + i * 0.6, "shot"])
+			vj.append([14.2, "end"])
+			return vj
+		"flashback":
+			# prólogo del Capítulo 5 (escena=cap5): los seis años, dos capturas de cada uno (ano=0..5 para uno solo)
+			var fl: Array = [[0.4, "call:prologo"], [0.7, "call:hitos_solo"]]
+			var tf: float = 1.0
+			for i in (range(6) if not args.has("ano") else [int(args["ano"])]):
+				fl.append([tf, "call:hito_%d" % i])
+				fl.append([tf + 1.3, "shot"])
+				fl.append([tf + 3.4, "shot"])
+				tf += 3.6
+			fl.append([tf, "end"])
+			return fl
 		"operaciones":
 			# Archivo del Cuerpo → pestaña Operaciones (escena=title), con navegación ui_*
 			return [[0.6, "call:expedientes"], [1.2, "ui:ui_down"], [1.3, "ui:ui_down"], [1.4, "ui:ui_down"], [1.5, "ui:ui_accept"], [1.9, "shot"],
@@ -252,6 +290,14 @@ func _plan(n: String) -> Array:
 				fp.append([float(args.get("dur", "8")), "end"])
 			if String(args.get("saltar", "1")) == "1":
 				fp.insert(1, [1.0, "call:skip"])
+			if args.has("x"):
+				# x=N: lleva a Hal a ese punto de la fase (para ver a quien está más adelante)
+				fp.insert(1, [1.3, "x:" + String(args["x"])])
+				fp.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+			if args.has("luego"):
+				# luego=ORDEN: a los 1,2 s manda otra orden de debug_phase (p. ej. luego=llamar en el Cap. 6)
+				fp.insert(1, [1.2, "call:" + String(args["luego"])])
+				fp.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 			return fp
 		"tactil":
 			return [[1.5, "shot"], [2.0, "end"]]
@@ -291,7 +337,7 @@ func _plan(n: String) -> Array:
 			var tt2: float = 1.0
 			while tt2 < dur:
 				rc.append([tt2, "call:avanza"])
-				if int(tt2 * 10.0) % 60 == 0:
+				if rc.size() % 5 == 1:   # una captura cada 6 s
 					rc.append([tt2 + 0.3, "shot"])
 				tt2 += 1.5
 			rc.append([dur, "end"])
@@ -320,6 +366,9 @@ func _process(delta: float) -> void:
 			get_tree().quit()
 		elif act.begins_with("call:"):
 			_call(act.substr(5))
+		elif act.begins_with("x:"):
+			if level is LevelBase and level.hal != null:
+				level.hal.wx = float(act.substr(2))
 		elif act.begins_with("mouse:"):
 			# movimiento del ratón a un punto del lienzo 1920x1080
 			var p: PackedStringArray = act.split(":")
@@ -354,6 +403,25 @@ func _call(what: String) -> void:
 		"skip":
 			if level.get("cine") != null:
 				level.cine.skip()
+		"viaje":
+			if not (level is ChapterBase):
+				level._start_phase("viaje")   # el Capítulo 2 tiene su propio viaje
+				return
+			level.phase = "viaje"
+			Viaje.rumbo_a(level, String(args.get("planeta", "oa")), [], level._start_phase.bind(String(args.get("a", "oa_plataforma"))), String(args.get("rotulo", "")))
+		"hitos_solo":
+			level.cine.play([["wait", 60.0]])
+		"hito_0", "hito_1", "hito_2", "hito_3", "hito_4", "hito_5":
+			level._hitos.mostrar(int(what.right(1)))
+			level.cine.play([["wait", 0.7], ["line", "HAL", "Sinestro, a pensar antes de apuntar.", 60.0]])
+		"recuerdo_0", "recuerdo_1", "recuerdo_2":
+			level._abre_recuerdo(int(what.right(1)))
+		"fin_archivo":
+			level.place_hal(3200.0, 150.0, 0.0)
+		"ante_amarre":
+			level.place_hal(700.0, 150.0, 480.0)
+		"golpe_nave":
+			level._nave.golpe(5.0)
 		"plano_nave":
 			level.cine.play([["cam", 1600.0, 420.0, 0.74, 0.3], ["wait", 60.0]])
 		"amarre_0", "amarre_1", "amarre_2":

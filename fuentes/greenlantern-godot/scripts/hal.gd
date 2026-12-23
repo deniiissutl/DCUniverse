@@ -152,8 +152,35 @@ const SHIELD_RX := 260.0
 const SHIELD_RY := 330.0
 
 
+## En vuelo el escudo es una esfera completa, más ceñida al cuerpo que la cúpula.
+const ESFERA_R := 155.0
+const ESFERA_VUELO := 20.0     # altura a la que la cúpula se cierra
+
+
+static func escudo_esfera(altura: float) -> bool:
+	return altura > ESFERA_VUELO
+
+
+## Altura del centro de la esfera sobre los pies: el pecho o, volando bajo, lo que haga falta
+## para que la esfera se pose en el suelo en vez de atravesarlo.
+static func esfera_centro(altura: float) -> float:
+	return maxf(95.0, ESFERA_R - altura)
+
+
+## Zona que para el escudo de cualquier Linterna: cúpula en el suelo, esfera en vuelo.
+static func zona_escudo(a: Actor, grosor: float = 60.0) -> Array:
+	var z: Array = [a.wx - SHIELD_RX * 0.92, a.wx + SHIELD_RX * 0.92, a.wz, grosor, a.alt - 10.0, a.alt + SHIELD_RY * 0.95]
+	if escudo_esfera(a.alt):
+		var c: float = a.alt + esfera_centro(a.alt)
+		z[0] = a.wx - ESFERA_R * 0.95
+		z[1] = a.wx + ESFERA_R * 0.95
+		z[4] = c - ESFERA_R * 0.95
+		z[5] = c + ESFERA_R * 0.95
+	return z
+
+
 func shield_box() -> Array:
-	return [wx - SHIELD_RX * 0.92, wx + SHIELD_RX * 0.92, wz, 60.0, alt - 10.0, alt + SHIELD_RY * 0.95]
+	return zona_escudo(self)
 
 
 func is_air() -> bool:
@@ -397,15 +424,16 @@ func _physics(delta: float, ix: float, iz: float, up: bool, dn: bool) -> void:
 		valt = move_toward(valt, target_v, 2400.0 * delta)
 	else:
 		valt -= 2200.0 * delta
+	var antes: float = wx
 	wx += vx * delta
-	wz = clampf(wz + vz * delta, 0.0, DEPTH)
+	wz = clampf(wz + vz * delta, float(level.fondo_min) if level != null else 0.0, DEPTH)
 	alt = alt + valt * delta
 	if alt > max_alt:
 		alt = max_alt
 		valt = minf(valt, 0.0)
 	if level != null:
 		var b: Vector2 = level.bounds
-		wx = level.clamp_walls(clampf(wx, b.x, b.y))
+		wx = level.clamp_walls(clampf(wx, b.x, b.y), antes)
 		# foso: sin apoyo (suelo o plataforma) y sin vuelo, Hal cae
 		var pit: bool = level.is_pit(wx, wz)
 		if pit and not level.supported(wx, wz):
@@ -659,6 +687,8 @@ func _apply_hit() -> void:
 					var tb3: Array = ta3.box()
 					fx.target = ta3
 					fx.target_off = -((float(tb3[4]) + float(tb3[5])) * 0.5 - ta3.alt)
+					if ta3.has_method("altura_gancho"):
+						fx.target_off = -float(ta3.call("altura_gancho"))
 				Sfx.play("construct", -4.0, 0.05, 1.6)
 			else:
 				level.spawn_platform(wx + f * 60.0, wz)

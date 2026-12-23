@@ -48,9 +48,18 @@ func _draw() -> void:
 	var off: float = alt / s
 	var fade: float = clampf(1.0 - alt / 900.0, 0.25, 1.0)
 	var r: float = shadow_r * (0.7 + 0.3 * fade)
-	draw_set_transform(Vector2(0, off), 0.0, Vector2(1.0, 0.28))
-	draw_circle(Vector2.ZERO, r, Color(0.0, 0.05, 0.02, shadow_alpha * fade))
-	draw_circle(Vector2.ZERO, r * 0.6, Color(0.0, 0.03, 0.01, shadow_alpha * fade * 0.6))
+	# dos manchas de borde difuso: la amplia se va hacia donde la tira la luz del escenario y se
+	# abre con la altura; la pequeña, bajo los pies, es la que pega el cuerpo al suelo
+	var tira: Vector2 = Vector2.ZERO
+	if level != null and is_instance_valid(level):
+		var am: Ambiente = level.get("ambiente") as Ambiente
+		if am != null:
+			tira = am.sombra() * (0.35 + alt / 420.0)
+	draw_set_transform(Vector2(tira.x, off), 0.0, Vector2(1.0, 0.26))
+	RigBase.mancha(self, Vector2.ZERO, r * (1.35 + 0.35 * (1.0 - fade)), Color(0.0, 0.015, 0.02, shadow_alpha * fade * 1.25))
+	if alt < 120.0:
+		draw_set_transform(Vector2(0, off), 0.0, Vector2(1.0, 0.2))
+		RigBase.mancha(self, Vector2.ZERO, r * 0.8, Color(0.0, 0.01, 0.015, minf(shadow_alpha * 1.5, 0.8) * (1.0 - alt / 120.0)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

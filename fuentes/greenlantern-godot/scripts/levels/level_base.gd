@@ -24,6 +24,7 @@ var hud: Node
 var pause_menu: CanvasLayer
 var cine: Cinematic
 var bounds := Vector2(0, 1900)
+var fondo_min: float = 0.0       # hasta dónde se puede ir al fondo (rejas y muros con relieve)
 var phase: String = ""
 var phase_t: float = 0.0
 var _atmo: ColorRect = null      # capa de atmósfera (atmosfera.gdshader)
@@ -60,6 +61,7 @@ var _construct_dmg: Dictionary = {}   # construcción -> daño reciente (adaptac
 var _floor: Node2D
 var _bg: Array = []
 var _poi_near: Prop = null
+var ambiente: Ambiente = null   # luz y aire del escenario
 
 ## Puntuación por categorías (evaluación híbrida del capítulo).
 var score := {"combat": 0, "constructs": 0, "explore": 0, "flight": 0, "objectives": 0}
@@ -83,6 +85,9 @@ func _ready() -> void:
 	_floor.z_index = -50
 	_floor.draw.connect(_draw_floor)
 	add_child(_floor)
+	ambiente = Ambiente.new()
+	ambiente.level = self
+	add_child(ambiente)
 	world = Node2D.new()
 	add_child(world)
 	cam = Camera2D.new()
@@ -176,6 +181,11 @@ func _build_background() -> void:
 		idx += 1
 
 
+## Perfil de `Ambiente` que toca ahora («» = ninguno: espacio, vuelo o decorado con luz propia).
+func perfil_ambiente() -> String:
+	return ""
+
+
 ## Viñeta y aviso de poca vida (shader a pantalla completa bajo el HUD). En el
 ## perfil bajo no se crea: es una capa transparente más que mezclar.
 func _build_atmosphere() -> void:
@@ -234,6 +244,14 @@ func _floor_visible() -> bool:
 	return not hal.guided
 
 
+## Dónde empieza el suelo, si la fase enseña su borde (`Ambiente` no pinta nada antes).
+const SIN_BORDE := -1.0e6
+
+
+func suelo_desde() -> float:
+	return SIN_BORDE
+
+
 func _draw_floor() -> void:
 	if not _floor_visible():
 		return
@@ -281,8 +299,8 @@ func _draw_ground(a: float, b: float, back: float, front: float) -> void:
 	var cx: float = cam.get_screen_center_position().x
 	var skew := func(x: float) -> float: return x + (x - cx) * 0.22
 	# losa: degradado del fondo (en sombra) al frente (más luz)
-	var c_back := Color(0.030, 0.068, 0.058)
-	var c_front := Color(0.075, 0.140, 0.118)
+	var c_back := Color(0.036, 0.062, 0.064)
+	var c_front := Color(0.088, 0.125, 0.128)
 	_floor.draw_primitive(PackedVector2Array([Vector2(a, back), Vector2(b, back), Vector2(b, front), Vector2(a, front)]),
 		PackedColorArray([c_back, c_back, c_front, c_front]), PackedVector2Array())
 	# losas alternas un punto más claras y juntas biseladas en perspectiva
@@ -317,8 +335,8 @@ func _draw_ground(a: float, b: float, back: float, front: float) -> void:
 	_floor.draw_line(Vector2(a, back), Vector2(b, back), Color(0.0, 0.02, 0.015, 0.7), 3.0)
 	# frente macizo: cara en sombra con paneles y arista iluminada
 	var lip: float = 30.0
-	var f_top := Color(0.06, 0.17, 0.12)
-	var f_bot := Color(0.015, 0.05, 0.035)
+	var f_top := Color(0.06, 0.125, 0.115)
+	var f_bot := Color(0.015, 0.036, 0.036)
 	_floor.draw_primitive(PackedVector2Array([Vector2(a, front), Vector2(b, front), Vector2(b, front + lip), Vector2(a, front + lip)]),
 		PackedColorArray([f_top, f_top, f_bot, f_bot]), PackedVector2Array())
 	var px2: float = floor(a / (SLAB * 0.5)) * SLAB * 0.5
@@ -329,7 +347,7 @@ func _draw_ground(a: float, b: float, back: float, front: float) -> void:
 			if sx + 120.0 < b:
 				_floor.draw_rect(Rect2(sx + 90.0, front + 12.0, 60.0, 4.0), Color(0.35, 1.0, 0.6, 0.22))
 		px2 += SLAB * 0.5
-	_floor.draw_line(Vector2(a, front), Vector2(b, front), Color(0.5, 1.0, 0.7, 0.85), 3.0)
+	_floor.draw_line(Vector2(a, front), Vector2(b, front), Color(0.5, 1.0, 0.74, 0.5), 2.5)
 	# pilones en las juntas del fondo
 	var bx: float = ceil(a / SLAB) * SLAB
 	while bx < b:
@@ -368,9 +386,14 @@ func _draw_bounds(back: float, front: float) -> void:
 		if k <= 0.0:
 			continue
 		var col: Color = _bounds_color()
-		for i in 5:
-			var off: float = float(i) * 10.0 * (1.0 if float(side) == bounds.x else -1.0)
-			_floor.draw_line(Vector2(float(side) - off, front + 20.0), Vector2(float(side) - off, back - 700.0), Color(col, (0.28 - i * 0.05) * k), 4.0)
+		# cortina de luz que se apaga hacia fuera y hacia arriba (antes, cinco rayas sueltas)
+		var fuera: float = float(side) + (-90.0 if float(side) == bounds.x else 90.0)
+		var c0 := Color(col, 0.2 * k)
+		var nada := Color(col, 0.0)
+		for tramo: Array in [[back - 520.0, back, nada, c0], [back, front + 20.0, c0, c0]]:
+			_floor.draw_primitive(PackedVector2Array([Vector2(side, tramo[0]), Vector2(fuera, tramo[0]), Vector2(fuera, tramo[1]), Vector2(side, tramo[1])]),
+				PackedColorArray([tramo[2], nada, nada, tramo[3]]), PackedVector2Array())
+		_floor.draw_line(Vector2(side, back), Vector2(side, front), Color(col, 0.34 * k), 2.0)
 
 
 func _bounds_color() -> Color:
@@ -706,7 +729,9 @@ func _update_interactables() -> void:
 	var best: float = 170.0
 	for p in interactables:
 		var d: float = absf(p.wx - hal.wx) + absf(p.wz - hal.wz) * 0.8
-		if d < best and hal.alt < 120.0:
+		# un punto grande puede pedir más alcance («alcance») o dejarse usar en vuelo («techo»)
+		d *= 170.0 / float(p.get_meta("alcance", 170.0))
+		if d < best and hal.alt < float(p.get_meta("techo", 120.0)):
 			best = d
 			_poi_near = p
 	hud.prompt = String(_poi_near.get_meta("label")) if _poi_near != null else ""
@@ -797,7 +822,7 @@ func telegraph(e: Node2D, t: float) -> void:
 	var a: Actor = e as Actor
 	b.wx = a.wx
 	b.wz = a.wz
-	b.alt = a.alt + (300.0 if e.get("is_big") == true else 230.0)
+	b.alt = a.alt + (300.0 if e.get("is_big") == true else (95.0 if e is Drone else 230.0))
 	world.add_child(b)
 
 
@@ -814,11 +839,12 @@ func telegraph_world(x: float, z: float, a: float, t: float, col: Color) -> void
 
 
 ## Muros en pie (barreras, rocas): Hal no los cruza, ni volando.
-func clamp_walls(x: float) -> float:
+## `antes`: dónde estaba al empezar el fotograma. Decide el lado, para que un tirón no lo cuele.
+func clamp_walls(x: float, antes: float) -> float:
 	for w in walls:
 		if not is_instance_valid(w) or w.dead:
 			continue
-		if hal.wx <= w.wx:
+		if antes <= w.wx:
 			x = minf(x, w.wx - 48.0)
 		else:
 			x = maxf(x, w.wx + 48.0)
@@ -1156,6 +1182,7 @@ func cambio_con_fundido(build: Callable, cierra: float = 0.3, abre: float = 0.5)
 	var ph: String = phase
 	var tw := create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)   # en pausa, el negro taparía el menú
+	Game.toma_telon(tw)
 	tw.tween_property(Game._fade, "color:a", 1.0, cierra)
 	tw.tween_callback(func() -> void:
 		_cambiando = false

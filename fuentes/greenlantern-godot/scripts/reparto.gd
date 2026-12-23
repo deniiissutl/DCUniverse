@@ -18,6 +18,7 @@ const DIR := "res://assets/art/retratos/"
 const G := Color(0.35, 1.0, 0.55)
 const AMBER := Color(1.0, 0.8, 0.5)
 const GUARDIAN := Color(0.6, 0.85, 1.0)
+const KORUGAR := Color(0.78, 0.86, 1.0)
 
 ## Clave del guion -> ficha. «self»: la voz es de Hal o de su anillo (nunca
 ## suena por radio); «hero»: marco doble con el emblema, como Batman en el suyo.
@@ -43,6 +44,21 @@ const CAST := {
 	"ARISIA": {"name": "Arisia Rrab", "role": "GREEN LANTERN", "portrait": "arisia", "color": G, "radio": false},
 	"CH'P": {"name": "Ch'p", "role": "GREEN LANTERN", "portrait": "chp", "color": G, "radio": false},
 	"KATMA TUI": {"name": "Katma Tui", "role": "GREEN LANTERN · KORUGAR", "portrait": "katma_tui", "color": G, "radio": false},
+	# Korugar (Capítulo 6): autoridades en acero frío y vecinos
+	"CONTROL DE KORUGAR": {"name": "Control planetario", "role": "◉ KORUGAR · FRECUENCIA OFICIAL", "portrait": "kor_control", "color": AMBER, "radio": true},
+	"COMANDANTE": {"name": "Comandante Dren", "role": "GUARDIA DE SINESTRO", "portrait": "kor_dren", "color": KORUGAR, "radio": false},
+	"OFICIAL": {"name": "Oficial", "role": "FUERZAS DE KORUGAR", "portrait": "kor_oficial", "color": KORUGAR, "radio": false},
+	"SOLDADO": {"name": "Soldado", "role": "FUERZAS DE KORUGAR", "portrait": "kor_soldado", "color": KORUGAR, "radio": false},
+	"PANADERA": {"name": "Panadera", "role": "CAPITAL DE KORUGAR", "portrait": "kor_panadera", "color": KORUGAR, "radio": false},
+	"KORUGARIANO": {"name": "Korugariano", "role": "CAPITAL DE KORUGAR", "portrait": "kor_vecino", "color": KORUGAR, "radio": false},
+	"KORUGARIANA": {"name": "Korugariana", "role": "CAPITAL DE KORUGAR", "portrait": "kor_vecina", "color": KORUGAR, "radio": false},
+	# Korugar (Capítulo 7): la resistencia, un preso y el general
+	"OBRERA": {"name": "Obrera", "role": "FUNDICIÓN · DISTRITO BAJO", "portrait": "kor_obrera", "color": KORUGAR, "radio": false},
+	"MAESTRA": {"name": "Maestra", "role": "ESCUELA DEL CANAL", "portrait": "kor_maestra", "color": KORUGAR, "radio": false},
+	"EXFUNCIONARIO": {"name": "Exfuncionario", "role": "ANTIGUA OFICINA DE OBRAS", "portrait": "kor_exfuncionario", "color": KORUGAR, "radio": false},
+	"COMERCIANTE": {"name": "Comerciante", "role": "DISTRITO BAJO", "portrait": "kor_comerciante", "color": KORUGAR, "radio": false},
+	"PRISIONERO": {"name": "Reth", "role": "ZAPATERO · PABELLÓN 2", "portrait": "kor_reth", "color": KORUGAR, "radio": false},
+	"GENERAL": {"name": "General Orvak", "role": "EJÉRCITO DE KORUGAR", "portrait": "kor_orvak", "color": KORUGAR, "radio": false},
 	"G'NORT": {"name": "G'nort", "role": "GREEN LANTERN", "portrait": "gnort", "color": G, "radio": false},
 }
 

@@ -14,6 +14,7 @@ var homing: float = 0.0
 var hp: float = 0.0            # >0: se puede derribar (misiles)
 var construct_id: int = 3
 var explode_r: float = 0.0
+var tono := Color(1.0, 0.85, 0.25)   # disparo corriente del enemigo
 var t: float = 0.0
 var _trail: Array[Vector2] = []
 
@@ -58,7 +59,7 @@ func color() -> Color:
 	if kind == "lantern":
 		# disparos del anillo verde de otro Linterna (duelo con Sinestro)
 		return Color(0.7, 1.0, 0.35)
-	return Color(1.0, 0.85, 0.25)
+	return tono
 
 
 func _draw() -> void:

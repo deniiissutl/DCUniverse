@@ -2,6 +2,7 @@
 
 Uso:  python herramientas/generar_audio.py           (todo)
       python herramientas/generar_audio.py capas     (solo música por capas y ambientes)
+      python herramientas/generar_audio.py aerodromo (solo el ambiente de Ferris Aircraft)
 Salida: assets/audio/*.wav (efectos cortos) y *.ogg (bucles largos, con ffmpeg).
         assets/musica/provisional/<tema>_<sección>_<capa>.ogg (capas sincronizadas
         de la banda sonora, ver docs/BANDA_SONORA.md) y amb_<nombre>.ogg (ambientes).
@@ -525,6 +526,73 @@ def ambiente(nombre, d=24.0):
     to_ogg(path, 1, 32000)
 
 
+def _en_bucle(buf, i0, sig, gl, gr):
+    """Suma un sonido corto; lo que pasa del final entra por el principio (bucle sin costura)."""
+    idx = (i0 + np.arange(len(sig))) % len(buf)
+    buf[idx, 0] += sig * gl
+    buf[idx, 1] += sig * gr
+
+
+def ambiente_aerodromo(d=36.0):
+    """Ferris Aircraft en tres capas sincronizadas: viento (base), motores lejanos (pulso) y
+    taller con la radio de fondo (brillo). Generador propio: no altera el azar de lo demás."""
+    r = np.random.default_rng(707)
+    n = len(t(d))
+
+    def banda(f0, f1):
+        fr = np.fft.rfftfreq(n, 1 / SR)
+        # bordes suaves: con un corte recto el viento silba
+        g = np.exp(-(np.clip(f0 - fr, 0, None) / (f0 * 0.35)) ** 2) * np.exp(-(np.clip(fr - f1, 0, None) / (f1 * 0.4)) ** 2)
+        return np.stack([np.fft.irfft(np.fft.rfft(r.standard_normal(n)) * g, n) for _ in range(2)], 1)
+
+    def uno(x):
+        return x / (np.abs(x).max() + 1e-9)
+
+    col = lambda x: x[:, None]
+    # viento: dos bandas con rachas que no coinciden
+    viento = uno(banda(90, 420)) * col(0.55 + 0.3 * _seno(1 / 12, d) + 0.15 * _seno(1 / 7.2, d))
+    viento += uno(banda(500, 1500)) * col(np.clip(0.25 + 0.4 * _seno(1 / 9, d) * _seno(1 / 18, d), 0, 1)) * 0.5
+    # motores: ralentí de turbina con batido y un avión que pasa una vez por bucle
+    grave = sum(a * _seno(f, d) for f, a in ((62, 0.5), (63.1, 0.4), (124, 0.22), (187, 0.1)))
+    motores = uno(banda(60, 300)) * 0.5 + col(grave * (0.75 + 0.25 * _seno(1 / 6, d))) * 0.35
+    motores += uno(banda(1500, 2600)) * col(0.05 + 0.03 * _seno(1 / 4.5, d))
+    paso = np.exp(-(((np.arange(n) / SR) - d * 0.55) / 4.2) ** 2)
+    motores += uno(banda(110, 900)) * col(paso) * 0.8
+    # taller: golpes de llave, compresor y ráfagas de radio ilegibles
+    taller = uno(banda(120, 260)) * col(np.clip(_seno(1 / 18, d), 0, 1)) * 0.12
+    for _ in range(9):
+        i0 = int(r.uniform(0, n))
+        ln = int(SR * 0.9)
+        x = np.arange(ln) / SR
+        f = r.choice([410.0, 620.0, 880.0])
+        s = sum(np.sin(2 * np.pi * f * k * x) * a for k, a in ((1, 1.0), (2.76, 0.5), (5.4, 0.25))) * np.exp(-x * 9)
+        for eco in range(3):
+            _en_bucle(taller, i0 + int(eco * SR * 0.16), s * 0.4 ** eco, 0.16 + 0.05 * (eco % 2), 0.2 - 0.05 * (eco % 2))
+    for i in range(5):
+        i0 = int((i + r.uniform(0.1, 0.7)) * n / 5)
+        ln = int(SR * r.uniform(1.0, 2.0))
+        x = np.arange(ln) / SR
+        # voz de radio sin palabras: portadora en dientes de sierra con sílabas al azar
+        sil = np.interp(x, np.arange(0, x[-1] + 0.2, 0.13), r.uniform(0, 1, len(np.arange(0, x[-1] + 0.2, 0.13)))) ** 2
+        voz = np.sign(np.sin(2 * np.pi * np.cumsum(105 + 25 * sil) / SR)) * sil + r.standard_normal(ln) * 0.35
+        esp = np.fft.rfft(voz)
+        fr = np.fft.rfftfreq(ln, 1 / SR)
+        voz = np.fft.irfft(esp * ((fr > 450) & (fr < 2300)), ln)
+        voz *= np.minimum(1, np.minimum(x, x[-1] - x) / 0.04) / (np.abs(voz).max() + 1e-9)
+        _en_bucle(taller, i0, voz, 0.11, 0.07)
+    os.makedirs(PROV, exist_ok=True)
+    for capa, x, pico in (("base", viento, 0.42), ("pulso", motores, 0.5), ("brillo", taller, 0.42)):
+        x = uno(x) * pico
+        path = os.path.join(PROV, "amb_aerodromo_principal_%s.wav" % capa)
+        with wave.open(path, "wb") as w:
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes((x * 32767).astype(np.int16).tobytes())
+        print("  ", os.path.basename(path), "costura", round(float(np.abs(x[0] - x[-1]).max()), 4))
+        to_ogg(path, 1, 32000)
+
+
 # Motivo del anillo: quinta ascendente y vuelta a la raíz (base de todos los temas).
 MOTIVO_A = [(0, 2, "r"), (2, 1, "5"), (3, 1, "8")]
 MOTIVO_B = [(0, 3, "3"), (3, 1, "5")]
@@ -558,10 +626,14 @@ def banda_sonora():
     }, sin_ritmo)
     for amb in ("oa", "espacio", "korugar"):
         ambiente(amb)
+    ambiente_aerodromo()
 
 
 if __name__ == "__main__":
     import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "aerodromo":
+        ambiente_aerodromo()
+        sys.exit()
     solo_capas = len(sys.argv) > 1 and sys.argv[1] == "capas"
     D, Bb, F, C, A, G = 146.83, 116.54, 174.61, 130.81, 110.0, 98.0
     if not solo_capas:

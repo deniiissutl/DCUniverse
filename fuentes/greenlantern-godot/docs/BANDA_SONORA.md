@@ -127,10 +127,12 @@ Id del tema entre paréntesis (como se llama en el juego).
 La mezcla actual (`assets/audio/musica_menu.ogg`). Cuando haya versión definitiva: el
 motivo del anillo presentado entero, de la trompa sola al tutti, en Re menor, 84 BPM.
 
-### 3.7 Ambientes (`amb_oa`, `amb_espacio`, `amb_korugar`)
+### 3.7 Ambientes (`amb_oa`, `amb_espacio`, `amb_korugar`, `amb_aerodromo`)
 Bucles sin melodía en el bus Ambiente, por debajo de la música: el zumbido de la Batería
 Central y destellos lejanos en Oa; un dron grave que respira en el espacio; viento seco,
-zumbido urbano y una sirena muy lejana en Korugar.
+zumbido urbano y una sirena muy lejana en Korugar. El de Ferris Aircraft (Capítulo 1) tiene tres
+capas de 36 s: `base` (viento), `pulso` (motores lejanos) y `brillo` (taller y radio ilegible); el
+decorado enciende una u otra según dónde esté Hal. Se genera con `generar_audio.py aerodromo`.
 
 ---
 
@@ -167,6 +169,7 @@ grupos con esos nombres, exportar cada grupo como un archivo de la duración exa
 | `amb_oa` | «Ambient loop, no melody, 24 seconds: low energy hum of a giant power battery, airy cathedral reverb, distant crystalline chimes.» |
 | `amb_espacio` | «Ambient loop, no melody, 24 seconds: deep breathing space drone, subtle low noise.» |
 | `amb_korugar` | «Ambient loop, no melody, 24 seconds: dry wind over a strict alien city, low electrical hum, a very distant siren.» |
+| `amb_aerodromo` | «Ambient loop, no melody, 36 seconds, three synced stems: (1) dry desert wind with slow gusts; (2) distant idling jet turbines and one far flyby; (3) aircraft workshop with wrench clanks and unintelligible radio chatter.» |
 
 ---
 
@@ -182,8 +185,8 @@ aplica sola al empezar cada fase); los capítulos 1–2 llaman a `Sfx.tema` en s
 | 3 · Bienvenido a Oa (2007) | jornada `oa_2007` (0,4) · historia `oa_2007` (0,8) · rescate `entrenamiento` (0,6) · sinestro `entrenamiento` (0,7) · sectores `oa_2007` (0,6) · batería `oa_2007` (0,9) · guardianes `tension` (0,2) · conjunta `combate` (0,7) · compañeros `cierre` (0,6) · visita `oa_2007` (0,5) · final `cierre` (1,0) | Oa |
 | 4 · El maestro y el alumno (2007) | entreno `entrenamiento` (0,8) · misión `cierre` (0,5) · llegada `tension` (0,3) · interior `tension` (0,6) · evacuación `crisis` (0,6) · combate `combate` (0,8) · cooperación `entrenamiento` (1,0) · después `cierre` (0,6) · regreso `exploracion` (0,5) · última `cierre` (1,0) | Oa → espacio (llegada) → Oa (regreso) |
 | 5 · El guardián del sector (2012) | patrulla `cuerpo_2012` (0,6) · hub `exploracion` (0,5) · investigación `tension` (0,4) · rescate `combate` (0,7) · tecnología `tension` (0,6) · resolución `cuerpo_2012` (1,0) · compañeros `cierre` (0,6) · historias opcionales `cuerpo_2012` (0,5) · sinestro `tension` (0,3) · destino `cierre` (1,0) | espacio |
-| 6 · El mundo de Sinestro (2012) | anomalía `tension` (0,4) · llegada, central, residencial `korugar` (0,2–0,3) · industrial, comunicaciones `korugar` (0,5) · restringido `korugar` (0,7) · archivo `korugar` (0,4) · palacio `korugar` (0,9) · huida `crisis` (0,7) · persecución `crisis` (0,9) · final `cierre` (0,6) | espacio (anomalía) → Korugar |
-| 7 · Orden absoluto (2012) | audiencia `tension` (0,2) · hub `korugar` (0,3) · archivos `korugar` (0,5) · respuesta `combate` (0,7) · alcanzar `cuerpo_2012` (0,9) · proteger `crisis` (0,6) · motores `crisis` (0,8) · inhabilitar `combate` (0,9) · patrulla `fractura` (0,5) · evacuar `combate` (0,6) · juicio `tension` (0,3) · problema `fractura` (0,6) · final `cierre` (0,6) | Korugar |
+| 6 · El mundo de Sinestro (2012) | aproximación `korugar` (0,3) · plataforma `korugar` (0,2) · ciudad `korugar` (0,3) · señal `tension` (0,3) · encuentro `fractura` (0,3) · localizar `korugar` (0,5) · infiltración `tension` (0,6) · registros `korugar` (0,4) · colaboradores `crisis` (0,6) · escape `crisis` (0,9) · refugio `fractura` (0,3) · emboscada `combate` (0,8) · comandante `crisis` (1,0) · llamada `fractura` (0,6) · final `cierre` (0,5) | espacio (aproximación) → Korugar |
+| 7 · Orden absoluto (2012) | refugio `fractura` (0,2) · resistencia `fractura` (0,3) · localizar `korugar` (0,5) · seguridad `tension` (0,4) · prisioneros `tension` (0,5) · desaparecidos `tension` (0,6) · liberar `crisis` (0,5) · guardia `combate` (0,9) · katma `fractura` (0,2) · general `crisis` (1,0) · archivos `korugar` (0,4) · despedida `cierre` (0,4) · regreso `fractura` (0,6) | Korugar → espacio (regreso) |
 | 8 · La caída del orden (2012) | orden `korugar` (0,4) · división `fractura` (0,3) · vigilancia `tension` (0,5) · plataforma `combate` (0,7) · transportes `combate` (0,8) · defensas `crisis` (0,8) · heridos `cierre` (0,4) · zonas `combate` (0,8) · ruta `cuerpo_2012` (0,8) · prisioneros `crisis` (1,0) · golpe `fractura` (1,0) · caída `cierre` (0,8) | Korugar |
 | 9–12 (previsto) | La caída de Oa: `fractura` y `tension` sobre Oa en ruinas (`amb_oa` con filtro) · Qward: tema nuevo `qward` (antimateria: el motivo invertido, sintetizadores ásperos) · La luz contra el miedo: `crisis` con el motivo completo de vuelta · El último juramento: `cierre` a plena orquesta | — |
 | Prueba técnica (Sim) | `combate` y `crisis` (nombres antiguos) | — |

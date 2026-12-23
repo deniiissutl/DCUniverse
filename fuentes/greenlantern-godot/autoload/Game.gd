@@ -184,12 +184,28 @@ func go(scene_path: String) -> void:
 	get_tree().paused = false
 	var tw := create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	toma_telon(tw)
 	tw.tween_property(_fade, "color:a", 1.0, 0.35)
 	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(scene_path))
 	tw.tween_property(_fade, "color:a", 0.0, 0.45)
 
 
+## Un cambio de fase se queda con el telón: corta el destello en marcha y, hasta que termine su
+## tween, `flash_fade` no hace nada (si no, saltar una escena lo abría a medias).
+var _telon_tw: Tween = null
+var _destello_tw: Tween = null
+
+
+func toma_telon(tw: Tween) -> void:
+	if _destello_tw != null:
+		_destello_tw.kill()
+	_telon_tw = tw
+
+
 func flash_fade(dur: float = 0.5) -> void:
+	if _telon_tw != null and _telon_tw.is_valid():
+		return
 	var tw := create_tween()
+	_destello_tw = tw
 	tw.tween_property(_fade, "color:a", 1.0, dur * 0.4)
 	tw.tween_property(_fade, "color:a", 0.0, dur * 0.6)

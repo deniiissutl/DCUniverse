@@ -37,7 +37,7 @@ const CHAPTERS := [
 	["El maestro y el alumno", "2007", "Oa", "Entrenamiento bajo la tutela de Sinestro, el Linterna más respetado del Cuerpo."],
 	["El guardián del sector", "2012", "Sector 2814", "Cinco años después, Hal patrulla su sector junto a un reparto que ha crecido."],
 	["El mundo de Sinestro", "2012", "Korugar", "Un viaje a Korugar, el planeta que Sinestro protege."],
-	["Orden absoluto", "2012", "Oa", "Las pruebas de Korugar llegan a Oa, y con ellas preguntas que nadie quiere responder."],
+	["Orden absoluto", "2012", "Korugar", "Cuatrocientos doce desaparecidos y un planeta que ha aprendido a no preguntar."],
 	["La caída del orden", "2012", "Korugar", "El Cuerpo se divide. Nada volverá a ser igual."],
 	["La caída de Oa", "2012", "Oa", "El Cuerpo, frente a su hora más frágil."],
 	["El universo de antimateria", "2012", "Qward", "Más allá de la frontera, donde se forja el miedo."],
@@ -219,11 +219,11 @@ func _archive_detail(page: VBoxContainer) -> UMasterDetail:
 					"body": "" if locked else String(f["text"]),
 					"art_make": func() -> Control: return PortraitFrame.make(key, nm, 220.0, locked)}})
 	elif _archive_tab == "ops":
-		# expedientes que se recogen por Oa (Capítulo 5 en adelante)
+		# expedientes que se recogen jugando (Capítulo 5 en adelante)
 		for e: Dictionary in Expedientes.LISTA:
 			var falta: bool = not Expedientes.tiene(String(e["id"]))
 			items.append({"title": e["titulo"], "caption": e["sub"], "locked": falta,
-				"hero": {"eyebrow": e["sub"], "title": e["titulo"], "lock_text": "Se recoge recorriendo Oa",
+				"hero": {"eyebrow": e["sub"], "title": e["titulo"], "lock_text": Expedientes.LUGAR[int(e["cap"])],
 					"body": "" if falta else String(e["texto"])}})
 	else:
 		for t in TECH:

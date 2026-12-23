@@ -179,14 +179,20 @@ func label_for(action: String) -> String:
 	return "?"
 
 
+## Última tecla, clic o toque: la deriva de un stick gastado no debe cambiar los botones de las
+## ayudas de WASD a Stick (y vuelta) mientras se juega con teclado.
+var _tecla_ms: int = -100000
+
+
 func _track_device(event: InputEvent) -> void:
 	var pad: bool = using_gamepad
 	if event is InputEventJoypadButton:
 		pad = true
 	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
-		pad = true
+		pad = using_gamepad or Time.get_ticks_msec() - _tecla_ms > 700
 	elif event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
 		pad = false
+		_tecla_ms = Time.get_ticks_msec()
 	if pad != using_gamepad:
 		using_gamepad = pad
 		device_changed.emit(pad)

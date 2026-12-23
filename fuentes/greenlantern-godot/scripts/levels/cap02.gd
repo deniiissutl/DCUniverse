@@ -85,6 +85,7 @@ func _setup() -> void:
 		"reflect": ["KILOWOG", "¡Devuélveselo! Así se usa un escudo.", 2.4],
 		"all_constructs": ["KILOWOG", "Las seis construcciones. Empiezas a pensar como un Linterna.", 3.0],
 	}
+	_cielo = CieloProfundo.new(self, _bg[BG_SPACE], _bg.slice(BG_FAR))   # antes: los Linternas pasan por delante
 	_fliers = Fliers.new()
 	_fliers.z_index = -99
 	add_child(_fliers)
@@ -100,7 +101,12 @@ func results_info() -> Dictionary:
 # ---------------------------------------------------------------- fondo y suelo
 
 ## Cielo: el espacio en el viaje; en Oa, el espacio teñido tras las torres.
+var _hora: String = ""
+var _cielo: CieloProfundo = null
+
+
 func _sky(which: String) -> void:
+	_hora = which
 	match which:
 		"space":
 			set_bg_visible(BG_SPACE, true)
@@ -119,6 +125,14 @@ func _sky(which: String) -> void:
 			tint_bg(BG_FAR, Color.WHITE.lerp(k, 0.5))
 			tint_bg(BG_NEAR, Color.WHITE.lerp(k, 0.6).darkened(0.1))
 			RenderingServer.set_default_clear_color(Color(0.01, 0.04, 0.03) if which == "oa" else Color(0.01, 0.02, 0.04))
+	if _cielo != null:
+		_cielo.poner(which)
+
+
+func perfil_ambiente() -> String:
+	if phase == "camara":
+		return "oa_sala"
+	return {"oa": "oa_dia", "dusk": "oa_ocaso", "night": "oa_noche"}.get(_hora, "")
 
 
 func _floor_visible() -> bool:
@@ -155,6 +169,7 @@ func _start_phase(p: String) -> void:
 	phase_t = 0.0
 	hud.objective = ""
 	hud.prompt = ""
+	hud.quita_pista()
 	# cada fase empieza con el control libre (el final del duelo bloqueaba con
 	# lock_input(99) y el descanso arrancaba sin movimiento)
 	unlock_input()
@@ -319,8 +334,8 @@ func _phase_llegada() -> void:
 	hal.rig.set_pose(Hal.POSES["hover"], 4.0)
 	_build_oa_decor(true)
 	# Linternas de servicio en la plataforma (sin diálogo propio)
-	_add_npc("alien", 2350.0, 40.0, -1, {"skin": Color("#d07a3a"), "skin_dk": Color("#7a4020"), "crest": true})
-	_add_npc("alien", 2560.0, 70.0, -1, {"skin": Color("#7fb6a0"), "skin_dk": Color("#3f6a58"), "masked": false})
+	_add_npc("alien", 2350.0, 40.0, -1, {"especie": "escamado"})
+	_add_npc("alien", 2560.0, 70.0, -1, {"especie": "pez"})
 	pois_total = 3
 	pois_found = 0
 	add_poi("bateria", 1400.0, 120.0, "Contemplar la Batería Central").set_meta("look", "glow")
@@ -1060,9 +1075,9 @@ func _phase_descanso() -> void:
 	# primer fotograma); los demás Linternas, más adelante en la plataforma
 	kilowog = _add_npc("kilowog", 1000.0, 90.0, -1)
 	sinestro_npc = _add_npc("sinestro", 1450.0, 40.0, -1)
-	_add_npc("alien", 2150.0, 60.0, -1, {"skin": Color("#d07a3a"), "skin_dk": Color("#7a4020"), "crest": true})
-	_add_npc("alien", 2700.0, 210.0, 1, {"skin": Color("#9a8fc8"), "skin_dk": Color("#564c86")})
-	_add_npc("alien", 2820.0, 200.0, -1, {"skin": Color("#7fb6a0"), "skin_dk": Color("#3f6a58"), "masked": false})
+	_add_npc("alien", 2150.0, 60.0, -1, {"especie": "escamado"})
+	_add_npc("alien", 2700.0, 210.0, 1, {"especie": "insecto"})
+	_add_npc("alien", 2820.0, 200.0, -1, {"especie": "pez"})
 	_talked = {}
 	add_poi("hablar_kilowog", 900.0, 130.0, "Hablar con Kilowog").set_meta("look", "none")
 	add_poi("hablar_sinestro", 1350.0, 80.0, "Hablar con Sinestro").set_meta("look", "none")
@@ -1170,6 +1185,7 @@ func _end_chapter() -> void:
 	Game.save_game()
 	_end_card = CanvasLayer.new()
 	_end_card.layer = 40
+	_end_card.add_to_group(&"rotulo")
 	add_child(_end_card)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1207,6 +1223,8 @@ func _show_year_card() -> void:
 		_year_card.queue_free()
 	_year_card = CanvasLayer.new()
 	_year_card.layer = 40
+	_year_card.add_to_group(&"rotulo")
+	_year_card.add_to_group(&"rotulo_titulo")
 	add_child(_year_card)
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_CENTER)
@@ -1221,7 +1239,7 @@ func _show_year_card() -> void:
 		v.add_child(l)
 	v.modulate.a = 0.0
 	var card: CanvasLayer = _year_card
-	var tw := create_tween()
+	var tw := card.create_tween()
 	tw.tween_property(v, "modulate:a", 1.0, 0.9)
 	tw.tween_interval(2.2)
 	tw.tween_property(v, "modulate:a", 0.0, 0.9)
@@ -1256,7 +1274,7 @@ func _build_oa_decor(gate: bool) -> void:
 func _add_npc(kind: String, x: float, z: float, face: int, opts: Dictionary = {}) -> Npc:
 	var n := Npc.new()
 	n.level = self
-	var r := LanternRig.new().setup(kind)
+	var r: LanternRig = LanternRig.de(kind)
 	for k in opts.keys():
 		r.set(k, opts[k])
 	n.rig = r
@@ -1433,36 +1451,73 @@ class KwBolt extends Node2D:
 class Chamber extends Node2D:
 	const PODIUMS := [640.0, 820.0, 1000.0, 1180.0, 1360.0]
 	const PODIUM_H := 300.0
+	const PILARES := [-1295.0, -655.0, -15.0, 305.0, 1785.0, 2105.0, 2745.0, 3385.0]
 	var t: float = 0.0
 
 	func _process(delta: float) -> void:
 		t += delta
 		queue_redraw()
 
+	## Para `Ambiente`: el óculo sobre el centro de la sala y la cima de cada podio.
+	func luces(_cx: float) -> Array:
+		var l: Array = [[1000.0, 330.0, 0.95 + 0.06 * sin(t * 0.9), Color(0.42, 1.0, 0.68), 0.0, 0.0]]
+		for px: float in PODIUMS:
+			l.append([px, 60.0, 0.5, Color(0.6, 0.84, 1.0), 0.0, 0.0])
+		for px2: float in PILARES:
+			l.append([px2, 30.0, 0.5, Color(0.42, 1.0, 0.68), 0.0, 0.0])
+		return l
+
 	func _draw() -> void:
 		var y0: float = Actor.FLOOR_Y
-		draw_rect(Rect2(-600, y0 - 1600, 3200, 1600 + 20), Color(0.02, 0.035, 0.05))
-		# bóveda: anillos concéntricos de luz
+		var c := Vector2(1000, y0 - 720)
+		# muro del fondo: piedra que se aclara hacia el óculo y se pierde arriba
+		var alto := Color(0.012, 0.022, 0.034)
+		var bajo := Color(0.05, 0.085, 0.1)
+		draw_rect(Rect2(-1700, y0 - 2300, 5400, 1100), alto)
+		draw_primitive(PackedVector2Array([Vector2(-1700, y0 - 1200), Vector2(3700, y0 - 1200), Vector2(3700, y0 + 20), Vector2(-1700, y0 + 20)]), PackedColorArray([alto, alto, bajo, bajo]), PackedVector2Array())
+		RigBase.mancha(self, c, 900.0, Color(0.22, 0.75, 0.5, 0.17))
+		# bóveda: nervios de piedra con canto iluminado y dovelas
 		for i in 6:
 			var r: float = 520.0 + i * 140.0
-			draw_arc(Vector2(1000, y0 - 120), r, PI, TAU, 64, Color(0.3, 0.9, 0.6, 0.06 + 0.02 * sin(t * 0.8 + i)), 6.0, true)
-		# pilares de la sala
-		for px in [-60.0, 260.0, 1740.0, 2060.0]:
-			draw_rect(Rect2(px, y0 - 900, 90, 900), Color(0.05, 0.08, 0.1))
-			draw_rect(Rect2(px + 38, y0 - 900, 14, 900), Color(0.3, 1.0, 0.6, 0.18))
+			var k: float = 1.0 - i * 0.11
+			draw_arc(Vector2(1000, y0 - 120), r, PI, TAU, 72, Color(0.06 * k, 0.1 * k, 0.12 * k), 34.0, true)
+			draw_arc(Vector2(1000, y0 - 120), r - 18.0, PI, TAU, 72, Color(0.36, 0.95, 0.66, (0.2 + 0.05 * sin(t * 0.8 + i)) * k), 2.5, true)
+			for j in 13:
+				var u: Vector2 = Vector2.from_angle(PI + PI * (j + 0.5) / 13.0)
+				draw_line(Vector2(1000, y0 - 120) + u * (r - 17.0), Vector2(1000, y0 - 120) + u * (r + 17.0), Color(0.0, 0.01, 0.015, 0.6), 3.0, true)
+		# haz del óculo: cae sobre quien comparece
+		draw_polygon(PackedVector2Array([c + Vector2(-150, 60), c + Vector2(150, 60), Vector2(1420, y0), Vector2(580, y0)]),
+			PackedColorArray([Color(0.4, 1.0, 0.68, 0.15), Color(0.4, 1.0, 0.68, 0.15), Color(0.4, 1.0, 0.68, 0.0), Color(0.4, 1.0, 0.68, 0.0)]))
+		for px: float in PILARES:
+			_pilar(px, y0)
 		# Batería Central en un óculo, al fondo
-		var g: Texture2D = RigBase.sprite("res://assets/art/glow.png")
-		if g != null:
-			draw_texture_rect(g, Rect2(Vector2(1000 - 260, y0 - 980), Vector2(520, 520)), false, Color(0.4, 1.0, 0.6, 0.35))
-		draw_circle(Vector2(1000, y0 - 720), 200.0, Color(0.02, 0.06, 0.05))
-		draw_arc(Vector2(1000, y0 - 720), 200.0, 0, TAU, 48, Color(0.4, 1.0, 0.6, 0.5), 6.0, true)
+		draw_circle(c, 218.0, Color(0.07, 0.11, 0.13))
+		draw_circle(c, 200.0, Color(0.012, 0.045, 0.04))
+		RigBase.mancha(self, c, 210.0, Color(0.3, 1.0, 0.6, 0.3))
 		Battery.paint(self, Vector2(1000, y0 - 545), 0.44, t)
-		# podios de los Guardianes (columnas altas con luz en la cima)
-		for px in PODIUMS:
-			draw_colored_polygon(PackedVector2Array([Vector2(px - 46, y0 - 4), Vector2(px + 46, y0 - 4), Vector2(px + 30, y0 - PODIUM_H), Vector2(px - 30, y0 - PODIUM_H)]), Color(0.06, 0.09, 0.12))
-			draw_rect(Rect2(px - 52, y0 - PODIUM_H - 14, 104, 16), Color(0.1, 0.14, 0.18))
-			draw_line(Vector2(px - 50, y0 - PODIUM_H - 14), Vector2(px + 50, y0 - PODIUM_H - 14), Color(0.5, 0.85, 1.0, 0.6), 2.0)
-			draw_line(Vector2(px, y0 - 10), Vector2(px, y0 - PODIUM_H + 10), Color(0.4, 1.0, 0.65, 0.12), 6.0)
+		draw_arc(c, 209.0, 0, TAU, 72, Color(0.1, 0.16, 0.18), 20.0, true)
+		draw_arc(c, 199.0, 0, TAU, 72, Color(0.46, 1.0, 0.7, 0.65), 3.0, true)
+		draw_arc(c, 219.0, PI * 1.1, PI * 1.9, 48, Color(0.7, 0.9, 1.0, 0.3), 2.0, true)
+		# podios de los Guardianes: columnas con cara, canto y luz en la cima
+		for px: float in PODIUMS:
+			var cima: float = y0 - PODIUM_H
+			draw_polygon(PackedVector2Array([Vector2(px - 30, cima), Vector2(px + 10, cima), Vector2(px + 16, y0 - 4), Vector2(px - 46, y0 - 4)]), PackedColorArray([Color(0.2, 0.27, 0.32), Color(0.15, 0.21, 0.25), Color(0.05, 0.08, 0.1), Color(0.06, 0.09, 0.11)]))
+			draw_polygon(PackedVector2Array([Vector2(px + 10, cima), Vector2(px + 30, cima), Vector2(px + 46, y0 - 4), Vector2(px + 16, y0 - 4)]), PackedColorArray([Color(0.08, 0.12, 0.15), Color(0.06, 0.1, 0.12), Color(0.02, 0.035, 0.045), Color(0.025, 0.04, 0.05)]))
+			RigBase.mancha(self, Vector2(px, cima - 20), 100.0, Color(0.5, 0.85, 1.0, 0.16))
+			draw_primitive(PackedVector2Array([Vector2(px - 52, cima - 14), Vector2(px + 52, cima - 14), Vector2(px + 44, cima + 4), Vector2(px - 44, cima + 4)]), PackedColorArray([Color(0.3, 0.39, 0.45), Color(0.18, 0.25, 0.3), Color(0.05, 0.08, 0.1), Color(0.08, 0.12, 0.14)]), PackedVector2Array())
+			draw_line(Vector2(px - 50, cima - 14), Vector2(px + 50, cima - 14), Color(0.6, 0.9, 1.0, 0.75), 2.0, true)
+			draw_line(Vector2(px - 8, cima + 14), Vector2(px - 12, y0 - 14), Color(0.4, 1.0, 0.65, 0.22), 3.0, true)
+
+	func _pilar(px: float, y0: float) -> void:
+		var w := 62.0
+		var a := Color(0.13, 0.19, 0.22)
+		var b := Color(0.035, 0.055, 0.07)
+		draw_primitive(PackedVector2Array([Vector2(px - w, y0 - 1700), Vector2(px, y0 - 1700), Vector2(px, y0), Vector2(px - w, y0)]), PackedColorArray([b, b, a, b]), PackedVector2Array())
+		draw_primitive(PackedVector2Array([Vector2(px, y0 - 1700), Vector2(px + w, y0 - 1700), Vector2(px + w, y0), Vector2(px, y0)]), PackedColorArray([b, b.darkened(0.4), b.darkened(0.3), a]), PackedVector2Array())
+		draw_rect(Rect2(px - 5, y0 - 1700, 10, 1660), Color(0.3, 1.0, 0.62, 0.26))
+		for y: float in [y0 - 900.0, y0 - 40.0]:
+			draw_primitive(PackedVector2Array([Vector2(px - w - 14, y), Vector2(px + w + 14, y), Vector2(px + w + 14, y + 40), Vector2(px - w - 14, y + 40)]), PackedColorArray([Color(0.2, 0.28, 0.32), Color(0.1, 0.15, 0.18), Color(0.03, 0.05, 0.06), Color(0.05, 0.08, 0.1)]), PackedVector2Array())
+			draw_line(Vector2(px - w - 14, y), Vector2(px + w + 14, y), Color(0.6, 0.95, 0.85, 0.3), 2.0, true)
 
 
 ## Batería Central de Poder: el farol clásico del Cuerpo (mismo perfil que en
@@ -1497,6 +1552,10 @@ class Battery extends Node2D:
 					win.append(Vector2(cx + r.randf_range(-w * 0.35, w * 0.35), -h + 14.0 + i * 26.0))
 			_towers.append([cx, w, h, win])
 			x += w + r.randf_range(-12.0, 18.0)
+
+	## Para `Ambiente`: el resplandor de la lente, donde se ve la Batería.
+	func luces(_cx: float) -> Array:
+		return [[position.x, 330.0 * s, 0.75 + 0.1 * sin(t * 1.3), Color(0.36, 1.0, 0.6), 0.0, 0.0]]
 
 	func _process(delta: float) -> void:
 		t += delta
@@ -1548,12 +1607,17 @@ class Battery extends Node2D:
 
 	## Barrio de torres pequeñas delante del zócalo (profundidad y escala).
 	func _skyline() -> void:
-		var dk := Color(0.016, 0.06, 0.045)
+		var dk := Color(0.03, 0.062, 0.07)
+		var pie := Color(0.07, 0.17, 0.17)
 		for tw in _towers:
 			var cx: float = tw[0]
 			var w: float = tw[1]
 			var h: float = tw[2]
-			draw_rect(Rect2(Vector2(cx - w * 0.5, -h) * s, Vector2(w, h + 60.0) * s), dk)
+			var luz_i: float = 1.0 if cx > 0.0 else 0.45
+			var xi: float = (cx - w * 0.5) * s
+			var xd: float = (cx + w * 0.5) * s
+			draw_primitive(PackedVector2Array([Vector2(xi, -h * s), Vector2(xd, -h * s), Vector2(xd, 60.0 * s), Vector2(xi, 60.0 * s)]),
+				PackedColorArray([dk.lightened(0.1 * luz_i), dk.lightened(0.1 * (1.45 - luz_i)), pie, pie]), PackedVector2Array())
 			# filo iluminado en la cara que mira a la Batería
 			var side: float = -1.0 if cx > 0.0 else 1.0
 			var lx: float = cx + side * w * 0.5
@@ -1678,13 +1742,53 @@ class Gate extends Node2D:
 
 ## Alojamientos de los reclutas: torre baja con ventanas y balcón.
 class Lodge extends Node2D:
+	const W := 400.0
+	const H := 380.0
+	var t: float = 0.0
+
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+
+	## Para `Ambiente`: la luz que sale por el portal.
+	func luces(_cx: float) -> Array:
+		return [[position.x, 95.0, 0.8, Color(0.62, 1.0, 0.8), 0.0, 0.0]]
+
 	func _draw() -> void:
-		draw_rect(Rect2(-260, -520, 520, 520), Color(0.04, 0.09, 0.08))
-		for i in 4:
-			for j in 3:
-				draw_rect(Rect2(-210 + i * 120, -470 + j * 130, 70, 70), Color(0.5, 1.0, 0.7, 0.22))
-		draw_rect(Rect2(-300, -540, 600, 24), Color(0.07, 0.15, 0.12))
-		draw_rect(Rect2(-60, -150, 120, 150), Color(0.4, 1.0, 0.65, 0.3))
+		var x: float = -W * 0.5
+		var cara := Color(0.17, 0.25, 0.27)
+		var pie := Color(0.05, 0.085, 0.09)
+		var canto := Color(0.06, 0.1, 0.11)
+		# cuerpo, costado en sombra y ático retranqueado
+		draw_primitive(PackedVector2Array([Vector2(x + W - 40, -H), Vector2(x + W + 30, -H + 26), Vector2(x + W + 30, 0), Vector2(x + W - 40, 0)]), PackedColorArray([canto, canto, pie.darkened(0.5), pie.darkened(0.5)]), PackedVector2Array())
+		draw_primitive(PackedVector2Array([Vector2(x + 70, -H - 84), Vector2(x + W - 110, -H - 84), Vector2(x + W - 90, -H), Vector2(x + 50, -H)]), PackedColorArray([cara.lightened(0.05), cara, canto, canto]), PackedVector2Array())
+		draw_primitive(PackedVector2Array([Vector2(x, -H), Vector2(x + W - 40, -H), Vector2(x + W - 40, 0), Vector2(x, 0)]), PackedColorArray([cara, cara.darkened(0.12), pie, pie]), PackedVector2Array())
+		draw_line(Vector2(x + 70, -H - 84), Vector2(x + W - 110, -H - 84), Color(0.62, 1.0, 0.84, 0.5), 2.0, true)
+		draw_rect(Rect2(x - 12, -H - 10, W - 14, 14), Color(0.27, 0.37, 0.38))
+		draw_line(Vector2(x - 12, -H - 10), Vector2(x + W - 26, -H - 10), Color(0.62, 1.0, 0.84, 0.6), 2.0, true)
+		# pilastras
+		for i in 5:
+			var px: float = x + i * 90.0 - 6.0 + (6.0 if i == 0 else 0.0)
+			draw_primitive(PackedVector2Array([Vector2(px, -H + 4), Vector2(px + 14, -H + 4), Vector2(px + 14, 0), Vector2(px, 0)]), PackedColorArray([cara.lightened(0.12), canto, pie, cara.darkened(0.4)]), PackedVector2Array())
+		# ventanas hundidas: unas encendidas y otras no
+		for f in 3:
+			draw_rect(Rect2(x, -H + 118.0 + f * 100.0, W - 40, 7), Color(0, 0, 0, 0.3))
+			for c in 4:
+				if f == 2 and (c == 1 or c == 2):
+					continue
+				var r := Rect2(x + 26.0 + c * 90.0, -H + 32.0 + f * 100.0, 44, 66)
+				draw_rect(r.grow(5.0), Color(0.02, 0.035, 0.04))
+				if (c * 5 + f * 3) % 4 != 1:
+					var luz := Color(0.72, 1.0, 0.86, 0.72 + 0.05 * sin(t * 0.7 + c * 2.0 + f))
+					draw_primitive(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([luz, luz, Color(0.2, 0.5, 0.38, 0.8), Color(0.2, 0.5, 0.38, 0.8)]), PackedVector2Array())
+				draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), Color(0.02, 0.035, 0.04), 4.0)
+		# portal
+		var m: float = x + (W - 40) * 0.5
+		draw_colored_polygon(PackedVector2Array([Vector2(m - 62, 0), Vector2(m - 62, -108), Vector2(m - 34, -140), Vector2(m + 34, -140), Vector2(m + 62, -108), Vector2(m + 62, 0)]), Color(0.21, 0.3, 0.31))
+		draw_polygon(PackedVector2Array([Vector2(m - 46, 0), Vector2(m - 46, -102), Vector2(m - 26, -124), Vector2(m + 26, -124), Vector2(m + 46, -102), Vector2(m + 46, 0)]), PackedColorArray([Color(0.7, 1.0, 0.85), Color(0.3, 0.7, 0.52), Color(0.2, 0.52, 0.4), Color(0.2, 0.52, 0.4), Color(0.3, 0.7, 0.52), Color(0.7, 1.0, 0.85)]))
+		draw_line(Vector2(m, -124), Vector2(m, 0), Color(0.03, 0.08, 0.07, 0.8), 4.0)
+		RigBase.mancha(self, Vector2(m, -40), 130.0, Color(0.5, 1.0, 0.76, 0.18))
+		draw_rect(Rect2(x - 14, -14, W + 20, 14), Color(0.03, 0.05, 0.055))
 
 
 ## Linternas que cruzan el cielo de Oa: estelas verdes a lo lejos.

@@ -102,6 +102,7 @@ func _setup() -> void:
 		"will_empty": ["ANILLO", "Voluntad agotada. Recupérate antes de construir.", 2.6],
 		"dead": ["ANILLO", "Constantes vitales críticas. Reiniciando la sección.", 2.4],
 	}
+	_cielo = CieloProfundo.new(self, _bg[BG_SPACE], _bg.slice(BG_FAR))   # antes: los Linternas pasan por delante
 	_fliers = C2.Fliers.new()
 	_fliers.z_index = -99
 	add_child(_fliers)
@@ -117,6 +118,9 @@ func _setup() -> void:
 
 ## "space"/"korugar_space": espacio con planeta; "oa"/"dusk"/"night": Oa;
 ## "korugar": cielo carmesí de Korugar; "inside": interior, sin cielo.
+var _cielo: CieloProfundo = null
+
+
 func sky(which: String) -> void:
 	sky_mode = which
 	match which:
@@ -152,6 +156,13 @@ func sky(which: String) -> void:
 			RenderingServer.set_default_clear_color(Color(0.01, 0.04, 0.03) if which == "oa" else Color(0.01, 0.02, 0.04))
 	if _fliers != null:
 		_fliers.set("active", which in ["oa", "dusk"])
+	if _cielo != null:
+		_cielo.poner(which)
+
+
+## El decorado puede imponer el suyo (ver `Ambiente`).
+func perfil_ambiente() -> String:
+	return {"oa": "oa_dia", "dusk": "oa_ocaso", "night": "oa_noche", "inside": "estacion", "hull": "casco", "korugar": "kor_calle"}.get(sky_mode, "")
 
 
 func _floor_visible() -> bool:
@@ -188,6 +199,7 @@ func _start_phase(p: String) -> void:
 	phase_t = 0.0
 	hud.objective = ""
 	hud.prompt = ""
+	hud.quita_pista()
 	_goal_check = Callable()
 	_goal_done = Callable()
 	unlock_input()
@@ -263,6 +275,7 @@ func trapped_left() -> int:
 
 ## Limpia lo que deja una fase: decorado, personajes, enemigos y objetos.
 func clear_stage() -> void:
+	fondo_min = 0.0
 	clear_enemies()
 	clear_guided_props()
 	end_guided()
@@ -297,6 +310,7 @@ func clear_stage() -> void:
 	safe_left = false
 	hal.cost_mul = 1.0
 	hal.regen_mul = 1.0
+	hal.rig.scale = Vector2.ONE   # un viaje lo encoge al alejarse (Viaje)
 
 
 func place_hal(x: float, z: float, a: float = 0.0) -> void:
@@ -321,11 +335,11 @@ func stage(sky_: String, x1: float, hx: float = 500.0, hz: float = 150.0) -> voi
 # ---------------------------------------------------------------- personajes
 
 ## Personaje del Cuerpo o civil: sinestro, kilowog, tomar_re, chp, arisia,
-## katma, salaak, gnort, alien, civil.
+## katma, salaak, gnort, alien (Linterna anónimo: `especie`), civil.
 func npc(kind: String, x: float, z: float, face: int = -1, opts: Dictionary = {}) -> Node2D:
 	var n: C2.Npc = C2.Npc.new()
 	n.level = self
-	var r := LanternRig.new().setup(kind)
+	var r: LanternRig = LanternRig.de(kind)
 	for k in opts.keys():
 		r.set(k, opts[k])
 	if kind == "civil":
@@ -342,10 +356,11 @@ func npc(kind: String, x: float, z: float, face: int = -1, opts: Dictionary = {}
 	return n
 
 
-## Si la conversación activa es con un personaje que flota (Ch'p), el cartel baja.
+## Si la conversación activa es con un personaje que flota (Ch'p), o el punto lo pide
+## («cartel_bajo»), el cartel baja para no taparlo.
 func _update_interactables() -> void:
 	super._update_interactables()
-	var bajo: bool = false
+	var bajo: bool = _poi_near != null and bool(_poi_near.get_meta("cartel_bajo", false))
 	if _poi_near != null:
 		for n in _npcs:
 			if is_instance_valid(n) and n.rig is LanternRig and (n.rig as LanternRig).flota \
@@ -355,8 +370,8 @@ func _update_interactables() -> void:
 
 
 ## Personaje que flota a `a` de altura (Linterna en vuelo).
-func npc_fly(kind: String, x: float, z: float, a: float, face: int = -1) -> Node2D:
-	var n: C2.Npc = npc(kind, x, z, face)
+func npc_fly(kind: String, x: float, z: float, a: float, face: int = -1, especie: String = "") -> Node2D:
+	var n: C2.Npc = npc(kind, x, z, face, {} if especie == "" else {"especie": especie})
 	n.alt = a
 	n.hover = true
 	n.pose = Hal.POSES["hover"]
@@ -489,7 +504,7 @@ func add_civ(x: float, z: float, trapped: bool = false, holo: bool = false, skin
 	c.wz = z
 	c.holo = holo
 	c.state = "trapped" if trapped else "wait"
-	var r := LanternRig.new().setup("civil")
+	var r := VecinoRig.new()
 	r.skin = skin
 	r.skin_dk = skin.darkened(0.35)
 	r.hand_col = skin
@@ -686,12 +701,15 @@ func _ally_process(delta: float) -> void:
 		var hand := wpos(n.wx + float(n.get("facing")) * 40.0, n.wz, n.alt + 120.0)
 		var rg: Variant = n.get("rig")
 		if rg is RigBase:
+			# la pose acaba de pedirse: la mano aún está abajo, así que se mira dónde quedará
 			(rg as RigBase).set_pose(Hal.POSES["cast"], 40.0)
-			hand = world.to_local((rg as RigBase).joint_global("r_hand"))
+			hand = world.to_local((rg as RigBase).joint_destino("r_hand", int(n.get("facing"))))
 		npc_act(n, "cast", 0.55)
+		if rg is RigBase:
+			(rg as RigBase).blend_speed = 40.0
 		var fx := Beam.new()
 		fx.a = hand
-		fx.b = wpos(best.wx, best.wz, best.alt + 90.0)
+		fx.b = wpos(best.wx, best.wz, best.alt + (0.0 if best is Drone else 90.0))   # el dron se ancla en su centro
 		fx.col = Color(0.45, 1.0, 0.6)
 		fx.contorno = rg is LanternRig and (rg as LanternRig).look == "sinestro"
 		world.add_child(fx)
@@ -767,6 +785,8 @@ func on_rival_harsh(_r: Rival) -> void:
 func title_card(big: String, mid: String, small: String) -> void:
 	var card := CanvasLayer.new()
 	card.layer = 40
+	card.add_to_group(&"rotulo")
+	card.add_to_group(&"rotulo_titulo")
 	add_child(card)
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_CENTER)
@@ -783,7 +803,7 @@ func title_card(big: String, mid: String, small: String) -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 	v.modulate.a = 0.0
-	var tw := create_tween()
+	var tw := card.create_tween()   # muere con la cartela si se salta la escena
 	tw.tween_property(v, "modulate:a", 1.0, 0.9)
 	tw.parallel().tween_property(velo, "modulate:a", 1.0, 0.7)
 	tw.tween_interval(2.2)
@@ -814,6 +834,7 @@ func _end_chapter() -> void:
 	Game.save_game()
 	_end_card = CanvasLayer.new()
 	_end_card.layer = 40
+	_end_card.add_to_group(&"rotulo")
 	add_child(_end_card)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1036,9 +1057,12 @@ func blackout(build: Callable, caption: String = "", out_t: float = 0.7, hold: f
 	if _blacking:
 		return
 	_blacking = true
+	if caption != "":
+		hold = maxf(hold, 1.4)   # el rótulo se lee entero en negro y se va antes de abrir
 	lock_input(out_t + hold + 0.3)
 	var f: Variant = Game.get("_fade")
 	var tw := create_tween()
+	Game.toma_telon(tw)
 	if f is ColorRect:
 		tw.tween_property(f, "color:a", 1.0, out_t)
 	else:
@@ -1048,7 +1072,7 @@ func blackout(build: Callable, caption: String = "", out_t: float = 0.7, hold: f
 		build.call()
 		_blacking = true
 		if caption != "":
-			_caption(caption, hold + in_t))
+			_caption(caption, hold))
 	tw.tween_interval(hold)
 	if f is ColorRect:
 		tw.tween_property(f, "color:a", 0.0, in_t)
@@ -1067,9 +1091,9 @@ func _caption(text: String, dur: float) -> void:
 	l.modulate.a = 0.0
 	cl.add_child(l)
 	var tw := create_tween()
-	tw.tween_property(l, "modulate:a", 1.0, 0.35)
-	tw.tween_interval(maxf(0.2, dur - 0.9))
-	tw.tween_property(l, "modulate:a", 0.0, 0.5)
+	tw.tween_property(l, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(maxf(0.2, dur - 0.5))
+	tw.tween_property(l, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(cl.queue_free)
 
 
@@ -1346,7 +1370,7 @@ class Ward extends Actor:
 			# si hay amenazas cerca
 			var skins: Array = [Color("#c9a48a"), Color("#8a5a3c"), Color("#e0b89a"), Color("#9fc0a8")]
 			for i in 4:
-				var r := LanternRig.new().setup("civil")
+				var r := VecinoRig.new()
 				r.skin = skins[i]
 				r.skin_dk = (skins[i] as Color).darkened(0.35)
 				r.dress(i + 1)
@@ -1358,12 +1382,10 @@ class Ward extends Actor:
 				_people.append(r)
 		elif kind == "recruits":
 			# reclutas del Cuerpo: se cubren, pero no se arrodillan
-			var pieles: Array = [Color("#8fa0d8"), Color("#d08a8a"), Color("#7ac8a0")]
+			var especies: Array = ["velada", "felino", "anfibio"]
 			for i in 3:
-				var r := LanternRig.new().setup("alien")
-				r.skin = pieles[i]
-				r.skin_dk = (pieles[i] as Color).darkened(0.45)
-				r.crest = i % 2 == 0
+				var r := LinternaRig.new()
+				r.especie = especies[i]
 				r.position = Vector2(-90.0 + i * 85.0, float(i % 2) * 10.0)
 				add_child(r)
 				r.set_pose(Hal.POSES["idle"], 100.0)
@@ -1399,36 +1421,74 @@ class Ward extends Actor:
 		match kind:
 			"engines":
 				# bloque de motores (se coloca junto a la popa de una nave)
-				draw_rect(Rect2(-90, -70, 150, 140), Color(0.42, 0.45, 0.5))
-				draw_rect(Rect2(-90, -70, 150, 140), Color(0.85, 0.9, 0.95, 0.6), false, 3.0)
-				var ec := Color(0.5, 0.8, 1.0, 0.85 if hp > 30.0 else 0.3)
+				_chapa(PackedVector2Array([Vector2(-90, -70), Vector2(60, -58), Vector2(60, 58), Vector2(-90, 70)]))
 				for j in 3:
-					draw_circle(Vector2(-100, -44 + j * 44), 20.0 + 3.0 * sin(_t * 9.0 + j), ec)
+					draw_rect(Rect2(-104, -60 + j * 44, 24, 32), Color("#12161c"))
+					_tobera(Vector2(-104, -44 + j * 44), 19.0, j)
 				if shield > 0.01:
 					draw_arc(Vector2(-30, 0), 130.0, 0, TAU, 40, Color(0.4, 1.0, 0.6, 0.5 * shield + 0.1 * sin(_t * 5.0)), 8.0, true)
 			"ship":
-				var body := PackedVector2Array([Vector2(-260, -40), Vector2(200, -60), Vector2(300, 0), Vector2(200, 60), Vector2(-260, 40), Vector2(-300, 0)])
-				draw_colored_polygon(body, Color(0.55, 0.58, 0.62))
-				var outl: PackedVector2Array = body.duplicate()
-				outl.append(body[0])
-				draw_polyline(outl, Color(0.85, 0.9, 0.95, 0.6), 3.0)
-				for i in 5:
-					draw_rect(Rect2(-180 + i * 70, -18, 30, 14), Color(1.0, 0.9, 0.6, 0.7))
-				var eng := Color(0.5, 0.8, 1.0, 0.8 if hp > 30.0 else 0.3)
-				draw_circle(Vector2(-300, -20), 16.0, eng)
-				draw_circle(Vector2(-300, 20), 16.0, eng)
+				for s: float in [-20.0, 20.0]:
+					draw_rect(Rect2(-312, s - 13, 26, 26), Color("#12161c"))
+					_tobera(Vector2(-312, s), 17.0, int(s))
+				_chapa(PackedVector2Array([Vector2(-260, -40), Vector2(200, -60), Vector2(300, 0), Vector2(200, 60), Vector2(-260, 40), Vector2(-300, 0)]))
+				# puente, bodegas y banda de transporte civil
+				draw_polygon(PackedVector2Array([Vector2(206, -40), Vector2(262, -14), Vector2(252, 0), Vector2(196, -8)]), PackedColorArray([Color("#86b4d8"), Color("#2b4258"), Color("#101a26"), Color("#2b4258")]))
+				for i in 6:
+					var r := Rect2(-206 + i * 64, -22, 40, 16)
+					draw_rect(r.grow(4.0), Color(0.05, 0.07, 0.1, 0.7))
+					draw_rect(r, Color(1.0, 0.88, 0.62, 0.86))
+					RigBase.mancha(self, r.get_center(), 34.0, Color(1.0, 0.82, 0.5, 0.16))
+				draw_line(Vector2(-262, 20), Vector2(222, 26), Color(0.92, 0.94, 0.98, 0.5), 5.0, true)
 				if shield > 0.01:
 					draw_arc(Vector2(-280, 0), 110.0, 0, TAU, 40, Color(0.4, 1.0, 0.6, 0.5 * shield + 0.1 * sin(_t * 5.0)), 8.0, true)
 			"building":
-				draw_rect(Rect2(-200, -360, 400, 360), Color(0.22, 0.12, 0.13))
-				for i in 4:
-					for j in 3:
-						draw_rect(Rect2(-170 + i * 90, -330 + j * 100, 40, 50), Color(1.0, 0.8, 0.5, 0.35))
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.36, 1.36))   # a la escala de las fachadas
+				_bloque()
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_:
 				pass
-		var y: float = -140.0 if kind in ["ship", "engines"] else (-400.0 if kind == "building" else -230.0)
+		var y: float = -140.0 if kind in ["ship", "engines"] else (-540.0 if kind == "building" else -230.0)
 		draw_rect(Rect2(-100, y, 200, 12), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(-98, y + 2, 196.0 * hp / max_hp, 8), Color(0.4, 1.0, 0.6) if hp > max_hp * 0.35 else Color(1.0, 0.5, 0.3))
+
+	## Casco: lomo con la luz de la estrella, panza en sombra, planchas y filo.
+	func _chapa(p: PackedVector2Array) -> void:
+		var cols := PackedColorArray()
+		for v: Vector2 in p:
+			cols.append(Color("#98a5b4").lerp(Color("#232a35"), clampf((v.y + 60.0) / 110.0, 0.0, 1.0)))
+		draw_polygon(p, cols)
+		var x0: float = p[0].x
+		var x1: float = p[1].x
+		for i in range(1, 7):
+			var x: float = lerpf(x0, x1, i / 7.0)
+			draw_line(Vector2(x, -46), Vector2(x - 6, 42), Color(0.03, 0.05, 0.08, 0.3), 2.0, true)
+		draw_line(p[0], p[1], Color(0.86, 0.94, 1.0, 0.8), 2.5, true)
+
+	func _tobera(p: Vector2, r: float, i: int) -> void:
+		var k: float = 1.0 if hp > 30.0 else 0.35
+		RigBase.mancha(self, p + Vector2(-8, 0), r * 2.4, Color(0.4, 0.7, 1.0, 0.42 * k))
+		var l: float = (58.0 + 9.0 * sin(_t * 23.0 + i)) * k
+		var c := Color(0.72, 0.9, 1.0, 0.9 * k)
+		draw_polygon(PackedVector2Array([p + Vector2(0, -r * 0.6), p + Vector2(-l, 0), p + Vector2(0, r * 0.6)]), PackedColorArray([c, Color(c, 0.0), c]))
+
+	## Casa de vecinos: acero y ventanas, sin nada que la distinga de las demás.
+	func _bloque() -> void:
+		var arriba := Color("#39445a")
+		var abajo := Color("#171c26")
+		draw_primitive(PackedVector2Array([Vector2(-200, -360), Vector2(160, -360), Vector2(160, 0), Vector2(-200, 0)]), PackedColorArray([arriba, arriba, abajo, abajo]), PackedVector2Array())
+		draw_primitive(PackedVector2Array([Vector2(160, -360), Vector2(204, -344), Vector2(204, 0), Vector2(160, 0)]), PackedColorArray([Color("#1a202c"), Color("#1a202c"), Color("#0c0f15"), Color("#0c0f15")]), PackedVector2Array())
+		draw_rect(Rect2(-210, -374, 380, 16), Color("#5b6880"))
+		for i in 4:
+			for j in 3:
+				var r := Rect2(-176 + i * 84, -326 + j * 104, 48, 58)
+				draw_rect(r.grow(5.0), Color("#10141c"))
+				if (i * 3 + j * 5) % 4 == 0:
+					draw_rect(r, Color("#141a24"))
+				else:
+					draw_primitive(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([Color("#ffdca8"), Color("#ffdca8"), Color("#9a7650"), Color("#9a7650")]), PackedVector2Array())
+				draw_line(Vector2(r.get_center().x, r.position.y), Vector2(r.get_center().x, r.end.y), Color("#10141c"), 4.0)
+		draw_rect(Rect2(-204, -14, 410, 14), Color("#0b0e14"))
 
 
 ## Linterna al que Hal debe contener sin herirlo: lo persigue, dispara rayos
@@ -1544,6 +1604,17 @@ class StationInterior extends Node2D:
 	var dark: float = 0.6
 	var t: float = 0.0
 
+	## Para `Ambiente`: un foco de techo cada dos paneles y, entre ellos, el piloto de avería.
+	func luces(cx: float) -> Array:
+		var l: Array = []
+		for i in range(int(floorf((cx - 1300.0) / 400.0)), int(ceilf((cx + 1300.0) / 400.0))):
+			if posmod(i, 2) == 0:
+				l.append([i * 400.0 + 190.0, 86.0, 0.8, Color(0.72, 0.86, 1.0), 700.0, 420.0])
+			else:
+				var on: bool = fmod(t + (i + 1) * 0.37, 1.6) < 0.9
+				l.append([i * 400.0 + 190.0, 54.0, 0.7 if on else 0.16, Color(1.0, 0.52, 0.28), 0.0, 0.0])
+		return l
+
 	func _process(delta: float) -> void:
 		t += delta
 		queue_redraw()
@@ -1571,50 +1642,6 @@ class StationInterior extends Node2D:
 			x += 400.0
 			i += 1
 		draw_rect(Rect2(-400, -1500, length + 800, 1520), Color(0, 0, 0, dark * 0.6))
-
-
-## Korugar: ciudad monumental de torres afiladas, pantallas de propaganda con
-## el emblema del gobierno y patrullas en el cielo. `mood` 0..1 = militarización.
-class KorugarCity extends Node2D:
-	var length: float = 6000.0
-	var mood: float = 0.0
-	var t: float = 0.0
-
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		var cam := get_viewport().get_camera_2d()
-		var cx: float = cam.get_screen_center_position().x if cam != null else 0.0
-		for layer in 2:
-			var par: float = 0.7 - layer * 0.3
-			var off: float = cx * par
-			var col := Color(0.2, 0.06, 0.08).lerp(Color(0.32, 0.1, 0.12), float(layer))
-			var x: float = -600.0
-			var i: int = 0
-			while x < length + 600.0:
-				var h: float = 500.0 + float((i * 137 + layer * 53) % 7) * 90.0 - layer * 160.0
-				var w: float = 150.0 + float((i * 29) % 3) * 40.0
-				var bx: float = x + off
-				draw_colored_polygon(PackedVector2Array([Vector2(bx, 0), Vector2(bx + w, 0), Vector2(bx + w * 0.8, -h), Vector2(bx + w * 0.5, -h - 120.0), Vector2(bx + w * 0.2, -h)]), col)
-				if layer == 1 and i % 2 == 0:
-					for k in 5:
-						draw_rect(Rect2(bx + w * 0.35, -h + 60 + k * 70, w * 0.3, 20), Color(1.0, 0.75, 0.35, 0.25))
-				x += w + 70.0
-				i += 1
-		var px: float = 200.0
-		while px < length:
-			draw_rect(Rect2(px, -720, 260, 150), Color(0.06, 0.02, 0.03))
-			draw_rect(Rect2(px + 8, -712, 244, 134), Color(1.0, 0.8, 0.2, 0.12 + 0.05 * sin(t * 2.0 + px)))
-			draw_arc(Vector2(px + 130, -645), 46.0, 0, TAU, 24, Color(1.0, 0.85, 0.3, 0.8), 6.0, true)
-			draw_line(Vector2(px + 84, -645), Vector2(px + 176, -645), Color(1.0, 0.85, 0.3, 0.8), 5.0)
-			px += 1400.0
-		var n: int = 3 + int(mood * 6.0)
-		for k in n:
-			var fx: float = cx - 900.0 + fmod(t * (70.0 + k * 13.0) + k * 420.0, 1800.0)
-			draw_circle(Vector2(fx, -900.0 + float((k * 97) % 260)), 5.0, Color(1.0, 0.85, 0.3, 0.8))
-		draw_rect(Rect2(cx - 1400.0, -260, 2800, 260), Color(0.4, 0.05, 0.08, 0.12 + mood * 0.08))
 
 
 ## Sala de archivos de Oa: estanterías de cristales de memoria.
@@ -1853,11 +1880,23 @@ class StationHull extends Node2D:
 		con_parallax = true
 
 	func _module(x: float, y: float, w: float, h: float, col: Color) -> void:
-		draw_rect(Rect2(x, y, w, h), col)
-		draw_rect(Rect2(x, y, w, h * 0.18), col.lightened(0.12))
-		draw_rect(Rect2(x, y + h * 0.82, w, h * 0.18), col.darkened(0.25))
-		draw_circle(Vector2(x, y + h * 0.5), h * 0.5, col.darkened(0.08))
-		draw_circle(Vector2(x + w, y + h * 0.5), h * 0.5, col.darkened(0.08))
+		# cilindro: brillo de la estrella arriba, sombra propia y rebote azul en la panza
+		var tonos: Array = [[0.0, col.darkened(0.12)], [0.16, col.lightened(0.34)], [0.46, col.darkened(0.12)], [0.82, col.darkened(0.66)], [1.0, col.darkened(0.5).lerp(Color(0.2, 0.42, 0.62), 0.3)]]
+		var r: float = h * 0.5
+		for k in tonos.size() - 1:
+			var k0: float = tonos[k][0]
+			var k1: float = tonos[k + 1][0]
+			for q in 4:
+				# el casquete se curva dentro de cada franja
+				var u0: float = lerpf(k0, k1, q / 4.0)
+				var u1: float = lerpf(k0, k1, (q + 1) / 4.0)
+				var e0: float = sqrt(maxf(0.0, 1.0 - pow(u0 * 2.0 - 1.0, 2.0))) * r
+				var e1: float = sqrt(maxf(0.0, 1.0 - pow(u1 * 2.0 - 1.0, 2.0))) * r
+				var c0: Color = (tonos[k][1] as Color).lerp(tonos[k + 1][1], q / 4.0)
+				var c1: Color = (tonos[k][1] as Color).lerp(tonos[k + 1][1], (q + 1) / 4.0)
+				draw_primitive(PackedVector2Array([Vector2(x - e0, y + h * u0), Vector2(x + w + e0, y + h * u0), Vector2(x + w + e1, y + h * u1), Vector2(x - e1, y + h * u1)]), PackedColorArray([c0, c0, c1, c1]), PackedVector2Array())
+		for j in range(0, int(w / 130.0) + 1):
+			draw_line(Vector2(x + j * 130.0, y + 3.0), Vector2(x + j * 130.0, y + h - 3.0), Color(0.02, 0.03, 0.05, 0.32), 3.0, true)
 		var n: int = int(w / 46.0)
 		for i in n:
 			var lit: bool = (i * 7 + int(x)) % 5 != 0

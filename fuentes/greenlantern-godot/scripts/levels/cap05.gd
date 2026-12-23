@@ -18,6 +18,7 @@ extends ChapterBase
 ## Progreso: `cap5_side` (historias hechas) y `expedientes` (ver scripts/expedientes.gd).
 
 const D := preload("res://scripts/levels/cap05_decorado.gd")
+const Flashback := preload("res://scripts/levels/cap05_flashback.gd")
 const C3 := preload("res://scripts/levels/cap03.gd")
 const RAIDERS := Color(1.0, 0.72, 0.6)
 
@@ -42,6 +43,13 @@ const ZONA := {
 	"plataforma": "Plataforma de patrullaje", "camara": "Cámara de los Guardianes", "archivo": "Archivo del Cuerpo",
 	"laboratorios": "Laboratorios", "entreno": "Centro de entrenamiento",
 }
+## Recuerdos de Abin Sur: [x, título, pose, lo que cuenta Tomar-Re]. Entre uno y otro cabe menos
+## de media pantalla larga: desde cada cristal ya se ve el siguiente.
+const RECUERDOS := [
+	[1100.0, "La primera patrulla", "raise", "Nuestros sectores se tocan. Discutió conmigo la frontera durante un año. Tenía razón él."],
+	[1850.0, "La frontera", "idle", "Aquí acababa de perder una ciudad. Volvió al día siguiente a ayudar a reconstruirla. Y al otro."],
+	[2600.0, "El último registro", "cast", "Lo grabó camino de tu mundo. Dice que le gustaría verlo con calma, algún día."],
+]
 ## Conversaciones que cierran el aviso de Salaak y la zona de cada una.
 const AVISOS := {"kilowog_0": "entreno", "chp_0": "laboratorios", "tomar_re_0": "archivo"}
 const EXPEDIENTE_X := {
@@ -51,12 +59,13 @@ const EXPEDIENTE_X := {
 const SITIO_SIETE := Vector2(4950.0, 330.0)    # posición correcta de la baliza siete (x, altura)
 const DISCOS := 6
 
+var _memorias: Array[D.Memoria] = []
 var _acto: int = 0
 var _zona_act: String = ""
 var _entrada: String = ""        # "": llegada volando · "izq"/"der": puerta · "lado": vuelve de una historia
 var _lado: String = ""
 var _puertas: Dictionary = {}    # zona de destino → Hub.Portal
-var _hitos: D.Hitos = null
+var _hitos: Flashback = null
 var _nave: Rescate.Nave = null
 var _salaak: Node2D = null
 var _sinestro: Node2D = null
@@ -104,7 +113,7 @@ func _configure_hal(h: Hal) -> void:
 
 func _setup() -> void:
 	# exploración: expedientes por recoger, dos ecos de la señal y cuatro rastros de la causa
-	pois_total = Expedientes.LISTA.size() - Expedientes.recogidos() + 2 + 4
+	pois_total = Expedientes.de_cap(5).size() - Expedientes.recogidos(5) + 2 + 4
 	super._setup()
 
 
@@ -122,7 +131,6 @@ func clear_stage() -> void:
 	_salaak = null
 	_sinestro = null
 	_discos_en_juego = false
-	hal.rig.scale = Vector2.ONE
 	hal.rot_escena = 0.0
 
 
@@ -166,7 +174,7 @@ func _ph_prologo() -> void:
 	_en_vuelo(340.0)
 	if is_instance_valid(_hitos):
 		_hitos.queue_free()
-	_hitos = D.Hitos.new()
+	_hitos = Flashback.new()
 	add_child(_hitos)
 	var pasos: Array = [["wait", 0.9],
 		["line", "HAL", "Creía que aprender a usar el anillo era cuestión de fuerza.", 3.6]]
@@ -370,6 +378,8 @@ func on_poi(id: String, p: Prop) -> void:
 	elif id.begins_with("side_"):
 		_lado = id.trim_prefix("side_")
 		_fundido(_start_phase.bind(id), SIDE_NOMBRE[_lado])
+	elif id.begins_with("memoria_"):
+		_abre_recuerdo(int(id.trim_prefix("memoria_")))
 	elif id == "audiencia":
 		_audiencia()
 	elif id == "aviso":
@@ -387,12 +397,12 @@ func _guarda_expediente(id: String, p: Prop) -> void:
 	add_score("explore", 250)
 	burst("ring", p.wx, p.wz, 40.0, Color(0.5, 1.0, 0.7), 1.0)
 	Sfx.play("ring", -4.0, 0.0, 0.9)
-	say("ANILLO", "«%s», en el Archivo. Expedientes: %d de %d." % [Expedientes.ficha(id)["titulo"], Expedientes.recogidos(), Expedientes.LISTA.size()], 3.4)
+	say("ANILLO", "«%s», en el Archivo. Expedientes: %d de %d." % [Expedientes.ficha(id)["titulo"], Expedientes.recogidos(5), Expedientes.de_cap(5).size()], 3.4)
 	p.queue_free()
 
 
-func _extra(x: float, z: float, mira: int, piel: String, sombra: String, cresta: bool = false) -> Node2D:
-	return npc("alien", x, z, mira, {"skin": Color(piel), "skin_dk": Color(sombra), "crest": cresta})
+func _extra(x: float, z: float, mira: int, especie: String) -> Node2D:
+	return npc("alien", x, z, mira, {"especie": especie})
 
 
 # ---- Plataforma de patrullaje
@@ -402,10 +412,10 @@ func _monta_plataforma() -> void:
 	oa_decor(2000.0)
 	decor(D.Pista.new(), 0.0, -56)
 	decor(D.Anillos.new(), 0.0, -48)
-	Hub.despegue(self, _extra(1150.0, 40.0, 1, "#8fa0d8", "#4c5a8a", true), 13.0, 5.0)
-	Hub.despegue(self, _extra(2650.0, 40.0, -1, "#c8b87a", "#7a6a3a"), 17.0, 11.0)
-	var c := _extra(1980.0, 30.0, 1, "#7ac8a0", "#3a7a5a")
-	var d := _extra(2130.0, 50.0, -1, "#d08a8a", "#7a4040", true)
+	Hub.despegue(self, _extra(1150.0, 40.0, 1, "velada"), 13.0, 5.0)
+	Hub.despegue(self, _extra(2650.0, 40.0, -1, "roca"), 17.0, 11.0)
+	var c := _extra(1980.0, 30.0, 1, "vegetal")
+	var d := _extra(2130.0, 50.0, -1, "felino")
 	Hub.charla(self, [c, d], [[0, "¿Sector 1600? Eso son nueve días de vuelo."], [1, "Ocho, si no paras a comer."], [0, "¿Y tú no paras?"], [1, "Yo como volando."]] if _acto == 0
 		else [[0, "¿Has oído lo de la Aurora?"], [1, "Treinta y ocho. Los sacó a todos."], [0, "¿Cómo se sujeta una nave a una piedra?"], [1, "Pregúntale a Ch'p. Dice que es idea suya."]])
 	_salaak = _personaje("salaak", 1560.0, 90.0, -1, _acto == 0)
@@ -502,10 +512,10 @@ func _ph_oa_archivo() -> void:
 	m.z_index = 55
 	world.add_child(m)
 	_decor.append(m)
-	var a := _extra(1180.0, 40.0, 1, "#8fa0d8", "#4c5a8a", true)
+	var a := _extra(1180.0, 40.0, 1, "anciano")
 	Hub.paseo(self, a, [[1180.0, 5.0, 1], [700.0, 4.0, -1]], 100.0)
-	var b := _extra(2560.0, 60.0, 1, "#c8b87a", "#7a6a3a")
-	var c := _extra(2700.0, 50.0, -1, "#b08ad0", "#5a407a")
+	var b := _extra(2560.0, 60.0, 1, "roca")
+	var c := _extra(2700.0, 50.0, -1, "insecto")
 	Hub.charla(self, [b, c], [[0, "¿Dónde se archivan las misiones sin incidentes?"], [1, "En esa sala."], [0, "Está vacía."], [1, "Exacto."]])
 	_presenta(1700.0, 330.0, 0.74)
 
@@ -518,10 +528,10 @@ func _ph_oa_laboratorios() -> void:
 	lab.length = 3000.0
 	decor(lab, 0.0, -70)
 	_personaje("chp", 1500.0, 90.0, 1)
-	var a := _extra(820.0, 40.0, -1, "#7ac8a0", "#3a7a5a")
-	var b := _extra(980.0, 60.0, -1, "#8fa0d8", "#4c5a8a", true)
+	var a := _extra(820.0, 40.0, -1, "vegetal")
+	var b := _extra(980.0, 60.0, -1, "anfibio")
 	Hub.charla(self, [a, b], [[0, "La muestra cuatro vuelve a cantar."], [1, "Las muestras no cantan."], [0, "Escucha."], [1, "...Es pegadiza."]])
-	var c := _extra(2100.0, 50.0, 1, "#d08a8a", "#7a4040")
+	var c := _extra(2100.0, 50.0, 1, "felino")
 	Hub.paseo(self, c, [[2100.0, 4.0, 1], [2340.0, 5.0, 1]], 90.0)
 	_presenta(1500.0, 360.0, 0.78)
 
@@ -534,8 +544,8 @@ func _ph_oa_entreno() -> void:
 	sala.length = 3200.0
 	decor(sala, 0.0, -70)
 	_personaje("kilowog", 1240.0, 80.0, 1)
-	var a := _extra(1640.0, 40.0, 1, "#8fa0d8", "#4c5a8a", true)
-	var b := _extra(1760.0, 210.0, 1, "#d08a8a", "#7a4040")
+	var a := _extra(1640.0, 40.0, 1, "escamado")
+	var b := _extra(1760.0, 210.0, 1, "felino")
 	Hub.practica(self, a, 2120.0, 190.0, 2.4)
 	Hub.practica(self, b, 2200.0, 330.0, 3.1)
 	Hub.charla(self, [a, b], [[0, "¿Cuántas llevas?"], [1, "Doce. ¿Tú?"], [0, "Doce... si cuentas la columna."], [1, "Kilowog no cuenta la columna."]])
@@ -820,10 +830,8 @@ func _ph_estabilizar() -> void:
 		world.add_child(ap)
 		_decor.append(ap)
 	var pz: Entorno.Puzle = Entorno.puzle(self, amarres)
-	Rescate.armazon(self, _nave, pz)
-	pz.on_node = func(_n: Entorno.Nodo) -> void:
-		# el nodo se marca encendido justo después de este aviso: se cuenta desde el nivel
-		shake(5.0)
+	# puntos del casco donde muerde cada viga: proa, vientre y popa
+	Rescate.armazon(self, _nave, pz, [Vector2(-318.0, -14.0), Vector2(0.0, 98.0), Vector2(330.0, 2.0)])
 	cine.play([
 		["cam", 1600.0, 420.0, 0.74, 2.0],
 		["line", "ANILLO", "Tres asteroides estables alrededor. Cada amarre pide una construcción."],
@@ -961,69 +969,19 @@ func _ph_aviso() -> void:
 		["line", "SALAAK", "El procedimiento pide a alguien de fuera del sector. Y tú estás aquí de pie."],
 		["line", "HAL", "Korugar. Cinco años oyendo hablar de ese sitio y nunca lo he visto."],
 		["line", "SALAAK", "Entonces aprovecha el viaje. Y trae los registros por duplicado."],
-	], func() -> void: leave("fly", "", next_phase))
+	], Viaje.despegar.bind(self))
 
 
+## El viaje a Korugar cierra el capítulo (transición común: scripts/sistemas/viaje.gd).
 func _ph_destino() -> void:
-	stage("korugar_space", 4000, 780.0, 150.0)
-	set_bg_visible(BG_PLANET, false)
-	decor(D.Trazos.new(), 0.0, -61)
-	var k := D.Mundo.new()
-	k.radio = 400.0
-	decor(k, 1980.0, -62)
-	k.position.y = FLOOR_Y - 330.0
-	_pose_viaje()
-	cine.play([
-		["call", _pose_viaje],
-		["cam", 1120.0, 440.0, 1.0, 6.0],
-		["wait", 1.6],
+	Viaje.rumbo_a(self, "korugar", [
 		["line", "SINESTRO", "Salaak dice que vas a conocer mi casa."],
 		["line", "HAL", "Papeleo. Dos días, si no me pierdo."],
 		["line", "SINESTRO", "Korugar no es la Tierra, Hal. Observa, escucha y comprende antes de actuar."],
 		["line", "HAL", "¿Otra lección?"],
 		["line", "SINESTRO", "Un consejo. Las lecciones ya te las sabes."],
 		["line", "HAL", "Guárdame los discos."],
-		["call", _se_aleja],
-		["cam", 1560.0, 400.0, 0.62, 0.45],
-		["wait", 3.6],
-		["call", _a_negro],
-		["wait", 2.4],
 	], _end_chapter)
-
-
-func _pose_viaje() -> void:
-	hal.state = "cutscene"
-	hal.alt = 330.0
-	hal.facing = 1
-	hal.rot_escena = 1.25
-	hal.rig.set_pose(Hal.POSES["fly"], 12.0)
-
-
-func _tk_destino(delta: float) -> void:
-	if hal.state == "cutscene" and _hal_tw == null:
-		hal.wx += 16.0 * delta
-		hal.alt = 330.0 + sin(phase_t * 1.3) * 10.0
-
-
-## Hal se pierde hacia Korugar mientras la cámara se queda atrás.
-func _se_aleja() -> void:
-	_kill_hal_tween()
-	_hal_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_hal_tw.tween_property(hal, "wx", 1900.0, 4.6)
-	_hal_tw.tween_property(hal, "alt", 470.0, 4.6)
-	_hal_tw.tween_property(hal.rig, "scale", Vector2(0.06, 0.06), 4.6).set_ease(Tween.EASE_OUT)
-
-
-func _a_negro() -> void:
-	var cl := CanvasLayer.new()
-	cl.layer = 39      # por debajo de la cartela de cierre
-	add_child(cl)
-	var r := ColorRect.new()
-	r.color = Color(0, 0, 0, 0)
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cl.add_child(r)
-	create_tween().tween_property(r, "color:a", 1.0, 2.0)
 
 
 # ---------------------------------------------------------------- historias opcionales
@@ -1083,26 +1041,64 @@ func _ph_side_tomar_re() -> void:
 	lib.length = 3400.0
 	decor(lib, 0.0, -70)
 	companion(npc("tomar_re", 640.0, 80.0, 1), 190.0)
-	_suma_exploracion("tomar_re", 3)
-	var r: Investigacion.Rastreo = Investigacion.pista(self, [[1150.0, 110.0, "La primera patrulla"], [1950.0, 80.0, "La frontera"], [2750.0, 130.0, "El último registro"]])
-	var recuerdos := {
-		"La primera patrulla": ["raise", "Nuestros sectores se tocan. Discutió conmigo la frontera durante un año. Tenía razón él."],
-		"La frontera": ["idle", "Aquí acababa de perder una ciudad. Volvió al día siguiente a ayudar a reconstruirla. Y al otro."],
-		"El último registro": ["cast", "Lo grabó camino de tu mundo. Dice que le gustaría verlo con calma, algún día."],
-	}
-	r.on_found = func(t: Investigacion.Rastro) -> void:
-		var d: Array = recuerdos[t.label]
-		var h := D.Recuerdo.new()
-		h.pose = Hal.POSES[d[0]]
-		decor(h, t.wx + 150.0, 40)
-		h.position.y = FLOOR_Y + 40.0
-		say("TOMAR-RE", String(d[1]), 5.0)
+	_suma_exploracion("tomar_re", RECUERDOS.size())
+	_memorias.clear()
+	for i in RECUERDOS.size():
+		var d: Array = RECUERDOS[i]
+		var m := D.Memoria.new()
+		m.level = self
+		m.wx = float(d[0])
+		m.wz = 60.0
+		m.titulo = String(d[1])
+		m.pose = Hal.POSES[d[2]]
+		world.add_child(m)
+		_decor.append(m)
+		_memorias.append(m)
+		var p := add_poi("memoria_%d" % i, m.wx, m.wz, "Abrir recuerdo: " + m.titulo)
+		p.visible = false   # lo dibuja el cristal
+		# se puede abrir desde cualquier punto del pasillo, también flotando
+		p.set_meta("alcance", 300.0)
+		p.set_meta("techo", 420.0)
+		p.set_meta("cartel_bajo", true)
 	cine.play([
-		["line", "TOMAR-RE", "Esta es la estantería. Los registros de Abin. Tres los guardé yo aparte."],
+		["line", "TOMAR-RE", "Los registros de Abin. Tres los guardé yo aparte, en esos cristales."],
 		["line", "HAL", "Solo hablé con él unos minutos."],
-		["line", "TOMAR-RE", "Entonces ven. Te presento al resto."],
+		["cam", float(RECUERDOS[0][0]), 520.0, 1.0, 1.4],
+		["line", "TOMAR-RE", "Entonces ábrelos. Te presento al resto."],
+		["cam_free"],
 	], func() -> void:
-		goal_n("Encuentra los recuerdos de Abin Sur", func() -> int: return r.found, 3, _tras_la_radio.bind(_side_tomar_fin)))
+		hud.hint("walk")
+		goal_n("Abre los recuerdos de Abin Sur", _recuerdos_abiertos, RECUERDOS.size(), _tras_la_radio.bind(_side_tomar_fin)))
+
+
+func _recuerdos_abiertos() -> int:
+	return _memorias.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.abierto).size()
+
+
+## Señala el cristal sin abrir más cercano; se abren en cualquier orden.
+func _tk_side_tomar_re(_d: float) -> void:
+	var sig: D.Memoria = null
+	for m: D.Memoria in _memorias:
+		m.guia = false
+		if not m.abierto and (sig == null or absf(m.wx - hal.wx) < absf(sig.wx - hal.wx)):
+			sig = m
+	if sig != null:
+		sig.guia = true
+
+
+func _abre_recuerdo(i: int) -> void:
+	if i >= _memorias.size() or not _memorias[i].abrir():
+		return
+	var m: D.Memoria = _memorias[i]
+	# al repetir la historia no se vuelve a sumar exploración
+	if not _talked.has("memoria_%d" % i):
+		_talked["memoria_%d" % i] = true
+		pois_found += 1
+		add_score("explore", 180)
+	hal.facing = 1 if m.wx > hal.wx else -1
+	burst("ring", m.wx, m.wz, 140.0, Color(0.6, 1.0, 0.8), 1.2)
+	Sfx.play("ring", -5.0, 0.0, 0.8)
+	say("TOMAR-RE", String(RECUERDOS[i][3]), 5.0)
 
 
 func _side_tomar_fin() -> void:

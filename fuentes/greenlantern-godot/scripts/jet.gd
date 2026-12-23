@@ -107,6 +107,20 @@ func punto(v: Vector2) -> Vector2:
 	return position + (_xf() * v) * depth_scale()
 
 
+## Lo que refleja la chapa: tierra encendida al ocaso, arena azulada de noche.
+func _k_noche() -> float:
+	var v: Variant = level.get("_night_k") if level != null and is_instance_valid(level) else null
+	return clampf(float(v), 0.0, 1.0) if v != null else 0.0
+
+
+func _rebote() -> Color:
+	return Color(0.56, 0.36, 0.29).lerp(Color(0.2, 0.25, 0.36), _k_noche())
+
+
+func _cielo() -> Color:
+	return Color(1.0, 0.76, 0.66).lerp(Color(0.6, 0.72, 0.96), _k_noche())
+
+
 func _draw() -> void:
 	super()
 	for s in _smoke:
@@ -116,24 +130,39 @@ func _draw() -> void:
 	# llama del motor
 	if pilot != null or engine_on:
 		var fl: float = 0.8 + 0.2 * sin(t * 40.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(-150, -10), Vector2(-150 - 70 * fl, 0), Vector2(-150, 10)]), Color(1.0, 0.7, 0.3, 0.7))
-		draw_colored_polygon(PackedVector2Array([Vector2(-150, -5), Vector2(-150 - 36 * fl, 0), Vector2(-150, 5)]), Color(1.0, 0.95, 0.8, 0.9))
+		RigBase.mancha(self, Vector2(-176, 0), 62.0 * fl, Color(1.0, 0.56, 0.24, 0.42))
+		var fuego := Color(1.0, 0.62, 0.26, 0.85)
+		var nada := Color(1.0, 0.4, 0.16, 0.0)
+		draw_polygon(PackedVector2Array([Vector2(-150, -10), Vector2(-150 - 96 * fl, 0), Vector2(-150, 10)]), PackedColorArray([fuego, nada, fuego]))
+		draw_polygon(PackedVector2Array([Vector2(-150, -6), Vector2(-150 - 54 * fl, 0), Vector2(-150, 6)]), PackedColorArray([Color(1.0, 0.96, 0.84), Color(1.0, 0.8, 0.5, 0.0), Color(1.0, 0.96, 0.84)]))
+		for r in 3:   # diamantes de choque
+			RigBase.mancha(self, Vector2(-162.0 - r * 17.0 * fl, 0), 7.0 - r * 1.6, Color(1.0, 0.95, 0.8, 0.7 - r * 0.18))
 	# ala trasera (lado lejano)
 	draw_colored_polygon(PackedVector2Array([Vector2(-20, -4), Vector2(-90, -34), Vector2(-120, -34), Vector2(-70, -4)]), BODY_DK.darkened(0.2))
 	# respaldo del asiento, asomando tras el piloto
 	draw_colored_polygon(PackedVector2Array([Vector2(33, -14), Vector2(34, -34), Vector2(37, -37), Vector2(42, -36), Vector2(43, -14)]), Color("#23292e"))
 	# fuselaje
-	var body := PackedVector2Array([Vector2(170, 4), Vector2(120, -12), Vector2(40, -20), Vector2(-60, -18), Vector2(-150, -12),
-		Vector2(-150, 12), Vector2(-60, 16), Vector2(60, 16), Vector2(130, 10)])
-	draw_colored_polygon(body, BODY)
-	draw_colored_polygon(PackedVector2Array([Vector2(170, 4), Vector2(130, 10), Vector2(60, 16), Vector2(-60, 16), Vector2(-150, 12), Vector2(-150, 4), Vector2(60, 6)]), BODY_DK)
+	# chapa pulida: cielo arriba, línea de horizonte en el costado y el suelo reflejado en la panza
+	var rebote: Color = _rebote()
+	var alto: Color = BODY_HI.lerp(_cielo(), 0.32)
+	var perfil := [[170.0, 4.0, 4.0], [120.0, -12.0, 10.5], [40.0, -20.0, 16.0], [-60.0, -18.0, 16.0], [-150.0, -12.0, 12.0]]
+	for i in perfil.size() - 1:
+		var p0: Array = perfil[i]
+		var p1: Array = perfil[i + 1]
+		var y0: float = lerpf(p0[1], p0[2], 0.52)
+		var y1: float = lerpf(p1[1], p1[2], 0.52)
+		draw_polygon(PackedVector2Array([Vector2(p0[0], p0[1]), Vector2(p1[0], p1[1]), Vector2(p1[0], y1), Vector2(p0[0], y0 + 0.1)]), PackedColorArray([alto, alto, BODY.darkened(0.16), BODY.darkened(0.16)]))
+		draw_polygon(PackedVector2Array([Vector2(p0[0], y0), Vector2(p1[0], y1), Vector2(p1[0], p1[2]), Vector2(p0[0], p0[2] + 0.1)]), PackedColorArray([BODY_DK, BODY_DK, rebote, rebote]))
+	for jx: float in [96.0, 8.0, -38.0, -104.0]:   # juntas
+		draw_line(Vector2(jx, -13), Vector2(jx - 3, 12), Color(0.05, 0.07, 0.1, 0.28), 1.2, true)
 	draw_line(Vector2(120, -12), Vector2(-150, -10), BODY_HI, 2.0, true)
 	# deriva y estabilizador
-	draw_colored_polygon(PackedVector2Array([Vector2(-100, -16), Vector2(-140, -72), Vector2(-158, -72), Vector2(-150, -12)]), BODY)
+	draw_polygon(PackedVector2Array([Vector2(-100, -16), Vector2(-140, -72), Vector2(-158, -72), Vector2(-150, -12)]), PackedColorArray([BODY.darkened(0.2), alto, BODY, BODY_DK]))
 	draw_line(Vector2(-140, -70), Vector2(-104, -18), STRIPE, 4.0, true)
 	draw_colored_polygon(PackedVector2Array([Vector2(-110, 4), Vector2(-160, 22), Vector2(-170, 22), Vector2(-150, 2)]), BODY_DK)
 	# ala cercana
-	draw_colored_polygon(PackedVector2Array([Vector2(40, 6), Vector2(-60, 42), Vector2(-96, 42), Vector2(-40, 4)]), BODY)
+	draw_polygon(PackedVector2Array([Vector2(40, 9), Vector2(-60, 47), Vector2(-96, 47), Vector2(-40, 7)]), PackedColorArray([Color(0, 0, 0, 0.3), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.3)]))
+	draw_polygon(PackedVector2Array([Vector2(40, 6), Vector2(-60, 42), Vector2(-96, 42), Vector2(-40, 4)]), PackedColorArray([alto, BODY, BODY.lerp(rebote, 0.5), BODY_DK]))
 	draw_line(Vector2(36, 7), Vector2(-62, 42), BODY_HI, 1.5, true)
 	# toma de aire y franja naranja
 	draw_colored_polygon(PackedVector2Array([Vector2(60, -2), Vector2(20, -6), Vector2(20, 10), Vector2(60, 8)]), Color("#3a4248"))

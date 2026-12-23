@@ -12,7 +12,8 @@ extends ChapterBase
 ## 6 prisioneros (Kilowog) → 7 golpe → 8 caida (Consejo y holograma)
 
 const C6 := preload("res://scripts/levels/cap06.gd")
-const KOR := Color(1.0, 0.82, 0.55)
+const D := preload("res://scripts/levels/cap06_decorado.gd")
+const KOR := Vigilancia.FRIO
 const KOR_SKIN := Color("#c4566e")
 
 var katma: Node2D = null
@@ -45,6 +46,70 @@ func files_seen() -> Array:
 
 func end_text() -> String:
 	return "Fin del capítulo 8"
+
+
+## La capital de noche, la misma de los capítulos 6 y 7, con el toque de queda puesto.
+## `suelo`: "calle" (fachadas cerradas) o "azotea" (la ciudad, más abajo).
+var _suelo: String = "calle"
+
+
+func _capital(x1: float, hx: float, suelo: String = "calle") -> void:
+	stage("korugar", x1, hx, 150.0)
+	set_bg_visible(BG_SPACE, false)      # el cielo lo pinta la ciudad
+	_suelo = suelo
+	var c := D.Ciudad.new()
+	c.hora = 2
+	c.patrullas = 5
+	c.alto = 0.62 if suelo == "azotea" else 1.0
+	decor(c, 0.0, -70)
+	var frente: Node2D = D.Azoteas.new() if suelo == "azotea" else D.Calle.new()
+	if suelo == "azotea":
+		frente.set("length", x1)
+	else:
+		frente.set("hora", 2)
+		frente.set("cierre", true)
+	decor(frente, 0.0, -58)
+
+
+func perfil_ambiente() -> String:
+	return "kor_" + _suelo if sky_mode == "korugar" else super.perfil_ambiente()
+
+
+func _bounds_color() -> Color:
+	return Color(0.78, 0.86, 1.0) if sky_mode == "korugar" else super._bounds_color()
+
+
+func _draw_under(x0: float, x1: float, front: float) -> void:
+	if sky_mode == "korugar":
+		_floor.draw_rect(Rect2(x0, front, x1 - x0, 700), D.ACERO_0)
+	else:
+		super._draw_under(x0, x1, front)
+
+
+func _draw_ground(a: float, b: float, back: float, front: float) -> void:
+	if sky_mode == "korugar":
+		D.Pinta.suelo(_floor, _suelo, a, b, back, front, cam.get_screen_center_position().x)
+	else:
+		super._draw_ground(a, b, back, front)
+
+
+## El ejército de Korugar lleva el mismo uniforme que en los capítulos 6 y 7.
+func _on_enemy_spawned(en: Enemy) -> void:
+	var dron: Drone = en as Drone
+	if dron != null:   # las defensas de la órbita también son de Korugar
+		dron.uniforme_korugar()
+		burst("ring", en.wx, en.wz, 0.0, Color(1.0, 0.42, 0.34), 0.6)
+		return
+	super._on_enemy_spawned(en)
+	if sky_mode == "korugar" and en.rig is SoldierRig:
+		en.rig.uniforme_korugar()
+
+
+func spawn_projectile(team: int, from: Vector3, vel: Vector3, dmg: float, opts: Dictionary = {}) -> Projectile:
+	var p: Projectile = super.spawn_projectile(team, from, vel, dmg, opts)
+	if sky_mode == "korugar":
+		p.tono = Color(1.0, 0.42, 0.34)
+	return p
 
 
 func _chamber(extra: bool = false) -> void:
@@ -123,11 +188,7 @@ func on_poi(id: String, _p: Prop) -> void:
 ## vigilancia y escoltarlos sin pelear donde vive gente (los golpes de Hal
 ## en la zona habitada cuentan como daño colateral).
 func _ph_vigilancia() -> void:
-	stage("korugar", 4600, 500.0, 150.0)
-	var city: Node2D = KorugarCity.new()
-	city.set("length", 4600.0)
-	city.set("mood", 1.0)
-	decor(city, 0.0, -70)
+	_capital(4600.0, 500.0)
 	katma = npc("katma", 700.0, 140.0, 1)
 	title_card("LA CIUDAD BAJO VIGILANCIA", "Misión principal", "KORUGAR")
 	for x in [1600.0, 2600.0, 3600.0]:
@@ -196,11 +257,7 @@ func on_enemy_down(e: Node, surrendered: bool) -> void:
 # ---------------------------------------------------------------- 4. la última conversación
 
 func _ph_plataforma() -> void:
-	stage("korugar", 2600, 900.0, 150.0)
-	var city: Node2D = KorugarCity.new()
-	city.set("length", 2600.0)
-	city.set("mood", 1.0)
-	decor(city, 0.0, -70)
+	_capital(2600.0, 900.0, "azotea")
 	hal.alt = 300.0
 	var sn: Node2D = npc_fly("sinestro", 1500.0, 100.0, 300.0, -1)
 	cine.play([
@@ -329,11 +386,7 @@ func _ruta_end() -> void:
 ## del edificio, Hal desvía los disparos; si no, el edificio los recibe.
 ## Después, contener a la unidad y liberar a los prisioneros.
 func _ph_prisioneros() -> void:
-	stage("korugar", 3400, 1500.0, 150.0)
-	var city: Node2D = KorugarCity.new()
-	city.set("length", 3400.0)
-	city.set("mood", 1.0)
-	decor(city, 0.0, -70)
+	_capital(3400.0, 1500.0)
 	building = add_ward(1800.0, 40.0, 0.0, "building", 120.0)
 	building.set("drain", 0.0)
 	_kw_in = false
@@ -387,11 +440,7 @@ func _prisioneros_free() -> void:
 # ---------------------------------------------------------------- 7-8. golpe y caída
 
 func _ph_golpe() -> void:
-	stage("korugar", 2600, 900.0, 150.0)
-	var city: Node2D = KorugarCity.new()
-	city.set("length", 2600.0)
-	city.set("mood", 1.0)
-	decor(city, 0.0, -70)
+	_capital(2600.0, 900.0)
 	katma = npc("katma", 1200.0, 120.0, -1)
 	var holo: Node2D = npc_fly("sinestro", 1700.0, 40.0, 380.0, -1)
 	holo.modulate = Color(1.0, 0.9, 0.5, 0.55)

@@ -196,6 +196,10 @@ func skip() -> void:
 	level.hal.auto_x = INF
 	_walking = false
 	Game.flash_fade(0.4)
+	# la cartela del título se va con la escena: si no, se quedaba unos segundos sobre la partida
+	for n: Node in get_tree().get_nodes_in_group(&"rotulo_titulo"):
+		n.remove_from_group(&"rotulo")
+		n.queue_free()
 	_finish()
 
 

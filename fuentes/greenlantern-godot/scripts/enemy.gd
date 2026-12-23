@@ -165,7 +165,7 @@ func _gravity(delta: float) -> void:
 					level.burst("ring", wx, wz, 0.0, Color(1.0, 0.85, 0.3), 0.4)
 			valt = 0.0
 	wx += vx * delta
-	wz = clampf(wz + vz * delta, 0.0, DEPTH)
+	wz = clampf(wz + vz * delta, float(level.fondo_min) if level != null else 0.0, DEPTH)
 	vx = move_toward(vx, 0.0, 1400.0 * delta)
 	vz = move_toward(vz, 0.0, 1400.0 * delta)
 	if level != null:
@@ -334,7 +334,7 @@ func _approach(delta: float, hal: Actor, react: float) -> void:
 	if to.length() > 30.0:
 		var v: Vector2 = to.normalized() * speed
 		wx += v.x * delta
-		wz = clampf(wz + v.y * delta / 1.4, 0.0, DEPTH)
+		wz = clampf(wz + v.y * delta / 1.4, float(level.fondo_min), DEPTH)
 		_walk += delta * 8.0
 		var s: float = sin(_walk)
 		var p: Dictionary = (POSES["guard" if role == "heavy" else "idle"] as Dictionary).duplicate()
@@ -502,7 +502,7 @@ func take_hit(info: Dictionary) -> bool:
 		_die(info)
 		return true
 	# rendición: algunos soldados dejan de luchar cuando están perdidos
-	if kind == "infantry" and hp < max_hp * 0.35 and randf() < 0.16 and level.can_surrender():
+	if kind == "infantry" and hp < max_hp * 0.35 and randf() < 0.16 and level.can_surrender() and not bool(info.get("aliado", false)):
 		_surrender()
 		return true
 	if state in ["windup", "charge"] and not bool(info.get("heavy", false)) and role == "heavy":

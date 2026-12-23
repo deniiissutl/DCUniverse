@@ -1,7 +1,6 @@
 extends RefCounted
-## Decorado y piezas propias del Capítulo 5 (lo usa `cap05.gd`). Arte vectorial y PNG que ya
+## Decorado y piezas propias del Capítulo 5 (lo usa `cap05.gd`; el prólogo está en `cap05_flashback.gd`). Arte vectorial y PNG que ya
 ## estaban en el proyecto; ninguna cara se dibuja aquí: los personajes son sus rigs de siempre.
-##   Hitos        · prólogo 2007-2012: seis estampas a pantalla completa bajo el HUD
 ##   Rocas        · campo de asteroides con profundidad (parallax)
 ##   Estacion     · estación comercial del sector y su tráfico
 ##   Baliza       · baliza de navegación (en rumbo o a la deriva)
@@ -10,10 +9,9 @@ extends RefCounted
 ##   Laboratorio  · laboratorios
 ##   Cabina       · interior de la nave civil (pasaje o sala de máquinas)
 ##   Barandilla   · terraza de Oa
-##   Mundo        · planeta lejano con atmósfera (Korugar)
 ##   Disco        · blanco de luz que Sinestro lanza a Hal
-##   Apoyo · Exclusa · Recuerdo · Resto · Trazos: asteroide de amarre, salida de la nave,
-##                  Abin Sur en luz, restos a la deriva y velocidad de crucero
+##   Apoyo · Exclusa · Recuerdo · Resto: asteroide de amarre, salida de la nave, Abin Sur en
+##                  luz y restos a la deriva
 
 const VERDE := Color(0.5, 1.0, 0.7)
 
@@ -21,190 +19,6 @@ const VERDE := Color(0.5, 1.0, 0.7)
 static func _cam_x(n: CanvasItem) -> float:
 	var c := n.get_viewport().get_camera_2d()
 	return c.get_screen_center_position().x if c != null else 960.0
-
-
-## Estampas del prólogo. Capa por debajo del HUD (las frases de Hal se leen encima).
-class Hitos extends CanvasLayer:
-	const LIENZO := Vector2(1920, 1080)
-	const ANOS := ["2007", "2008", "2009", "2010", "2011", "2012"]
-	var actual: int = -1
-	var _negro: ColorRect
-	var _escena: Node2D = null
-	var _ano: Label
-
-	func _ready() -> void:
-		layer = 8
-		_negro = ColorRect.new()
-		_negro.color = Color.BLACK
-		_negro.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_negro.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_negro)
-		_ano = UI.label("", 92, Color(0.72, 1.0, 0.82), true)
-		_ano.position = Vector2(150, 150)
-		_ano.modulate.a = 0.0
-		_ano.z_index = 100
-		add_child(_ano)
-
-	## Funde de la estampa anterior a la `i`.
-	func mostrar(i: int) -> void:
-		actual = i
-		if is_instance_valid(_escena):
-			var vieja: Node2D = _escena
-			var tv := vieja.create_tween()
-			tv.tween_property(vieja, "modulate:a", 0.0, 0.6)
-			tv.tween_callback(vieja.queue_free)
-		var vp: Vector2 = get_viewport().get_visible_rect().size
-		_escena = Node2D.new()
-		_escena.position = vp * 0.5
-		_escena.modulate.a = 0.0
-		add_child(_escena)
-		move_child(_ano, -1)
-		_monta(i, _escena)
-		_ano.text = ANOS[i]
-		_ano.modulate.a = 0.0
-		var tw := _escena.create_tween().set_parallel(true)
-		tw.tween_property(_escena, "modulate:a", 1.0, 0.8)
-		tw.tween_property(_ano, "modulate:a", 1.0, 0.9)
-		# acercamiento lento durante toda la estampa
-		tw.tween_property(_escena, "scale", Vector2(1.06, 1.06), 7.0)
-
-	## Apaga la última estampa y deja el negro para el cartel de título.
-	func a_negro() -> void:
-		var tw := create_tween().set_parallel(true)
-		if is_instance_valid(_escena):
-			tw.tween_property(_escena, "modulate:a", 0.0, 0.9)
-		tw.tween_property(_ano, "modulate:a", 0.0, 0.5)
-
-	func cerrar(dur: float = 1.0) -> void:
-		actual = -1
-		var tw := create_tween().set_parallel(true)
-		if is_instance_valid(_escena):
-			tw.tween_property(_escena, "modulate:a", 0.0, dur)
-		tw.tween_property(_ano, "modulate:a", 0.0, dur * 0.6)
-		tw.tween_property(_negro, "modulate:a", 0.0, dur)
-		tw.chain().tween_callback(queue_free)
-
-	func _fondo(p: Node2D, ruta: String, tono: Color, y: float = 0.0, esc: float = 0.0, x: float = 0.0) -> void:
-		var s := Sprite2D.new()
-		s.texture = load(ruta)
-		var k: float = esc if esc > 0.0 else maxf(2300.0 / s.texture.get_width(), 1290.0 / s.texture.get_height())
-		s.scale = Vector2(k, k)
-		s.position = Vector2(x, y)
-		s.modulate = tono
-		p.add_child(s)
-
-	func _suelo(p: Node2D, y: float, col: Color) -> void:
-		var r := ColorRect.new()
-		r.color = col
-		r.position = Vector2(-1300, y)
-		r.size = Vector2(2600, 900)
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		p.add_child(r)
-
-	func _figura(p: Node2D, kind: String, pos: Vector2, pose: Dictionary, esc: float, mira: int = 1, giro: float = 0.0) -> RigBase:
-		var r: HalRig
-		if kind == "hal":
-			r = HalRig.new()
-			r.suited = true
-			r.wears_ring = true
-		else:
-			r = LanternRig.new().setup(kind)
-			(r as LanternRig).flota = false   # en la estampa se coloca a mano
-		r.cull_offscreen = false
-		r.facing = mira
-		p.add_child(r)
-		r.position = pos
-		r.scale = Vector2(esc, esc)
-		r.set_pose(pose, 100.0)
-		r.snap_pose()
-		r.root_rot = giro
-		return r
-
-	func _luz(p: Node2D, f: Callable) -> void:
-		var n := Luz.new()
-		n.pinta = f
-		p.add_child(n)
-
-	func _monta(i: int, p: Node2D) -> void:
-		var P := Hal.POSES
-		match i:
-			0:  # el anillo elige en el desierto
-				_fondo(p, "res://assets/art/cielo_noche.png", Color(0.8, 0.9, 1.0))
-				(p.get_child(-1) as Sprite2D).flip_h = true      # la luna, lejos del rótulo del año
-				_fondo(p, "res://assets/art/desierto_lejos.png", Color(0.35, 0.42, 0.55), 210.0, 1.0)
-				_suelo(p, 330.0, Color(0.03, 0.035, 0.05))
-				_luz(p, func(n: Node2D, t: float) -> void:
-					RigBase.mancha(n, Vector2(250, -170), 420.0 + 20.0 * sin(t * 2.0), Color(0.3, 1.0, 0.5, 0.42))
-					n.draw_line(Vector2(222, -150), Vector2(222, -900), Color(0.6, 1.0, 0.75, 0.32), 46.0, true)
-					n.draw_line(Vector2(222, -150), Vector2(222, -900), Color(0.9, 1.0, 0.95, 0.8), 9.0, true))
-				_figura(p, "hal", Vector2(180, 390), P["raise"], 2.7)
-			1:  # el primer año: Kilowog no afloja
-				_fondo(p, "res://assets/art/espacio.png", Color(0.6, 0.85, 0.72))
-				_fondo(p, "res://assets/art/oa_lejos.png", Color(0.7, 0.9, 0.8), 130.0, 1.0)
-				_suelo(p, 380.0, Color(0.02, 0.05, 0.045))
-				_figura(p, "kilowog", Vector2(-330, 440), P["aim"], 2.3)
-				_luz(p, func(n: Node2D, t: float) -> void:
-					var c := Vector2(330, 170)
-					n.draw_circle(c, 290.0, Color(0.3, 1.0, 0.5, 0.12))
-					n.draw_arc(c, 290.0, 0.0, TAU, 60, Color(0.7, 1.0, 0.82, 0.75), 7.0, true)
-					var k: float = fposmod(t * 1.3, 1.0)
-					n.draw_line(Vector2(-150, 150), Vector2(-150.0 + 190.0 * k, 160), Color(0.8, 1.0, 0.86, 0.9), 12.0, true)
-					RigBase.mancha(n, Vector2(48, 165), 90.0 * k, Color(0.8, 1.0, 0.86, 0.6)))
-				_figura(p, "hal", Vector2(330, 440), P["block"], 2.4, -1)
-			2:  # las primeras misiones con Sinestro
-				_fondo(p, "res://assets/art/espacio.png", Color(0.85, 0.95, 1.0))
-				_fondo(p, "res://assets/art/planeta.png", Color(0.75, 0.85, 1.0), 60.0, 1.25, 420.0)
-				_luz(p, func(n: Node2D, t: float) -> void:
-					for e: Vector2 in [Vector2(-420, -150), Vector2(-250, 190)]:
-						for j in 4:
-							n.draw_line(e, e + Vector2(-900, 70.0 + j * 9.0 + 6.0 * sin(t * 3.0 + j)), Color(0.4, 1.0, 0.6, 0.12), 26.0 - j * 6.0, true))
-				_figura(p, "sinestro", Vector2(-60, -90), P["fly"], 2.3, 1, 1.3)
-				_figura(p, "hal", Vector2(130, 260), P["fly"], 2.5, 1, 1.24)
-			3:  # aprender para quién es el anillo
-				_fondo(p, "res://assets/art/cielo_ocaso.png", Color(0.62, 0.5, 0.55))
-				_suelo(p, 360.0, Color(0.045, 0.03, 0.04))
-				_luz(p, func(n: Node2D, t: float) -> void:
-					# techo que se viene abajo, sostenido por columnas de luz
-					n.draw_colored_polygon(PackedVector2Array([Vector2(-900, -330), Vector2(700, -230), Vector2(820, -420), Vector2(-820, -560)]), Color(0.07, 0.055, 0.065))
-					n.draw_line(Vector2(-900, -330), Vector2(700, -230), Color(1.0, 0.6, 0.35, 0.6), 5.0, true)
-					for x: float in [-560.0, -110.0, 420.0]:
-						var y: float = lerpf(-330.0, -230.0, (x + 900.0) / 1600.0)
-						n.draw_line(Vector2(x, 400), Vector2(x, y), Color(0.35, 1.0, 0.55, 0.3 + 0.05 * sin(t * 5.0 + x)), 54.0, true)
-						n.draw_line(Vector2(x, 400), Vector2(x, y), Color(0.8, 1.0, 0.88, 0.8), 6.0, true))
-				_figura(p, "hal", Vector2(-110, 430), ChapterBase.ACTS["hold"], 2.4)
-				for j in 3:
-					var c: LanternRig = _figura(p, "civil", Vector2(170.0 + j * 150.0, 445.0 + j * 8.0), P["idle"], 2.1, 1)
-					c.dress(j + 1)
-			4:  # uno más del Cuerpo
-				_fondo(p, "res://assets/art/espacio.png", Color(0.7, 1.0, 0.82))
-				_fondo(p, "res://assets/art/oa_ciudad.png", Color(0.6, 0.85, 0.72), 340.0, 1.0)
-				_luz(p, func(n: Node2D, t: float) -> void:
-					RigBase.mancha(n, Vector2(0, 60), 760.0, Color(0.3, 1.0, 0.5, 0.2 + 0.03 * sin(t * 2.0))))
-				_figura(p, "kilowog", Vector2(-620, 270), P["hover"], 1.75)
-				_figura(p, "katma", Vector2(-340, 160), P["hover"], 1.75)
-				_figura(p, "chp", Vector2(330, 250), P["hover"], 2.0, -1)
-				_figura(p, "tomar_re", Vector2(520, 130), P["hover"], 1.75, -1)
-				_figura(p, "gnort", Vector2(790, 290), P["hover"], 1.75, -1)
-				_figura(p, "hal", Vector2(0, 330), P["hover"], 2.6)
-			_:  # 2012: el guardián de su sector
-				_fondo(p, "res://assets/art/espacio.png", Color(0.9, 1.0, 0.96))
-				_fondo(p, "res://assets/art/planeta.png", Color(0.9, 1.0, 1.0), 420.0, 2.6, 300.0)
-				_luz(p, func(n: Node2D, t: float) -> void:
-					RigBase.mancha(n, Vector2(-250, -30), 520.0 + 14.0 * sin(t * 1.6), Color(0.3, 1.0, 0.5, 0.24)))
-				_figura(p, "hal", Vector2(-250, 330), P["hover"], 3.3)
-
-
-## Dibujo libre dentro de una estampa: `pinta(nodo, tiempo)`.
-class Luz extends Node2D:
-	var pinta: Callable
-	var t: float = 0.0
-
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		pinta.call(self, t)
 
 
 ## Campo de asteroides en tres planos. Solo dibuja los que caben en pantalla.
@@ -501,6 +315,17 @@ class SalaOa extends Node2D:
 	func _encima(_x0: float, _x1: float) -> void:
 		pass
 
+	func perfil_ambiente() -> String:
+		return "oa_sala"
+
+	## Para `Ambiente`: la tira de cada columna y la luz cenital de cada vano.
+	func luces(cx: float) -> Array:
+		var l: Array = []
+		for i in range(int(floorf((cx - 1300.0) / VANO)), int(ceilf((cx + 1300.0) / VANO)) + 1):
+			l.append([i * VANO, 30.0, 0.9, Color(0.45, 1.0, 0.68), 0.0, 0.0])
+			l.append([(i + 0.5) * VANO, 130.0, 0.5, Color(0.72, 1.0, 0.88), 780.0, 460.0])
+		return l
+
 
 class SalaEntreno extends SalaOa:
 	func _vano(x: float, i: int) -> void:
@@ -593,6 +418,18 @@ class Cabina extends Node2D:
 	var maquinas: bool = false
 	var giro: float = 1.0
 	var t: float = 0.0
+
+	func perfil_ambiente() -> String:
+		return "nave"
+
+	## Para `Ambiente`: ventanillas (o paneles) y la emergencia del techo, que late.
+	func luces(cx: float) -> Array:
+		var l: Array = []
+		var late: float = 0.55 + 0.35 * sin(t * 3.4)
+		for i in range(int(floorf((cx - 1300.0) / 640.0)), int(ceilf((cx + 1300.0) / 640.0)) + 1):
+			l.append([i * 640.0 + 160.0, 110.0, 0.6, Color(1.0, 0.72, 0.44) if maquinas else Color(0.7, 0.84, 1.0), 0.0, 0.0])
+			l.append([i * 640.0 + 480.0, 70.0, late, Color(1.0, 0.55, 0.25), 620.0, 380.0])
+		return l
 
 	func _process(delta: float) -> void:
 		t += delta
@@ -687,34 +524,6 @@ class Barandilla extends Node2D:
 			x += 120.0
 		draw_rect(Rect2(-400, -112, length + 800, 18), Color(0.08, 0.16, 0.135))
 		draw_rect(Rect2(-400, -114, length + 800, 4), Color(0.5, 1.0, 0.72, 0.55))
-
-
-## Planeta lejano con atmósfera, anclado a la cámara (`par` 1 = pegado a la pantalla).
-class Mundo extends Node2D:
-	const TEX := preload("res://assets/art/planeta.png")
-	var tono := Color(1.0, 0.5, 0.42)
-	var halo := Color(1.0, 0.35, 0.28)
-	var radio: float = 420.0
-	var luces: bool = true
-	var _t: float = 0.0
-
-	func _process(delta: float) -> void:
-		_t += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		RigBase.mancha(self, Vector2.ZERO, radio * 1.75, Color(halo, 0.34 + 0.03 * sin(_t * 0.8)))
-		draw_texture_rect(TEX, Rect2(-Vector2(radio, radio) * 1.05, Vector2(radio, radio) * 2.1), false, tono)
-		if not luces:
-			return
-		# ciudades en la cara nocturna
-		var g := RandomNumberGenerator.new()
-		g.seed = 1417
-		for i in 46:
-			var a: float = g.randf_range(-0.9, 1.1)
-			var r: float = radio * g.randf_range(0.35, 0.86)
-			var p := Vector2(cos(a), sin(a)) * r
-			draw_circle(p, g.randf_range(1.4, 3.2), Color(1.0, 0.78, 0.5, 0.35 + 0.3 * sin(_t * 1.5 + i)))
 
 
 ## Disco de luz del juego de Sinestro: Hal tiene que alcanzarlo antes de que se apague.
@@ -826,8 +635,9 @@ class Recuerdo extends Node2D:
 		_rig.scale = Vector2(1.15, 1.15)
 		_rig.set_pose(pose, 100.0)
 		_rig.snap_pose()
-		_rig.modulate = Color(0.5, 1.0, 0.75, 0.0)
-		create_tween().tween_property(_rig, "modulate:a", 0.8, 0.9)
+		# por encima de 1: el uniforme es casi negro y la proyección tiene que leerse como luz
+		_rig.modulate = Color(1.1, 2.6, 1.8, 0.0)
+		create_tween().tween_property(_rig, "modulate:a", 0.92, 0.9)
 
 	func _process(delta: float) -> void:
 		t += delta
@@ -835,10 +645,86 @@ class Recuerdo extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_colored_polygon(PackedVector2Array([Vector2(-40, 0), Vector2(40, 0), Vector2(120, -300), Vector2(-120, -300)]), Color(0.4, 1.0, 0.65, 0.07))
+		draw_colored_polygon(PackedVector2Array([Vector2(-40, 0), Vector2(40, 0), Vector2(120, -300), Vector2(-120, -300)]), Color(0.4, 1.0, 0.65, 0.1))
+		RigBase.mancha(self, Vector2(0, -130), 190.0, Color(0.35, 1.0, 0.62, 0.42 + 0.06 * sin(t * 2.0)))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.3))
 		draw_arc(Vector2.ZERO, 84.0, 0.0, TAU, 40, Color(0.5, 1.0, 0.72, 0.8), 5.0, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Cristal que guarda un recuerdo de Abin Sur. Se ve desde lejos por su haz de luz. Dos
+## estados: cerrado (cristal flotando) y abierto (Abin Sur proyectado sobre el pedestal).
+class Memoria extends Actor:
+	var pose: Dictionary = {}
+	var titulo: String = ""
+	var abierto: bool = false
+	## Es el siguiente cristal: haz más fuerte y flecha (en el borde si queda fuera de cuadro).
+	var guia: bool = false
+	var t: float = 0.0
+	var _k: float = 1.0          # presencia del cristal: 1 cerrado, 0 deshecho en luz
+
+	func _ready() -> void:
+		draw_shadow = false
+		sync_pos()
+
+	## Proyecta el recuerdo. Devuelve false si ya estaba abierto.
+	func abrir() -> bool:
+		if abierto:
+			return false
+		abierto = true
+		guia = false
+		var h := Recuerdo.new()
+		h.pose = pose
+		h.position = Vector2(0, -48)
+		add_child(h)
+		return true
+
+	func _process(delta: float) -> void:
+		t += delta
+		_k = move_toward(_k, 0.0 if abierto else 1.0, delta * 2.4)
+		sync_pos()
+		if guia:
+			z_index += 1   # la flecha, por delante de los recuerdos ya abiertos
+
+	func _draw() -> void:
+		var hc := Color(0.5, 1.0, 0.74)
+		var late: float = 0.5 + 0.5 * sin(t * 3.2)
+		# pedestal
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.3))
+		draw_circle(Vector2.ZERO, 92.0, Color(0.04, 0.1, 0.085))
+		draw_arc(Vector2.ZERO, 92.0, 0.0, TAU, 40, Color(hc, 0.85 if not abierto else 0.4), 6.0, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_colored_polygon(PackedVector2Array([Vector2(-46, 0), Vector2(46, 0), Vector2(34, -48), Vector2(-34, -48)]), Color(0.07, 0.15, 0.125))
+		draw_line(Vector2(-34, -48), Vector2(34, -48), Color(hc, 0.8), 4.0, true)
+		if _k > 0.01:
+			var y: float = -138.0 + sin(t * 1.8) * 7.0
+			var f: float = (0.24 + 0.1 * late if guia else 0.12) * _k
+			# haz: se ve de una parada a la siguiente
+			draw_primitive(PackedVector2Array([Vector2(-30, -48), Vector2(30, -48), Vector2(54, -620), Vector2(-54, -620)]),
+				PackedColorArray([Color(hc, f), Color(hc, f), Color(hc, 0.0), Color(hc, 0.0)]), PackedVector2Array())
+			RigBase.mancha(self, Vector2(0, y), 96.0 + 14.0 * late, Color(hc, 0.4 * _k))
+			var s: float = 1.0 + (1.0 - _k) * 0.8
+			var c := Vector2(0, y)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -46) * s, c + Vector2(25, -10) * s, c + Vector2(14, 40) * s, c + Vector2(-14, 40) * s, c + Vector2(-25, -10) * s]), Color(0.3, 0.85, 0.58, 0.9 * _k))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -46) * s, c + Vector2(25, -10) * s, c + Vector2(0, 2) * s]), Color(0.85, 1.0, 0.92, 0.9 * _k))
+			draw_line(c + Vector2(0, 2) * s, c + Vector2(0, 40) * s, Color(0.85, 1.0, 0.92, 0.6 * _k), 2.0, true)
+		if guia and not level.cine.active:
+			_flecha(late)
+
+	func _flecha(late: float) -> void:
+		var col := Color(0.88, 1.0, 0.93, 0.95)
+		if Hub.a_la_vista(self, wx, -40.0):
+			var y: float = -232.0 - 12.0 * late
+			draw_polyline(PackedVector2Array([Vector2(-20, y - 14), Vector2(0, y + 6), Vector2(20, y - 14)]), col, 7.0, true)
+			return
+		# fuera de cuadro: la flecha espera en el borde de la pantalla y señala hacia el cristal
+		var cam: Camera2D = get_viewport().get_camera_2d()
+		var cx: float = cam.get_screen_center_position().x
+		var lado: float = signf(wx - cx)
+		var borde: float = cx + lado * (get_viewport_rect().size.x * 0.5 / maxf(cam.zoom.x, 0.01) - 90.0)
+		var q := Vector2((borde - position.x) / maxf(scale.x, 0.01) + lado * 12.0 * late, -350.0)
+		RigBase.mancha(self, q, 70.0, Color(0.4, 1.0, 0.66, 0.35))
+		draw_polyline(PackedVector2Array([q + Vector2(-lado * 14.0, -24), q + Vector2(lado * 12.0, 0), q + Vector2(-lado * 14.0, 24)]), col, 8.0, true)
 
 
 ## Resto de la nave a la deriva: "maleta" (contenedor de equipaje) o "timon".
@@ -871,20 +757,3 @@ class Resto extends Actor:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var on: float = float(fmod(t, 1.1) < 0.45)
 		RigBase.mancha(self, Vector2(0, -52), 20.0 + 34.0 * on, Color(1.0, 0.45, 0.3, 0.25 + 0.4 * on))
-
-
-## Trazos de luz que pasan: velocidad de crucero en el viaje a Korugar.
-class Trazos extends Node2D:
-	var t: float = 0.0
-
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		var cx: float = get_viewport().get_camera_2d().get_screen_center_position().x
-		for i in (16 if Game.perf() >= 2 else 34):
-			var v: float = 500.0 + float((i * 137) % 900)
-			var x: float = cx + 1500.0 - fposmod(t * v + i * 311.0, 3000.0)
-			var y: float = -900.0 + float((i * 263) % 1300)
-			draw_line(Vector2(x, y), Vector2(x + v * 0.12, y), Color(0.8, 0.95, 1.0, 0.05 + v * 0.00016), 2.0, true)

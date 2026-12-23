@@ -48,9 +48,14 @@ static func lluvia(level: Node, objetivo: Nave, plan: Array, vel: float = 250.0)
 	return l
 
 
-static func armazon(level: Node, objetivo: Nave, pz: Entorno.Puzle) -> Armazon:
+## `puntos`: dónde muerde cada viga, uno por nodo y en su orden, en píxeles del casco (centro de la
+## nave = 0,0). Tienen que caer sobre el dibujo de la nave.
+static func armazon(level: Node, objetivo: Nave, pz: Entorno.Puzle, puntos: Array) -> Armazon:
 	var a := Armazon.new()
+	a.level = level
 	a.nave = objetivo
+	for p: Vector2 in puntos:
+		objetivo.mordazas.append({"p": p, "k": 0.0})
 	a.puzle = pz
 	a.z_index = 90
 	_anade(level, a)
@@ -176,11 +181,20 @@ class Nave extends Actor:
 	var on_lost: Callable = Callable()
 	var flash: float = 0.0
 	var sacudida: float = 0.0
+	## Anclajes del armazón: [{p: punto del casco, k: 0 abierta .. 1 cerrada}].
+	var mordazas: Array = []
+	## Postura del casco en este fotograma (vaivén, giro y sacudida). La comparten el dibujo, las
+	## mordazas y `en_mundo`: lo que se ancla a la nave no se separa de ella.
+	var postura := Transform2D.IDENTITY
 	var _t: float = 2.0
 
 	func _ready() -> void:
 		draw_shadow = false
+		_coloca()
+
+	func _coloca() -> void:
 		sync_pos()
+		postura = Transform2D(angulo() + sin(_t * 40.0) * 0.012 * sacudida, Vector2(0, sin(_t * 1.1) * 10.0))
 
 	func angulo() -> float:
 		return (sin(_t * 0.85) * 0.2 + sin(_t * 1.9) * 0.05) * giro
@@ -203,26 +217,38 @@ class Nave extends Actor:
 		flash = maxf(0.0, flash - delta * 3.0)
 		sacudida = maxf(0.0, sacudida - delta * 2.0)
 		giro = move_toward(giro, giro_meta, delta * 0.35)
-		sync_pos()
+		_coloca()
 
-	## Punto del casco (-1..1 a lo largo, -1..1 a lo alto) en coordenadas del mundo.
-	func casco(u: float, v: float) -> Vector2:
-		return position + (Vector2(u * ANCHO * 0.5, v * ANCHO * 0.15).rotated(angulo())) * scale.x
+	## Punto del casco (píxeles desde el centro de la nave) en coordenadas del mundo.
+	func en_mundo(p: Vector2) -> Vector2:
+		return transform * (postura * p)
 
 	func _draw() -> void:
 		var h: float = ANCHO * SPRITE.get_height() / SPRITE.get_width()
-		var a: float = angulo() + sin(_t * 40.0) * 0.012 * sacudida
-		draw_set_transform(Vector2(0, sin(_t * 1.1) * 10.0), a, Vector2.ONE)
+		draw_set_transform_matrix(postura)
 		var tono := Color(1, 1, 1).lerp(Color(1.0, 0.6, 0.45), flash * 0.7)
 		draw_texture_rect(SPRITE, Rect2(-ANCHO * 0.5, -h * 0.5, ANCHO, h), false, tono)
 		if averiada:
 			_averia()
+		for m: Dictionary in mordazas:
+			if float(m["k"]) > 0.01:
+				_mordaza(m["p"], float(m["k"]))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if barra:
 			var w: float = 300.0
 			var y: float = -h * 0.5 - 96.0
 			draw_rect(Rect2(-w * 0.5, y, w, 14), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(-w * 0.5 + 2, y + 2, (w - 4.0) * hp / max_hp, 10), Color(0.4, 1.0, 0.6) if hp > max_hp * 0.35 else Color(1.0, 0.5, 0.3))
+
+	## Abrazadera de luz soldada al casco: tapa la punta de la viga y gira con la nave.
+	func _mordaza(p: Vector2, k: float) -> void:
+		RigBase.mancha(self, p, 62.0 * k, Color(VERDE, 0.45 * k))
+		draw_circle(p, 21.0 * k, Color(0.05, 0.2, 0.13, 0.95))
+		draw_arc(p, 21.0 * k, 0.0, TAU, 28, Color(0.8, 1.0, 0.88, 0.95), 5.0, true)
+		for i in 3:
+			var d := Vector2.from_angle(i * TAU / 3.0 - PI * 0.5)
+			draw_line(p + d * 20.0 * k, p + d * 34.0 * k, Color(0.8, 1.0, 0.88, 0.95), 7.0, true)
+		draw_circle(p, 8.0 * k, Color(0.92, 1.0, 0.95))
 
 	## Desgarro en la popa: metal abierto, aire que se escapa y chispas.
 	func _averia() -> void:
@@ -398,21 +424,44 @@ class Lluvia extends Node:
 
 
 ## Celosía de luz que une cada amarre encendido con el casco: es el «sistema de
-## estabilización», que se ve crecer a medida que Hal lo construye.
+## estabilización», que se ve crecer a medida que Hal lo construye. La viga nace en el emisor del
+## amarre y muere en la mordaza del casco. Se dibuja por detrás de los dos, que tapan sus puntas.
 class Armazon extends Node2D:
+	const TRAMO := 62.0
+	var level: Node
 	var nave: Nave
 	var puzle: Entorno.Puzle
-	var _k: Dictionary = {}
+	var _k: Dictionary = {}          # orden del nodo → 0..1 de viga tendida
+	var _pasos: Dictionary = {}      # orden del nodo → travesaños (fijos: si cambian al girar, saltan)
 	var _t: float = 0.0
+
+	func desde(n: Entorno.Nodo) -> Vector2:
+		return n.position + Entorno.Nodo.EMISOR * n.scale
+
+	func hasta(n: Entorno.Nodo) -> Vector2:
+		return nave.en_mundo(nave.mordazas[n.order]["p"])
 
 	func _process(delta: float) -> void:
 		_t += delta
-		if not is_instance_valid(puzle):
+		if not is_instance_valid(puzle) or not is_instance_valid(nave):
 			return
 		for n: Variant in puzle.nodes:
-			if is_instance_valid(n):
-				_k[n.order] = move_toward(float(_k.get(n.order, 0.0)), 1.0 if n.lit else 0.0, delta * 1.6)
+			if is_instance_valid(n) and n.order < nave.mordazas.size():
+				_tiende(n, delta)
 		queue_redraw()
+
+	## Tiende la viga y, cuando toca el casco, cierra la mordaza. Al apagarse el nodo, al revés.
+	func _tiende(n: Entorno.Nodo, delta: float) -> void:
+		var m: Dictionary = nave.mordazas[n.order]
+		var antes: float = float(_k.get(n.order, 0.0))
+		if n.lit:
+			_k[n.order] = move_toward(antes, 1.0, delta * 1.8)
+			if antes < 1.0 and float(_k[n.order]) >= 1.0:
+				level.shake(5.0)
+				Sfx.play("shield", -7.0, 0.05, 0.8)
+		elif float(m["k"]) <= 0.0:
+			_k[n.order] = move_toward(antes, 0.0, delta * 1.8)
+		m["k"] = move_toward(float(m["k"]), 1.0 if n.lit and float(_k.get(n.order, 0.0)) >= 1.0 else 0.0, delta * 5.0)
 
 	func _draw() -> void:
 		if not is_instance_valid(nave) or not is_instance_valid(puzle):
@@ -422,15 +471,29 @@ class Armazon extends Node2D:
 				_viga(n, float(_k[n.order]))
 
 	func _viga(n: Entorno.Nodo, k: float) -> void:
-		var a: Vector2 = n.position + Vector2(0, -80.0)
-		var u: float = clampf((n.wx - nave.wx) / (Nave.ANCHO * 0.5), -0.8, 0.8)
-		var b: Vector2 = a.lerp(nave.casco(u, -0.7 if a.y < nave.position.y else 0.7), k)
-		var lado: Vector2 = (b - a).orthogonal().normalized() * 26.0
+		var a: Vector2 = desde(n)
+		var b: Vector2 = hasta(n)
+		if not _pasos.has(n.order):
+			_pasos[n.order] = maxi(2, roundi(a.distance_to(b) / TRAMO))
+		var pasos: int = _pasos[n.order]
+		var lado: Vector2 = (b - a).orthogonal().normalized()
+		# se estrecha hacia el casco para que los dos largueros acaben dentro de la mordaza
+		var borde := func(u: float, s: float) -> Vector2: return a.lerp(b, u) + lado * s * lerpf(22.0, 10.0, u)
 		for s: float in [-1.0, 1.0]:
-			draw_line(a + lado * s, b + lado * s, Color(VERDE, 0.2), 14.0, true)
-			draw_line(a + lado * s, b + lado * s, Color(0.75, 1.0, 0.85, 0.85), 4.0, true)
-		var pasos: int = maxi(1, int(a.distance_to(b) / 70.0))
+			draw_line(borde.call(0.0, s), borde.call(k, s), Color(VERDE, 0.2), 14.0, true)
+			draw_line(borde.call(0.0, s), borde.call(k, s), Color(0.75, 1.0, 0.85, 0.85), 4.0, true)
 		for i in pasos:
-			var s1: float = 1.0 if i % 2 == 0 else -1.0
-			draw_line(a.lerp(b, float(i) / pasos) + lado * s1, a.lerp(b, float(i + 1) / pasos) - lado * s1, Color(0.6, 1.0, 0.78, 0.55), 3.0, true)
-		draw_circle(a.lerp(b, fposmod(_t * 0.7, 1.0)), 6.0, Color(0.92, 1.0, 0.95, 0.9))
+			var u0: float = float(i) / pasos
+			if u0 >= k:
+				break
+			var u1: float = float(i + 1) / pasos
+			var s0: float = 1.0 if i % 2 == 0 else -1.0
+			var p0: Vector2 = borde.call(u0, s0)
+			draw_line(p0, p0.lerp(borde.call(u1, -s0), clampf((k - u0) / (u1 - u0), 0.0, 1.0)), Color(0.6, 1.0, 0.78, 0.55), 3.0, true)
+		if k < 1.0:
+			# punta que avanza hacia el casco
+			var q: Vector2 = a.lerp(b, k)
+			RigBase.mancha(self, q, 46.0, Color(VERDE, 0.6))
+			draw_circle(q, 9.0, Color(0.92, 1.0, 0.95))
+		else:
+			draw_circle(a.lerp(b, fposmod(_t * 0.7, 1.0)), 6.0, Color(0.92, 1.0, 0.95, 0.9))

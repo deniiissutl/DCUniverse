@@ -28,6 +28,7 @@ var _t: float = 0.0
 
 func _init() -> void:
 	super()
+	contra_on = false
 	torso_len = 44.0
 	neck_len = 6.0
 	head_r = 16.0

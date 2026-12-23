@@ -6,6 +6,7 @@ docs/PROMPTS_CONSTRUCTOS.md). Salida: assets/art/constructos/<ranura>.png (RGBA)
 La luz verde es aditiva: el alfa sale de la luminancia (el brillo tenue queda
 semitransparente y el negro desaparece) y el color se desmezcla del negro. Después se
 recorta al contenido con un margen y se reduce a 1024 px de lado como mucho.
+Si la imagen de origen ya trae transparencia (la esfera), se respeta la suya.
 El pivote y la escala de cada ranura los pone ConstructFx.ARTE (scripts/construct_fx.gd).
 
 Versiones: en el origen conviven `<ranura>.png` (v1), `<ranura>v2.png`, `<ranura>v3.png`...;
@@ -29,6 +30,7 @@ VERSION = re.compile(r"^(?P<ranura>.+?)(?:v(?P<n>\d+))?$")
 NEGRO = 8.0       # por debajo de este valor (0-255) es fondo
 OPACO = 150.0     # a partir de aquí la luz es opaca
 UMBRAL_RECORTE = 0.04
+SUCIEDAD = 6      # alfa residual de un fondo ya quitado
 MARGEN = 10
 LADO_MAX = 1024
 
@@ -55,8 +57,12 @@ def a_alfa(rgb: np.ndarray) -> np.ndarray:
 
 
 def procesar(ranura: str, archivo: str) -> None:
-    rgb = np.array(Image.open(os.path.join(ORIGEN, archivo)).convert("RGB")).astype(np.float32)
-    rgba = a_alfa(rgb)
+    origen = Image.open(os.path.join(ORIGEN, archivo))
+    if origen.mode == "RGBA" and origen.getchannel("A").getextrema()[0] == 0:
+        rgba = np.array(origen)
+        rgba[rgba[..., 3] < SUCIEDAD] = 0
+    else:
+        rgba = a_alfa(np.array(origen.convert("RGB")).astype(np.float32))
     ys, xs = np.nonzero(rgba[..., 3] > UMBRAL_RECORTE * 255)
     h, w = rgba.shape[:2]
     caja = (max(0, xs.min() - MARGEN), max(0, ys.min() - MARGEN), min(w, xs.max() + MARGEN + 1), min(h, ys.max() + MARGEN + 1))

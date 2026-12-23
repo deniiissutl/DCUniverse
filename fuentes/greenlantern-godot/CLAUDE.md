@@ -32,11 +32,12 @@ lo que hace falta para trabajar en el código.
 
 ## 3. ARQUITECTURA
 - Profundidad 2.5D: `Actor` (`scripts/actor.gd`) tiene `wx` (x), `wz` (fondo 0..260) y
-  `alt` (altura). Pantalla: `y = 700 + wz - alt`; escala y orden de dibujo por `wz`.
+  `alt` (altura). `LevelBase.fondo_min` acerca el tope del fondo cuando hay rejas o muros con relieve (se borra en `clear_stage`). Pantalla: `y = 700 + wz - alt`; escala y orden de dibujo por `wz`.
 - `hal.gd`: vuelo libre (subir/bajar/flotar), vuelo guiado (`_guided`), esquiva,
   voluntad (recurso de las construcciones) y las 6 construcciones del prototipo:
   PUÑO, ESPADA, ESCUDO, CAÑÓN, PLATAFORMA, PROPULSOR (`construct_fx.gd` las dibuja; ranuras de
   arte `ConstructFx.ARTE` → `assets/art/constructos/<ranura>.png`, prompts en `docs/PROMPTS_CONSTRUCTOS.md`;
+  escudo: ranura `escudo` (cúpula) en el suelo y `esfera` en vuelo, zona de bloqueo común en `Hal.zona_escudo`;
   la imagen generada se integra con `herramientas/constructos_png.py`; guion `constructos` del ejecutor;
   diseño de combate de cada constructo en `docs/DISENO_CONSTRUCTOS.md`).
 - `enemy.gd` (infantería y pesado con escudo frontal), `drone.gd` (drones e
@@ -58,8 +59,9 @@ lo que hace falta para trabajar en el código.
   vuelo guiado → Coloso). Las misiones `vuelo` y `coloso` empiezan en su fase.
   Fuera de Campaña: solo se accede desde Desafíos.
 - `levels/cap01.gd` (escena `Cap01.tscn`): Capítulo 1, ver `docs/CAPITULO_01.md`.
-  Empieza con la fase `intro` (Ferris Aircraft, 2007: `FerrisBase` y `Crew`, personal sin
-  rasgos ni diálogo); el ejecutor y los
+  Empieza con la fase `intro` (Ferris Aircraft, 2007: `levels/cap01_aerodromo.gd`, con `Horno` para fijar en textura
+  los planos que no cambian, y `tecnico_rig.gd`, personal sin rasgos ni diálogo; arte pendiente en
+  `docs/ENCARGOS_CAP1_AERODROMO.md`); el ejecutor y los
   tests la saltan con `Game.set_meta("gl_sin_intro", true)` salvo `guion=intro`.
 - `levels/cap02.gd` (escena `Cap02.tscn`): Capítulo 2, ver `docs/CAPITULO_02.md`
   (Oa; `sinestro_boss.gd` es el duelo; `lantern_rig.gd` Sinestro/Kilowog/Linternas;
@@ -74,8 +76,24 @@ lo que hace falta para trabajar en el código.
   `Construcciones` (brecha, contención, ancla), `Vuelo` (circuito con maniobras),
   `Investigacion` (escáner por pulso y rastros), `Entorno` (puzles por construcción),
   `Captura` (desarme y captura), `Supervision` (NPC que vigila en vuelo y comenta),
-  `Hub` (zonas recorribles con puertas y vida ambiental) y `Rescate` (señal, nave, fragmentos).
+  `Hub` (zonas recorribles con puertas y vida ambiental), `Rescate` (señal, nave, fragmentos),
+  `Vigilancia` (infiltración: cámaras, sensores, drones y rondas; nació en el Capítulo 6) y
+  `Viaje` (transición común entre planetas: `Viaje.despegar` y `Viaje.rumbo_a`).
   Expedientes coleccionables: `scripts/expedientes.gd` (menú, Archivo → Operaciones).
+- **Estándar visual** (0.4.16, `docs/ESTANDAR_VISUAL.md`): `Ambiente` (perfil de luz por escena con `perfil_ambiente()`, lámparas con
+  `luces(cx)`, borde con `suelo_desde()`), `CieloProfundo` (`Cosmos` + `OaLejos`) y luz de contorno en `RigBase` (`contra_on`). Un cambio de fase
+  registra su tween con `Game.toma_telon`. `Cielo` es una clase interna del aeródromo: no usar ese nombre como `class_name`.
+- **Soldado de Korugar** (0.4.17): `SoldierRig` por piezas (`assets/art/korugar_soldado/`, anclas en `scripts/piezas_soldado.gd`, las dos
+  generadas por `herramientas/soldado_piezas.py`; `--previa salida.png` lo monta fuera del juego). Solo con `uniforme_korugar()`; el del
+  simulador y los miedos siguen en vector. La Guardia, Dren y Orvak (`GuardiaSinestro.Rig`, 0.4.18) usan `assets/art/korugar_guardia/` y
+  `herramientas/guardia_piezas.py`: variantes de Dren con `__dren` y de Orvak con `__orvak` (`general`, 0.4.19), lanza en `_agarre`, mazo en `_agarre_mazo`, `calor` enciende las rejillas
+  y capa de malla en `_capa_piezas`. Linternas anónimos de Oa (0.4.24): `LinternaRig extends VecinoRig` (`assets/art/cuerpo/`, `herramientas/cuerpo_piezas.py`), nueve especies en `ESPECIES`; `npc("alien", x, z, mira, {"especie": "pez"})`, y `uniforme`/`postura` si cambian; los Linternas a contener del Capítulo 8 (`add_rival`) siguen en vector hasta que se rehaga. Operadores del centro de coordinación (0.4.25): `Operadores`, una hoja horneada de `LinternaRig` con `guion=reparto solo=operadores`; rehacerla si cambian sus piezas. Vecinos y civiles (0.4.23): `VecinoRig` (`assets/art/vecinos/`, `herramientas/vecinos_piezas.py`), seis personas en `GENTE` que se eligen con `dress(i)`; el juego tiñe piel, pelo, mangas y pantalón, y las siluetas del prólogo del Capítulo 5 siguen con `LanternRig` «civil». Clientes de los comedores y vecinos en las ventanas (0.4.26): `Comensales`, hoja horneada de `VecinoRig` con `guion=reparto solo=comensales` (también los detenidos de `Convoy`, Capítulo 7); rehacerla si cambian sus piezas. Pared de los desaparecidos (0.4.28): `herramientas/retratos_korugar.py` → `retratos.png`, 108 dibujos que parten de esas mismas cabezas. Drones de Korugar (0.4.20): `DronKorugar` (`assets/art/korugar_dron/`, `herramientas/dron_piezas.py`), con `Drone.uniforme_korugar()` y `Vigilancia.Dron`. Reglas de montaje para personajes nuevos: `docs/ESTANDAR_VISUAL.md`, «Cómo se arma un cuerpo».
+- Capítulo 6 (0.4.12): decorado en `levels/cap06_decorado.gd`, jefe `comandante_boss.gd`, guardia
+  `guardia_sinestro.gd`; soldados de Korugar con `SoldierRig.uniforme_korugar()` (acero y carmín, nada
+  amarillo). Encargos de arte: `docs/ENCARGOS_CAP6.md`. Sistemas nacidos aquí: `Impulso` (columnas de la
+  huida), `Aliado` (Katma pelea) y `Escuadra` + `SoldadoKorugar` (maniobras). El duelo es solo de Hal: `docs/JEFE_DREN.md`.
+- Capítulo 7 (0.4.13): rehecho en Korugar, `docs/CAPITULOS_03_08.md`. Comparte base con el 6 (`levels/korugar_base.gd`:
+  calles, soldados, Katma, fundidos). Jefe: `general_boss.gd` (`docs/JEFE_GENERAL.md`). Arte pendiente: `docs/ENCARGOS_CAP7.md`.
 - Ratón: los clics de ataque los lee `Hal._unhandled_input` (no están en el mapa de
   entradas); un clic sobre la interfaz no ataca.
 - Rigs: `hal_rig.gd` (con el traje puesto dibuja las piezas PNG de `assets/art/hal/`, anclas en
@@ -84,7 +102,7 @@ lo que hace falta para trabajar en el código.
   piezas por personaje con `carpeta` + `anclas_propias` (lo que falta sale de Hal): Sinestro usa
   `assets/art/sinestro/head.png` y el cuerpo de Hal, `herramientas/sinestro_piezas.py`,
   prompts en `docs/PROMPTS_SINESTRO.md`; en el perfil Bajo el halo son auras PNG por pieza,
-  `<pieza>__halo.png`, alineadas con `herramientas/halo_piezas.py`); el resto del reparto del Cuerpo (Tomar-Re, Salaak, Kilowog, Arisia, Katma, Ch'p, G'nort) se monta igual con `herramientas/lanterns_piezas.py` → `assets/art/<look>/` y `scripts/piezas_lanterns.gd` (anclas generadas; retoques de una pose común por personaje en `LanternRig.POSE_PROPIA`, prompts en `docs/PROMPTS_LANTERNS.md`; uniones de Arisia, Katma y Ch'p pulidas con máscaras e inpainting de OpenCV; `herramientas/validar_piezas.py` valida pivotes, alfa y uniones antes de exportar; montaje a mano en el editor con `herramientas/montaje_piezas.py crear|leer <p>` → `herramientas/montaje/montaje_<p>.tscn` y `origen/<p>/<p>_montaje.json`, que manda sobre anclas, huesos y `PiezasLanterns.MONTAJE`, piezas nuevas sueltas con `SUSTITUIR`/`NODOS`; Ch'p, Kilowog, Arisia y G'nort ya van así; `DIFUMINAR` funde el borde de abajo de una pieza con la de debajo); los Guardianes son una figura PNG de frente (`assets/art/guardianes/`, `herramientas/guardianes_png.py`, que también hace sus retratos); `guion=reparto` del ejecutor los captura en fila; `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
+  `<pieza>__halo.png`, alineadas con `herramientas/halo_piezas.py`); el resto del reparto del Cuerpo (Tomar-Re, Salaak, Kilowog, Arisia, Katma, Ch'p, G'nort) se monta igual con `herramientas/lanterns_piezas.py` → `assets/art/<look>/` y `scripts/piezas_lanterns.gd` (anclas generadas; retoques de una pose común por personaje en `LanternRig.POSE_PROPIA`, prompts en `docs/PROMPTS_LANTERNS.md`; uniones de Arisia, Katma y Ch'p pulidas con máscaras e inpainting de OpenCV; `herramientas/validar_piezas.py` valida pivotes, alfa y uniones antes de exportar; montaje a mano en el editor con `herramientas/montaje_piezas.py crear|leer <p>` → `herramientas/montaje/montaje_<p>.tscn` y `origen/<p>/<p>_montaje.json`, que manda sobre anclas, huesos y `PiezasLanterns.MONTAJE`, piezas nuevas sueltas con `SUSTITUIR`/`NODOS`; Ch'p, Kilowog, Arisia y G'nort ya van así; lo montado a mano solo encaja de pie: `LanternRig.ARTICULA` da su codo, rodilla y tobillo de verdad para que las piezas no se separen al moverse (Kilowog, 0.4.21; G'nort, solo piernas, 0.4.22), con piezas `__flex` de `herramientas/articula_piezas.py`; `DIFUMINAR` funde el borde de abajo de una pieza con la de debajo); los Guardianes son una figura PNG de frente (`assets/art/guardianes/`, `herramientas/guardianes_png.py`, que también hace sus retratos); `guion=reparto` del ejecutor los captura en fila; `soldier_rig.gd`, `abin_rig.gd` (Abin Sur), `shade_rig.gd` (miedos);
   `jet.gd` es el caza de pruebas del prólogo.
 - Interfaz: `hud.gd`, `pause.gd`, `results.gd` (estilos en `ui.gd`) y el menú principal
   `title.gd` + `scenes/Title.tscn`, hecho con el kit **`universo_ui/`** (estándar de menús
@@ -97,7 +115,7 @@ lo que hace falta para trabajar en el código.
   vectorial), pistas arriba al centro. Estela de vuelo de los Linternas:
   `estela_linterna.gd` (`EstelaLinterna`, la usa `ChapterBase.lead_flight`; solo se ve
   dentro de la zona de vuelo, `zona`: el tramo de vuelo guiado y su frenada). Encargos de arte pendientes
-  para Gemini: `docs/gemini_assets_cap4.md`.
+  para Gemini: `docs/gemini_assets_cap4.md` y `docs/ENCARGOS_FLASHBACK_CAP5.md` (prólogo del Capítulo 5).
 
 ## 4. CANON (no romper)
 - Hal Jordan no vuelve físicamente a la Tierra durante la campaña.
@@ -111,7 +129,7 @@ lo que hace falta para trabajar en el código.
 - Ejecutor: `pruebas/Runner.tscn`.
   `Godot_console.exe --path . res://pruebas/Runner.tscn -- guion=combate shots=DIR`
   Guiones: `combate`, `fases`, `titulo` (con `escena=title`), `tactil` (con `touch=1`);
-  Capítulo 1 con `escena=cap1`: `intro`, `juramento`, `capitulo`, `prologo`, `fase fase=NOMBRE`.
+  Capítulo 1 con `escena=cap1`: `intro`, `aerodromo` (la base por tramos), `juramento`, `capitulo`, `prologo`, `fase fase=NOMBRE`.
   Capítulo 2 con `escena=cap2`: `capitulo2`, `fase fase=NOMBRE`.
   Capítulos 3–8 con `escena=capN`: `recorrido dur=180` (avanza solo hasta el final), `fase fase=NOMBRE`; `escena=cap4 guion=aterrizaje` captura la llegada a la estación, `guion=entreno_kilowog` a Kilowog en su puesto y `guion=constructos_sinestro` las construcciones de Sinestro.
   Opciones: `mision=sim|vuelo|coloso`, `dif=0..4`. Con `--headless` solo comprueba errores.
@@ -119,7 +137,7 @@ lo que hace falta para trabajar en el código.
 - Tests de lógica: `Godot_console.exe --headless --path . res://pruebas/Tests.tscn`
   (`-- solo=cap4_llegada,kilowog_reposo` ejecuta solo esas)
   → «TESTS OK n» y código 0; cualquier `SCRIPT ERROR` durante la batería cuenta como fallo.
-- Shaders en `shaders/` (`centelleo`, `atmosfera`, `transicion`, `halo_piezas`): solo `canvas_item`, sin
+- Shaders en `shaders/` (`centelleo`, `atmosfera`, `transicion`, `halo_piezas`, `lejania` para personajes de fondo…): solo `canvas_item`, sin
   leer la pantalla; los costosos se omiten con `Game.perf() >= 2`.
 - PNG del menú en `assets/ui/` con respaldo dibujado. Lista: `docs/IMAGENES_MENU.md`.
 - Hoja de poses de Hal (`SpriteFrames`): `guion=hoja_hal` (con ventana) → `assets/art/hal_hoja/`.

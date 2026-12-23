@@ -488,19 +488,21 @@ func _fin_llegada() -> void:
 
 
 ## La cubierta de la estación empieza en `x0`: el suelo no se dibuja antes del borde.
+func suelo_desde() -> float:
+	return x0 if sky_mode == "hull" and phase == "llegada" else super.suelo_desde()
+
+
 func _draw_ground(a: float, b: float, back: float, front: float) -> void:
-	if sky_mode == "hull" and phase == "llegada":
-		a = maxf(a, x0)
-		if a >= b:
-			return
+	a = maxf(a, suelo_desde())
+	if a >= b:
+		return
 	super._draw_ground(a, b, back, front)
 
 
 func _draw_under(a: float, b: float, front: float) -> void:
-	if sky_mode == "hull" and phase == "llegada":
-		a = maxf(a, x0)
-		if a >= b:
-			return
+	a = maxf(a, suelo_desde())
+	if a >= b:
+		return
 	super._draw_under(a, b, front)
 
 

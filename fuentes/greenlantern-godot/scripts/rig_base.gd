@@ -47,6 +47,14 @@ var soft_face: bool = false
 ## (solo 1 de cada 6, para que las manos sigan disponibles para disparos).
 var cull_offscreen: bool = true
 var _cull_n: int = 0
+## Luz de contorno: el canto que da a la luz de la escena (`Ambiente.luz`). Se apaga en
+## hologramas, miedos y figuras que ya traen su propia luz.
+var contra_on: bool = true
+const CONTRA := 1.5                # cuánto asoma (px): más, y el personaje parece una pegatina
+const CONTRA_K := 0.5              # fuerza sobre `Ambiente.luz`
+var _engorde: float = 3.5          # grosor del contorno en la pasada de silueta
+var _puestas: Array = []           # [textura, transformación] de las piezas PNG de este fotograma
+var _contra: Contra = null
 
 
 static func _zero_pose() -> Dictionary:
@@ -143,11 +151,33 @@ func _compute_joints() -> void:
 	body_xf = Transform2D(0.0, root_offset + _jit) * Transform2D(0.0, pivot) * Transform2D(root_rot, Vector2.ZERO) * Transform2D(0.0, -pivot) * Transform2D(0.0, Vector2(facing * size_mul, size_mul), 0.0, Vector2.ZERO)
 
 
+## Brazo de dos huesos: codo y mano para llegar de `s` a `t` (el codo cae abajo y atrás). Sirve para
+## que una mano sujete algo en vez de quedar donde diga la pose.
+static func dos_huesos(s: Vector2, t: Vector2, l1: float, l2: float) -> Array[Vector2]:
+	var d: Vector2 = t - s
+	var r: float = clampf(d.length(), absf(l1 - l2) + 0.5, l1 + l2 - 0.4)
+	var u: Vector2 = d.normalized() if d.length_squared() > 0.01 else Vector2.DOWN
+	var al: float = acos(clampf((l1 * l1 + r * r - l2 * l2) / (2.0 * l1 * r), -1.0, 1.0))
+	return [s + u.rotated(al) * l1, s + u * r]
+
+
 ## Posición de una articulación en coordenadas globales.
 func joint_global(joint_name: String) -> Vector2:
 	if not J.has(joint_name):
 		return global_position
 	return to_global(body_xf * (J[joint_name] as Vector2))
+
+
+## Dónde quedará una articulación cuando acabe de llegar a la pose pedida, mirando hacia `lado`.
+func joint_destino(joint_name: String, lado: int) -> Vector2:
+	var p: Dictionary = pose
+	pose = target_pose
+	facing = lado
+	_compute_joints()
+	var g: Vector2 = joint_global(joint_name)
+	pose = p
+	_compute_joints()
+	return g
 
 
 func _update_extra(_delta: float) -> void:
@@ -163,13 +193,95 @@ func _draw() -> void:
 		outline_pass = true
 		_draw_body()
 		outline_pass = false
+	_puestas.clear()
+	var luz: Color = _luz_contra()
+	if luz.a > 0.01 and Game.perf() == 0 and not _con_piezas():   # repite el dibujo entero: solo en Alto
+		_contra_vector(luz)
 	_draw_body()
+	if _contra != null or not _puestas.is_empty():
+		_contra_piezas(luz)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_overlay()
 
 
 func _draw_back_layer() -> void:
 	pass
+
+
+## ¿El cuerpo son piezas PNG? (`HalRig`); si no, la silueta sale del dibujo vectorial.
+func _con_piezas() -> bool:
+	return false
+
+
+func _luz_contra() -> Color:
+	var nada := Color(0, 0, 0, 0)
+	if not contra_on or material != null or Ambiente.luz.a <= 0.01 or Game.perf() >= 2:
+		return nada
+	var p := get_parent() as CanvasItem
+	var a: float = modulate.a * self_modulate.a * (p.modulate.a if p != null else 1.0)
+	if a <= 0.94:
+		return nada   # a medio transparentar se vería a través
+	# el tinte del personaje no debe quemar el filo: es luz de la escena, no de su ropa
+	var m: Color = modulate
+	var l: Color = Ambiente.luz
+	return Color(l.r / maxf(m.r, 1.0), l.g / maxf(m.g, 1.0), l.b / maxf(m.b, 1.0), l.a * CONTRA_K)
+
+
+func _corrido(k: float = 1.0) -> Transform2D:
+	return Transform2D(0.0, Ambiente.luz_dir * CONTRA * k * maxf(size_mul, 0.7))
+
+
+func _contra_vector(luz: Color) -> void:
+	var xf: Transform2D = body_xf
+	var ol: Color = outline
+	# los vectores no llevan suavizado en el canto: menos salto y menos fuerza que las piezas
+	body_xf = _corrido(0.62) * body_xf
+	outline = Color(luz, luz.a * 0.5)
+	_engorde = 0.0
+	outline_pass = true
+	draw_set_transform_matrix(body_xf)
+	_draw_body()
+	outline_pass = false
+	_engorde = 3.5
+	outline = ol
+	body_xf = xf
+	draw_set_transform_matrix(body_xf)
+
+
+func _contra_piezas(luz: Color) -> void:
+	if _contra == null:
+		_contra = Contra.new()
+		_contra.show_behind_parent = true
+		_contra.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/contorno.gdshader")
+		_contra.material = m
+		add_child(_contra)
+	_puestas = _contra.poner(_puestas, _corrido(), luz)
+
+
+## Silueta de las piezas, detrás del personaje. Se redibuja solo cuando lo hace él.
+class Contra extends Node2D:
+	var piezas: Array = []
+	var corrido := Transform2D.IDENTITY
+	var luz := Color(0, 0, 0, 0)
+
+	## Se queda con la lista y devuelve la anterior para reutilizarla.
+	func poner(p: Array, c: Transform2D, l: Color) -> Array:
+		visible = l.a > 0.01 and not p.is_empty()
+		if not visible:
+			return p
+		var libre: Array = piezas
+		piezas = p
+		corrido = c
+		luz = l
+		queue_redraw()
+		return libre
+
+	func _draw() -> void:
+		for e: Array in piezas:
+			draw_set_transform_matrix(corrido * (e[1] as Transform2D))
+			draw_texture(e[0], Vector2.ZERO, luz)
 
 
 func _draw_body() -> void:
@@ -264,8 +376,8 @@ func lit(col: Color, n: Vector2) -> Color:
 
 func cap(a: Vector2, b: Vector2, ra: float, rb: float, col: Color) -> void:
 	if outline_pass:
-		ra += 3.5
-		rb += 3.5
+		ra += _engorde
+		rb += _engorde
 	var d: Vector2 = b - a
 	if d.length_squared() < 0.01:
 		draw_circle(a, maxf(ra, rb), outline if outline_pass else shade(col))
@@ -288,7 +400,7 @@ func cap(a: Vector2, b: Vector2, ra: float, rb: float, col: Color) -> void:
 
 func circ(p: Vector2, r: float, col: Color) -> void:
 	if outline_pass:
-		draw_circle(p, r + 3.5, outline)
+		draw_circle(p, r + _engorde, outline)
 	else:
 		draw_circle(p, r, lit(col, Vector2.ZERO))
 		if r >= 4.0:
@@ -301,7 +413,10 @@ func poly(pts: PackedVector2Array, col: Color) -> void:
 	if outline_pass:
 		var closed: PackedVector2Array = pts.duplicate()
 		closed.append(pts[0])
-		draw_polyline(closed, outline, 7.0, true)
+		if _engorde < 3.0:
+			draw_colored_polygon(pts, outline)
+		if _engorde > 0.0:
+			draw_polyline(closed, outline, _engorde * 2.0, true)
 		return
 	var ctr := Vector2.ZERO
 	for v in pts:

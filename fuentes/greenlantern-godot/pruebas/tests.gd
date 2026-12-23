@@ -47,6 +47,9 @@ func _run() -> void:
 		await _todas()
 	else:
 		for n in solo.split(","):
+			if not has_method("_test_" + n):
+				_check(false, "no existe la prueba «%s»" % n)
+				continue
 			await call("_test_" + n)
 	_case = "errores de script"
 	_check(_log.script_errors == 0, "%d SCRIPT ERROR durante la batería" % _log.script_errors)
@@ -68,9 +71,24 @@ func _todas() -> void:
 	await _test_coloso_targets()
 	await _test_hurt_and_retry()
 	await _test_comms_wait_for_cinematic()
+	await _test_hud_cartelas()
+	await _test_dispositivo_estable()
+	await _test_ambiente()
+	await _test_luz_contorno()
+	await _test_telon_con_rotulo()
+	await _test_soldado_piezas()
+	await _test_guardia_piezas()
+	await _test_orvak_piezas()
+	await _test_drones_korugar()
+	await _test_vecinos_piezas()
+	await _test_linternas_oa()
+	await _test_operadores_oa()
+	await _test_comensales_korugar()
+	await _test_retratos_korugar()
 	await _test_portraits()
 	await _test_estela_zona()
 	_test_kilowog_reposo()
+	_test_montados_articula()
 	_test_reparto_reposo()
 	_test_chp_flota()
 	_test_reparto_altura()
@@ -83,6 +101,10 @@ func _todas() -> void:
 	await _test_shift_world()
 	await _test_crash()
 	await _test_intro()
+	_test_new_suelto()
+	await _test_aerodromo()
+	await _test_aerodromo_paseo()
+	await _test_aerodromo_salida()
 	await _test_prologue_checkpoint()
 	await _test_launch_no_freeze()
 	await _test_rings_depth()
@@ -115,7 +137,38 @@ func _todas() -> void:
 	await _test_cap5_rescate()
 	await _test_cap5_secundarias()
 	await _test_cap5_controles()
+	await _test_cap5_amarres()
+	await _test_cap5_recuerdos()
+	await _test_cap5_prologo()
+	await _test_viaje()
+	await _test_viaje_cap5()
 	await _test_menu_operaciones()
+	_test_cap6_guion()
+	await _test_cap6_llegada()
+	await _test_cap6_ciudad()
+	await _test_cap6_saltar_en_fundido()
+	await _test_cap6_puntos_seguros()
+	await _test_vigilancia()
+	await _test_cap6_instalacion()
+	await _test_cap6_emboscada()
+	await _test_cap6_katma()
+	await _test_cap6_escuadra()
+	await _test_cap6_comandante()
+	await _test_cap6_final()
+	await _test_cap7_guion()
+	await _test_cap7_refugio()
+	await _test_cap7_convoy()
+	await _test_cap7_registros()
+	await _test_cap7_pabellones()
+	await _test_cap7_galeria()
+	await _test_escudo_esfera()
+	await _test_cap7_liberar()
+	await _test_cap7_delatan()
+	await _test_cap7_guardia()
+	await _test_cap7_general()
+	await _test_cap7_final()
+	await _test_vigilancia_ruido()
+	await _test_vigilancia_acumulada()
 
 
 ## Piezas del traje de Hal, mano izquierda sin anillo, poses de ataque diferenciadas y
@@ -261,6 +314,73 @@ func _test_kilowog_reposo() -> void:
 		_check(is_equal_approx(float(kw.target_pose["r_sh"]), float(Hal.POSES[p]["r_sh"])), "la pose %s no cambia" % p)
 	kw.free()
 	si.free()
+
+
+## Kilowog y G'nort, montados a mano: de pie, cada pieza donde la puso el montaje; al moverse, antebrazo y
+## espinilla siguen en su codo y su rodilla, las botas no se hunden y el cañón apunta con la pose.
+func _test_montados_articula() -> void:
+	for look: String in LanternRig.ARTICULA:
+		_articulado(look)
+	_case = "Kilowog articulado"
+	var kw := LanternRig.new().setup("kilowog")
+	kw.cannon_k = 1.0
+	kw.set_pose({"lean": 0.0, "r_sh": 0.9, "r_el": 0.1}, 100.0)
+	kw.snap_pose()
+	kw._compute_joints()
+	var dir: Vector2 = (kw.J["muzzle"] as Vector2) - (kw.J["r_hand"] as Vector2)
+	_check(absf(dir.angle_to(RigBase.limb_dir(1.0))) < 0.03, "el cañón apunta con la pose")
+	for t: String in ["kilowog/forearm", "kilowog/torso", "kilowog/boot", "gnort/thigh", "gnort/shin"]:
+		_check(RigBase.sprite("res://assets/art/%s__flex.png" % t) != null and RigBase.sprite("res://assets/art/%s__flex__halo.png" % t) != null, "%s de flexión con su aura" % t)
+	# el rayo de un aliado sale de donde quedará el anillo, no de la mano aún caída
+	kw.cannon_k = 0.0
+	add_child(kw)
+	kw.set_pose(Hal.POSES["idle"], 100.0)
+	kw.snap_pose()
+	kw._compute_joints()
+	kw.set_pose(Hal.POSES["cast"], 40.0)
+	var destino: Vector2 = kw.joint_destino("r_hand", -1)
+	_check(kw.joint_global("r_hand").distance_to(destino) > 20.0, "la mano aún no ha subido")
+	kw.snap_pose()
+	kw._compute_joints()
+	_check(kw.joint_global("r_hand").distance_to(destino) < 0.5, "destino de la mano")
+	var ari := LanternRig.new().setup("arisia")
+	ari.set_pose(Hal.POSES["kneel"], 100.0)
+	ari.snap_pose()
+	ari._compute_joints()
+	_check(ari._tramos.is_empty() and ari._flex.is_empty(), "el resto del reparto no cambia")
+	kw.free()
+	ari.free()
+
+func _articulado(look: String) -> void:
+	_case = "%s articulado" % look
+	var kw := LanternRig.new().setup(look)
+	var art: Dictionary = LanternRig.ARTICULA[look]
+	kw.set_pose(Hal.POSES["idle"], 100.0)
+	kw.snap_pose()
+	kw._compute_joints()
+	var base: Dictionary = kw._base
+	for s: String in ["r", "l"]:
+		var hombro: Vector2 = base["shoulder" if s == "r" else "hombro_l"]
+		for e: Array in [["upper_arm_", hombro, base[s + "_elbow"]], ["forearm_", base[s + "_elbow"], base[s + "_hand"]],
+				["thigh_", base["cadera_" + s], base[s + "_knee"]], ["shin_", base[s + "_knee"], base[s + "_foot"]]]:
+			if not kw._tramos.has(e[0] + s):
+				continue   # se queda en las articulaciones de la pose
+			var t: Array = kw._tramos[e[0] + s]
+			_check((t[0] as Vector2).distance_to(e[1]) < 0.01 and (t[1] as Vector2).distance_to(e[2]) < 0.01, "%s%s en su sitio de pie" % [e[0], s])
+	_check(kw._flex.values().max() < 0.01, "de pie, las piezas del montaje")
+	for p: String in ["ready", "jab_r", "jab_l", "big", "slam", "kneel", "block", "hover", "fly"]:
+		kw.set_pose(Hal.POSES[p], 100.0)
+		kw.snap_pose()
+		kw._compute_joints()
+		for s: String in ["r", "l"]:
+			var rod: Vector2 = art["rodilla_" + s]
+			if art.has("codo_" + s):
+				_check(absf((kw._tramos["forearm_" + s][0] as Vector2).distance_to(kw.J[s + "_elbow"]) - (art["codo_" + s] as Vector2).distance_to(base[s + "_elbow"])) < 0.2, "%s: antebrazo %s en su codo" % [p, s])
+			_check(absf((kw._tramos["shin_" + s][0] as Vector2).distance_to(kw.J[s + "_knee"]) - rod.distance_to(base[s + "_knee"])) < 0.2, "%s: espinilla %s en su rodilla" % [p, s])
+			_check(absf((kw.J[s + "_knee"] as Vector2).distance_to(kw.J["cadera_" + s]) - rod.distance_to(base["cadera_" + s])) < 0.2, "%s: muslo %s de su largo" % [p, s])
+			if p != "hover" and p != "fly":
+				_check((kw.J[s + "_foot"] as Vector2).y < 1.5, "%s: pie %s sin hundirse (%.1f)" % [p, s, (kw.J[s + "_foot"] as Vector2).y])
+	kw.free()
 
 
 ## Arisia de pie con las manos junto al muslo; G'nort, más bajo que Hal y con las dos patas
@@ -655,6 +775,497 @@ func _test_hurt_and_retry() -> void:
 	await _unload(lv)
 
 
+## Con una cartela en pantalla no se ven objetivo, ayudas ni selector, y una fase nueva no hereda
+## la pista de la anterior.
+func _test_hud_cartelas() -> void:
+	_case = "cartelas y HUD"
+	var lv: Node = await _load("res://scenes/Cap03.tscn", "cap3")
+	lv.cine.skip()
+	await _wait_until(func() -> bool: return not lv.hud.rotulo_activo(), 6.0)
+	lv.hud.hint("guided")
+	_check(not lv.hud.pista_vale(), "la pista de vuelo no sale a pie")
+	lv.hud.hint("walk")
+	_check(lv.hud.pista_vale() and lv.hud._hint_t > 6.0, "la de caminar, sí")
+	lv.title_card("PRUEBA", "a", "b")
+	await _seconds(0.5)
+	_check(lv.hud.rotulo_activo() and not lv.hud._selector_visible(), "con cartela, sin selector")
+	if not lv.cine.active:
+		_check(lv.hud._root.modulate.a < 0.05, "el HUD se aparta (%.2f)" % lv.hud._root.modulate.a)
+	_check(lv.hud._hint_t > 6.0, "la pista espera a que se vaya la cartela")
+	lv.debug_phase("consejo" if "consejo" in lv.phases() else String(lv.phases()[1]))
+	_check(lv.hud._hint_t <= 0.0 or lv.hud._hint != "walk", "la fase nueva no hereda la pista")
+	await _unload(lv)
+
+
+## La deriva de un stick no alterna las ayudas entre teclado y mando.
+func _test_dispositivo_estable() -> void:
+	_case = "dispositivo estable"
+	var antes: bool = Controls.using_gamepad
+	var tecla := InputEventKey.new()
+	tecla.physical_keycode = KEY_D
+	tecla.pressed = true
+	Controls._track_device(tecla)
+	_check(not Controls.using_gamepad, "una tecla pasa a teclado")
+	var eje := InputEventJoypadMotion.new()
+	eje.axis = JOY_AXIS_LEFT_X
+	eje.axis_value = 0.7
+	Controls._track_device(eje)
+	_check(not Controls.using_gamepad, "un eje a la vez que la tecla no cambia las ayudas")
+	Controls._tecla_ms = -100000
+	Controls._track_device(eje)
+	_check(Controls.using_gamepad, "sin teclado de por medio, el stick manda")
+	Controls.using_gamepad = antes
+	await _frames(1)
+
+
+## `Ambiente` sigue al escenario: perfil por cielo y suelo, luces del decorado, fosos y nada en el espacio.
+## El soldado de Korugar va por piezas: las dos manos llegan al arma en cada pose de combate, el
+## esqueleto del juego no cambia y el del simulador sigue en vector.
+func _test_soldado_piezas() -> void:
+	_case = "soldado por piezas"
+	for n: String in PiezasSoldado.ANCLAS:
+		_check(RigBase.sprite(PiezasSoldado.CARPETA + n + ".png") != null, "existe la pieza %s" % n)
+	var brazo: Array[Vector2] = RigBase.dos_huesos(Vector2.ZERO, Vector2(30, 20), 31.0, 29.0)
+	_check(brazo[1].distance_to(Vector2(30, 20)) < 0.1 and is_equal_approx(brazo[0].length(), 31.0), "el brazo llega a su sitio sin estirarse")
+	_check(is_equal_approx(brazo[0].distance_to(brazo[1]), 29.0), "ni el antebrazo")
+	_check(RigBase.dos_huesos(Vector2.ZERO, Vector2(300, 0), 31.0, 29.0)[1].length() <= 60.0, "si queda lejos, se queda corto")
+	for pesado: bool in [false, true]:
+		var r := SoldierRig.new()
+		r.heavy = pesado
+		r.guard = 1.0 if pesado else 0.0
+		r.uniforme_korugar()
+		_check(r.piezas and r._con_piezas(), "lleva piezas")
+		add_child(r)
+		for p: String in Enemy.POSES:
+			r.surrender = p == "surrender"
+			r.set_pose(Enemy.POSES[p], 100.0)
+			r.snap_pose()
+			await _frames(1)
+			var mano: Vector2 = r.J["r_hand"]
+			await _frames(1)
+			_check(mano.is_equal_approx(r.J["r_hand"]), "%s: el dibujo no mueve el esqueleto" % p)
+		r.queue_free()
+	var s := SoldierRig.new()
+	_check(not s.piezas, "el soldado del simulador no cambia")
+	s.free()
+
+
+## La Guardia y Dren: piezas propias, lanza plantada en firme y a dos manos al apuntar, y una capa que
+## se mueve sin romperse aunque el personaje salte de sitio.
+func _test_guardia_piezas() -> void:
+	_case = "guardia por piezas"
+	for n: String in PiezasGuardia.ANCLAS:
+		_check(RigBase.sprite(PiezasGuardia.CARPETA + n + ".png") != null, "existe la pieza %s" % n)
+	for manda: bool in [false, true]:
+		var quien: String = "Dren" if manda else "Guardia"
+		var r := GuardiaSinestro.Rig.new()
+		r.mando = manda
+		r.heavy = true
+		add_child(r)
+		_check(r.piezas and r._con_piezas(), "%s lleva piezas" % quien)
+		_check((r._pieza("torso")[0] as Texture2D).resource_path.contains("__dren") == manda, "%s con su coraza" % quien)
+		_check(not r._pieza("dedos").is_empty(), "%s toma del soldado lo que no tiene" % quien)
+		for p: String in Enemy.POSES:
+			r.guard = 1.0 if p == "guard" else 0.0
+			r.surrender = p == "surrender"
+			r.set_pose(Enemy.POSES[p], 100.0)
+			r.snap_pose()
+			await _frames(1)
+			var mano: Vector2 = r.J["r_hand"]
+			await _frames(1)
+			_check(mano.is_equal_approx(r.J["r_hand"]), "%s, %s: el dibujo no mueve el esqueleto" % [quien, p])
+		r.surrender = false
+		r.set_pose(Enemy.POSES["idle"], 100.0)
+		r.snap_pose()
+		await _frames(1)
+		var ag: Array = r._agarre(r.pose["r_sh"])
+		var pie: float = (r.J["shoulder"] as Vector2).y + (ag[0] as Vector2).y + float(ag[2]) + 54.0
+		_check(absf(pie) < 1.0 and float(ag[3]) < 0.05, "%s en firme: la lanza toca el suelo (%.1f)" % [quien, pie])
+		ag = r._agarre(1.55)
+		_check(absf(float(ag[1])) < 0.05 and float(ag[3]) > 0.95, "%s apunta en horizontal y a dos manos" % quien)
+		r.position.x += 9000.0
+		await _frames(2)
+		r.position.x += 30.0
+		await _frames(2)
+		var sana: bool = true
+		for a: float in r._capa_a:
+			sana = sana and is_finite(a) and a > -0.5 and a < 1.5
+		_check(sana, "%s: la capa aguanta un salto de posición" % quien)
+		r.queue_free()
+
+
+## Orvak tiene cuerpo propio: mazo que toca el suelo en reposo y al golpear, y piezas que no
+## son las de Dren. Las rejillas de calor se miran en `_test_cap7_general`.
+func _test_orvak_piezas() -> void:
+	_case = "orvak por piezas"
+	var r := GuardiaSinestro.Rig.new()
+	r.mando = true
+	r.heavy = true
+	r.general = true
+	add_child(r)
+	for n: String in ["head", "torso", "hombrera", "capa", "brasa", "forearm", "shin", "boot"]:
+		_check((r._pieza(n)[0] as Texture2D).resource_path.contains("__orvak"), "%s es suya, no de Dren" % n)
+	_check(r._arma() == "mazo" and not r._pieza("mazo").is_empty(), "lleva mazo")
+	for p: String in Enemy.POSES:
+		r.set_pose(Enemy.POSES[p], 100.0)
+		r.snap_pose()
+		await _frames(1)
+		var mano: Vector2 = r.J["r_hand"]
+		await _frames(1)
+		_check(mano.is_equal_approx(r.J["r_hand"]), "%s: el dibujo no mueve el esqueleto" % p)
+		if p in ["idle", "smash", "collapse"]:
+			var ag: Array = r._agarre(r.pose["r_sh"])
+			var ang: float = ag[1]
+			var y: float = (r.J["shoulder"] as Vector2).y + (ag[0] as Vector2).y + sin(ang) * (90.0 - float(ag[2])) + (cos(ang) * 14.0 if p == "smash" else 0.0)
+			_check(absf(y) < 9.0, "%s: el mazo toca el suelo (%.1f)" % [p, y])
+	r.queue_free()
+	var d := GuardiaSinestro.Rig.new()
+	d.mando = true
+	_check(d._arma() == "lanza" and (d._pieza("torso")[0] as Texture2D).resource_path.contains("__dren"), "Dren conserva lo suyo")
+	d.free()
+
+
+## Los vecinos: seis personas distintas, plantadas en el suelo de pie, andando y a cubierto, con lo que
+## sujetan o se cubren en su sitio. El color de la piel decide oreja y pelo.
+func _test_operadores_oa() -> void:
+	_case = "operadores del centro de coordinación"
+	var t: Texture2D = RigBase.sprite(Operadores.HOJA)
+	_check(t != null, "existe la hoja")
+	if t == null:
+		return
+	var n: int = LinternaRig.ESPECIES.size()
+	_check(Vector2i(t.get_size()) == Vector2i((n + 1) * Operadores.CELDA, 3 * Operadores.CELDA), "una columna por especie más la de la consola")
+	var img: Image = t.get_image()
+	if img.is_compressed():
+		img.decompress()
+	for f in 3:
+		for i in n + 1:
+			if i == n and f == 2:
+				continue
+			var c: Image = img.get_region(Rect2i(i * Operadores.CELDA, f * Operadores.CELDA, Operadores.CELDA, Operadores.CELDA))
+			var r: Rect2i = c.get_used_rect()
+			_check(r.size.x > 60 and r.size.y > 60 and r.position.x > 0 and r.position.y > 0 and r.end.x < Operadores.CELDA and r.end.y < Operadores.CELDA, "celda %d,%d llena y sin cortar" % [i, f])
+	var vistos: Dictionary = {}
+	for k in 400:
+		vistos[Operadores.gesto(k * 0.1, 5)] = true
+	_check(vistos.size() == 3, "el operador alterna los tres gestos")
+
+
+func _test_retratos_korugar() -> void:
+	_case = "pared de los desaparecidos"
+	var refugio: GDScript = load("res://scripts/levels/cap06_decorado.gd").Refugio
+	var t: Texture2D = RigBase.sprite(refugio.HOJA)
+	_check(t != null and Vector2i(t.get_size()) == Vector2i(960, 972), "la hoja tiene 12 x 9 retratos")
+	if t == null:
+		return
+	var img: Image = t.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var vistos: Dictionary = {}
+	for k in 2 * int(refugio.RETRATOS):   # solo la cara, sin el número
+		vistos[img.get_region(Rect2i(k % 12 * 80, k / 12 * 108, 80, 82)).get_data().hex_encode().md5_text()] = true
+	_check(vistos.size() == 108, "ninguno se repite (%d)" % vistos.size())
+
+
+## Escudo: cúpula en el suelo y esfera completa en vuelo, que también para lo que llega de abajo.
+func _test_escudo_esfera() -> void:
+	_case = "escudo en vuelo"
+	var lv: Node = await _cap7("liberar")
+	var h: Hal = lv.hal
+	h.shielding = true
+	h._update_shield(0.0)
+	await _frames(2)
+	_check(h.shield_fx.esfera == 0.0 and h.shield_box()[4] < h.alt, "en el suelo, cúpula")
+	h.alt = 260.0
+	await _wait_until(func() -> bool: return h.shield_fx.esfera >= 1.0, 1.0)
+	_check(h.shield_fx.esfera >= 1.0, "al volar se cierra en esfera")
+	var z: Array = h.shield_box()
+	_check(z[4] < h.alt - 40.0 and z[5] > h.alt + 190.0, "cubre por debajo de los pies y por encima de la cabeza")
+	for a: float in [21.0, 60.0, 140.0]:
+		_check(a + Hal.esfera_centro(a) - Hal.ESFERA_R >= 0.0, "volando a %d no atraviesa el suelo" % int(a))
+	h.shielding = false
+	await _unload(lv)
+
+
+## Galería del Capítulo 7: nadie cruza las rejas y Katma no está a la vista de las rondas.
+func _test_cap7_galeria() -> void:
+	_case = "cap7 rejas"
+	var lv: Node = await _cap7("liberar")
+	var fondo: float = lv.fondo_min
+	_check(fondo > lv._rejas[0].wz, "el límite queda por delante de las rejas")
+	lv.place_hal(lv._rejas[0].wx, 150.0)
+	lv.hal.wz = 2.0
+	lv.hal.vz = -400.0
+	await _frames(4)
+	_check(lv.hal.wz >= fondo, "Hal no entra en la celda (z %.0f)" % lv.hal.wz)
+	_case = "cap7 Katma a cubierto"
+	_check(lv._katma_oculta and lv.katma.wz < 16.0, "espera tras las cajas")
+	lv.place_hal(4200.0, 150.0)
+	await _frames(3)
+	_check(lv.katma.wx > 5000.0 and lv._katma_oculta, "cambia de túnel sin que se vea")
+	lv.place_hal(600.0, 150.0)
+	await _frames(3)
+	lv._abre(true, 1)
+	lv._grupos[1].wx = lv.katma.wx - 300.0
+	await _frames(3)
+	_check(not lv._katma_oculta, "se levanta cuando llega un grupo")
+	lv._alarma()
+	await _frames(3)
+	_check(lv._katma_oculta, "y vuelve a cubrirse con la alarma")
+	lv.clear_stage()
+	_check(lv.fondo_min == 0.0, "el límite no pasa a la fase siguiente")
+	await _unload(lv)
+
+
+func _test_comensales_korugar() -> void:
+	_case = "comedores de Korugar"
+	var t: Texture2D = RigBase.sprite(Comensales.HOJA)
+	_check(t != null, "existe la hoja")
+	if t == null:
+		return
+	var n: int = VecinoRig.GENTE.size()
+	var lado: int = Comensales.CELDA
+	_check(Vector2i(t.get_size()) == Vector2i((n + 1) * lado, Comensales.FILAS * lado), "una columna por vecino más la de la mesa")
+	var img: Image = t.get_image()
+	if img.is_compressed():
+		img.decompress()
+	for f in Comensales.FILAS:
+		for i in n + 1:
+			if i == n and f > 1:
+				continue
+			var r: Rect2i = img.get_region(Rect2i(i * lado, f * lado, lado, lado)).get_used_rect()
+			var corta: bool = r.position.x <= 0 or r.position.y <= 0 or r.end.x >= lado
+			_check(r.size.x > 40 and r.size.y > 40 and not corta, "celda %d,%d llena y sin cortar" % [i, f])
+	var vistos: Dictionary = {}
+	for k in 400:
+		vistos[Comensales.gesto(k * 0.1, 4)] = true
+	_check(vistos.size() == Comensales.POSES.size(), "el comensal alterna los tres gestos")
+	# detenidos del furgón (Capítulo 7): vecinos distintos, y con manga quien se agarra
+	var convoy: GDScript = load("res://scripts/levels/cap07_decorado.gd").Convoy
+	var quienes: Dictionary = {}
+	for p: Array in convoy.PRESOS:
+		quienes[p[0]] = true
+		_check(int(p[0]) < n and (int(p[2]) == 0 or convoy.MANGA.has(p[0])), "detenido %d bien definido" % p[0])
+	_check(quienes.size() == convoy.PRESOS.size(), "cuatro detenidos distintos")
+
+
+func _test_linternas_oa() -> void:
+	_case = "Linternas de Oa por piezas"
+	for n: String in PiezasCuerpo.ANCLAS:
+		_check(RigBase.sprite(PiezasCuerpo.CARPETA + n + ".png") != null, "existe la pieza %s" % n)
+	var paso := {"lean": 0.08, "head": -0.04, "l_sh": -0.4, "l_el": 0.4, "r_sh": 0.4, "r_el": 0.4, "l_hip": 0.45, "l_knee": 0.1, "r_hip": -0.45, "r_knee": 0.8, "drop": 0.0}
+	for e: String in LinternaRig.ESPECIES:
+		var r := LinternaRig.new()
+		r.especie = e
+		add_child(r)
+		_check(PiezasCuerpo.ANCLAS.has("cara_" + e) and PiezasCuerpo.ANCLAS.has("torso_" + r.uniforme) and VecinoRig.POSTURA.has(r.postura), "%s completo" % e)
+		_check(r.look == "alien" and r.suited and r.wears_ring and r._con_piezas(), "%s lleva uniforme y anillo" % e)
+		_check((float(r._g[5]) > 0.0) == (r.uniforme == "tunica"), "%s: faldón solo con túnica" % e)
+		for toma: Array in [["de pie", Hal.POSES["idle"]], ["andando", paso], ["en guardia", Hal.POSES["block"]]]:
+			r.set_pose(toma[1], 100.0)
+			r.snap_pose()
+			await _frames(2)
+			var bajo: float = maxf((r.body_xf * (r.J["l_foot"] as Vector2)).y, (r.body_xf * (r.J["r_foot"] as Vector2)).y)
+			_check(bajo < 0.5 and bajo > -6.0, "%s, %s: apoya en el suelo (%.1f)" % [e, toma[0], bajo])
+		r.queue_free()
+	var a := LinternaRig.new()
+	a.especie = "velada"
+	a.uniforme = "tunica"
+	a.postura = "cristal"
+	_check(a.skin == LinternaRig.ESPECIES["velada"][5] and float(a._g[5]) > 0.0 and a._g[6] == "cristal", "la archivera, con túnica y cristal")
+	_check(LinternaRig.ESPECIES["velada"][3] == "entallado", "cambiar un uniforme no toca la tabla")
+	a.especie = "no existe"
+	_check(a.especie == "escamado", "especie desconocida: la de siempre")
+	a.free()
+	_check(LanternRig.de("alien") is LinternaRig and LanternRig.de("civil") is VecinoRig and not (LanternRig.de("kilowog") is VecinoRig), "cada personaje, con su rig")
+	# en las salas de Oa nadie se queda con el maniquí antiguo ni repite especie al lado
+	var lv: Node = await _load("res://scenes/Cap03.tscn", "cap3")
+	lv.debug_phase("sectores")
+	await _frames(3)
+	var vistas: Dictionary = {}
+	for n: Node in lv._npcs:
+		if is_instance_valid(n) and (n.rig as LanternRig).look == "alien":
+			_check(n.rig is LinternaRig, "Linterna de sala por piezas")
+			vistas[(n.rig as LinternaRig).especie] = true
+	_check(vistas.size() == 5, "cinco operadores, cinco especies (%d)" % vistas.size())
+	await _unload(lv)
+
+
+func _test_vecinos_piezas() -> void:
+	_case = "vecinos por piezas"
+	for n: String in PiezasVecinos.ANCLAS:
+		_check(RigBase.sprite(PiezasVecinos.CARPETA + n + ".png") != null, "existe la pieza %s" % n)
+	var cubre := {"lean": 0.5, "head": 0.25, "l_sh": 2.0, "l_el": 1.6, "r_sh": 2.1, "r_el": 1.7, "l_hip": 1.2, "l_knee": 1.9, "r_hip": 1.0, "r_knee": 2.0, "drop": 28.0}
+	var paso := {"lean": 0.08, "head": -0.04, "l_sh": -0.4, "l_el": 0.4, "r_sh": 0.4, "r_el": 0.4, "l_hip": 0.45, "l_knee": 0.1, "r_hip": -0.45, "r_knee": 0.8, "drop": 0.0}
+	for i in VecinoRig.GENTE.size():
+		var g: Array = VecinoRig.GENTE[i]
+		_check(VecinoRig.POSTURA.has(g[6]) and PiezasVecinos.ANCLAS.has(g[0]) and PiezasVecinos.ANCLAS.has("torso_%d" % i) and PiezasVecinos.ANCLAS.has("pelo_%d" % i), "vecino %d completo" % i)
+		_check((float(g[5]) > 0.0) == PiezasVecinos.ANCLAS.has("falda_%d" % i), "vecino %d: faldón solo si lo lleva" % i)
+		var r := VecinoRig.new()
+		r.dress(i)
+		add_child(r)
+		_check(r.ropa == i and r.look == "civil" and r._con_piezas(), "vecino %d vestido" % i)
+		for toma: Array in [["de pie", Hal.POSES["idle"]], ["andando", paso], ["a cubierto", cubre]]:
+			r.set_pose(toma[1], 100.0)
+			r.snap_pose()
+			await _frames(1)
+			var mano: Vector2 = r.J["r_hand"]
+			await _frames(1)
+			_check(mano.is_equal_approx(r.J["r_hand"]), "vecino %d, %s: el dibujo no mueve el esqueleto" % [i, toma[0]])
+			var bajo: float = maxf(maxf((r.J["l_foot"] as Vector2).y, (r.J["r_foot"] as Vector2).y), maxf((r.J["l_knee"] as Vector2).y, (r.J["r_knee"] as Vector2).y))
+			_check(bajo < 0.5 and bajo > -6.0, "vecino %d, %s: apoya en el suelo (%.1f)" % [i, toma[0], bajo])
+			_check(is_equal_approx(r._cubre, 1.0 if toma[0] == "a cubierto" else 0.0) and is_equal_approx(r._de_pie, 1.0 if toma[0] == "de pie" else 0.0), "vecino %d, %s: brazos en su sitio" % [i, toma[0]])
+		r.set_pose(Hal.POSES["idle"], 6.0)
+		await _frames(60)
+		_check(r._cubre < 0.01 and r._de_pie > 0.99, "vecino %d se levanta poco a poco" % i)
+		r.queue_free()
+	var k := VecinoRig.new()
+	k.dress(1)
+	k.skin = KorugarBase.KOR_SKIN
+	_check(k._korugar() and k._pelo() == VecinoRig.PELO_KORUGAR, "de Korugar: oreja en punta y pelo negro")
+	for c: String in ["#c9a48a", "#8a5a3c", "#e0b89a", "#9fc0a8", "#a8b8d0"]:
+		k.skin = Color(c)
+		_check(not k._korugar() and k._pelo() != VecinoRig.PELO_KORUGAR, "%s no es de Korugar" % c)
+	k.free()
+
+
+## Los drones del ejército de Korugar llevan su modelo; el del simulador, el suyo. Solo cambia el
+## aspecto: la caja, la vida y el daño son los mismos.
+func _test_drones_korugar() -> void:
+	_case = "drones de Korugar"
+	for n: String in ["casco", "casco__luz", "turbina", "canon", "vigia", "foco"]:
+		_check(RigBase.sprite(PiezasDron.CARPETA + n + ".png") != null and PiezasDron.ANCLAS.has(n) and DronKorugar.MEDIDA.has(n), "pieza %s" % n)
+	var lv: Node = await _cap7("general")
+	lv.clear_enemies()
+	lv.spawn_wave([["drone", lv.hal.wx + 500.0, 90, 380], ["drone", lv.hal.wx - 500.0, 190, 420], ["drone", lv.hal.wx + 300.0, 120, 400]])
+	var ds: Array = lv.enemies.filter(func(e: Variant) -> bool: return e is Drone)
+	_check(ds.size() == 3 and ds.all(func(d: Drone) -> bool: return d.korugar), "la tropa de Korugar trae los suyos")
+	_check(absf(angle_difference(ds[0]._orbit, ds[1]._orbit)) > 1.0 and absf(angle_difference(ds[1]._orbit, ds[2]._orbit)) > 1.0, "repartidos, no amontonados")
+	var libre := Drone.new()
+	libre.kind = "drone"
+	_check(not libre.korugar, "el del simulador no cambia")
+	libre.wx = ds[0].wx
+	libre.wz = ds[0].wz
+	libre.alt = ds[0].alt
+	_check(libre.box() == ds[0].box(), "misma caja de golpe")
+	libre.free()
+	# la boca del cañón queda delante, hacia Hal, y el disparo es carmín
+	var d: Drone = ds[0]
+	d.wx = lv.hal.wx + 400.0
+	d.facing = -1
+	_check(d.boca().x < d.wx and d.wx - d.boca().x < 80.0, "dispara por la boca, hacia Hal (%.0f)" % (d.wx - d.boca().x))
+	for p: Variant in lv.projectiles:
+		if is_instance_valid(p):
+			p.queue_free()
+	lv.projectiles.clear()
+	d.burst_left = 1
+	d._set_state("fire")
+	d.st_t = 1.0
+	d._drone(0.001)
+	_check(lv.projectiles.size() == 1 and lv.projectiles[0].tono.g < 0.6, "disparo sin amarillo")
+	d.take_hit({"dmg": 9999.0, "dir": 1})
+	_check(d.dead, "y cae como los demás")
+	lv = await _load("res://scenes/Cap08.tscn", "cap8")
+	lv.debug_phase("zonas")
+	await _sin_escena(lv)
+	await _wait_until(func() -> bool: return lv.enemies_alive() > 0, 3.0)
+	_check(lv.enemies_alive() == 4 and lv.enemies.all(func(e: Variant) -> bool: return e is Drone and e.korugar), "también en la órbita del Capítulo 8")
+
+
+## Saltar una escena en pleno cambio de fase no abre el telón antes de tiempo, y el rótulo de
+## lugar se ha ido cuando abre.
+func _test_telon_con_rotulo() -> void:
+	_case = "telón con rótulo"
+	var lv: Node = await _load("res://scenes/Cap04.tscn", "cap4")
+	await _wait_until(func() -> bool: return not lv._blacking, 4.0)
+	Game.flash_fade(0.4)
+	lv.blackout(func() -> void: pass, "PRUEBA", 0.2, 0.3, 0.5)
+	await _wait_until(func() -> bool: return Game._fade.color.a > 0.999, 2.0)
+	Game.flash_fade(0.4)
+	await get_tree().create_timer(0.7).timeout
+	_check(Game._fade.color.a > 0.999, "el destello no lo abre (%.2f)" % Game._fade.color.a)
+	var rot: Array = lv.find_children("*", "Label", true, false).filter(func(n: Node) -> bool: return (n as Label).text == "PRUEBA")
+	_check(rot.size() == 1, "el rótulo está en pantalla")
+	await _wait_until(func() -> bool: return Game._fade.color.a < 0.9, 3.0)
+	_check(rot.is_empty() or not is_instance_valid(rot[0]) or (rot[0] as Label).modulate.a < 0.15, "y se ha ido al abrir")
+	await _wait_until(func() -> bool: return not lv._blacking, 2.0)
+	await _frames(2)
+	Game.flash_fade(0.2)
+	await get_tree().create_timer(0.09).timeout
+	_check(Game._fade.color.a > 0.05, "después, el destello vuelve a funcionar")
+	await get_tree().create_timer(0.3).timeout
+	await _unload(lv)
+
+
+## La luz de contorno sale del ambiente de la escena, no toca a hologramas ni miedos, y el suelo
+## vivo respeta el borde de la cubierta del Capítulo 4.
+func _test_luz_contorno() -> void:
+	_case = "luz de contorno"
+	var perf0: Variant = Game.settings["perf"]
+	Game.settings["perf"] = 0
+	var lv: Node = await _load("res://scenes/Cap08.tscn", "cap8")
+	lv.debug_phase("vigilancia")
+	await _frames(4)
+	var am: Ambiente = lv.ambiente
+	_check(am.perfil == "kor_calle", "el Capítulo 8 usa la calle de Korugar (%s)" % am.perfil)
+	_check(Ambiente.luz.a > 0.5 and Ambiente.luz_dir.y < 0.0, "la escena da luz de contorno desde arriba")
+	var rig: RigBase = lv.hal.rig
+	_check(is_equal_approx(rig._luz_contra().a, Ambiente.luz.a * RigBase.CONTRA_K), "Hal la recibe, a media fuerza")
+	rig.modulate.a = 0.5
+	_check(rig._luz_contra().a == 0.0, "a medio transparentar, no")
+	rig.modulate.a = 1.0
+	var miedo := ShadeRig.new()
+	_check(not miedo.contra_on, "los miedos no la reciben")
+	miedo.free()
+	await _frames(2)
+	_check(is_equal_approx(rig._engorde, 3.5) and not rig.outline_pass, "la pasada deja el rig como estaba")
+	for e: Enemy in lv.enemies:
+		if is_instance_valid(e) and e.rig is SoldierRig:
+			_check(e.rig.modulate != Color(1.0, 0.82, 0.55), "los soldados de Korugar, sin amarillo")
+	_check(lv.suelo_desde() == LevelBase.SIN_BORDE, "la calle no tiene borde")
+	_check((load("res://shaders/silueta.gdshader") as Shader).code.contains("uniform vec4 tono"), "las siluetas del flashback conservan su shader")
+	await _unload(lv)
+	_check(Ambiente.luz.a == 0.0, "al salir del nivel se apaga")
+	var c4: Node = await _load("res://scenes/Cap04.tscn", "cap4")
+	c4.stage("space", 3000.0)
+	await _frames(2)
+	_check(Ambiente.luz == Ambiente.LUZ_ESPACIO, "en el espacio, la de las estrellas")
+	c4.stage("hull", 3600.0)
+	c4.phase = "llegada"
+	c4.x0 = 700.0
+	await _frames(2)
+	_check(c4.suelo_desde() == 700.0, "la cubierta empieza en su borde")
+	_check(c4.ambiente._luces.all(func(z: Array) -> bool: return float(z[0]) > 700.0), "y antes de él no hay luces")
+	await _unload(c4)
+	Game.settings["perf"] = perf0
+
+
+func _test_ambiente() -> void:
+	_case = "ambiente"
+	var lv: Node = await _load("res://scenes/Cap06.tscn", "cap6")
+	lv.debug_phase("ciudad")
+	await _frames(3)
+	var am: Ambiente = lv.ambiente
+	_check(am.perfil == "kor_calle" and am.visible, "calle de Korugar (%s)" % am.perfil)
+	_check(am._luces.size() >= 3 and am._luces.size() < Ambiente.MAX_LUCES, "las farolas llegan al suelo (%d)" % am._luces.size())
+	lv.debug_phase("refugio")
+	await _frames(3)
+	_check(am.perfil == "kor_refugio", "refugio (%s)" % am.perfil)
+	lv.stage("space", 3000.0)
+	await _frames(2)
+	_check(am.perfil == "" and not am.visible, "en el espacio no hay suelo que alumbrar")
+	lv.stage("oa", 3000.0)
+	lv.pits = [Vector2(900, 1200)]
+	await _frames(2)
+	_check(am.perfil == "oa_dia" and am.visible, "Oa (%s)" % am.perfil)
+	if am._mat != null:
+		_check(int(am._mat.get_shader_parameter("n_fosos")) == 1, "el brillo se corta en los fosos")
+	for p: String in Ambiente.PERFILES:
+		am._montar(p)
+		_check(am.perfil == p, "perfil %s completo" % p)
+	await _unload(lv)
+
+
 func _test_comms_wait_for_cinematic() -> void:
 	_case = "radio y cinemáticas"
 	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
@@ -843,6 +1454,159 @@ func _test_intro() -> void:
 	# el vuelo se monta cuando el fundido ya ha cerrado la pantalla
 	await _wait_until(func() -> bool: return lv.phase == "prologo", 2.0)
 	_check(lv.phase == "prologo" and not lv.hal.rig.visible, "saltar la torre lleva al vuelo")
+	await _unload(lv)
+
+
+## `Clase.new` sin paréntesis pasa en el editor, pero la versión web no compila el guion.
+func _test_new_suelto() -> void:
+	_case = "new suelto"
+	var re := RegEx.create_from_string("\\b[A-Z]\\w*\\.new\\b(?!\\()")
+	var cadenas := RegEx.create_from_string("\"[^\"]*\"|'[^']*'")
+	var carpetas: Array[String] = ["res://scripts", "res://autoload", "res://universo_ui"]
+	var vistos: int = 0
+	while not carpetas.is_empty():
+		var d: String = carpetas.pop_back()
+		for sub in DirAccess.get_directories_at(d):
+			carpetas.append(d + "/" + sub)
+		for f in DirAccess.get_files_at(d):
+			if not f.ends_with(".gd"):
+				continue
+			vistos += 1
+			for l: String in FileAccess.get_file_as_string(d + "/" + f).split("\n"):
+				# sin cadenas: la almohadilla de Color("#...") no abre un comentario
+				if re.search(cadenas.sub(l, "\"\"", true).get_slice("#", 0)) != null:
+					_check(false, "%s: %s" % [f, l.strip_edges()])
+	_check(vistos > 40, "se revisan los guiones (%d)" % vistos)
+
+
+## Capítulo 1 con la introducción ya en manos del jugador.
+func _aerodromo() -> Node:
+	Game.set_meta("gl_sin_intro", false)
+	var lv: Node = await _load("res://scenes/Cap01.tscn", "cap1")
+	Game.set_meta("gl_sin_intro", true)
+	return lv
+
+
+## El aeródromo: decorado, gente y puntos de interés, sin tocar puntuación ni progreso.
+func _test_aerodromo() -> void:
+	_case = "aeródromo"
+	var lv: Node = await _aerodromo()
+	var a: Node2D = lv._aero
+	_check(a != null and a.get_child_count() > 25, "el decorado está montado")
+	_check(absf(lv.cam.position.x - lv.INTRO_JET_X) < 400.0, "la cámara abre sobre el caza")
+	_check(Sfx.ambiente.tema_actual == "amb_aerodromo", "suena el ambiente de la base")
+	lv.cine.skip()
+	_check(lv._corte, "saltar la entrada deja el corte pendiente del destello")
+	var x0: float = lv.cam.position.x
+	await _frames(2)
+	_check(not lv._corte or is_equal_approx(lv.cam.position.x, x0), "al saltar, la cámara espera al destello")
+	await _wait_until(func() -> bool: return not lv._corte, 2.0)
+	await _frames(2)
+	_check(absf(lv.cam.position.x - lv.PLANO_JUEGO.x) < 60.0, "y ya aparece con Hal (%.0f)" % lv.cam.position.x)
+	_check(lv.hal.wx >= lv.HAL_PLATAFORMA and lv._intro_card == null, "Hal está en la plataforma, sin rótulo encima")
+	_check(a.senalero != null and a.de_morro != null, "hay señalero y mecánico de morro")
+	await _wait_until(func() -> bool: return lv.input_enabled(), 2.0)
+	# el aeródromo tapa todo el recorrido: ni el paseo ni el despegue enseñan el final del suelo
+	var fin: float = lv.INTRO_JET_X + 3350.0 + 960.0 / 0.88
+	_check(a.tramo_suelo().x < lv.bounds.x - 960.0 and a.tramo_suelo().y > fin, "el suelo cubre el paseo y el despegue")
+	# los comentarios son opcionales: ni puntos ni exploración
+	var puntos: Dictionary = (lv.score as Dictionary).duplicate(true)
+	var vistos: int = lv.pois_found
+	for id: String in lv.MIRADAS:
+		var m: Array = lv.MIRADAS[id]
+		lv.hal.wx = m[0]
+		lv.hal.wz = maxf(float(m[1]), 90.0)
+		await _frames(3)
+		_check(lv.hud.prompt.contains(m[2]), "%s se puede mirar" % id)
+		_check(lv.try_interact(), "%s responde" % id)
+	_check(lv.score == puntos and lv.pois_found == vistos, "mirar no puntúa ni cuenta como exploración")
+	_check(lv.hud.prompt_bajo, "el aviso no tapa la cara de Hal")
+	# las capas del ambiente siguen a Hal
+	await _frames(3)
+	_check(a._zona_sonora == "pista", "junto al camión se oyen los motores")
+	lv.hal.wx = 300.0
+	await _frames(3)
+	_check(a._zona_sonora == "taller", "junto al hangar, el taller")
+	await _unload(lv)
+
+
+## Hal recorre la base entera por su carril sin tropezar y no atraviesa lo macizo.
+func _test_aerodromo_paseo() -> void:
+	_case = "aeródromo paseo"
+	var lv: Node = await _aerodromo()
+	lv.cine.skip()
+	var a: Node2D = lv._aero
+	var h: Hal = lv.hal
+	h.wz = 150.0
+	var libre: bool = true
+	var x: float = lv.bounds.x
+	while x < lv.bounds.y:
+		libre = libre and is_equal_approx(a.choca(h, x + 8.0, x), x + 8.0)
+		x += 8.0
+	_check(libre and h.wz == 150.0, "el carril central está libre de punta a punta")
+	_check(not a.macizos.is_empty(), "hay material macizo")
+	# hay material pegado entre sí: por el lado que toca otro bulto no se puede llegar
+	var ocupado := func(px: float, yo: Vector3) -> bool:
+		return a.macizos.any(func(o: Vector3) -> bool: return o != yo and px > o.x - 27.0 and px < o.y + 27.0)
+	for m: Vector3 in a.macizos:
+		h.wz = 2.0
+		if not ocupado.call(m.x - 60.0, m):
+			_check(a.choca(h, m.x - 10.0, m.x - 60.0) <= m.x - 25.0, "no entra por la izquierda (%.0f)" % m.x)
+		if not ocupado.call(m.y + 60.0, m):
+			_check(a.choca(h, m.y + 10.0, m.y + 60.0) >= m.y + 25.0, "ni por la derecha (%.0f)" % m.y)
+		h.wz = 2.0
+		var medio: float = (m.x + m.y) * 0.5
+		_check(a.choca(h, medio, medio) == medio and h.wz > m.z, "por el frente resbala (%.0f)" % medio)
+	# la escalerilla queda fuera del bulto del caza
+	h.wz = lv._board_poi.wz
+	var ex: float = lv._board_poi.wx
+	_check(a.choca(h, ex, ex - 6.0) == ex and h.wz == lv._board_poi.wz, "se llega a la escalerilla")
+	# con las teclas de verdad: andar hacia el fondo no mete a Hal dentro del camión
+	h.wx = 2010.0
+	h.wz = 150.0
+	Input.action_press("move_up")
+	await _seconds(1.6)
+	Input.action_release("move_up")
+	_check(h.wz >= 26.0, "el camión de bomberos lo para (z %.0f)" % h.wz)
+	await _unload(lv)
+
+
+## Al irse no queda nada de la base: ni nodos, ni luz, ni sonido, ni choques.
+func _test_aerodromo_salida() -> void:
+	_case = "aeródromo salida"
+	var lv: Node = await _aerodromo()
+	lv.cine.skip()
+	await _frames(3)
+	var a: Node2D = lv._aero
+	var mecanico: Node = a.de_morro
+	var x0: float = mecanico.wx
+	lv._intro_board()
+	await _wait_until(func() -> bool: return lv.cine.active, 6.0)
+	await _seconds(1.0)
+	_check(mecanico.wx > x0 + 40.0, "el mecánico se aparta del morro")
+	lv.cine.skip()
+	_check(a.senalero.papel == "salida", "el señalero da la salida")
+	# mientras se cierra el fundido, la cámara no vuelve atrás a buscar a Hal
+	lv.cam.position.x = 5800.0
+	await _frames(4)
+	_check(lv.phase != "intro" or is_equal_approx(lv.cam.position.x, 5800.0), "la cámara se queda en el despegue")
+	await _wait_until(func() -> bool: return lv.phase == "prologo", 2.0)
+	await _frames(3)
+	_check(lv._aero == null and not is_instance_valid(a), "el decorado se retira")
+	_check(not is_instance_valid(mecanico) and lv._intro_nodes.is_empty(), "y su gente también")
+	_check(not lv.hud.prompt_bajo and Sfx.ambiente.tema_actual != "amb_aerodromo", "avisos y ambiente vuelven a su sitio")
+	if lv._atmo != null:
+		_check(is_equal_approx(float((lv._atmo.material as ShaderMaterial).get_shader_parameter("vignette")), lv.VINETA), "viñeta normal")
+	_check(lv.clamp_walls(2010.0, 2000.0) == 2010.0, "sin choques invisibles en el vuelo")
+	# desde el menú de pruebas: saltar a otra fase también limpia
+	await _unload(lv)
+	lv = await _aerodromo()
+	lv.cine.skip()
+	await _frames(2)
+	lv.debug_phase("desierto")
+	await _frames(3)
+	_check(lv._aero == null and lv.interactables.all(func(p: Variant) -> bool: return is_instance_valid(p)), "cambiar de fase a mano no deja restos")
+	_check(lv._bg[lv.BG_DUSK].modulate == Color.WHITE, "el cielo recupera su color")
 	await _unload(lv)
 
 
@@ -1106,16 +1870,14 @@ func _test_chapters_3_8() -> void:
 			await _unload(lv)
 
 
-## Contención no letal (Capítulo 7): un golpe fuerte a un compañero debilitado
+## Contención no letal (`add_rival`, la usa el Capítulo 8): un golpe fuerte a un compañero debilitado
 ## cuenta como grave, y al agotar su resistencia queda en una burbuja.
 func _test_rival_containment() -> void:
-	_case = "cap7 contención"
-	var lv: Node = await _load("res://scenes/Cap07.tscn", "cap7")
-	lv.debug_phase("patrulla")
-	await _wait_until(func() -> bool:
-		if lv.cine.active:
-			lv.cine.skip()
-		return lv.rivals_left() == 3, 6.0)
+	_case = "contención"
+	var lv: Node = await _cap7("resistencia")
+	for i in 3:
+		lv.add_rival(900.0 + i * 200.0, 150.0, 0.0)
+	await _frames(2)
 	_check(lv.rivals_left() == 3, "tres Linternas que contener (%d)" % lv.rivals_left())
 	var r: Node = lv.rivals[0]
 	r.take_hit({"dmg": 10.0, "dir": 1})
@@ -1512,10 +2274,10 @@ func _test_audio() -> void:
 	Sfx.amenaza(0)
 	_check(is_equal_approx(Sfx.musica.intensidad, 0.5), "y baja cuando la zona sigue despejada")
 	Sfx.ambient("")
-	Sfx.cue_fase(6, "palacio")
-	_check(Sfx.musica.tema_actual == "korugar" and is_equal_approx(Sfx.musica.intensidad, 0.9), "fase con tema e intensidad")
+	Sfx.cue_fase(6, "emboscada")
+	_check(Sfx.musica.tema_actual == "combate" and is_equal_approx(Sfx.musica.intensidad, 0.8), "fase con tema e intensidad")
 	_check(Sfx.ambiente.tema_actual == "amb_korugar", "ambiente del capítulo")
-	Sfx.cue_fase(6, "huida")
+	Sfx.cue_fase(6, "comandante")
 	_check(Sfx.musica.tema_actual == "crisis" and Sfx.ambiente.tema_actual == "amb_korugar", "la fase siguiente cambia el tema y mantiene el ambiente")
 	Sfx.music("", 0.0)
 	Sfx.ambient("", 0.0)
@@ -1834,12 +2596,16 @@ func _test_expedientes() -> void:
 	for e: Dictionary in Expedientes.LISTA:
 		_check(not vistos.has(e["id"]) and not String(e["texto"]).is_empty(), "%s: único y con texto" % e["id"])
 		vistos.append(e["id"])
-		_check((k["ANILLO"] as Array).has(e["zona"]) and (k["EXPEDIENTE_X"] as Dictionary).has(e["id"]), "%s: tiene sitio en Oa" % e["id"])
+		_check(Expedientes.LUGAR.has(e["cap"]), "%s: el menú dice dónde está" % e["id"])
+		if int(e["cap"]) == 5:
+			_check((k["ANILLO"] as Array).has(e["zona"]) and (k["EXPEDIENTE_X"] as Dictionary).has(e["id"]), "%s: tiene sitio en Oa" % e["id"])
+	_check(Expedientes.de_cap(5).size() == 6 and Expedientes.de_cap(6).size() == 6, "seis de Oa y seis de Korugar")
 	for z: String in ["entreno", "archivo", "laboratorios", "plataforma"]:
 		_check(not Expedientes.de_zona(z).is_empty(), "%s: tiene expedientes" % z)
 	Game.progress[Expedientes.CLAVE] = []
 	_check(Expedientes.recoger("luz_solida") and Expedientes.tiene("luz_solida"), "se recoge")
 	_check(not Expedientes.recoger("luz_solida") and Expedientes.recogidos() == 1, "no se repite")
+	_check(Expedientes.recogidos(5) == 1 and Expedientes.recogidos(6) == 0, "se cuentan por capítulo")
 	_check(not Expedientes.recoger("no_existe"), "uno desconocido no se guarda")
 	Game.progress[Expedientes.CLAVE] = antes
 	Game.save_game()
@@ -1977,6 +2743,140 @@ func _test_cap5_secundarias() -> void:
 		_check(lv.interactables.any(func(p: Prop) -> bool: return String(p.get_meta("id")) == "side_" + k and String(p.get_meta("label")).begins_with("Repetir")), "se puede repetir")
 	_case = "cap5 historias"
 	_check((Game.progress["cap5_side"] as Array).size() == 7, "siete historias")
+	await _unload(lv)
+	Game.progress["cap5_side"] = antes
+	Game.save_game()
+
+
+## Vigas de la nave: nacen en el emisor y mueren sobre el casco dibujado, con cualquier giro.
+func _test_cap5_amarres() -> void:
+	_case = "cap5 amarres"
+	var lv: Node = await _cap5("estabilizar")
+	var pz: Entorno.Puzle = null
+	var ar: Rescate.Armazon = null
+	for x: Variant in lv._decor:
+		if x is Entorno.Puzle:
+			pz = x
+	for x: Node in lv.world.find_children("*", "Node2D", true, false):
+		if x is Rescate.Armazon:
+			ar = x
+	_check(pz != null and ar != null, "hay amarres y armazón")
+	if pz == null or ar == null:
+		await _unload(lv)
+		return
+	lv._goal_check = Callable()
+	var nave: Rescate.Nave = lv._nave
+	var img: Image = Rescate.Nave.SPRITE.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var esc: float = img.get_width() / Rescate.Nave.ANCHO
+	_check(nave.mordazas.size() == pz.nodes.size(), "una mordaza por amarre")
+	for m: Dictionary in nave.mordazas:
+		# el centro y el borde de la mordaza (21 px) pisan casco en todo el contorno
+		var fuera: int = 0
+		for i in 9:
+			var q: Vector2 = m["p"] + (Vector2.ZERO if i == 0 else Vector2.from_angle(i * TAU / 8.0) * 14.0)
+			var px := Vector2i(q * esc + Vector2(img.get_size()) * 0.5)
+			if img.get_pixelv(px).a < 0.5:
+				fuera += 1
+		_check(fuera == 0, "mordaza %s sobre el casco (%d fuera)" % [m["p"], fuera])
+	_check(ar.is_processing() and ar.get_index() > nave.get_index(), "el armazón se calcula tras la nave")
+	# apagado: ni viga ni mordaza
+	await _frames(3)
+	_check(nave.mordazas.all(func(m: Dictionary) -> bool: return float(m["k"]) == 0.0), "sin encender no hay mordazas")
+	pz.nodes[0].turn_on()
+	await _frames(2)
+	_check(float(nave.mordazas[0]["k"]) == 0.0, "la mordaza espera a que llegue la viga")
+	await _wait_until(func() -> bool: return float(nave.mordazas[0]["k"]) >= 1.0, 2.0)
+	_check(float(nave.mordazas[0]["k"]) >= 1.0 and float(nave.mordazas[2]["k"]) == 0.0, "se cierra solo la suya")
+	pz.nodes[1].turn_on()
+	pz.nodes[2].turn_on()
+	await _wait_until(func() -> bool: return float(nave.mordazas[2]["k"]) >= 1.0, 2.0)
+	# barrido: giro completo a ambos lados, vaivén y golpe. El punto anclado se vuelve a llevar al
+	# casco desde la transformación con la que se dibuja: tiene que ser siempre el mismo píxel
+	var peor: float = 0.0
+	var origen: float = 0.0
+	var a0: float = 0.0
+	var a1: float = 0.0
+	for i in 60:
+		nave.giro = 1.0
+		nave.giro_meta = 1.0
+		nave._t = i * 0.25
+		nave.sacudida = 1.0 if i % 3 == 0 else 0.0
+		await get_tree().process_frame
+		a0 = minf(a0, nave.angulo())
+		a1 = maxf(a1, nave.angulo())
+		for n: Variant in pz.nodes:
+			var dib: Vector2 = (nave.transform * nave.postura).affine_inverse() * ar.hasta(n)
+			peor = maxf(peor, dib.distance_to(nave.mordazas[n.order]["p"]))
+			origen = maxf(origen, ar.desde(n).distance_to(n.transform * Entorno.Nodo.EMISOR))
+	_check(a0 < -0.15 and a1 > 0.15, "el barrido cubre los dos lados (%.2f a %.2f)" % [a0, a1])
+	_check(peor < 0.1 and origen < 0.1, "vigas unidas en ambos extremos (%.3f / %.3f px)" % [peor, origen])
+	# apagar suelta primero la mordaza y luego recoge la viga
+	pz.nodes[2].off()
+	await _wait_until(func() -> bool: return float(ar._k[2]) <= 0.0, 2.0)
+	_check(float(ar._k[2]) <= 0.0 and float(nave.mordazas[2]["k"]) == 0.0, "apagado, se recoge entera")
+	# repetir la fase no deja vigas ni mordazas de antes
+	lv.debug_phase("estabilizar")
+	await _sin_escena(lv)
+	_check(lv._nave != nave and lv._nave.mordazas.size() == 3 and lv._nave.mordazas.all(func(m: Dictionary) -> bool: return float(m["k"]) == 0.0), "al repetir la fase empieza limpia")
+	# sin nave, el armazón no falla
+	lv._goal_check = Callable()
+	lv._nave.queue_free()
+	await _frames(4)
+	await _unload(lv)
+
+
+## Recuerdos de Abin Sur con los controles del jugador, en desorden y con pulsaciones de más.
+func _test_cap5_recuerdos() -> void:
+	_case = "cap5 recuerdos"
+	var antes: Array = (Game.progress.get("cap5_side", []) as Array).duplicate()
+	Game.progress["cap5_side"] = []
+	var lv: Node = await _cap5("side_tomar_re")
+	var h: Hal = lv.hal
+	var ms: Array = lv._memorias
+	_check(ms.size() == 3 and ms.all(func(m: Variant) -> bool: return m.visible and not m.abierto), "tres cristales a la vista desde el principio")
+	await _wait_until(func() -> bool: return lv.input_enabled(), 4.0)
+	await _frames(2)
+	_check(ms[0].guia and not ms[1].guia and not ms[2].guia, "se señala uno solo, el más cercano")
+	await _pulsa("interact")
+	_check(lv._recuerdos_abiertos() == 0, "lejos, investigar no abre nada")
+	# pasa de largo del primero y empieza por el último
+	lv.place_hal(ms[2].wx - 120.0, 240.0, 0.0)
+	await _frames(3)
+	_check(String(lv.hud.prompt).contains("El último registro") and lv.hud.prompt_bajo, "cartel propio desde el fondo del pasillo, por debajo del cristal")
+	_check(ms[2].guia, "la flecha cambia al más cercano")
+	var exp0: int = lv.pois_found
+	await _pulsa("interact")
+	await _pulsa("interact")
+	_check(ms[2].abierto and lv._recuerdos_abiertos() == 1 and lv.pois_found == exp0 + 1, "abre a la primera; repetir no cuenta dos veces")
+	_check(not ms[2].guia and ms[1].guia, "la flecha pasa al siguiente sin abrir")
+	_check(not ms[2].abrir(), "un cristal abierto no se reabre")
+	# flotando y sin esperar a que Tomar-Re acabe la frase
+	lv.place_hal(ms[1].wx + 100.0, 60.0, 260.0)
+	await _frames(3)
+	await _pulsa("interact")
+	_check(lv._recuerdos_abiertos() == 2, "también en vuelo y con la radio hablando")
+	lv.place_hal(ms[0].wx + 60.0, 100.0, 0.0)
+	await _frames(3)
+	await _pulsa("interact")
+	await _frames(3)
+	_check(lv._recuerdos_abiertos() == 3 and String(lv.hud.objective).contains("3/3"), "tres de tres (%s)" % lv.hud.objective)
+	_check(ms.all(func(m: Variant) -> bool: return not m.guia) and String(lv.hud.prompt).is_empty(), "sin flecha ni cartel al terminar")
+	_check(not lv.cine.active, "el cierre espera a que Tomar-Re acabe")
+	await _wait_until(func() -> bool: return lv.cine.active, 22.0)
+	_check(lv.cine.active, "y entonces llega la escena final")
+	await _sin_escena(lv)
+	await _wait_until(func() -> bool: return lv.phase == "oa_archivo", 6.0)
+	_check(lv.phase == "oa_archivo" and (Game.progress["cap5_side"] as Array).has("tomar_re"), "se guarda y vuelve al Archivo")
+	# repetir la historia: cristales cerrados y la exploración no se duplica
+	var exp1: int = lv.pois_found
+	var tot1: int = lv.pois_total
+	lv.debug_phase("side_tomar_re")
+	await _sin_escena(lv)
+	_check(lv._memorias.size() == 3 and lv._recuerdos_abiertos() == 0, "al repetir vuelven a estar cerrados")
+	lv._abre_recuerdo(0)
+	_check(lv.pois_found == exp1 and lv.pois_total == tot1, "repetir no infla la exploración")
 	await _unload(lv)
 	Game.progress["cap5_side"] = antes
 	Game.save_game()
@@ -2132,6 +3032,154 @@ func _test_cap5_controles() -> void:
 	await _unload(lv)
 
 
+## Viaje entre planetas: el destino se monta una vez, en negro, y la pantalla se abre después.
+func _test_viaje() -> void:
+	for saltado: bool in [false, true]:
+		_case = "viaje " + ("saltado" if saltado else "entero")
+		var lv: Node = await _cap5("causa")
+		var visto: Array = []     # opacidad del telón cada vez que se monta el destino
+		var ref: Array = [null]
+		var tr: Viaje.Trayecto = Viaje.rumbo_a(lv, "oa", [], func() -> void:
+			visto.append((ref[0] as Viaje.Telon).opacidad())
+			lv._start_phase("oa_plataforma"))
+		ref[0] = tr.telon
+		var telon: Viaje.Telon = tr.telon
+		var id: int = telon.get_instance_id()
+		_check(lv.hal.state == "cutscene" and absf(lv.hal.alt - 330.0) < 12.0, "Hal vuela hacia el planeta")
+		_check(is_equal_approx(lv._cam_y, 440.0), "el plano empieza ya encuadrado")
+		if saltado:
+			await _seconds(0.3)
+			lv.cine.skip()
+			_check(visto.is_empty(), "al saltar, cierra a negro antes de montar")
+		else:
+			Engine.time_scale = 5.0
+			await _wait_until(func() -> bool: return lv.hal.rig.scale.x < 0.5, 6.0)
+			_check(lv.hal.rig.scale.x < 0.5 and visto.is_empty(), "Hal se aleja con el planeta en cuadro")
+		await _wait_until(func() -> bool: return not visto.is_empty(), 6.0)
+		_check(visto.size() == 1 and visto[0] >= 0.999, "el destino se monta en negro (%s)" % [visto])
+		_check(lv.phase == "oa_plataforma" and lv.hal.rig.scale == Vector2.ONE, "llega a su tamaño")
+		_check(is_instance_valid(telon) and telon.opacidad() > 0.5, "la pantalla sigue cerrada al montar")
+		await _wait_until(func() -> bool: return not is_instance_id_valid(id), 4.0)
+		Engine.time_scale = 1.0
+		_check(not is_instance_id_valid(id) and visto.size() == 1, "se abre y se retira el telón")
+		await _unload(lv)
+
+	_case = "viaje interrumpido"
+	var lv2: Node = await _cap5("causa")
+	var llamadas: Array = [0]
+	var tr2: Viaje.Trayecto = Viaje.rumbo_a(lv2, "qward", [], func() -> void: llamadas[0] += 1)
+	var id2: int = tr2.telon.get_instance_id()
+	await _seconds(0.2)
+	lv2.cine.skip()
+	await _frames(2)
+	lv2._start_phase("localizar")
+	await _wait_until(func() -> bool: return not is_instance_id_valid(id2), 3.0)
+	_check(llamadas[0] == 0 and lv2.phase == "localizar", "otra fase cancela la llegada")
+	_check(not is_instance_id_valid(id2) and not lv2._blacking, "sin negro pendiente")
+	await _unload(lv2)
+
+
+## 2011: G'nort al fondo y sin ser enano, Kilowog con su talla y Ch'p flotando a la altura del pecho.
+func _reparto_2011(rigs: Array) -> void:
+	var por: Dictionary = {}
+	for r: HalRig in rigs:
+		por[(r as LanternRig).look if r is LanternRig else "hal"] = r
+	_check(por.size() == 6, "2011: seis figuras distintas (%s)" % str(por.keys()))
+	var alto := func(k: String) -> float:
+		var r: HalRig = por[k]
+		return ((r.body_xf * (r.J["r_foot"] as Vector2)).y - (r.body_xf * (r.J["head"] as Vector2)).y) * r.scale.y
+	var y_de := func(k: String, j: String) -> float:
+		var r: HalRig = por[k]
+		return r.position.y + (r.body_xf * (r.J[j] as Vector2)).y * r.scale.y
+	var rel: float = alto.call("gnort") / alto.call("hal")
+	_check(rel > 0.6 and rel < 0.85 and alto.call("gnort") > alto.call("katma") * 0.85, "2011: G'nort al fondo sin quedar enano (%.2f)" % rel)
+	_check(alto.call("kilowog") > alto.call("tomar_re"), "2011: Kilowog más grande que la fila de atrás")
+	_check(absf(y_de.call("chp", "chest") - y_de.call("hal", "chest")) < 70.0, "2011: Ch'p a la altura del pecho de Hal")
+	for k: String in por:
+		var r: HalRig = por[k]
+		_check((r.material != null) == (k != "hal"), "2011: solo Hal queda nítido (%s)" % k)
+		_check(k == "hal" or r.scale.y * r.size_mul < 3.0, "2011: %s más atrás que Hal" % k)
+	_check(alto.call("chp") < alto.call("gnort") * 0.6, "2011: Ch'p, pequeño junto a los demás")
+	_check(y_de.call("chp", "r_foot") < y_de.call("hal", "pelvis") + 60.0, "2011: Ch'p flota, no pisa")
+
+
+## Prólogo del Capítulo 5: tiempos y frases intactos, un plano por año sin acumular los viejos,
+## figuras sobre el diálogo y retrato con margen dentro de su cuadro.
+func _test_cap5_prologo() -> void:
+	_case = "cap5 prólogo"
+	var lv: Node = await _load("res://scenes/Cap05.tscn", "cap5")
+	lv.debug_phase("prologo")
+	await _frames(2)
+	var tiempos: Array = []
+	for p: Array in lv.cine._steps:
+		tiempos.append(p[3] if p[0] == "line" else (p[1] if p[0] == "wait" else p[0]))
+	var esperado: Array = [0.9, 3.6]
+	for i in 6:
+		esperado.append_array(["call", 0.7, 3.2])
+	esperado.append_array(["call", 0.9, "call", 3.2])
+	_check(tiempos == esperado, "los tiempos de la escena no cambian (%s)" % str(tiempos))
+	var F: GDScript = load("res://scripts/levels/cap05_flashback.gd")
+	var h: CanvasLayer = lv._hitos
+	lv.cine.play([["wait", 60.0]])
+	for i in 6:
+		h.mostrar(i)
+		await _seconds(0.45)
+		var rigs: Array = h._escena.find_children("*", "Node2D", true, false).filter(func(n: Node) -> bool: return n is RigBase)
+		_check(h._ano.text == F.ANOS[i] and not rigs.is_empty(), "%s: plano montado" % F.ANOS[i])
+		for r: RigBase in rigs:
+			_check(r.position.y <= 340.0 and absf(r.position.x) < 900.0, "%s: figura fuera de cuadro (%s)" % [F.ANOS[i], r.position])
+		if i == 4:
+			_reparto_2011(rigs)
+	# dos cambios seguidos: manda el último y no queda ningún plano suelto
+	h.mostrar(1)
+	h.mostrar(5)
+	await _seconds(0.95)
+	_check(h._ano.text == "2012" and h._velo.color.a < 0.01, "el último cambio manda y se abre del negro")
+	_check(h.get_children().filter(func(n: Node) -> bool: return n is Node2D).size() == 1, "los planos viejos se liberan")
+	_check(h._ano.get_theme_font("font") != load("res://fonts/JetBrainsMono.ttf"), "el año no usa la letra de terminal")
+	for clave: String in F.FIGURAS:
+		_check(clave.get_slice("_", 0) in F.ANOS, "%s: año desconocido" % clave)
+	var hud: Node = lv.hud
+	for vp: Vector2 in [Vector2(1920, 1080), Vector2(1920, 1440), Vector2(2560, 1080)]:
+		for texto: String in ["Sí.", "Una frase larga de las que ocupan varias líneas en el cuadro. ".repeat(6)]:
+			var caja: Rect2 = hud._dialog_box(vp, texto)
+			_check(Rect2(Vector2.ZERO, vp).grow(-20.0).encloses(caja), "cuadro dentro de la pantalla (%s)" % caja)
+			var lado: float = hud.CINE_HALF + 10.0
+			var c: Vector2 = caja.position + Vector2(hud.CINE_AIRE + hud.CINE_HALF, caja.size.y * 0.5)
+			_check(caja.grow(-12.0).encloses(Rect2(c - Vector2(lado, lado), Vector2(lado, lado) * 2.0)), "retrato con margen en su cuadro")
+	# saltarlo encadena los planos en el mismo fotograma: no puede quedar ninguno a la vista
+	for i in 6:
+		h.mostrar(i)
+	h.cerrar(0.6)
+	await _wait_until(func() -> bool: return not is_instance_valid(h) or not h._negro.visible, 1.0)
+	_check(is_instance_valid(h) and h.get_children().all(func(n: Node) -> bool: return not (n is Node2D) or not n.visible), "al saltarlo no queda ningún plano viejo a la vista")
+	await _wait_until(func() -> bool: return not is_instance_valid(h), 1.0)
+	_check(not is_instance_valid(h), "el prólogo se cierra")
+	await _unload(lv)
+
+
+## Cierre del Capítulo 5: de la terraza a Korugar y a la cartela, sin reiniciar la música.
+func _test_viaje_cap5() -> void:
+	_case = "viaje cap5"
+	var lv: Node = await _cap5("aviso")
+	await _wait_until(func() -> bool: return lv.phase == "destino", 4.0)
+	var trayectos: Array = lv._decor.filter(func(n: Variant) -> bool: return is_instance_valid(n) and n is Viaje.Trayecto)
+	_check(lv.phase == "destino" and trayectos.size() == 1, "el despegue lleva al viaje común")
+	if trayectos.size() == 1:
+		_check(trayectos[0].planeta == "korugar", "rumbo a Korugar")
+		var telon: Viaje.Telon = trayectos[0].telon
+		var pistas: int = Sfx.musica.reproducciones
+		var amb: int = Sfx.ambiente.reproducciones
+		lv.cine.skip()
+		await _wait_until(func() -> bool: return lv._end_card != null, 3.0)
+		_check(lv._end_card != null and telon.cerrado(), "la cartela sale sobre negro")
+		await _wait_until(func() -> bool: return lv.finished, 8.0)
+		_check(lv.finished and is_instance_valid(telon) and telon.cerrado(), "sigue en negro en los resultados")
+		_check(Sfx.musica.tema_actual == "cierre" and Sfx.musica.reproducciones == pistas, "la música no se reinicia")
+		_check(Sfx.ambiente.reproducciones == amb, "ni el ambiente")
+	await _unload(lv)
+
+
 ## Menú: Archivo → Operaciones enseña los expedientes y oculta los que faltan.
 func _test_menu_operaciones() -> void:
 	_case = "menú operaciones"
@@ -2146,7 +3194,7 @@ func _test_menu_operaciones() -> void:
 	var abiertos: int = 0
 	for e: Dictionary in md._items:
 		abiertos += int(not bool(e["locked"]))
-	_check(md._items.size() == Expedientes.LISTA.size() and abiertos == 1, "seis fichas, una abierta (%d, %d)" % [md._items.size(), abiertos])
+	_check(md._items.size() == Expedientes.LISTA.size() and abiertos == 1, "todas las fichas, una abierta (%d, %d)" % [md._items.size(), abiertos])
 	var tabs := UTabs.new()
 	tabs.setup([["A", "a"], ["B", "b"], ["C", "", false], ["D", "d"], ["E", "", false]], "a")
 	t.add_child(tabs)
@@ -2156,3 +3204,1025 @@ func _test_menu_operaciones() -> void:
 	await _unload(t)
 	Game.progress[Expedientes.CLAVE] = antes
 	Game.save_game()
+
+
+# ------------------------------------------------------------ Capítulo 6
+
+func _cap6(p: String) -> Node:
+	var lv: Node = await _load("res://scenes/Cap06.tscn", "cap6")
+	lv.debug_phase(p)
+	await _sin_escena(lv)
+	return lv
+
+
+func _interactua(lv: Node, id: String) -> bool:
+	for p: Prop in lv.interactables.duplicate():
+		if String(p.get_meta("id")) == id:
+			lv.interactables.erase(p)  # como LevelBase al pulsar el botón
+			lv.on_interact(id, p)
+			return true
+	return false
+
+
+## Espera a que el nivel llegue a `fase`, saltando las escenas que salgan.
+func _hasta_fase(lv: Node, fase: String, limite: float = 8.0) -> bool:
+	await _wait_until(func() -> bool:
+		if lv.cine.active and lv.phase != fase:
+			lv.cine.skip()
+		return lv.phase == fase, limite)
+	return lv.phase == fase
+
+
+## Guion: todas las voces del capítulo tienen ficha y están las frases pedidas.
+func _test_cap6_guion() -> void:
+	_case = "cap6 guion"
+	var txt: String = FileAccess.get_file_as_string("res://scripts/levels/cap06.gd")
+	var re := RegEx.create_from_string("\"line\", \"([^\"]+)\"|say\\(\"([^\"]+)\"")
+	var voces: Dictionary = {}
+	for m: RegExMatch in re.search_all(txt):
+		voces[m.get_string(1) + m.get_string(2)] = true
+	for v: String in voces:
+		_check(Reparto.CAST.has(v), "%s: tiene ficha en el reparto" % v)
+	for f: String in ["Green Lantern Hal Jordan, del Sector 2814. Solicito autorización para aterrizar.",
+		"Entonces no tendrá ningún problema aquí.", "No, Katma. Tú no lo conoces como yo.", "Quizá ese sea precisamente el problema, Hal.",
+		"La seguridad se convirtió en vigilancia. La justicia se convirtió en obediencia.", "El orden tiene un precio, Hal. Siempre lo ha tenido."]:
+		_check(txt.contains(f), "está la frase «%s»" % f)
+
+
+## Llegada: el pasillo escoltado acaba en la plataforma y solo el registro abre la ciudad.
+func _test_cap6_llegada() -> void:
+	_case = "cap6 llegada"
+	var lv: Node = await _cap6("aproximacion")
+	_check(lv.hal.guided and lv.guided_rings_total == 8, "vuelo guiado con ocho aros (%d)" % lv.guided_rings_total)
+	for i in 6:
+		lv.debug_phase("avanza")
+		await _frames(2)
+	_check(await _hasta_fase(lv, "plataforma"), "el pasillo termina en la plataforma")
+	await _sin_escena(lv)
+	_check(not lv.hal.guided and lv.hal.state != "cutscene", "Hal vuelve a tener el control")
+	lv.place_hal(2800.0, 150.0)
+	await _seconds(0.4)
+	_check(lv.phase == "plataforma" and not lv._blacking, "sin registrarse no se entra en la ciudad")
+	_check(_interactua(lv, "talk_oficial"), "se puede hablar con el oficial")
+	await _sin_escena(lv)
+	lv.place_hal(2800.0, 150.0)
+	_check(await _hasta_fase(lv, "ciudad"), "registrado, se entra")
+	await _unload(lv)
+
+
+## Ciudad: las charlas callan al pasar un soldado y las tres escenas traen el mensaje de Katma.
+func _test_cap6_ciudad() -> void:
+	_case = "cap6 ciudad"
+	var lv: Node = await _cap6("ciudad")
+	_check(lv._charlas.size() == 3 and lv._soldados.size() == 2, "conversaciones y rondas")
+	var ch: Hub.Charla = lv._charlas[0]
+	var s: Node2D = lv._soldados[0]
+	s.wx = 2300.0
+	lv.place_hal(960.0, 150.0)
+	await _wait_until(func() -> bool: return ch.i >= 0, 14.0)
+	_check(ch.i >= 0, "los vecinos conversan cerca de Hal")
+	s.wx = ch.gente[0].wx + 200.0
+	await _frames(4)
+	_check(ch.i < 0, "y callan cuando pasa un soldado")
+	for id: String in ["talk_panadera", "look_camaras", "look_documentos"]:
+		if not _interactua(lv, id):
+			_check(_interactua(lv, id.replace("look_", "talk_")), "%s: existe" % id)
+		_check(lv.phase == "ciudad", "sigue en la ciudad")
+		await _frames(2)
+		if lv.cine.active:
+			lv.cine.skip()
+		await _frames(2)
+	_check(await _hasta_fase(lv, "senal"), "el mensaje de Katma lleva a la calle del canal")
+	await _unload(lv)
+
+
+## Saltar una escena con el fundido anterior aún abriéndose no deja la fase parada.
+func _test_cap6_saltar_en_fundido() -> void:
+	_case = "cap6 saltar en fundido"
+	var lv: Node = await _cap6("senal")
+	_check(_interactua(lv, "puerta"), "la puerta del canal")
+	await _wait_until(func() -> bool: return lv.phase == "encuentro", 4.0)
+	await _frames(3)
+	_check(lv._blacking and lv.cine.active, "la escena empieza durante el fundido")
+	lv.cine.skip()
+	await _wait_until(func() -> bool: return lv.phase == "localizar", 6.0)
+	_check(lv.phase == "localizar", "y saltarla lleva a la fase siguiente")
+	await _unload(lv)
+
+
+## Vigilancia: lo que ve un ojo es su haz; por la espalda se contiene, de frente se da el aviso.
+func _test_vigilancia() -> void:
+	_case = "vigilancia"
+	var lv: Node = await _cap6("llamada")
+	lv.interactables.clear()
+	var r: Vigilancia.Red = Vigilancia.red(lv)
+	var fallos: Array = [0]
+	r.on_alarma = func() -> void: fallos[0] += 1
+	var c: Vigilancia.Camara = r.camara(1000.0, 60.0, 430.0, PI * 0.5, PI * 0.5)
+	lv.place_hal(1000.0, 60.0)
+	_check(c.ve(lv.hal) > 0.0, "bajo la cámara, ve a Hal")
+	lv.place_hal(1500.0, 60.0)
+	_check(c.ve(lv.hal) == 0.0, "fuera del haz, no")
+	lv.place_hal(1000.0, 60.0)
+	await _wait_until(func() -> bool: return fallos[0] > 0, 6.0)
+	_check(fallos[0] == 1 and r.sospecha < 0.2, "quedarse bajo la luz da la alarma, una vez")
+	c.take_hit({"dmg": 1.0, "dir": 1})
+	_check(c.apagado and c.ve(lv.hal) >= 0.0 and not c.is_target(), "un golpe la apaga")
+	r.reinicia()
+	await _seconds(1.8)
+	_check(fallos[0] == 1 and r.sospecha == 0.0, "apagada ya no ve")
+	var p: Vigilancia.Patrulla = r.patrulla(1400.0, 1401.0, 60.0)
+	p.facing = 1
+	lv.place_hal(1500.0, 60.0)
+	p.take_hit({"dmg": 5.0, "dir": 1})
+	_check(not p.apagado and r.sospecha > 0.2, "de frente se cubre y avisa")
+	p.facing = 1
+	lv.place_hal(1300.0, 60.0)
+	p.take_hit({"dmg": 5.0, "dir": 1})
+	_check(p.estado == "contenido" and is_instance_valid(p), "por la espalda queda contenido, no herido")
+	p.libera()
+	_check(p.estado == "ronda" and p.is_target(), "un compañero puede soltarlo")
+	var s: Vigilancia.Sensor = r.sensor(800.0, 0.0, 300.0, 1.0, 1.0)
+	s.reloj = 0.2
+	_check(s.luce(), "sensor encendido")
+	s.reloj = 1.2
+	_check(not s.luce(), "y apagado a su tiempo")
+	await _unload(lv)
+
+
+## Los cinco objetivos de la Administración, uno detrás de otro.
+func _test_cap6_instalacion() -> void:
+	_case = "cap6 objetivo 1"
+	var antes: Dictionary = Game.progress.duplicate(true)
+	Game.progress[Expedientes.CLAVE] = []
+	var lv: Node = await _cap6("localizar")
+	lv.red.activa = false
+	for r: Actor in lv._repetidores:
+		lv.place_hal(r.wx, 100.0, r.alt)
+		await _wait_until(func() -> bool:
+			lv.hal.alt = r.alt
+			lv.hal.valt = 0.0
+			return r.leido, 4.0)
+		_check(r.leido, "repetidor a %.0f medido al quedarse a su altura" % r.alt)
+	_check(await _hasta_fase(lv, "infiltracion", 14.0), "las tres señales localizan la instalación")
+	await _sin_escena(lv)
+
+	_case = "cap6 objetivo 2"
+	lv.place_hal(2000.0, 150.0)
+	await _frames(3)
+	_check(lv._punto == 1, "punto de control en la galería")
+	lv.red.on_alarma.call()
+	await _wait_until(func() -> bool: return absf(lv.hal.wx - 1950.0) < 5.0, 3.0)
+	_check(absf(lv.hal.wx - 1950.0) < 5.0 and lv.phase == "infiltracion", "la alarma devuelve al último punto")
+	await _wait_until(func() -> bool: return not lv._blacking, 4.0)
+	lv.place_hal(lv.ESCOTILLA.x, 150.0, lv.ESCOTILLA.y)
+	_check(await _hasta_fase(lv, "registros"), "por el conducto se entra en el archivo")
+	await _sin_escena(lv)
+
+	_case = "cap6 objetivo 3"
+	var pz: Entorno.Puzle = null
+	for x: Variant in lv._decor:
+		if is_instance_valid(x) and x is Entorno.Puzle:
+			pz = x
+	_check(pz != null and pz.nodes.size() == 3, "tres cierres")
+	_check(not _interactua(lv, "prueba_kor_detenciones"), "sin abrirlos no hay pruebas que copiar")
+	for n: Variant in pz.nodes:
+		n.turn_on()
+		await _frames(2)
+	await _wait_until(func() -> bool: return lv.interactables.size() >= 5, 4.0)
+	_check(lv.interactables.size() == 5, "aparecen las cinco pruebas (%d)" % lv.interactables.size())
+	for d: Array in lv.PRUEBAS:
+		_interactua(lv, "prueba_" + String(d[0]))
+		await _frames(2)
+	_check(Expedientes.recogidos(6) == 5, "cinco expedientes en el Archivo (%d)" % Expedientes.recogidos(6))
+	_check(await _hasta_fase(lv, "colaboradores", 45.0), "salta la alarma y toca el muelle")
+	await _sin_escena(lv)
+
+	_case = "cap6 objetivo 4"
+	var g: Actor = lv._grupo
+	var t: Actor = lv._torretas[0]
+	g.wx = t.wx - 100.0
+	lv.place_hal(g.wx + 20.0, g.wz)
+	var hp: float = g.hp
+	await _wait_until(func() -> bool: return g.hp < hp, 6.0)
+	_check(g.hp < hp, "sin cubrirlos, la torreta los hiere")
+	t._reloj = 0.0
+	hp = g.hp
+	await _wait_until(func() -> bool:
+		lv.hal.shielding = true
+		return t.paradas > 0, 6.0)
+	_check(t.paradas > 0 and is_equal_approx(g.hp, hp), "con el escudo al lado no les llega")
+	_check(g.cubiertos, "mientras disparan, se agachan")
+	for x: Actor in lv._torretas:
+		x.rompe()
+	g.wx = g.meta_x - 60.0
+	lv.place_hal(g.wx, g.wz)
+	_check(await _hasta_fase(lv, "escape", 14.0), "a salvo, queda salir")
+	await _sin_escena(lv)
+
+	_case = "cap6 objetivo 5"
+	var im: Impulso.Red = lv._impulso
+	_check(im != null and im.columnas.size() == 5 and lv.walls.size() == 5, "cinco columnas, cada una con su cortina")
+	await get_tree().create_timer(0.6).timeout
+	_check(not im.corre and is_equal_approx(im.left, im.limite), "el reloj no corre hasta usar la primera")
+	var muro: float = im.columnas[0].cortina.wx
+	_check(lv.clamp_walls(muro + 60.0, muro - 60.0) == muro - 48.0, "ni con un tirón de fotogramas se cruza")
+	# la cortina frena a Hal dentro del ancho de su columna, a cualquier altura
+	lv.hal.can_fly = true
+	lv.place_hal(im.columnas[0].wx - 150.0, 150.0, 600.0)
+	Input.action_press("move_right")
+	await _wait_until(func() -> bool: return lv.hal.vx < 5.0 and lv.hal.wx > im.columnas[0].wx, 2.0)
+	_check(im.idx == 0 and not im.lanzando() and absf(lv.hal.wx - im.columnas[0].wx) < Impulso.SEMI, "por encima de la luz solo está la cortina")
+	Input.action_press("descend")
+	await _wait_until(func() -> bool: return im.lanzando(), 2.0)
+	Input.action_release("descend")
+	_check(im.lanzando(), "bajando pegado a la cortina se entra en la columna")
+	var antes_r: float = im.left
+	await _wait_until(func() -> bool: return im.idx == 1, 3.0)
+	_check(im.idx == 1 and lv.hal.state == "free" and lv.hal.wx > im.columnas[0].cortina.wx, "y deja a Hal al otro lado, con el mando")
+	_check(antes_r - im.left < 0.1, "cargar y lanzar no gasta reloj")
+	Input.action_release("move_right")
+	im.left = 0.01
+	await _wait_until(func() -> bool: return im.fails == 1 and not im._espera, 4.0)
+	_check(im.idx == 1 and absf(lv.hal.wx - im.columnas[0].salida.x) < 5.0 and im.left >= 4.0 * im.por_columna, "sin tiempo se sigue desde la última columna (%.1f s)" % im.left)
+	im.left = im.limite
+	await _wait_until(func() -> bool: return not lv._blacking and lv.input_enabled(), 4.0)
+	# volando de verdad: la dirección mantenida y subiendo o bajando hacia la luz
+	Input.action_press("move_right")
+	await _wait_until(func() -> bool:
+		if not is_instance_valid(im) or im.done:
+			return true
+		var c: Impulso.Columna = im.columnas[im.idx]
+		var d: float = c.base + 100.0 - lv.hal.alt
+		for a: String in ["ascend", "descend"]:
+			Input.action_release(a)
+		if absf(d) > 60.0 and not im.lanzando():
+			Input.action_press("ascend" if d > 0.0 else "descend")
+		return false, 40.0)
+	for a: String in ["move_right", "ascend", "descend"]:
+		Input.action_release(a)
+	_check(im.done and im.left > 3.0, "se sale volando con margen (%.1f de %.0f s)" % [im.left, im.limite])
+	_check(await _hasta_fase(lv, "refugio", 10.0), "fuera del distrito")
+	await _sin_escena(lv)
+
+	_case = "cap6 cuaderno"
+	_check(_interactua(lv, "diario"), "el cuaderno del soldado está en el refugio")
+	await _sin_escena(lv)
+	_check(Expedientes.recogidos(6) == 6, "seis expedientes de Korugar")
+	_check(not _interactua(lv, "diario"), "no se recoge dos veces")
+	_check(_interactua(lv, "katma"), "Katma espera")
+	_check(await _hasta_fase(lv, "emboscada", 10.0), "la discusión acaba con la Guardia en la calle")
+	await _unload(lv)
+	# con todo recogido, repetir el capítulo no bloquea nada
+	lv = await _cap6("refugio")
+	_check(not _interactua(lv, "diario") and _interactua(lv, "katma"), "repetido: sin cuaderno y con salida")
+	await _unload(lv)
+	Game.progress = antes
+	Game.save_game()
+
+
+## Volver tras una alarma deja a Hal en un sitio seguro: quien se para a pensar no salta otra.
+func _test_cap6_puntos_seguros() -> void:
+	for f: String in ["senal", "localizar", "infiltracion"]:
+		_case = "cap6 puntos seguros " + f
+		var lv: Node = await _cap6(f)
+		var vuelve: Callable = lv.red.on_alarma.get_bound_arguments()[1]
+		var alarmas: Array = [0]
+		lv.red.on_alarma = func() -> void: alarmas[0] += 1
+		for i in {"senal": 1, "localizar": 3, "infiltracion": lv.PUNTOS.size()}[f]:
+			if f == "localizar" and i > 0:
+				lv._repetidores[i - 1].leido = true
+			elif f == "infiltracion":
+				lv._punto = i
+			vuelve.call()
+			lv.red.reinicia()
+			alarmas[0] = 0
+			Engine.time_scale = 3.0
+			await get_tree().create_timer(12.0).timeout
+			Engine.time_scale = 1.0
+			_check(alarmas[0] == 0, "en el punto %d nadie lo ve (%d alarmas, x %.0f, altura %.0f)" % [i, alarmas[0], lv.hal.wx, lv.hal.alt])
+		await _unload(lv)
+
+
+## Emboscada: tres oleadas; en la última, la Guardia de Sinestro.
+func _test_cap6_emboscada() -> void:
+	_case = "cap6 emboscada"
+	var lv: Node = await _cap6("emboscada")
+	for i in 2:
+		_check(lv._oleada == i + 1 and lv.enemies_alive() >= 3, "oleada %d (%d enemigos)" % [i + 1, lv.enemies_alive()])
+		for e: Variant in lv.enemies.duplicate():
+			if is_instance_valid(e):
+				e._surrender()
+		await _wait_until(func() -> bool:
+			if lv.cine.active:
+				lv.cine.skip()
+			return lv._oleada == i + 2 and lv.enemies_alive() >= 3, 6.0)
+	var guardias: Array = lv.enemies.filter(func(e: Variant) -> bool: return e is GuardiaSinestro)
+	_check(guardias.size() == 2, "dos guardias (%d)" % guardias.size())
+	await _sin_escena(lv)
+	_check(is_instance_valid(lv._aliada) and lv._aliada.activo(), "Katma sigue peleando")
+	for e: Variant in lv.enemies.duplicate():
+		if is_instance_valid(e):
+			e._surrender()
+	await _wait_until(func() -> bool: return lv.cine.active, 3.0)
+	_check(lv._aliada.hace == "fuera", "al acabar, Katma deja la línea de combate")
+	_check(await _hasta_fase(lv, "comandante", 8.0) and lv.katma == null, "y el duelo empieza sin ella")
+	for g: Variant in guardias:
+		_check(g.rig is GuardiaSinestro.Rig and g.max_hp > 0.0, "con su propio uniforme")
+	await _unload(lv)
+
+
+## Katma pelea: abre guardias por la espalda, cubre del fuego cruzado, ata, y nunca remata.
+func _test_cap6_katma() -> void:
+	_case = "cap6 katma"
+	var lv: Node = await _cap6("emboscada")
+	var a: Aliado = lv._aliada
+	var q: Escuadra = lv._escuadra
+	lv.clear_enemies()
+	lv._goal_text = ""
+	lv._goal_check = Callable()
+	q._pon("respiro")
+	q.set_process(false)
+	lv.place_hal(1500.0, 150.0)
+	lv.spawn_real([["heavy", 1800, 150]], lv.FRIO)
+	var h: SoldadoKorugar = lv.enemies[-1]
+	h.cd = 99.0
+	a._cd["flanco"] = 0.0
+	await _wait_until(func() -> bool: return h.guard_broken_t > 0.0, 5.0)
+	_check(h.guard_broken_t > 0.0 and lv.katma.wx > h.wx, "rodea al antidisturbios y le abre la guardia")
+	for i in 30:
+		a._golpea(h, 50.0, -1, 0.1)
+	_check(not h.dead and h.hp >= h.max_hp * 0.11, "no remata (%.0f de %.0f)" % [h.hp, h.max_hp])
+	lv.clear_enemies()
+	lv.spawn_real([["infantry", 1900, 150]], lv.FRIO)
+	var s: SoldadoKorugar = lv.enemies[-1]
+	s.hp = s.max_hp * 0.2
+	for i in 60:
+		a._golpea(s, 8.0, 1, 0.1)
+	_check(not s.surrendered and not s.dead, "ni hace que se rindan")
+	s.hp = s.max_hp
+	s._set_state("approach")
+	for k: String in a._cd:
+		a._cd[k] = 99.0
+	a._cd["atadura"] = 0.0
+	a._deja()
+	s._begin("shoot", 3.0)
+	await _wait_until(func() -> bool: return a.hace == "atadura", 1.0)
+	_check(a.hace == "atadura" and s.state == "hurt", "encierra al que iba a disparar")
+	await _wait_until(func() -> bool: return a.hace == "", 4.0)
+	_check(not lv.katma.has_meta("holding"), "y suelta la burbuja")
+	# cúpula: cubriendo a Hal, como en el juego
+	a._empieza("cobertura")
+	a._lado = 1.0
+	a._levanta_cupula()
+	lv.place_hal(lv.katma.wx + 60.0, lv.katma.wz, lv.katma.alt)
+	var hp: float = lv.hal.hp
+	lv.hal.invuln = 0.0
+	lv.enemy_attack_box([lv.hal.wx - 100.0, lv.hal.wx + 100.0, lv.hal.wz, 90.0, 0.0, 300.0], null, {"dmg": 20.0, "dir": 1})
+	_check(lv.hal.hp == hp and a.cubre_a(lv.hal), "su cúpula para lo que cae del cielo")
+	var p: Projectile = lv.spawn_projectile(1, Vector3(lv.katma.wx + 330.0, lv.katma.wz, lv.katma.alt + 100.0), Vector3(-900, 0, 0), 8.0)
+	await _wait_until(func() -> bool: return not is_instance_valid(p), 1.0)
+	_check(not is_instance_valid(p) and lv.hal.hp == hp, "y los disparos")
+	a._deja()
+	for i in 20:
+		a._mueve(0.05, Vector3(-700.0, 0.0, 0.0))
+	_check(lv.katma.facing == -1 and lv.katma.rig.root_rot < -0.8, "hacia la izquierda vuela de cara")
+	a.clava(true)
+	_check(not a.activo() and a.hace == "clavada", "clavada, no ayuda")
+	a.clava(false)
+	_check(a.activo() and a._cupula == null, "liberada, vuelve")
+	await _unload(lv)
+
+
+## Escuadra: una maniobra cada vez, avisada, que se corta golpeando a quien la hace.
+func _test_cap6_escuadra() -> void:
+	_case = "cap6 escuadra"
+	var lv: Node = await _cap6("emboscada")
+	var q: Escuadra = lv._escuadra
+	lv._aliada.set_process(false)
+	for e: Variant in lv.enemies:
+		e._set_state("approach")
+		e.cd = 99.0
+	q.lanza("cruzado")
+	await _wait_until(func() -> bool: return q._paso == "avisa", 4.0)
+	var t: Array = q._tir.duplicate()
+	_check(t.size() == 2 and (t[0].wx - lv.hal.wx) * (t[1].wx - lv.hal.wx) < 0.0, "uno a cada lado de Hal")
+	var bl: Vector3 = q._blanco
+	var n: int = lv.projectiles.size()
+	lv.hal.alt = 400.0
+	lv.hal.valt = 0.0
+	await _frames(5)
+	_check(q._blanco == bl and lv.projectiles.size() == n, "la línea avisa antes de disparar y no persigue")
+	t[0].take_hit({"dmg": 1.0, "dir": 1, "stun": 0.8})
+	await _frames(3)
+	_check(q._tir.size() == 1, "golpear a uno corta su fuego")
+	await _wait_until(func() -> bool: return q.tiempo == "respiro", 5.0)
+	_check(q.tiempo == "respiro" and t.all(func(x: SoldadoKorugar) -> bool: return x.orden == ""), "después, un respiro")
+	lv.clear_enemies()
+	lv.spawn_real([["heavy", 1900, 150], ["infantry", 2050, 150]], lv.FRIO)
+	var h: SoldadoKorugar = lv.enemies[-2]
+	var s: SoldadoKorugar = lv.enemies[-1]
+	lv.place_hal(1400.0, 150.0)
+	for e: SoldadoKorugar in [h, s]:
+		e._set_state("approach")
+		e.cd = 99.0
+	h.facing = -1
+	q.lanza("paves")
+	await _frames(3)
+	var hp: float = s.hp
+	s.take_hit({"dmg": 10.0, "dir": 1})
+	_check(s.hp == hp and s.orden == "tras", "de frente, el escudo cubre al de detrás")
+	s.take_hit({"dmg": 1.0, "dir": -1})
+	_check(s.hp < hp, "por la espalda, no")
+	s._set_state("approach")
+	s.stun = 0.0
+	h.guard_broken_t = 2.0
+	await _frames(3)
+	_check(q.maniobra == "" and s.orden == "", "rota la guardia, se deshace la formación")
+	lv._aliada.set_process(true)
+	s._set_state("approach")
+	q.lanza("supresion")
+	await _wait_until(func() -> bool: return lv._aliada.hace == "clavada", 3.0)
+	_check(lv._aliada.hace == "clavada", "la supresión clava a Katma")
+	s.take_hit({"dmg": 1.0, "dir": -1, "stun": 0.8})
+	await _frames(3)
+	_check(lv._aliada.activo(), "y golpear al tirador la libera")
+	await _unload(lv)
+
+
+## Comandante Dren: cerrado de frente, ventana tras atacar, emisores, tropa que duda, rendición.
+func _test_cap6_comandante() -> void:
+	_case = "cap6 comandante"
+	var lv: Node = await _cap6("comandante")
+	var b: ComandanteBoss = lv.jefe
+	_check(lv.hud.boss == b and b.state == "acecho", "empieza el duelo")
+	_check(lv.katma == null and lv.allies.is_empty() and lv.enemies_alive() == 0, "Hal está solo con él")
+	# el ciclo sale siempre en el mismo orden
+	for f in [1, 3]:
+		b.fase = f
+		b._paso_ciclo = 0
+		var visto: Array = []
+		for k in 3:
+			lv.place_hal(b.wx - 500.0, b.wz)
+			b._pon("acecho")
+			b._cd = 0.0
+			b._acecha(0.016, lv.hal)
+			visto.append(b.atk)
+		_check(visto == ComandanteBoss.CICLO[f].slice(0, 3), "fase %d en orden (%s)" % [f, visto])
+	b._cadena = 0
+	b._descubre()
+	_check(b.state == "acecho", "en la fase 3 encadena")
+	b._descubre()
+	_check(b.en_ventana(), "y al segundo se descubre")
+	b.fase = 1
+	b._paso_ciclo = 0
+	lv.place_hal(b.wx - 300.0, b.wz)
+	b._pon("acecho")
+	b.facing = -1
+	var hp: float = b.hp
+	b.take_hit({"dmg": 20.0, "dir": 1})
+	_check(b.hp == hp, "de frente no le entra nada")
+	b.take_hit({"dmg": 20.0, "dir": 1, "breaks_guard": true})
+	_check(b.hp == hp and b.en_ventana(), "un golpe que rompe la guardia abre la ventana")
+	b.take_hit({"dmg": 20.0, "dir": 1})
+	_check(b.hp < hp - 20.0, "en la ventana recibe más daño")
+	b.hp = b.max_hp * 0.67
+	b.take_hit({"dmg": 300.0, "dir": 1})
+	_check(b.fase == 2 and b.blindado() and b.hp > b.max_hp * 0.5, "segunda fase, con emisores")
+	hp = b.hp
+	b.take_hit({"dmg": 50.0, "dir": 1})
+	_check(b.hp == hp, "con los emisores en pie, invulnerable")
+	for e: Variant in b.emisores:
+		e.pulled(lv.hal)
+	_check(not b.blindado() and b.state == "aturdido", "rotos los dos, queda aturdido")
+	b.hp = b.max_hp * 0.34
+	b.take_hit({"dmg": 300.0, "dir": 1})
+	_check(b.fase == 3 and b.hp > 0.0, "tercera fase")
+	await _frames(3)
+	_check(lv.enemies_alive() == 0 and lv._tropa.all(func(x: Variant) -> bool: return x.get("pose") == lv.FIRMES), "sus soldados dejan de obedecer")
+	b._pon("expuesto")
+	var antes: String = lv.hal.state
+	lv.hal.state = "dead"
+	b.take_hit({"dmg": 900.0, "dir": 1})
+	_check(b.state != "rendido", "con Hal caído, un disparo suelto no gana el duelo")
+	lv.hal.state = antes
+	b.take_hit({"dmg": 900.0, "dir": 1})
+	_check(b.state == "rendido" and b.surrendered and is_instance_valid(b), "se rinde, no muere")
+	_check(not b.is_target() and lv.hud.boss == null, "deja de ser objetivo")
+	await _frames(2)
+	lv.hal.hp = 1.0
+	lv.strike_at(lv.hal.wx, lv.hal.wz, 0.1, 200.0, 50.0, Color.WHITE)
+	await _frames(12)
+	_check(lv.cine.active and lv.hal.hp > 0.0, "la artillería que venía de camino no mata a Hal en la escena")
+	_check(await _hasta_fase(lv, "llamada", 10.0), "y se abre el camino")
+	await _unload(lv)
+
+
+## Llamada y final: contesta Sinestro, y el capítulo se cierra en negro y guardado.
+func _test_cap6_final() -> void:
+	_case = "cap6 final"
+	var antes: Dictionary = Game.progress.duplicate(true)
+	Game.progress.erase("cap6_done")
+	var lv: Node = await _cap6("llamada")
+	_check(_interactua(lv, "llamar"), "la llamada la hace el jugador")
+	await _wait_until(func() -> bool: return lv._npcs.any(func(n: Variant) -> bool: return is_instance_valid(n) and n.has_meta("holograma")), 10.0)
+	_check(lv._npcs.any(func(n: Variant) -> bool: return is_instance_valid(n) and n.has_meta("holograma")), "aparece Sinestro")
+	_check(await _hasta_fase(lv, "final"), "tras la llamada, el mirador")
+	lv.cine.skip()
+	await _wait_until(func() -> bool: return lv._end_card != null, 6.0)
+	_check(lv._end_card != null and bool(Game.progress.get("cap6_done", false)), "capítulo completado y guardado")
+	await _unload(lv)
+	Game.progress = antes
+	Game.save_game()
+
+
+# ------------------------------------------------------------ Capítulo 7
+
+func _cap7(p: String) -> Node:
+	var lv: Node = await _load("res://scenes/Cap07.tscn", "cap7")
+	lv.debug_phase(p)
+	await _sin_escena(lv)
+	return lv
+
+
+## Guion: voces con ficha, frases pedidas y nada que adelante el Capítulo 8.
+func _test_cap7_guion() -> void:
+	_case = "cap7 guion"
+	var txt: String = FileAccess.get_file_as_string("res://scripts/levels/cap07.gd")
+	var re := RegEx.create_from_string("\"line\", \"([^\"]+)\"|say\\(\"([^\"]+)\"|say_once\\(\"[^\"]+\", \"([^\"]+)\"")
+	var voces: Dictionary = {}
+	for m: RegExMatch in re.search_all(txt):
+		voces[m.get_string(1) + m.get_string(2) + m.get_string(3)] = true
+	for v: String in voces:
+		_check(Reparto.CAST.has(v), "%s: tiene ficha en el reparto" % v)
+	for f: String in ["Porque es mi hogar.", "No. Pero voy a hacerlo.", "Entonces tendremos que hablar cuando regreses."]:
+		_check(txt.contains(f), "está la frase «%s»" % f)
+	var habla: String = ""
+	for m: RegExMatch in RegEx.create_from_string("\"line\", \"[^\"]+\", \"([^\"]+)\"").search_all(txt):
+		habla += m.get_string(1).to_lower() + "\n"
+	for f: String in ["amarillo", "qward", "john stewart"]:
+		_check(not habla.contains(f), "nadie habla de «%s»" % f)
+	_check(Expedientes.de_cap(7).size() == 7, "siete expedientes clasificados")
+	var lv: Node = await _cap7("refugio")
+	for f: String in lv.phases():
+		_check(MapaMusical.FASES[7].has(f), "%s: tiene música" % f)
+	var ids: Array = (lv.FICHAS + lv.ORDENES).map(func(x: Array) -> String: return x[0])
+	for e: Dictionary in Expedientes.de_cap(7):
+		_check(ids.has(e["id"]) and lv.phases().has(e["zona"]), "%s: se recoge en el capítulo" % e["id"])
+	await _unload(lv)
+
+
+## Refugio y resistencia: hay que mirar las tres pruebas y oír las cuatro posturas.
+func _test_cap7_refugio() -> void:
+	_case = "cap7 refugio"
+	var lv: Node = await _cap7("refugio")
+	for id: String in ["detenciones", "traslados"]:
+		_check(_interactua(lv, "look_" + id), "se puede revisar «%s»" % id)
+		await _sin_escena(lv)
+	await _frames(5)
+	_check(lv.phase == "refugio" and lv.hud.objective.contains("(2/3)"), "con dos no basta (%s)" % lv.hud.objective)
+	_interactua(lv, "look_trabajos")
+	_check(await _hasta_fase(lv, "resistencia", 10.0), "revisadas las tres, Hal decide quedarse")
+	await _sin_escena(lv)
+	_case = "cap7 resistencia"
+	for id: String in ["obrera", "maestra", "exfuncionario"]:
+		_check(_interactua(lv, "talk_" + id), "se puede hablar con %s" % id)
+		await _sin_escena(lv)
+	await _frames(5)
+	_check(lv.phase == "resistencia" and lv._goal_check.is_valid(), "falta una postura por oír")
+	_interactua(lv, "talk_comerciante")
+	_check(await _hasta_fase(lv, "localizar", 10.0), "oídas las cuatro, hay una pista")
+	await _unload(lv)
+
+
+## Objetivo 1 · el transporte: su foco descubre a Hal, no se puede apagar y se retoma en un control.
+func _test_cap7_convoy() -> void:
+	_case = "cap7 objetivo 1"
+	var lv: Node = await _cap7("localizar")
+	var c: Actor = lv._convoy
+	_check(not c.is_target() and not c.pide_gancho(), "el transporte no se ataca")
+	c.rumbo = PI - 0.12
+	lv.place_hal(c.wx - 560.0, 130.0)
+	_check(c.ve(lv.hal) > 0.0, "de cerca, su foco ve a Hal")
+	lv.place_hal(c.wx - 560.0, 130.0, 620.0)
+	_check(c.ve(lv.hal) == 0.0, "por encima, no")
+	lv.place_hal(c.wx - 1100.0, 130.0)
+	_check(c.ve(lv.hal) == 0.0, "de lejos, tampoco")
+	c.wx = 2299.0
+	lv.place_hal(1500.0, 130.0, 620.0)
+	await _wait_until(func() -> bool: return c.hechas == 1, 3.0)
+	_check(c.hechas == 1 and c.parado(), "para en el primer control")
+	c.wx = 3000.0
+	c._espera = 0.0
+	lv.red.on_alarma.call()
+	await _wait_until(func() -> bool: return absf(lv.hal.wx - (c.ultima - 1000.0)) < 30.0, 3.0)
+	_check(lv.phase == "localizar" and c.wx < 2900.0 and absf(lv.hal.wx - (c.ultima - 1000.0)) < 30.0, "descubierto, se retoma desde ese control")
+	await _wait_until(func() -> bool: return not lv._blacking, 4.0)
+	_check(lv.red.sospecha == 0.0, "y sin sospecha")
+	# perderlo de vista tampoco obliga a empezar de cero
+	c.wx = lv.hal.wx + 2400.0
+	c._espera = 0.0
+	await _wait_until(func() -> bool: return lv._blacking, 2.0)
+	await _wait_until(func() -> bool: return not lv._blacking, 4.0)
+	_check(lv.phase == "localizar" and c.wx - lv.hal.wx < 1500.0, "si se pierde, vuelve a tenerlo cerca")
+	c.wx = c.destino - 5.0
+	c.hechas = 3
+	c._espera = 0.0
+	lv.place_hal(c.destino - 1000.0, 130.0, 620.0)
+	_check(await _hasta_fase(lv, "seguridad", 10.0), "el transporte lleva a la instalación")
+	await _unload(lv)
+
+
+## Objetivos 2 y 3 · sistemas de seguridad y registros de prisioneros.
+func _test_cap7_registros() -> void:
+	_case = "cap7 objetivo 2"
+	var antes: Dictionary = Game.progress.duplicate(true)
+	Game.progress[Expedientes.CLAVE] = []
+	var lv: Node = await _cap7("seguridad")
+	var r: Investigacion.Rastreo = null
+	for x: Variant in lv._decor:
+		if is_instance_valid(x) and x is Investigacion.Rastreo:
+			r = x
+	_check(r != null and r.total() == 4, "cuatro sistemas que identificar")
+	lv.red.activa = false
+	for t: Investigacion.Rastro in r.traces:
+		_check(not t.found, "«%s» no se da por visto" % t.label)
+		t.revealed = true
+		lv.place_hal(t.wx, t.wz)
+		await _wait_until(func() -> bool: return t.found, 3.0)
+	_check(r.found == 4, "identificados los cuatro")
+	_check(await _hasta_fase(lv, "prisioneros", 25.0), "y se entra")
+	await _sin_escena(lv)
+	_case = "cap7 objetivo 3"
+	_check(not _interactua(lv, "exp_kor_periodistas"), "cerrados, no hay nada que copiar")
+	for x: Variant in lv._decor:
+		if is_instance_valid(x) and x is Entorno.Puzle:
+			for n: Variant in x.nodes:
+				n.turn_on()
+				await _frames(2)
+	await _wait_until(func() -> bool: return lv.interactables.size() >= 3, 4.0)
+	for f: Array in lv.FICHAS:
+		_check(_interactua(lv, "exp_" + String(f[0])), "se copia %s" % f[0])
+		await _frames(2)
+	_check(Expedientes.recogidos(7) == 3, "tres expedientes en el Archivo (%d)" % Expedientes.recogidos(7))
+	_check(await _hasta_fase(lv, "desaparecidos", 30.0), "los registros señalan los pabellones")
+	await _unload(lv)
+	Game.progress = antes
+	Game.save_game()
+
+
+## Objetivo 4 · hay que llegar hasta cada reja.
+func _test_cap7_pabellones() -> void:
+	_case = "cap7 objetivo 4"
+	var lv: Node = await _cap7("desaparecidos")
+	_check(lv._rejas.size() == 4 and lv._hallados() == 0, "cuatro pabellones sin identificar")
+	_check(lv._grupos.all(func(g: Variant) -> bool: return g.encerrado) and lv._cerrojos.is_empty(), "todavía no se abre nada")
+	lv.red.activa = false
+	for r: Actor in lv._rejas:
+		lv.place_hal(r.wx, 150.0)
+		await _wait_until(func() -> bool: return r.hallado, 4.0)
+		_check(r.hallado, "pabellón %d encontrado" % r.numero)
+	_check(await _hasta_fase(lv, "liberar", 25.0), "Reth reconoce a Katma y se pasa a abrir")
+	await _unload(lv)
+
+
+## Objetivo 5 · en silencio nadie se entera; a golpes, alarma, refuerzos y fuego sobre el grupo.
+func _test_cap7_liberar() -> void:
+	_case = "cap7 objetivo 5"
+	var lv: Node = await _cap7("liberar")
+	_check(lv._cerrojos.size() == 4 and lv._grupos.size() == 4, "cuatro pabellones cerrados")
+	lv.place_hal(300.0, 150.0)
+	lv._cerrojos[0].take_hit({"dmg": 6.0, "c": Entorno.ESPADA})
+	await _frames(3)
+	_check(lv._rejas[0].abre and not lv._en_alarma and lv.enemies_alive() == 0, "la ESPADA abre sin ruido")
+	_check(not lv._grupos[0].encerrado and lv._grupos[0].silencio, "y el grupo sale")
+	var g: Actor = lv._grupos[0]
+	for o: Variant in lv.red.ojos:
+		o.apagado = true
+	lv.place_hal(g.wx, 150.0)
+	var x0: float = g.wx
+	await _seconds(0.6)
+	_check(g.wx > x0 + 20.0, "camina con Hal")
+	lv.place_hal(300.0 if g.wx > 900.0 else 3000.0, 150.0)
+	await _frames(2)
+	x0 = g.wx
+	await _seconds(0.3)
+	_check(is_equal_approx(g.wx, x0), "y sin él espera")
+	# los presos también se ven
+	var cam_: Vigilancia.Ojo = lv.red.ojos[1]
+	cam_.apagado = false
+	g.wx = cam_.wx
+	cam_.rumbo = PI * 0.5
+	cam_.desde = PI * 0.5
+	cam_.hasta = PI * 0.5
+	lv.red._gracia = 0.0
+	lv.red.sospecha = 0.0
+	await _seconds(0.4)
+	_check(lv.red.sospecha > 0.02 and cam_.viendo, "una cámara también ve al grupo (%.2f)" % lv.red.sospecha)
+	_check(not lv._hubo_alarma, "sin que haya saltado nada todavía")
+	cam_.apagado = true
+	g.wx = g.meta_x - 4.0
+	lv.place_hal(g.wx - 40.0, 150.0)
+	await _wait_until(func() -> bool: return lv._libres.size() == 1, 3.0)
+	_check(lv._libres == [0] and lv._silencio == 1 and lv.saved == lv.DETENIDOS, "a salvo y en silencio")
+
+	_case = "cap7 alarma"
+	lv.place_hal(lv._rejas[1].wx, 150.0)
+	for k in 3:
+		lv._cerrojos[1].take_hit({"dmg": 8.0, "c": Entorno.PUNO})
+	await _frames(2)
+	_check(lv._en_alarma and lv.enemies_alive() >= 2, "a golpes salta la alarma y llegan refuerzos (%d)" % lv.enemies_alive())
+	_check(lv.phase == "liberar" and lv.hal.state != "dead", "pero la misión sigue")
+	var g2: Actor = lv._grupos[1]
+	_check(g2.alarma and not g2.silencio, "el grupo se cubre")
+	lv.place_hal(g2.wx, 150.0)
+	var hp: float = g2.hp
+	lv.hal.shielding = true
+	lv._descarga(g2)
+	_check(g2.hp == hp, "con el ESCUDO al lado no les llega")
+	lv.hal.shielding = false
+	lv._descarga(g2)
+	_check(g2.hp < hp, "sin él, sí")
+	lv.debug_phase("matar")
+	await _wait_until(func() -> bool: return not lv._en_alarma, 5.0)
+	_check(not lv._en_alarma and lv.red.activa and not g2.alarma, "sin refuerzos, vuelve la calma")
+
+	_case = "cap7 grupo perdido"
+	lv.hal.invuln = 0.0
+	var bajas: int = lv.deaths
+	g2.danar(999.0)
+	await _frames(2)
+	_check(g2.perdidos, "se puede perder a un grupo")
+	_check(lv.hal.invuln > 2.0, "y Hal no puede caer mientras se repite")
+	lv._grupo_fin(false, 2)
+	_check(lv.deaths == bajas + 1, "dos pérdidas seguidas cuentan una vez")
+	await _wait_until(func() -> bool: return is_instance_valid(lv._grupos[1]) and lv._grupos[1] != g2, 8.0)
+	_check(lv._grupos[1].encerrado and lv._grupos[1].hp == 100.0, "se repite ese pabellón")
+	_check(lv._libres == [0] and lv._grupos[0].a_salvo and lv._cerrojos.size() == 3, "los que ya salieron siguen a salvo")
+	for i in [1, 2, 3]:
+		lv._grupos[i].encerrado = false
+		lv._grupos[i].wx = lv._grupos[i].meta_x - 2.0
+		lv.place_hal(lv._grupos[i].wx, 150.0)
+		await _wait_until(func() -> bool: return lv._libres.has(i), 3.0)
+	_check(lv.saved == 96, "noventa y seis (%d)" % lv.saved)
+	_check(await _hasta_fase(lv, "guardia", 12.0), "fuera todos, llega la Guardia")
+	await _unload(lv)
+
+
+## Si ven a los presos salta la alarma aunque Hal esté lejos; a golpes contra las cámaras, también.
+func _test_cap7_delatan() -> void:
+	_case = "cap7 delatan"
+	var lv: Node = await _cap7("liberar")
+	lv._cerrojos[0].take_hit({"dmg": 6.0, "c": Entorno.ESPADA})
+	for o: Variant in lv.red.ojos:
+		o.apagado = true
+	var g: Actor = lv._grupos[0]
+	var c: Vigilancia.Ojo = lv.red.ojos[1]
+	c.apagado = false
+	c.wx = g.wx
+	c.desde = PI * 0.5
+	c.hasta = PI * 0.5
+	c.rumbo = PI * 0.5
+	lv.place_hal(g.wx + 1500.0, 150.0)
+	lv.red._gracia = 0.0
+	_check(c.ve(lv.hal) == 0.0 and c.ve(g) > 0.0, "la cámara solo ve a los presos")
+	await _wait_until(func() -> bool: return lv._en_alarma, 6.0)
+	_check(lv._en_alarma and lv._hubo_alarma, "y acaba dando la alarma")
+	lv._cerrojos[1].take_hit({"dmg": 6.0, "c": Entorno.ESPADA})
+	_check(not lv._grupos[1].silencio, "abrir en plena alarma no es salir en silencio")
+	await _unload(lv)
+	_case = "cap7 golpes"
+	lv = await _cap7("liberar")
+	lv.red._gracia = 0.0
+	for k in 2:
+		var o: Vigilancia.Ojo = lv.red.ojos[k]
+		o.take_hit({"dmg": 8.0, "c": Entorno.CANON})
+	await _frames(3)
+	_check(lv._en_alarma, "dos golpes seguidos se oyen en toda la galería")
+	await _unload(lv)
+
+
+## Unidad de élite: tres oleadas con Katma y el soldado que se rinde sin que nadie lo hiera.
+func _test_cap7_guardia() -> void:
+	_case = "cap7 guardia"
+	var lv: Node = await _cap7("guardia")
+	_check(is_instance_valid(lv._aliada) and is_instance_valid(lv._escuadra), "Katma pelea y ellos se coordinan")
+	_check(lv.enemies.any(func(e: Variant) -> bool: return e is GuardiaSinestro) and lv.enemies.any(func(e: Variant) -> bool: return e is Drone), "escudos y drones")
+	for i in 3:
+		await _wait_until(func() -> bool: return lv.enemies_alive() > 0, 3.0)
+		_check(lv.hud.objective.contains("%d/3" % (i + 1)), "oleada %d (%s)" % [i + 1, lv.hud.objective])
+		lv.debug_phase("matar")
+		await _frames(4)
+	await _wait_until(func() -> bool: return is_instance_valid(lv._soldado), 3.0)
+	await _sin_escena(lv)
+	var s: Captura.Armado = lv._soldado
+	_check(s != null and s.state == "armado", "queda uno, armado")
+	var tiros: int = lv.projectiles.size()
+	lv.place_hal(s.wx - 300.0, s.wz)
+	await _seconds(0.5)
+	_check(lv.projectiles.size() <= tiros, "no dispara")
+	s.take_hit({"dmg": 50.0, "c": Entorno.PUNO})
+	_check(s.state == "armado", "a golpes no hay nada que hacer")
+	s.take_hit({"dmg": 6.0, "c": Entorno.ESPADA})
+	await _wait_until(func() -> bool: return lv.cine.active, 2.0)
+	_check(s.state == "desarmado" and s.rig.surrender and lv.targets.find(s) < 0, "desarmado y a salvo de más golpes")
+	_check(await _hasta_fase(lv, "katma", 10.0), "se marcha por su pie")
+	await _sin_escena(lv)
+	_check(_interactua(lv, "mesa"), "Katma cuenta su historia cuando Hal se queda")
+	_check(await _hasta_fase(lv, "general", 12.0), "y el general se dirige a la ciudad")
+	await _unload(lv)
+
+
+## General Orvak: patio por sectores, combate directo y sistemas de apoyo.
+func _test_cap7_general() -> void:
+	_case = "cap7 general 1"
+	var lv: Node = await _cap7("general")
+	var b: GeneralBoss = lv.jefe
+	_check(lv.hud.boss == b and b.state == "tribuna" and not b.is_target(), "manda desde la tribuna, fuera de alcance")
+	_check(b.en_pie() == 3, "tres balizas")
+	lv.place_hal(b.sector_x(1), 150.0)
+	b._tropa_t = 99.0
+	await _wait_until(func() -> bool: return b.cerco.estado == "aviso", 5.0)
+	_check(b.cerco.estado == "aviso" and b.cerco.sector == 1, "avisa en el sector que pisa Hal (%d)" % b.cerco.sector)
+	var hp: float = lv.hal.hp
+	await _wait_until(func() -> bool: return lv.hal.hp < hp, 4.0)
+	_check(b.cerco.estado == "activo" and lv.hal.hp < hp, "y quien se queda se quema")
+	lv.hal.hp = lv.hal.max_hp
+	b.cerco._suelta()
+	b.cerco._reloj = 99.0
+	var hb: float = b.hp
+	b.sistemas[1].take_hit({"dmg": 80.0})
+	_check(not b.niega(1) and b.niega(0) and b.hp < hb, "sin baliza, ese sector queda libre")
+	b.cerco._reloj = 0.0
+	b.cerco.estado = ""
+	await _frames(3)
+	_check(b.cerco.sector != 1, "el cerco se va a otro sector")
+	b._oleadas = 0
+	b._tropa_t = 0.0
+	await _wait_until(func() -> bool: return lv.enemies_alive() == 2, 2.0)
+	_check(lv.enemies_alive() == 2, "llama a la tropa")
+	for s: GeneralBoss.Sistema in b.sistemas.duplicate():
+		s.rompe()
+
+	_case = "cap7 general 2"
+	_check(b.fase == 2 and is_equal_approx(b.hp, b.max_hp * GeneralBoss.FASE_2), "sin patio, baja él")
+	await _wait_until(func() -> bool: return b.state == "acecho", 3.0)
+	_check(b.alt == 0.0 and b.is_target() and lv.enemies_alive() == 0, "en el suelo y a solas")
+	_check(b.rig.general and b.rig.calor < 0.05, "blindaje cerrado: rejillas apagadas")
+	b._pon("expuesto")
+	await _wait_until(func() -> bool: return b.rig.calor > 0.95, 1.0)
+	_check(b.en_ventana() and b.rig.calor > 0.95, "al purgar se encienden, y ahí se le pega")
+	for f in [2, 3]:
+		b.fase = f
+		b._paso_ciclo = 0
+		var visto: Array = []
+		for k in 3:
+			lv.place_hal(b.wx - 500.0, b.wz)
+			b._pon("acecho")
+			b._cd = 0.0
+			b._acecha(0.016, lv.hal)
+			visto.append(b.atk)
+		_check(visto == GeneralBoss.CICLO[f].slice(0, 3), "fase %d en orden (%s)" % [f, visto])
+	b.fase = 2
+	lv.place_hal(b.wx - 500.0, b.wz, 400.0)
+	b._paso_ciclo = 0
+	b._pon("acecho")
+	b._cd = 0.0
+	b._acecha(0.016, lv.hal)
+	_check(b.atk == "canon", "con Hal en alto, le apunta")
+	b._pon("acecho")
+	b._cd = 9.0
+	hb = b.hp
+	b.take_hit({"dmg": 20.0, "dir": 1})
+	var poco: float = hb - b.hp
+	b._purga()
+	hb = b.hp
+	b.take_hit({"dmg": 20.0, "dir": 1})
+	_check(poco > 0.0 and hb - b.hp > poco * 3.0, "recibe mucho más mientras purga (%.0f frente a %.0f)" % [hb - b.hp, poco])
+	b.hp = b.max_hp * 0.37
+	b.take_hit({"dmg": 900.0, "dir": 1})
+
+	_case = "cap7 general 3"
+	_check(b.fase == 3 and b.en_pie() == 3 and is_equal_approx(b.hp, b.max_hp * GeneralBoss.FASE_3), "tercera fase con tres sistemas")
+	hb = b.hp
+	b.take_hit({"dmg": 50.0, "dir": 1})
+	_check(b.hp == hb, "con el blindaje en pie no le entra nada")
+	b.sistemas[0].take_hit({"dmg": 90.0})
+	_check(b.state == "aturdido" and not b.vivo("blindaje"), "roto el blindaje, queda aturdido")
+	b.take_hit({"dmg": 900.0, "dir": 1})
+	_check(b.hp > 0.0 and b.state != "rendido", "pero los otros dos lo sostienen")
+	b._tropa_t = 0.0
+	b._pon("acecho")
+	b.stun = 0.0
+	b._cd = 9.0
+	await _wait_until(func() -> bool: return lv.enemies_alive() == 2, 2.0)
+	_check(lv.enemies.all(func(e: Variant) -> bool: return e is Drone), "el mando llama a los drones")
+	b.sistemas[1].rompe()
+	b.sistemas[2].rompe()
+	_check(not b.niega(0) and not b.niega(2), "sin cerco, el patio es seguro")
+	b.cerco.estado = "activo"
+	lv.hal.state = "dead"
+	b.take_hit({"dmg": 900.0, "dir": 1})
+	_check(b.state != "rendido", "con Hal caído, un disparo suelto no gana el duelo")
+	lv.hal.state = "free"
+	b.take_hit({"dmg": 900.0, "dir": 1})
+	_check(b.state == "rendido" and b.surrendered and is_instance_valid(b), "cae, pero no muere")
+	await _frames(3)
+	_check(b.cerco.estado == "", "no queda ningún sector encendido durante la escena")
+	_check(not b.is_target() and lv.hud.boss == null and lv.enemies_alive() == 0, "se acabó el combate")
+	_check(await _hasta_fase(lv, "archivos", 10.0), "y su clave abre el archivo central")
+	await _unload(lv)
+	# caer ante el general repite el duelo entero, sin restos del anterior
+	lv = await _cap7("general")
+	lv.jefe.sistemas[0].rompe()
+	lv.retry_phase()
+	await _frames(3)
+	await _sin_escena(lv)
+	_check(lv.jefe.fase == 1 and lv.jefe.en_pie() == 3 and lv.hud.boss == lv.jefe, "al reintentar, empieza de nuevo")
+	await _unload(lv)
+
+
+## Archivo central, despedida y viaje a Oa: cierre en negro, guardado y sin tocar nada del 8.
+func _test_cap7_final() -> void:
+	_case = "cap7 archivos"
+	var antes: Dictionary = Game.progress.duplicate(true)
+	Game.progress.erase("cap7_done")
+	Game.progress[Expedientes.CLAVE] = []
+	var lv: Node = await _cap7("archivos")
+	for f: Array in lv.ORDENES:
+		_check(_interactua(lv, "exp_" + String(f[0])), "se lee %s" % f[0])
+		await _frames(2)
+	_check(Expedientes.recogidos(7) == 4, "cuatro clasificados más (%d)" % Expedientes.recogidos(7))
+	_check(await _hasta_fase(lv, "despedida", 40.0), "la firma lleva al mirador")
+	_case = "cap7 regreso"
+	_check(await _hasta_fase(lv, "regreso", 14.0), "despedida y despegue hacia Oa")
+	_check(lv.sky_mode == "space", "cruza el espacio (%s)" % lv.sky_mode)
+	await _frames(3)
+	lv.cine.skip()
+	await _wait_until(func() -> bool: return lv._end_card != null, 6.0)
+	_check(lv._end_card != null and bool(Game.progress.get("cap7_done", false)), "capítulo completado y guardado")
+	_check(lv.get_children().any(func(n: Node) -> bool: return n is Viaje.Telon and n.cerrado()), "y la pantalla se queda en negro")
+	await _unload(lv)
+	Game.progress = antes
+	Game.save_game()
+
+
+## La sospecha acumulada sin que un haz vea a Hal también da la alarma, y olvidarla sigue siendo posible.
+func _test_vigilancia_acumulada() -> void:
+	_case = "vigilancia acumulada"
+	var lv: Node = await _cap6("infiltracion")
+	var n: Array = [0]
+	lv.red.on_alarma = func() -> void: n[0] += 1
+	for o: Variant in lv.red.ojos:
+		o.apagado = true
+	lv.red._gracia = 0.0
+	lv.red.sospechar(0.4)
+	await _seconds(0.3)
+	_check(n[0] == 0 and lv.red.sospecha < 0.4, "un solo aviso se va olvidando")
+	lv.red.sospecha = 0.0
+	lv.red.sospechar(0.5)
+	lv.red.sospechar(0.5)
+	await _frames(3)
+	_check(n[0] == 1 and lv.red.sospecha == 0.0, "dos sensores seguidos dan la alarma, una vez (%d)" % n[0])
+	# dos actores a cada lado de una cortina no la están cruzando
+	var s: Vigilancia.Sensor = null
+	for o: Variant in lv.red.ojos:
+		if o is Vigilancia.Sensor and s == null:
+			s = o
+	s.apagado = false
+	s.reloj = 0.0
+	s.bajo = 0.0
+	lv.red._gracia = 0.0
+	lv.red.sospecha = 0.0
+	var a := Actor.new()
+	var b := Actor.new()
+	a.wx = s.wx - 120.0
+	b.wx = s.wx + 120.0
+	for i in 4:
+		s.ve(a)
+		s.ve(b)
+	_check(s.luce() and lv.red.sospecha == 0.0, "cada cual a su lado, nadie cruza")
+	a.wx = s.wx + 120.0
+	_check(s.ve(a) > 0.0 and lv.red.sospecha >= 0.5, "y quien cruza, se nota")
+	a.free()
+	b.free()
+	await _unload(lv)
+
+
+## El ruido solo cuenta donde el nivel lo pide: en el Capítulo 6 los golpes no se oyen.
+func _test_vigilancia_ruido() -> void:
+	_case = "vigilancia ruido"
+	var lv: Node = await _cap7("liberar")
+	var o: Vigilancia.Ojo = lv.red.ojos[1]
+	lv.red._gracia = 0.0
+	o.take_hit({"dmg": 8.0, "c": Entorno.ESPADA})
+	_check(o.apagado and lv.red.sospecha == 0.0, "la ESPADA no se oye")
+	o.apagado = false
+	o.take_hit({"dmg": 8.0, "c": Entorno.CANON})
+	_check(lv.red.sospecha >= 0.5, "el CAÑÓN, sí")
+	lv.red.sospecha = 0.0
+	lv.red.ruido = 0.0
+	o.apagado = false
+	o.take_hit({"dmg": 8.0, "c": Entorno.CANON})
+	_check(lv.red.sospecha == 0.0, "sin `ruido`, no cuenta")
+	await _unload(lv)

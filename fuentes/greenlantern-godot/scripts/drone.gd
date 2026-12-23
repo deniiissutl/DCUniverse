@@ -12,6 +12,13 @@ var burst_left: int = 0
 var _t: float = 0.0
 var _bob: float = 0.0
 var _orbit: float = 0.0
+var korugar: bool = false         # modelo del ejército de Korugar (`DronKorugar`)
+var _incl: float = 0.0
+var _vx: float = 0.0
+var _px: float = INF
+var _punteria: float = 0.4
+var _carga: float = 0.0
+var _retro: float = 0.0
 
 
 func _ready() -> void:
@@ -35,6 +42,45 @@ func _ready() -> void:
 	sync_pos()
 
 
+## Acero y carmín, como la tropa de los capítulos 6, 7 y 8. El del simulador sigue igual.
+func uniforme_korugar() -> void:
+	korugar = kind == "drone"
+	if not korugar:
+		return
+	shadow_r = 40.0
+	# repartidos alrededor de Hal y a alturas distintas, para que no se amontonen
+	var n: int = 0
+	for e: Variant in level.enemies:
+		if is_instance_valid(e) and e is Drone and e != self and not (e as Drone).dead:
+			n += 1
+	_orbit = 0.6 + n * TAU * 0.29
+	_bob = n * PI * 0.8
+
+
+## Boca del cañón en el mundo (x, altura).
+func boca() -> Vector2:
+	var p: Vector2 = DronKorugar.ROTULA + Vector2.from_angle(_punteria) * DronKorugar.BOCA
+	p = DronKorugar.postura(float(facing), _incl) * p * depth_scale()
+	return Vector2(wx + p.x, alt - p.y)
+
+
+## Solo aspecto: inclinación al volar, cañón que sigue a Hal, carga y retroceso.
+func _anima(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	_vx = lerpf(_vx, 0.0 if is_inf(_px) else (wx - _px) / delta, minf(1.0, delta * 8.0))
+	_px = wx
+	_retro = move_toward(_retro, 0.0, delta * 9.0)
+	var caida: float = (0.35 + dissolve * 1.6) * -float(facing) if dead else 0.0
+	var gol: float = sin(_t * 26.0) * 0.16 if stun > 0.0 else 0.0
+	_incl = lerpf(_incl, clampf(_vx / 2600.0, -0.26, 0.26) + gol + caida, minf(1.0, delta * 9.0))
+	_carga = move_toward(_carga, 1.0 if state == "windup" and not dead else 0.0, delta * (4.0 if state == "windup" else 7.0))
+	if not dead and level != null and level.hal != null:
+		var h: Actor = level.hal
+		var d := Vector2(absf(h.wx - wx), alt - (h.alt + 100.0) + (h.wz - wz))
+		_punteria = lerp_angle(_punteria, clampf(d.angle(), -0.35, 1.25), minf(1.0, delta * 10.0))
+
+
 func box() -> Array:
 	if kind == "interceptor":
 		return [wx - 60.0, wx + 60.0, wz, 60.0, alt - 30.0, alt + 30.0]
@@ -51,6 +97,8 @@ func _process(delta: float) -> void:
 		dissolve += delta * 2.0
 		alt = maxf(0.0, alt - 500.0 * delta)
 		wx += vx * delta
+		if korugar:
+			_anima(delta)
 		sync_pos()
 		if dissolve > 1.0:
 			queue_free()
@@ -61,6 +109,8 @@ func _process(delta: float) -> void:
 		_interceptor(delta)
 	else:
 		_drone(delta)
+	if korugar:
+		_anima(delta)
 	sync_pos()
 
 
@@ -100,7 +150,12 @@ func _drone(delta: float) -> void:
 				var h: Hal = hal as Hal
 				var target := Vector3(hal.wx + h.vx * 0.3 * lead, hal.wz, hal.alt + 100.0)
 				var from := Vector3(wx, wz, alt)
-				level.spawn_projectile(1, from, (target - from).normalized() * 820.0, 5.0, {"radius": 9.0})
+				if korugar:
+					from = Vector3(boca().x, wz, boca().y)
+					_retro = 1.0
+				var tiro: Projectile = level.spawn_projectile(1, from, (target - from).normalized() * 820.0, 5.0, {"radius": 9.0})
+				if korugar and tiro != null:
+					tiro.tono = Color(1.0, 0.42, 0.34)
 				Sfx.play("enemy_shot", -9.0, 0.1, 1.3)
 			elif burst_left <= 0:
 				_end_attack()
@@ -189,6 +244,10 @@ func _draw() -> void:
 		draw_circle(Vector2(-30, 0), 8.0, Color(1.0, 0.9, 0.4, a))
 		if flash > 0.0:
 			draw_colored_polygon(body, fl)
+		return
+	if korugar:
+		DronKorugar.combate(self, {"lado": f, "incl": _incl, "punteria": _punteria, "carga": _carga, "retro": _retro,
+			"golpe": flash, "luz": 0.0 if dead else (0.45 if stun > 0.0 else 1.0), "alfa": a, "t": _t + _bob})
 		return
 	# dron: disco con anillo de rotores y ojo amarillo
 	var bob: float = sin(_t * 6.0) * 3.0

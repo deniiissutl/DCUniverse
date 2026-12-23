@@ -17,6 +17,9 @@ extends LevelBase
 ## juramento (cinemática) → vuelo (vuelo libre) → ascenso (vuelo guiado hacia
 ## el espacio) → final.
 
+const Desierto := preload("res://scripts/levels/cap01_desierto.gd")
+const Aerodromo := preload("res://scripts/levels/cap01_aerodromo.gd")
+
 ## Luz de luna sobre las mesetas. Más clara que antes: la noche se leía como negro puro.
 const NIGHT := Color(0.5, 0.56, 0.86)
 # índices de las capas de fondo (ver _bg_layers)
@@ -64,6 +67,8 @@ var _from_crash: bool = false
 var _ground_shift: float = 0.0     # desplazamiento del dibujo del suelo (ver _shift_world)
 var _bruma: Node2D = null
 var _hundido: float = 0.0          # px que han bajado las mesetas en el ascenso
+var _paisaje: Desierto.Paisaje = null
+var _cosmos: Cosmos = null         # espacio del ascenso
 var _night_k: float = 0.0          # 0 atardecer .. 1 noche (cielo, mesetas y suelo)
 
 
@@ -102,6 +107,13 @@ func _setup() -> void:
 	_bruma.level = self
 	_bruma.z_index = -97   # entre el cielo y las mesetas
 	add_child(_bruma)
+	_paisaje = Desierto.Paisaje.new()
+	add_child(_paisaje)
+	_paisaje.montar(self, _bg.slice(BG_FAR))
+	_cosmos = Cosmos.crear(self, -98)
+	if _cosmos != null:
+		_cosmos.k = 0.0
+		_cosmos.visible = false
 	_streak = Streak.new()
 	_streak.z_index = -97
 	add_child(_streak)
@@ -126,11 +138,14 @@ func _hundir_desierto(px: float) -> void:
 
 
 func _bg_state(which: String) -> void:
+	if _cosmos != null:
+		_cosmos.visible = false
 	_hundir_desierto(0.0)
 	match which:
 		"dusk":
 			night = false
 			_night_k = 0.0
+			tint_bg(BG_DUSK, Color.WHITE)
 			set_bg_visible(BG_DUSK, true)
 			set_bg_visible(BG_NIGHT, false)
 			set_bg_visible(BG_SPACE, false)
@@ -157,15 +172,40 @@ func _floor_visible() -> bool:
 	return phase == "prologo" or not hal.guided
 
 
+func perfil_ambiente() -> String:
+	if phase == "intro":
+		return ""   # el aeródromo trae su propia luz
+	return "desierto_noche" if _night_k > 0.5 else "desierto_ocaso"
+
+
+## Para `Ambiente`: los restos que arden y la energía de la nave caída alumbran la arena.
+func luces(cx: float) -> Array:
+	var l: Array = []
+	for n: Node in world.get_children():
+		if not n is Prop or absf((n as Prop).wx - cx) > 1300.0:
+			continue
+		var p := n as Prop
+		if p.kind == "debris":
+			l.append([p.wx, 66.0, 1.0 + 0.3 * sin(p.t * 9.0 + p.wx), Color(1.0, 0.56, 0.24), 0.0, 0.0])
+		elif p.kind == "wreck":
+			l.append([p.wx, 230.0, 0.9 + 0.35 * sin(p.t * 2.2), Color(0.34, 1.0, 0.55), 0.0, 0.0])
+	return l
+
+
 func _draw_under(x0: float, x1: float, front: float) -> void:
+	if phase == "intro":
+		return   # el suelo del aeródromo lo pone su decorado (Aerodromo.Suelo)
+	if _paisaje != null and _paisaje.con_arena():
+		return
 	_floor.draw_rect(Rect2(x0, front, x1 - x0, 700), Color(0.04, 0.03, 0.03).lerp(Color(0.02, 0.02, 0.03), _night_k))
 
 
 ## Suelo del desierto: arena compacta con grietas y piedras.
 func _draw_ground(a: float, b: float, back: float, front: float) -> void:
 	if phase == "intro":
-		_draw_tarmac(a, b, back, front)
 		return
+	if _paisaje != null and _paisaje.con_arena():
+		return   # la pinta `arena.gdshader`
 	var base: Color = Color("#5a3e30").lerp(Color("#232634"), _night_k)
 	var dark: Color = base.darkened(0.35)
 	_floor.draw_rect(Rect2(a, back, b - a, front - back), base)
@@ -226,6 +266,7 @@ func _start_phase(p: String) -> void:
 	_cerrar_tweens()
 	phase = p
 	phase_t = 0.0
+	hud.quita_pista()
 	if p != "intro":
 		_clear_ferris()
 		_hide_year_card()
@@ -281,17 +322,36 @@ func _phase_process(delta: float) -> void:
 
 # ---------------------------------------------------------------- 0. introducción
 
-const INTRO_JET_X := 1550.0
+const INTRO_JET_X := Aerodromo.CAZA_X
+## Dónde está Hal al abrir (dentro del hangar) y hasta dónde camina durante el plano de entrada.
+const HAL_SALIDA := 60.0
+const HAL_PLATAFORMA := 330.0
+## Encuadre con el que la cámara llega a Hal: el mismo que calcula `_update_camera` al ceder el
+## control, para que no haya tirón.
+const PLANO_JUEGO := Vector2(520.0, 560.0)
+## Lo que Hal comenta si se para a mirar (opcional: no puntúa ni se guarda).
+## id -> [x, z, etiqueta, frase]
+const MIRADAS := {
+	"ferris_motor": [520.0, 74.0, "Mirar el motor", "El motor de repuesto. Por si devuelvo el primero en trozos."],
+	"ferris_pizarra": [1020.0, 40.0, "Leer la pizarra", "«Techo, doce mil metros». Eso lo ha escrito alguien que no vuela."],
+	"ferris_bomberos": [1980.0, 72.0, "Mirar el camión", "Han sacado a los bomberos. Me encanta la confianza que me tienen."],
+}
+## Gradación del cielo del ocaso sobre la base.
+const CIELO_BASE := Color(0.7, 0.62, 0.74)
+var _aero: Aerodromo.Escena = null
 var _intro_nodes: Array = []
-var _marshal: Node2D = null
+var _paneo: Tween = null
+## Entrada saltada, a la espera de que el destello tape el cambio de encuadre.
+var _corte: bool = false
 
-## Ferris Aircraft, 2007: hangares, torre, pista de pruebas y personal de
-## tierra. Hal cruza la plataforma hasta el prototipo, sube, comprueba sistemas
+## Ferris Aircraft, 2007. La cámara abre sobre el Prototipo 7, recorre la plataforma hasta el
+## hangar y encuentra a Hal, que sale andando. Él cruza hasta el caza, sube, comprueba sistemas
 ## con la torre (y deja claro qué clase de piloto es) y despega.
 func _phase_intro() -> void:
 	_bg_state("dusk")
+	_corte = false
 	hud.objective = ""
-	bounds = Vector2(-200, 3200)
+	bounds = Aerodromo.LIMITES
 	hal.in_jet = false
 	hal.guided = false
 	hal.state = "free"
@@ -300,10 +360,9 @@ func _phase_intro() -> void:
 	hal.draw_shadow = true
 	hal.set_suited(false)
 	hal.facing = 1
-	hal.wx = 200.0
+	hal.wx = HAL_SALIDA
 	hal.wz = 150.0
 	hal.alt = 0.0
-	_build_ferris()
 	if jet == null or not is_instance_valid(jet):
 		jet = Jet.new()
 		jet.level = self
@@ -322,14 +381,36 @@ func _phase_intro() -> void:
 	# aparcado: Hal (que se acerca por el lado cercano) se dibuja delante
 	jet.layer_z = int(jet.wz) + 4
 	jet.sync_pos()
-	cam.position = Vector2(900.0, 470.0)
+	_build_ferris()
+	Sfx.ambient("amb_aerodromo", 2.5)
+	Sfx.tema("exploracion", 0.0, 2.5)
 	_show_year_card()
-	# plano general con el rótulo; después el jugador cruza la plataforma
+	# la cámara nace ya en su sitio: nada de deslizarse desde el centro del nivel
+	cam.position = Vector2(INTRO_JET_X + 150.0, 540.0)
+	_cam_y = 540.0
+	_cam_zoom = 1.2
 	cine.play([
-		["cam", 900.0, 470.0, 0.82, 1.0],
-		["wait", 3.8],
+		["cam", INTRO_JET_X + 150.0, 540.0, 1.2, 7.0],
+		["call", _intro_paneo],
+		["wait", 5.2],
+		["call", func() -> void: hal.auto_x = HAL_PLATAFORMA],
+		["wait", 2.6],
 		["cam_free"],
 	], func() -> void: _intro_player_turn())
+
+
+## Travelling de entrada: respiro sobre el caza, recorrido por la plataforma y llegada a Hal.
+func _intro_paneo() -> void:
+	_paneo = _tween_escena()
+	_paneo.tween_method(_plano_entrada, 0.0, 1.0, 7.4)
+
+
+func _plano_entrada(k: float) -> void:
+	var u: float = smoothstep(0.16, 1.0, k)
+	cine.cam_target.x = lerpf(INTRO_JET_X + 150.0 - 70.0 * minf(k / 0.16, 1.0), PLANO_JUEGO.x, u)
+	# a mitad de camino sube y se abre: se ven la torre, la grúa y el horizonte
+	cine.cam_target.y = lerpf(540.0, PLANO_JUEGO.y, u) - 150.0 * sin(u * PI)
+	cine.cam_zoom = lerpf(1.2, 1.0, smoothstep(0.0, 0.6, u)) - 0.12 * sin(u * PI)
 
 
 ## Pie de la escalerilla del caza, respecto a jet.wx (lado cercano, bajo la cabina).
@@ -343,9 +424,19 @@ var _board_poi: Prop = null
 func _intro_player_turn() -> void:
 	if phase != "intro":
 		return
+	if _paneo != null and _paneo.is_valid():
+		_paneo.kill()
+	if absf(cam.position.x - PLANO_JUEGO.x) > 300.0:
+		# plano de entrada saltado: se cambia de encuadre cuando el destello ya ha cerrado
+		_corte = true
+		var tw := _tween_escena()
+		tw.tween_interval(0.17)
+		tw.tween_callback(_encuadra_a_hal)
 	hal.state = "free"
 	hud.objective = "Sube al Prototipo 7"
 	hud.hint("walk")
+	say("TORRE DE CONTROL", "Jordan, llevas doce minutos de retraso.", 2.6)
+	say("HAL", "Entonces ya os ha dado tiempo a echarme de menos.", 2.8)
 	if _board_poi != null and is_instance_valid(_board_poi):
 		interactables.erase(_board_poi)
 		_board_poi.queue_free()
@@ -354,56 +445,79 @@ func _intro_player_turn() -> void:
 	_board_poi.draw_shadow = false
 
 
+func _encuadra_a_hal() -> void:
+	_corte = false
+	_hide_year_card()
+	hal.wx = maxf(hal.wx, HAL_PLATAFORMA)
+	cam.position = PLANO_JUEGO
+	_cam_y = PLANO_JUEGO.y
+	_cam_zoom = 1.0
+
+
+## Quieta mientras se cierra un fundido de la introducción: si no, al acabar el despegue
+## volvería de golpe hacia Hal con la pantalla aún a la vista.
+func _update_camera(delta: float) -> void:
+	if phase == "intro" and (_cambiando or _corte):
+		return
+	super(delta)
+
+
 ## Ya a bordo: comprobación de sistemas con la torre y despegue.
 func _intro_tower() -> void:
+	Sfx.intensidad(0.5, 3.0)
 	cine.play([
+		["call", _despejar_morro],
 		["wait", 0.4],
-		["cam", INTRO_JET_X + 160.0, 560.0, 1.2, 1.4],
+		["cam", INTRO_JET_X + 160.0, 600.0, 1.2, 1.4],
 		["call", func() -> void: jet.engine_on = true],
 		["line", "TORRE DE CONTROL", "Jordan, comprobación de sistemas. ¿Me recibes?"],
 		["line", "HAL", "Alto y claro. ¿Podemos dejar de hablar y empezar a volar?"],
 		["line", "TORRE DE CONTROL", "Recuerda que esto es una prueba, no una competición."],
 		["line", "HAL", "Entonces no deberíais haberme puesto a mí al mando."],
-		["call", func() -> void: _marshal.set("role", "go")],
-		["wait", 0.8],
-		["call", func() -> void: _intro_takeoff()],
-		["cam", INTRO_JET_X + 700.0, 470.0, 0.9, 1.6],
-		["wait", 2.6],
+		["call", _da_salida],
+		["cam", INTRO_JET_X + 330.0, 590.0, 1.08, 1.6],
+		["wait", 0.9],
+		["cam", INTRO_JET_X + 330.0, 590.0, 1.08, 7.0],
+		["call", _intro_takeoff],
+		["wait", 3.7],
 	], func() -> void: _intro_done())
 
 
-## Decorado de Ferris Aircraft: base dibujada, aviones aparcados y personal.
+## El mecánico de la rueda de morro se pone a salvo junto al foco de la derecha.
+func _despejar_morro() -> void:
+	if _aero != null and _aero.de_morro != null:
+		_aero.de_morro.retirarse(INTRO_JET_X + 420.0, 4.0)
+
+
+func _da_salida() -> void:
+	if _aero != null and _aero.senalero != null:
+		_aero.senalero.da_salida()
+
+
+## Decorado, objetos y personal del aeródromo, más el tren y el chorro del caza de Hal.
 func _build_ferris() -> void:
 	_clear_ferris()
-	var base := FerrisBase.new()
-	base.z_index = -45
-	world.add_child(base)
-	_intro_nodes.append(base)
-	for spec in [[260.0, 6.0], [2950.0, 4.0]]:
-		var pj := Jet.new()
-		pj.level = self
-		pj.layer_z = 12
-		pj.wx = float(spec[0])
-		pj.wz = float(spec[1])
-		pj.canopy_open = 0.0
-		world.add_child(pj)
-		pj.sync_pos()
-		_intro_nodes.append(pj)
-	# [papel, x, z, orientación]: mecánico junto al caza, señalero delante del
-	# morro y un técnico que cruza la plataforma al fondo
-	for spec in [["mechanic", INTRO_JET_X + 430.0, 175.0, -1], ["marshal", INTRO_JET_X + 620.0, 70.0, -1],
-			["walker", 620.0, 18.0, 1], ["mechanic", 2780.0, 30.0, 1]]:
-		var c := Crew.new()
-		c.level = self
-		c.role = String(spec[0])
-		c.wx = float(spec[1])
-		c.wz = float(spec[2])
-		c.facing = int(spec[3])
-		world.add_child(c)
-		c.sync_pos()
-		_intro_nodes.append(c)
-		if c.role == "marshal":
-			_marshal = c
+	tint_bg(BG_DUSK, CIELO_BASE)
+	tint_bg(BG_FAR, Color(0.5, 0.36, 0.42))
+	tint_bg(BG_NEAR, Color(0.34, 0.25, 0.32))
+	_set_vignette(0.62)
+	hud.prompt_bajo = true   # a media altura taparía la cara de Hal
+	_aero = Aerodromo.Escena.new()
+	add_child(_aero)
+	_aero.montar(self)
+	var tren := Aerodromo.Tren.new()
+	tren.jet = jet
+	var chorro := Aerodromo.Chorro.new()
+	chorro.jet = jet
+	for n: Node in [tren, chorro]:
+		world.add_child(n)
+		_intro_nodes.append(n)
+	for id: String in MIRADAS:
+		var m: Array = MIRADAS[id]
+		var p := add_poi(id, m[0], m[1], m[2])
+		p.set_meta("look", "none")
+		p.draw_shadow = false
+		_intro_nodes.append(p)
 
 
 func _clear_ferris() -> void:
@@ -413,15 +527,40 @@ func _clear_ferris() -> void:
 	_board_poi = null
 	for n in _intro_nodes:
 		if is_instance_valid(n):
+			interactables.erase(n)
 			n.queue_free()
 	_intro_nodes.clear()
-	_marshal = null
+	if _aero == null:
+		return
+	_aero.desmontar()
+	_aero = null
+	Sfx.ambient("", 1.5)
+	_set_vignette(VINETA)
+	tint_bg(BG_DUSK, Color.WHITE)
+	hud.prompt_bajo = false
+
+
+## Viñeta del nivel (`atmosfera.gdshader`); en el perfil Bajo no existe la capa.
+const VINETA := 0.35
+
+
+func _set_vignette(v: float) -> void:
+	if _atmo != null:
+		(_atmo.material as ShaderMaterial).set_shader_parameter("vignette", v)
+
+
+## En la base, el material y los vehículos son macizos.
+func clamp_walls(x: float, antes: float) -> float:
+	x = super(x, antes)
+	return _aero.choca(hal, x, antes) if _aero != null and phase == "intro" else x
 
 
 func _show_year_card() -> void:
 	_hide_year_card()
 	_intro_card = CanvasLayer.new()
 	_intro_card.layer = 40
+	_intro_card.add_to_group(&"rotulo")
+	_intro_card.add_to_group(&"rotulo_titulo")
 	add_child(_intro_card)
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_CENTER)
@@ -609,17 +748,24 @@ static func _two_bone(d: Vector2, a: float, b: float) -> Vector3:
 		acos(clampf((b * b + l * l - a * a) / (2.0 * b * l), -1.0, 1.0)))
 
 
-## Rueda por la pista y despega hacia la derecha, el sentido del vuelo de pruebas.
+## Rueda por la pista y despega hacia la derecha, el sentido del vuelo de pruebas. La cámara lo
+## acompaña, se queda atrás cuando levanta el morro y sube con él: el prólogo empieza en el aire.
 func _intro_takeoff() -> void:
 	jet.engine_on = true
 	Sfx.play("whoosh", -2.0, 0.0, 0.6)
 	shake(6.0)
 	var x0: float = jet.wx
 	var tw := _tween_escena()
-	tw.tween_property(jet, "wx", x0 + 900.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(jet, "wx", x0 + 2600.0, 1.2)
-	tw.parallel().tween_property(jet, "alt", 520.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(jet, "_pitch", -0.25, 0.5)
+	tw.tween_property(jet, "wx", x0 + 1500.0, 1.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void: Sfx.play("whoosh", -6.0, 0.0, 0.8))
+	tw.tween_property(jet, "wx", x0 + 4350.0, 1.8)
+	tw.parallel().tween_property(jet, "alt", 780.0, 1.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(jet, "_pitch", -0.27, 0.7).set_trans(Tween.TRANS_SINE)
+	var tc := _tween_escena()
+	tc.tween_property(cine, "cam_target:x", x0 + 1720.0, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tc.tween_property(cine, "cam_target:x", x0 + 3350.0, 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tc.parallel().tween_property(cine, "cam_target:y", 250.0, 1.7).set_trans(Tween.TRANS_SINE)
+	tc.parallel().tween_property(cine, "cam_zoom", 0.88, 1.7).set_trans(Tween.TRANS_SINE)
 
 
 func _intro_done() -> void:
@@ -637,30 +783,9 @@ func _empezar_prologo() -> void:
 		jet.ladder = false
 		jet.layer_z = 200
 	_start_phase("prologo")
-
-
-## Plataforma y pista de Ferris Aircraft (asfalto con marcas), solo en la intro.
-func _draw_tarmac(a: float, b: float, back: float, front: float) -> void:
-	var base := Color("#4a4547")
-	_floor.draw_rect(Rect2(a, back, b - a, front - back), base)
-	_floor.draw_rect(Rect2(a, back - 6, b - a, 10), base.lightened(0.12))
-	# pista de pruebas (franja más oscura) con bordes blancos y eje discontinuo
-	var r0: float = back + 18.0
-	var r1: float = back + 108.0
-	_floor.draw_rect(Rect2(a, r0, b - a, r1 - r0), Color("#38353a"))
-	_floor.draw_line(Vector2(a, r0), Vector2(b, r0), Color(0.92, 0.9, 0.86, 0.75), 3.0)
-	_floor.draw_line(Vector2(a, r1), Vector2(b, r1), Color(0.92, 0.9, 0.86, 0.75), 3.0)
-	var x: float = floor(a / 160.0) * 160.0
-	while x <= b:
-		_floor.draw_rect(Rect2(x, (r0 + r1) * 0.5 - 3.0, 80.0, 6.0), Color(0.95, 0.93, 0.88, 0.8))
-		# balizas del borde de pista
-		_floor.draw_circle(Vector2(x + 40.0, r0 - 5.0), 4.0, Color(1.0, 0.75, 0.35, 0.9))
-		_floor.draw_circle(Vector2(x + 120.0, r1 + 5.0), 4.0, Color(0.5, 0.75, 1.0, 0.9))
-		x += 160.0
-	# línea amarilla de rodaje en la plataforma
-	_floor.draw_line(Vector2(a, back + 175.0), Vector2(b, back + 175.0), Color(0.95, 0.78, 0.2, 0.7), 4.0)
-	_floor.draw_rect(Rect2(a, front, b - a, 26), base.darkened(0.4))
-	_floor.draw_line(Vector2(a, front), Vector2(b, front), Color(base.lightened(0.25), 0.8), 3.0)
+	# el caza sale de la penumbra de la base: el cielo se abre en unos segundos, no de golpe
+	var tw := _tween_escena()
+	tw.tween_method(func(k: float) -> void: tint_bg(BG_DUSK, CIELO_BASE.lerp(Color.WHITE, k)), 0.0, 1.0, 5.0).set_trans(Tween.TRANS_SINE)
 
 
 # ---------------------------------------------------------------- 1. prólogo
@@ -1018,6 +1143,9 @@ func on_interact(id: String, p: Prop) -> void:
 	if id == "embarque":
 		_board_poi = null
 		_intro_board()
+		return
+	if MIRADAS.has(id):
+		say("HAL", MIRADAS[id][3], 3.2)
 		return
 	pois_found += 1
 	add_score("explore", 300)
@@ -1542,6 +1670,9 @@ func _phase_ascenso() -> void:
 	hud.hint("guided")
 	set_bg_visible(BG_SPACE, true)
 	set_bg_visible(BG_EARTH, true)
+	if _cosmos != null:
+		_cosmos.visible = true
+		_cosmos.k = 0.0
 	tint_bg(BG_SPACE, Color(1, 1, 1, 0))
 	tint_bg(BG_EARTH, Color(1, 1, 1, 0))
 
@@ -1554,6 +1685,8 @@ func _ascent_sky() -> void:
 	tint_bg(BG_FAR, Color(NIGHT, clampf(1.0 - k * 2.5, 0.0, 1.0)))
 	tint_bg(BG_NEAR, Color(NIGHT.darkened(0.25), clampf(1.0 - k * 3.0, 0.0, 1.0)))
 	tint_bg(BG_SPACE, Color(1, 1, 1, k))
+	if _cosmos != null:
+		_cosmos.k = k
 	tint_bg(BG_EARTH, Color(1, 1, 1, clampf((k - 0.15) * 2.0, 0.0, 1.0)))
 	# la Tierra queda atrás: Hal vuela hacia la derecha, así que la Tierra está
 	# a la izquierda y abajo, y se hunde y se hace pequeña mientras se aleja
@@ -1578,6 +1711,7 @@ func _end_chapter() -> void:
 	Game.save_game()
 	_end_card = CanvasLayer.new()
 	_end_card.layer = 40
+	_end_card.add_to_group(&"rotulo")
 	add_child(_end_card)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1660,6 +1794,9 @@ func debug_phase(p: String) -> void:
 		return
 	if p == "embarcar":
 		try_interact()
+		return
+	if p.begins_with("hal_x_"):
+		hal.wx = float(p.trim_prefix("hal_x_"))
 		return
 	if p == "aterrizar":
 		_land()
@@ -1759,184 +1896,6 @@ class Streak extends Node2D:
 			var f: float = clampf(1.0 - (t - 1.6) / 1.6, 0.0, 1.0)
 			RigBase.mancha(self, b + Vector2(0, 40), 170.0 * (1.0 + (1.0 - f)), Color(0.4, 1.0, 0.55, 0.45 * f))
 			RigBase.mancha(self, b + Vector2(0, 40), 66.0, Color(0.8, 1.0, 0.85, 0.7 * f))
-
-
-## Base de Ferris Aircraft (2007) en vectores 2D: hangares, torre de control,
-## focos y manga de viento, apoyados en el borde del fondo de la plataforma.
-class FerrisBase extends Node2D:
-	const Y0 := Actor.FLOOR_Y
-	var t: float = 0.0
-	var _font: Font = load("res://fonts/Inter-Bold.otf")
-
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-
-	func _arch_hangar(x0: float, x1: float, wall: float, rise: float, col: Color) -> void:
-		var pts := PackedVector2Array([Vector2(x0, Y0)])
-		for i in 17:
-			var k: float = float(i) / 16.0
-			pts.append(Vector2(lerpf(x0, x1, k), Y0 - wall - sin(PI * k) * rise))
-		pts.append(Vector2(x1, Y0))
-		draw_colored_polygon(pts, col)
-		# nervios de la chapa
-		var x: float = x0 + 50.0
-		while x < x1 - 20.0:
-			var k2: float = (x - x0) / (x1 - x0)
-			draw_line(Vector2(x, Y0), Vector2(x, Y0 - wall - sin(PI * k2) * rise), col.darkened(0.18), 2.0)
-			x += 56.0
-		draw_polyline(pts.slice(1, pts.size() - 1), col.lightened(0.25), 3.0, true)
-
-	func _draw() -> void:
-		var wall := Color("#6f6762")
-		# hangar 1: puertas abiertas, un caza dentro y el rótulo de la empresa
-		_arch_hangar(-200.0, 660.0, 290.0, 110.0, wall)
-		draw_rect(Rect2(-10, Y0 - 245, 540, 245), Color("#17181d"))
-		draw_rect(Rect2(-10, Y0 - 245, 540, 10), Color(1.0, 0.92, 0.7, 0.35))
-		for lx in [60.0, 260.0, 460.0]:
-			draw_colored_polygon(PackedVector2Array([Vector2(lx - 14, Y0 - 235), Vector2(lx + 14, Y0 - 235), Vector2(lx + 70, Y0), Vector2(lx - 70, Y0)]), Color(1.0, 0.9, 0.65, 0.06))
-		var jp := PackedVector2Array([Vector2(420, Y0 - 70), Vector2(330, Y0 - 92), Vector2(170, Y0 - 96), Vector2(70, Y0 - 150), Vector2(50, Y0 - 150),
-			Vector2(70, Y0 - 90), Vector2(60, Y0 - 66), Vector2(230, Y0 - 60)])
-		draw_colored_polygon(jp, Color("#2b2e35"))
-		draw_rect(Rect2(-10, Y0 - 275, 540, 8), Color("#c8792e"))
-		var sign := "FERRIS AIRCRAFT"
-		var sw: float = _font.get_string_size(sign, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
-		draw_string(_font, Vector2(260 - sw * 0.5, Y0 - 284), sign, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color("#f1ece4"))
-		# torre de control con la cabina acristalada encendida
-		draw_rect(Rect2(770, Y0 - 360, 64, 360), Color("#5e5955"))
-		for i in 6:
-			draw_line(Vector2(770, Y0 - 50 - i * 52), Vector2(834, Y0 - 50 - i * 52), Color("#4c4845"), 2.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(720, Y0 - 360), Vector2(884, Y0 - 360), Vector2(904, Y0 - 440), Vector2(700, Y0 - 440)]), Color("#2d4354"))
-		for i in 5:
-			draw_rect(Rect2(716 + i * 36, Y0 - 428, 26, 52), Color(1.0, 0.82, 0.5, 0.55))
-		draw_rect(Rect2(690, Y0 - 456, 224, 18), Color("#3b3836"))
-		draw_line(Vector2(802, Y0 - 456), Vector2(802, Y0 - 540), Color("#3b3836"), 4.0)
-		var blink: float = 1.0 if int(t * 1.6) % 2 == 0 else 0.2
-		draw_circle(Vector2(802, Y0 - 544), 6.0, Color(1.0, 0.25, 0.2, blink))
-		# hangar 2 de prototipos, puertas cerradas
-		draw_rect(Rect2(1000, Y0 - 280, 720, 280), Color("#665f5b"))
-		draw_colored_polygon(PackedVector2Array([Vector2(985, Y0 - 280), Vector2(1735, Y0 - 280), Vector2(1700, Y0 - 315), Vector2(1020, Y0 - 315)]), Color("#4d4744"))
-		for i in 6:
-			draw_rect(Rect2(1040 + i * 108, Y0 - 230, 100, 230), Color("#5a5450"))
-			draw_line(Vector2(1090 + i * 108, Y0 - 230), Vector2(1090 + i * 108, Y0), Color("#4a4441"), 2.0)
-		draw_string(_font, Vector2(1290, Y0 - 245), "HANGAR 2", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#e6dfd5"))
-		# hangar 3 al fondo de la pista
-		_arch_hangar(2550.0, 3300.0, 250.0, 90.0, wall.darkened(0.08))
-		draw_rect(Rect2(2700, Y0 - 210, 450, 210), Color("#55504c"))
-		# focos de la plataforma
-		for px in [920.0, 1880.0]:
-			draw_line(Vector2(px, Y0), Vector2(px, Y0 - 330), Color("#3e3b39"), 5.0)
-			draw_rect(Rect2(px - 26, Y0 - 346, 52, 18), Color("#2f2d2c"))
-			RigBase.mancha(self, Vector2(px, Y0 - 330), 46.0, Color(1.0, 0.9, 0.65, 0.3))
-			draw_rect(Rect2(px - 22, Y0 - 332, 44, 6), Color(1.0, 0.94, 0.78, 0.9))
-		# manga de viento
-		draw_line(Vector2(2420, Y0), Vector2(2420, Y0 - 210), Color("#8a8580"), 4.0)
-		var sway: float = sin(t * 1.3) * 6.0
-		for i in 4:
-			var c := Color("#e2792e") if i % 2 == 0 else Color("#f1ece4")
-			var x0: float = 2422 + i * 26.0
-			draw_colored_polygon(PackedVector2Array([Vector2(x0, Y0 - 222 + i * 2.0), Vector2(x0 + 26, Y0 - 220 + (i + 1) * 2.0 + sway * 0.25 * i),
-				Vector2(x0 + 26, Y0 - 196 - (i + 1) * 2.0 + sway * 0.25 * i), Vector2(x0, Y0 - 198 - i * 2.0)]), c)
-
-
-## Personal de tierra de Ferris (sin rasgos: casco y protectores auditivos,
-## de perfil). Papeles: mecánico con tablilla, señalero con varillas (marshal,
-## «go» cuando da la salida) y técnico que cruza la plataforma (walker).
-class Crew extends Actor:
-	var role: String = "mechanic"
-	var facing: int = 1
-	var t: float = 0.0
-
-	func _ready() -> void:
-		shadow_r = 30.0
-		z_index = clampi(int(wz) + 10, -100, 4000)
-
-	func _process(delta: float) -> void:
-		t += delta
-		if role == "walker":
-			# va y viene sin pasar por detrás del caza de Hal (se confundían en la cabina)
-			wx += 70.0 * delta * float(facing)
-			if wx > INTRO_JET_X - 380.0:
-				facing = -1
-			elif wx < 420.0:
-				facing = 1
-		sync_pos()
-
-	func _limb(a: Vector2, b: Vector2, c: Vector2, col: Color, w: float) -> void:
-		draw_line(a, b, col, w, true)
-		draw_line(b, c, col, w * 0.9, true)
-		draw_circle(b, w * 0.5, col)
-
-	func _draw() -> void:
-		super()
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(facing), 1.0))
-		var suit := Color("#35557c")
-		var dk := suit.darkened(0.3)
-		var hip := Vector2(0, -78)
-		var sh := Vector2(2, -138)
-		var sw: float = sin(t * 7.0) * 0.45 if role == "walker" else 0.0
-		# piernas
-		_limb(hip, hip + Vector2(sin(-sw) * 40.0 + 2, 38), Vector2(sin(-sw) * 70.0, 0), dk, 13.0)
-		_limb(hip, hip + Vector2(sin(sw) * 40.0 + 4, 38), Vector2(sin(sw) * 70.0 + 6, 0), suit, 13.0)
-		draw_rect(Rect2(Vector2(sin(sw) * 70.0 - 6, -8), Vector2(24, 8)), Color("#1c1c1f"))
-		# torso (mono azul o chaleco reflectante del señalero)
-		var body := PackedVector2Array([hip + Vector2(-15, 4), hip + Vector2(15, 4), sh + Vector2(17, 4), sh + Vector2(-15, 4)])
-		draw_colored_polygon(body, suit)
-		if role in ["marshal", "go"]:
-			draw_colored_polygon(PackedVector2Array([hip + Vector2(-14, -6), hip + Vector2(14, -6), sh + Vector2(15, 12), sh + Vector2(-13, 12)]), Color("#e9a23a"))
-			draw_line(hip + Vector2(-14, -26), hip + Vector2(14, -26), Color(0.95, 0.95, 0.85), 4.0)
-		# brazos
-		var hand_b := sh + Vector2(-6, 62)
-		var hand_f := sh + Vector2(10, 60)
-		var elb_b := sh + Vector2(-6, 30)
-		var elb_f := sh + Vector2(10, 30)
-		match role:
-			"marshal":
-				# «atención»: brazos en alto con las varillas casi verticales,
-				# balanceándose un poco (brazo y antebrazo de ~28 px)
-				var w: float = sin(t * 2.6) * 0.35
-				elb_b = sh + Vector2(-20, -16)
-				elb_f = sh + Vector2(22, -16)
-				hand_b = elb_b + Vector2(-4 + w * 10.0, -27)
-				hand_f = elb_f + Vector2(4 - w * 10.0, -27)
-			"go":
-				# salida: brazo delantero extendido hacia la pista, el otro barre
-				var g: float = sin(t * 5.0)
-				elb_b = sh + Vector2(-20, 12)
-				hand_b = elb_b + Vector2(-14 + g * 6.0, -22 - g * 4.0)
-				elb_f = sh + Vector2(27, -6)
-				hand_f = elb_f + Vector2(27, -4 - g * 6.0)
-			"walker":
-				hand_b = sh + Vector2(-sin(sw) * 30.0, 60)
-				hand_f = sh + Vector2(sin(sw) * 30.0 + 6, 60)
-			"mechanic":
-				hand_f = sh + Vector2(34, 34)
-				elb_f = sh + Vector2(14, 34)
-		_limb(sh + Vector2(-4, 4), elb_b, hand_b, dk, 10.0)
-		if role in ["marshal", "go"]:
-			# varillas luminosas cogidas por el puño (mango oscuro + tubo naranja)
-			var dir_b: Vector2 = (hand_b - elb_b).normalized()
-			var dir_f: Vector2 = (hand_f - elb_f).normalized()
-			for hd in [[hand_b, dir_b], [hand_f, dir_f]]:
-				var h0: Vector2 = hd[0]
-				var dv: Vector2 = hd[1]
-				draw_line(h0 - dv * 4.0, h0 + dv * 5.0, Color("#2a2a2e"), 6.0, true)
-				draw_line(h0 + dv * 5.0, h0 + dv * 30.0, Color(1.0, 0.55, 0.15), 6.0, true)
-				draw_circle(h0 + dv * 30.0, 7.0, Color(1.0, 0.7, 0.3, 0.3))
-				draw_circle(h0, 5.0, Color("#1f2a36"))
-		if role in ["mechanic", "walker"]:
-			# tablilla de comprobaciones
-			draw_rect(Rect2(hand_f + Vector2(-4, -22), Vector2(22, 28)), Color("#e8e4da"))
-			draw_rect(Rect2(hand_f + Vector2(2, -24), Vector2(10, 4)), Color("#6d6a64"))
-		# cabeza de perfil, sin rasgos: casco y protector auditivo
-		var hc := sh + Vector2(4, -18)
-		draw_line(sh, hc + Vector2(0, 8), Color("#c98f6e"), 9.0, true)
-		draw_circle(hc, 13.0, Color("#d39a78"))
-		var hat := Color("#f2f0ea") if role in ["marshal", "go"] else Color("#24313f")
-		draw_colored_polygon(PackedVector2Array([hc + Vector2(-15, -1), hc + Vector2(-12, -12), hc + Vector2(0, -17), hc + Vector2(12, -12), hc + Vector2(18, -3)]), hat)
-		draw_circle(hc + Vector2(-2, 1), 6.5, Color("#1d1f22"))
-		_limb(sh + Vector2(6, 4), elb_f, hand_f, suit, 10.0)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Anillo de poder suelto (escena de Abin Sur): flota, late y busca a Hal.

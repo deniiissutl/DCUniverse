@@ -1,5 +1,200 @@
 # Changelog — Green Lantern (2012)
 
+## 0.4.29 — Escudo de esfera completa en vuelo (desarrollo)
+- **Escudo en vuelo:** cualquier Linterna que levante el escudo volando se envuelve en una esfera completa, ceñida al cuerpo (arte nuevo, ranura `esfera`). En el suelo sigue siendo la cúpula de media esfera. Al despegar o aterrizar, una se convierte en la otra. Lo usan Hal y Katma, que en vuelo se arrima más a Hal para cubrirlo dentro de la suya.
+- **Bloqueo:** en vuelo la zona que para disparos es la de la esfera, así que también cubre por debajo de los pies. Volando bajo, la esfera se posa en el suelo en vez de atravesarlo.
+- **Arreglado:** al saltar el prólogo del Capítulo 5 ya no se queda un plano viejo en pantalla mientras aparece el nivel.
+- **Arreglado:** un disparo en vuelo ya no puede ganar el duelo con Dren después de que Hal haya caído.
+- **Rendimiento:** la pared de retratos del refugio se dibuja en tres lotes en vez de retrato a retrato.
+- **Herramientas:** `constructos_png.py` respeta la transparencia si la imagen de origen ya la trae; guion `escudo` del ejecutor.
+- **Pruebas:** `escudo_esfera`.
+
+## 0.4.28 — La pared de los desaparecidos, las rejas y Katma a cubierto (desarrollo)
+- **La pared del refugio** (Capítulos 6 y 7): 108 retratos dibujados a mano, todos distintos, con su número de la lista de traslados. Antes eran 28 rectángulos con el mismo círculo. El 388, el cuñado de Katma, lleva un lazo carmín, y debajo hay velas encendidas. En la segunda pared están los cuatro detenidos del furgón.
+- **Mirar la pared** acerca la cámara a los retratos.
+- **Arreglado:** en la galería de la prisión, Hal y los soldados ya no atraviesan las rejas de los pabellones.
+- **Arreglado:** Katma ya no espera de pie a la vista de las rondas. Se esconde en la sombra del túnel, tras unas cajas de carga, y solo se levanta para llamar al grupo que llega.
+- **Herramientas:** `herramientas/retratos_korugar.py`; atajos de captura `luego=pared` (Capítulo 6, `refugio`) y `luego=tunel` (Capítulo 7, `liberar`).
+- **Pruebas:** `cap7_galeria`, `retratos_korugar`.
+
+## 0.4.27 — Los detenidos del furgón (desarrollo)
+- **Gente de verdad tras los barrotes** (Capítulo 7, el transporte que sigue Hal): cuatro vecinos de Korugar. Uno se agarra a la reja con las dos manos, otro con una y dos se quedan al fondo. Antes eran cuatro círculos.
+- **El furgón:** ventanas enrejadas más grandes, con marco y luz dentro; juntas, remaches, puerta y brillo en la luna de la cabina. Mide lo mismo y vigila igual.
+
+## 0.4.26 — Los comedores de Korugar (desarrollo)
+- **Clientes de verdad tras el cristal** (avenida de Korugar): los seis vecinos, sentados de dos en dos. Antes eran un círculo sobre un rectángulo.
+- **Comen sin hablar:** comen, dan un trago o bajan la vista al plato, cada uno a su ritmo. En cada comedor sobra siempre un sitio.
+- **El local:** mesas con sus cuencos, taburetes y una lámpara sobre cada mesa.
+- **Cristal en todos los escaparates:** marco y montantes por delante de la gente, la calle reflejada abajo y brillos en diagonal que se deslizan al andar.
+- **Ventanas de las casas:** también con su brillo; quien mira y se aparta es ya un vecino, no una silueta.
+- El decorado de calle es común, así que el cambio vale en todas las avenidas de Korugar.
+- **Herramientas:** `guion=reparto solo=comensales` (con ventana) vuelve a montar la hoja si cambian las piezas de los vecinos.
+- **Pruebas:** `comensales_korugar`.
+
+## 0.4.25 — Los operadores del centro de coordinación (desarrollo)
+- **Las dos galerías del fondo, con gente de verdad** (Capítulo 3): las nueve especies del Cuerpo, sentadas ante su consola. Antes eran siluetas negras de espaldas.
+- **Trabajan:** teclean a ratos, paran y de vez en cuando levantan la vista hacia el mapa. Algún puesto está vacío.
+- **Pantallas de luz** en escorzo, verdes, azules o ámbar, que tiñen el puesto.
+- Los tableros de luces suben un poco para no tapar la galería de arriba.
+- Van en una sola hoja ya montada: cada puesto se pinta con dos imágenes, sin mover un esqueleto por operador. La descarga sube 1 MB.
+- **Herramientas:** `guion=reparto solo=operadores` (con ventana) vuelve a montar la hoja si cambian las piezas de los Linternas.
+- **Pruebas:** `operadores_oa`.
+
+## 0.4.24 — Los Linternas de Oa, nueve especies (desarrollo)
+- **Nueve especies en lugar de un maniquí de colores** (Capítulos 2, 3 y 5): el escamado de gorguera, el pez con escafandra, la de los velos, el de roca, el anciano de barba de zarcillos, el insecto, el felino, la vegetal y el anfibio de branquias. Cada uno con su silueta y su talla.
+- **Cinco cortes de uniforme:** clásico, entallado, sin mangas, túnica de archivo y coraza. Todos con el emblema, guantes blancos y el anillo en la mano derecha.
+- **Posturas propias:** mano en la cadera, manos recogidas, a la espalda o brazos sueltos. La archivera del Gran Archivo lleva túnica y un cristal de memoria.
+- **Reclutas de Kilowog** (Capítulo 5): tres especies distintas.
+- El halo del anillo sigue la silueta de cada uno. Diálogos, recorridos y prácticas no cambian. El Capítulo 8 no se toca: se rehará entero.
+- **Herramientas:** `herramientas/cuerpo_piezas.py`, `guion=reparto solo=cuerpo` y `x=N` en `guion=fase` (lleva a Hal a ese punto).
+- **Pruebas:** `linternas_oa`.
+
+## 0.4.23 — Los vecinos de Korugar, por piezas (desarrollo)
+- **Seis vecinos en lugar de un maniquí repetido** (Capítulos 6, 7 y 8): tres mujeres y tres hombres, cada uno con su cara, su pelo, su ropa y su talla. Acero, pizarra y carmín; nada amarillo.
+- **Posturas propias:** manos recogidas, brazos sueltos o a la espalda; la colaboradora del registro lleva sus fichas. Los faldones siguen a las piernas.
+- **A cubierto:** rodilla en tierra y las manos en la cabeza. Antes se hundían en el suelo.
+- **Civiles de otros mundos** (Capítulos 3, 4 y 5): los mismos cuerpos, con su piel, oreja redonda y pelo castaño.
+- El hombre del control de documentos (Capítulo 6) ya no comparte ropa con la colaboradora. Diálogos, recorridos y rescates no cambian.
+- **Herramientas:** `herramientas/vecinos_piezas.py` y `guion=reparto solo=vecinos`.
+- **Pruebas:** `vecinos_piezas`.
+
+## 0.4.22 — Las poses de acción de G'nort y el rayo de los aliados (desarrollo)
+- **G'nort pisa bien:** las patas apoyan planas y ya no se hunden al golpear, apuntar o andar. Abre las piernas en vez de cruzarlas. Su postura de pie, montada a mano, no cambia.
+- **De rodillas:** la rodilla se dobla de una pieza; antes asomaban el muslo y la espinilla sueltos.
+- **Manos y vuelo:** se le ven las dos manos al pelear; volando, el puño del anillo va por delante y la cara queda a la vista.
+- **Rayo de los aliados** (todos los Linternas que pelean junto a Hal): sale del anillo, no de la cintura, y acaba en los drones, no por encima.
+- **Pruebas:** `montados_articula` (antes `kilowog_articula`) cubre a los dos.
+
+## 0.4.21 — Las poses de acción de Kilowog (desarrollo)
+- **Kilowog se mueve de una pieza:** codos, rodillas y tobillos ya no se separan en guardia, al golpear, al andar, al arrodillarse ni con el cañón. Su postura de pie, montada a mano, no cambia.
+- **Cadera:** el torso se funde con los muslos al abrir las piernas; antes los cortaba en recto.
+- **Botas:** pisan planas; con la pierna muy atrás apoya la punta, y en el aire siguen a la espinilla.
+- **Vuelo:** tumbado, con el puño del anillo por delante y la cara a la vista.
+- **Herramientas:** `herramientas/articula_piezas.py` saca de sus piezas las versiones de flexión (`*__flex.png`); `guion=reparto solo=kilowog` enseña también el paso, el flote y el cañón.
+- **Pruebas:** `kilowog_articula`.
+
+## 0.4.20 — Drones de Korugar en acero y carmín (desarrollo)
+- **Dron de combate** (Capítulos 6, 7 y 8): cazador blindado con turbinas, ojo en ranura y cañón doble que sigue a Hal, se carga antes de disparar y retrocede. Se inclina al volar y cae apagado. Vida, daño y caja de golpe no cambian.
+- **Dron de vigilancia** (Capítulos 6 y 7): disco con dos góndolas, baliza y ojo de lente; el foco sigue en ámbar y pasa a rojo cuando ve a Hal.
+- **Sin amarillo:** los disparos de Korugar en el Capítulo 8 pasan a carmín, como en el 6 y el 7.
+- **Lectura del combate:** los drones de Korugar aparecen repartidos alrededor de Hal en vez de amontonarse, y el «!» de cualquier dron sale pegado a él.
+- Los drones del simulador y los interceptores del vuelo siguen igual.
+- **Herramientas:** `herramientas/dron_piezas.py` y `guion=reparto solo=drones`.
+- **Pruebas:** `drones_korugar`.
+
+## 0.4.19 — El general Orvak, con cuerpo propio (desarrollo)
+- **Orvak ya no comparte el cuerpo de Dren** (Capítulo 7): blindaje de hierro más ancho, dos hombreras, yelmo bajo con rejilla, cuello alto carmín y capa larga. Vida, daño, alcance y ataques no cambian.
+- **Mazo:** en reposo se apoya en él, lo alza a dos manos, golpea el suelo donde nace la onda y lo pone en horizontal para el cañón. Al rendirse queda en el suelo.
+- **Rejillas de calor:** el pecho y la espalda se encienden cuando la armadura purga o está aturdido, justo cuando se le puede hacer daño.
+- **Herramientas:** `guion=reparto solo=orvak`.
+- **Pruebas:** `orvak_piezas`.
+
+## 0.4.18 — El comandante Dren y la Guardia de Sinestro, por piezas (desarrollo)
+- **Comandante Dren rehecho** (Capítulo 6): casco con penacho carmín, coraza clara con banda cruzada, hombrera con el emblema, capa larga y lanza. Vida, daño, alcance y ataques no cambian.
+- **Guardia de Sinestro** (capítulos 6 y 7): la misma armadura en oscuro, casco con visor en T y capa corta. El general Orvak comparte el cuerpo de Dren, así que también cambia.
+- **Postura:** en firme planta la lanza en el suelo; en guardia la saca por debajo del escudo; al apuntar y al cargar la lleva a dos manos. Al rendirse, Dren la deja en el suelo.
+- **Capas de tela:** siguen el movimiento con retraso, descansan en la espalda al inclinarse y se recogen al tocar el suelo.
+- **Herramientas:** `herramientas/guardia_piezas.py`; `guion=reparto solo=dren` y `solo=guardia`.
+- **Pruebas:** `guardia_piezas`.
+
+## 0.4.17 — El soldado de Korugar, por piezas, y personajes mejor armados (desarrollo)
+- **Soldado de Korugar rehecho** (capítulos 6, 7 y 8): once piezas ilustradas con la tinta y los planos de color de Hal. Casco cerrado con visor carmín, peto, faldón y emblema del gobierno; el pesado añade hombrera grande y escudo con marco. Vida, daño, alcance y ataques no cambian.
+- **Cómo se arma el cuerpo:** hombros y caderas separados en tres cuartos, las dos manos sujetan el fusil en cada pose, las botas apoyan planas, los miembros se estrechan en las uniones y hay sombra donde una pieza tapa a otra.
+- **Luz de contorno de todo el reparto:** más fina y del color de la escena. En la 0.4.16 dejaba un filo blanco separado del cuerpo.
+- **Herramientas:** `herramientas/soldado_piezas.py` dibuja las piezas y una vista de montaje; `guion=reparto solo=soldado` y `solo=soldado_pesado` lo enseñan en todas sus poses.
+- **Pruebas:** `soldado_piezas`.
+
+## 0.4.16 — Todo el juego al nivel del aeródromo de Ferris (desarrollo)
+- **Luz y atmósfera comunes:** suelos que reflejan las luces de la escena, conos en focos y farolas, bruma, motas y siluetas de primer plano. Cada lugar tiene su perfil.
+- **Personajes:** sombra de contacto difusa y luz de contorno del color de la escena. Esqueletos, piezas, escalas y alturas no cambian.
+- **Capítulo 1:** desierto con mesetas con volumen, dunas, tendido eléctrico y arena; ascenso con cielo profundo; caza de chapa pulida, nave de Abin Sur, rocas, restos y fuego rehechos.
+- **Oa:** arcos y agujas a lo lejos, torres de piedra, niebla entre capas, Cámara de los Guardianes y alojamientos rehechos. Menos verde uniforme.
+- **Korugar:** torres con volumen, sede del gobierno y reflectores del ejército. El Capítulo 8 deja la ciudad roja y usa la misma capital y los mismos uniformes que el 6 y el 7.
+- **Espacio y estación:** nebulosas en todos los vuelos; módulos y transportes civiles con volumen.
+- **HUD y secuencia:** objetivos, pistas y radio se apartan mientras hay una cartela. Los rótulos de lugar se leen sobre negro y se van antes de abrir. Saltar una escena ya no abre el telón a medias. Un roce del mando no cambia las ayudas de teclado.
+- **Ejecutor:** `recorrido` vuelve a hacer capturas; `fase=viaje` funciona en el Capítulo 2.
+- **Pruebas:** `ambiente`, `luz_contorno`, `telon_con_rotulo`, `hud_cartelas` y `dispositivo_estable`. Guía y arte pendiente en `docs/ESTANDAR_VISUAL.md`.
+
+## 0.4.15 — Capítulo 1: el aeródromo de Ferris Aircraft, rehecho (desarrollo)
+- **Entrada de cine:** la cámara abre sobre el Prototipo 7, recorre la base hasta el hangar y encuentra a Hal, que sale andando. Llega al encuadre de juego sin tirón y se puede saltar.
+- **Base con profundidad:** cielo de ocaso con dos bancos de nubes, balizas que se pierden en el horizonte, hangares, grúa y radar a lo lejos, vía de servicio con vehículos y, cerca, dos hangares, oficina de vuelos, torre con faro giratorio y depósito de combustible. El taller del hangar 1 se ve por la puerta, con soldadura.
+- **Plataforma:** pista 07 con marcas gastadas, línea de rodaje que lleva al caza, asfalto húmedo que refleja las luces, sombras hacia un mismo lado y material macizo que Hal rodea.
+- **Personal de tierra:** diez técnicos, mecánicos y bomberos ocupados; alguno saluda a Hal. El señalero da la salida y el mecánico de morro se aparta antes. Siguen sin nombre, rasgos ni diálogo.
+- **Tres cosas que mirar** (motor, pizarra y camión): un comentario de Hal, sin puntos ni efecto en la partida.
+- **Despegue más largo**, con polvo, luz del reactor y la cámara subiendo con el caza. El cielo del prólogo se abre poco a poco.
+- **Ambiente `amb_aerodromo`** en tres capas: viento, motores lejanos y taller con radio. Cambian según dónde esté Hal.
+- **Rendimiento:** los planos fijos se dibujan una vez en textura.
+- **Pruebas:** `aerodromo`, `aerodromo_paseo`, `aerodromo_salida` y guion `aerodromo` del ejecutor. Arte pendiente en `docs/ENCARGOS_CAP1_AERODROMO.md`.
+
+## 0.4.14 — La alarma salta por sospecha acumulada (desarrollo)
+- **Capítulo 6:** cruzar dos sensores seguidos o golpear varias veces de frente a una ronda llena el ojo y da la alarma. Antes se quedaba al borde y no pasaba nada. Un solo descuido se sigue olvidando en segundo y medio.
+- **Sensores:** cada uno recuerda por separado a quién vigila, para no contar cruces que no existen cuando Hal acompaña a un grupo.
+- **Pruebas:** `vigilancia_acumulada`.
+
+## 0.4.13 — Capítulo 7 rehecho: «Orden absoluto» (desarrollo)
+- **Historia nueva en 13 fases:** sigue en Korugar tras el Capítulo 6. La decisión de Hal, la resistencia, la operación «Los desaparecidos», la Guardia, la historia de Katma, el general Orvak, el archivo central y la vuelta a Oa con la llamada de Sinestro. Sustituye a la versión que transcurría en Oa.
+- **Los desaparecidos, cinco objetivos:** seguir un transporte sin que su foco descubra a Hal, identificar la seguridad con el escáner, copiar los registros, encontrar cuatro pabellones y sacar a noventa y seis personas.
+- **Silencio o alarma:** la ESPADA y el gancho abren sin ruido; los golpes se oyen. Las rondas también ven a los presos. Con la alarma llegan refuerzos que disparan al grupo y el ESCUDO lo cubre. No es un fallo inmediato, y lo ya rescatado se conserva al reintentar.
+- **General Orvak, tres fases:** niega el patio por sectores, baja a pelear con armadura pesada y se apoya en tres sistemas que hay que destruir. Bucle en `docs/JEFE_GENERAL.md`.
+- **Siete expedientes clasificados** en Archivo del Cuerpo → Operaciones.
+- **Base común de Korugar:** los capítulos 6 y 7 comparten `korugar_base.gd`. El 6 se juega igual.
+- **Pruebas:** `cap7_*` y `vigilancia_ruido`. Encargos de arte en `docs/ENCARGOS_CAP7.md`.
+
+## 0.4.12 — Capítulo 6: huida, combate con Katma y duelo a solas (desarrollo)
+- **Columnas de impulso en la huida:** sustituyen a los pilares con flecha. Una sola regla: la columna verde te lanza al otro lado; la cortina roja está cerrada. Solo hay una encendida, los galones enseñan hacia dónde lanza y no bloquean el paso.
+- **Reloj de la huida:** arranca con la primera columna, se para durante cada lanzamiento y, si se agota, se sigue desde la última columna usada. El tiempo depende de la dificultad.
+- **Katma pelea:** cubre a Hal del fuego cruzado, abre la guardia de los antidisturbios por la espalda, encierra a quien va a disparar y va a por los drones. No remata.
+- **Soldados coordinados:** fuego cruzado, disparos a cubierto de un escudo y supresión sobre Katma. Una maniobra cada vez, avisada con una línea roja y seguida de un respiro. Misma vida y daño por enemigo.
+- **Comandante Dren, a solas:** Katma se marcha antes a salvar a los colaboradores. El jefe ataca en un orden fijo por fase, sin azar ni refuerzos. Bucle en `docs/JEFE_DREN.md`.
+- **Texto «¡GUARDIA ROTA!»** entero: se cortaba por los lados.
+- **Pruebas:** `cap6_katma` y `cap6_escuadra`; huida y duelo ampliados.
+
+## 0.4.11 — Capítulo 6 rehecho: «El mundo de Sinestro» (desarrollo)
+- **Historia nueva en 15 fases:** llegada escoltada a Korugar, registro en la plataforma, avenida vigilada, mensaje cifrado de Katma, la Administración Central, el refugio, la emboscada, el comandante Dren, la llamada con Sinestro y el mirador. Enlaza con el viaje del Capítulo 5 y con la audiencia del 7.
+- **Ciudad viva:** comercios, tren, pantallas de propaganda y controles de documentos. Los vecinos dejan de hablar cuando pasa un soldado.
+- **Administración Central, cinco objetivos:** medir tres repetidores a distinta altura, entrar sin dar la alarma, abrir el archivo y copiar las pruebas, sacar a tres colaboradores bajo las torretas y escapar contra reloj.
+- **Sistema `Vigilancia`:** cámaras, cortinas de luz, drones y rondas. Lo que ilumina, lo ve. El gancho apaga los ojos y los soldados se contienen por la espalda, sin herirlos. Una alarma devuelve al último punto, no reinicia la fase.
+- **Guardia de Sinestro y comandante Dren:** el jefe solo queda expuesto después de atacar o al romperle la guardia; Katma avisa. Se rinde, no muere, y sus soldados dejan de obedecerle.
+- **Expedientes de Korugar:** seis fichas nuevas en Archivo del Cuerpo → Operaciones. El menú dice dónde se recoge cada una; los del Capítulo 5 se cuentan aparte.
+- **Uniforme de Korugar** en acero y carmín, con disparos del mismo color. Los capítulos 7 y 8 conservan el anterior.
+- **Pruebas:** `cap6_*` y `vigilancia`. Encargos de arte en `docs/ENCARGOS_CAP6.md`.
+
+## 0.4.10 — Prólogo del Capítulo 5: profundidad en 2011 (desarrollo)
+- **Tres planos:** Hal, único nítido, delante; Kilowog y Ch'p a media distancia; Tomar-Re, Katma y G'nort al fondo, más pequeños y apagados, con bancos de niebla entre filas.
+- **Efecto de lejanía:** `shaders/lejania.gdshader` baja el contraste, lleva el color al aire de la escena y desenfoca un poco, sin leer la pantalla.
+- **Lado derecho:** Ch'p, más pequeño; G'nort, al fondo y lejos del borde.
+
+## 0.4.9 — Prólogo del Capítulo 5: reparto de 2011 (desarrollo)
+- **Tallas:** G'nort queda a la altura de Hal y Kilowog recupera su corpulencia; el plano estaba anulando la talla propia de cada uno.
+- **Ch'p:** mismo tamaño, flotando a la altura del pecho de Hal.
+- **Composición:** Kilowog y G'nort cierran el grupo por los lados; Tomar-Re y Katma quedan detrás. Todos con pose propia y niebla a los pies.
+- **Pruebas:** tallas y alturas de 2011 en `cap5_prologo`.
+
+## 0.4.8 — Capítulo 5: prólogo 2007-2012 rehecho (desarrollo)
+- **Seis planos por capas:** cada año tiene fondo, planos medios, bruma y acción, que se separan con la cámara. Mismos diálogos y mismos tiempos.
+- **2007:** haz de energía que nace del anillo, con resplandor, hilos y chispas; desierto con horizonte y mesetas; luna suave con halo.
+- **2008:** Kilowog descarga un martillo de luz y Hal aguanta bajo la cúpula.
+- **2009:** estelas que nacen de los pies y se curvan; Hal y Sinestro con poses, tamaños y ángulos distintos; planeta con atmósfera y noche.
+- **2010:** ciudad en ruinas al atardecer, viaducto partido que Hal sostiene con el anillo y civiles a contraluz.
+- **2011 y 2012:** el Cuerpo en tres filas ante la Batería Central; Hal solo ante el amanecer de un mundo.
+- **Paso entre años:** negro breve en vez de fundido, que enseñaba las piezas de los personajes unas a través de otras.
+- **Rótulo del año:** Inter en blanco con las cifras que se abren despacio, en vez de letra de terminal.
+- **Diálogo de cinemáticas (todos los capítulos):** el retrato tiene margen por los cuatro lados y la franja inferior sube en degradado hasta el cuadro.
+- **Ilustraciones por reemplazo:** un PNG en `assets/art/flashback/arte/` sustituye a una figura o al año entero. Lista en `docs/ENCARGOS_FLASHBACK_CAP5.md`.
+- **Pruebas:** `cap5_prologo`; guion `flashback`.
+
+## 0.4.7 — Transición común entre planetas (desarrollo)
+- **Sistema `Viaje`:** el final del Capítulo 5 (despegue, viaje, planeta en cuadro y negro) pasa a ser una transición reutilizable. Oa, Korugar y Qward ya definidos; un planeta nuevo es una entrada de datos.
+- **Llegada sin corte:** el destino se monta en negro y la pantalla se abre después, también al saltar la escena. El viaje no reproduce audio propio.
+- **Capítulo 5:** su cierre usa el sistema común. Hal se ve hasta alcanzar Korugar y, al saltar la escena, ya no reaparece el planeta antes de la cartela.
+- **Pruebas:** `viaje` y `viaje_cap5`; guion `viaje`. Guía de uso en `docs/ARQUITECTURA_SISTEMAS.md`.
+
+## 0.4.6 — Capítulo 5: recuerdos de Abin Sur y amarres de la Aurora (desarrollo)
+- **Recuerdos de Abin Sur:** los tres están a la vista desde el principio, en cristales iluminados. Hal se acerca y pulsa investigar; Abin Sur aparece sobre el pedestal y Tomar-Re lo cuenta. Una flecha señala el más cercano sin abrir. Se abren en cualquier orden, sin quedarse quieto ni volver atrás.
+- **Amarres de la nave:** cada viga nace en el emisor y se cierra con una mordaza sobre el casco, que gira y vibra con él. Ya no quedan huecos en la proa ni en la popa.
+- **Gancho:** la garra muerde el emisor del amarre, no el poste.
+- **Pruebas:** `cap5_amarres` y `cap5_recuerdos`; guiones `amarres`, `amarre_gancho`, `recuerdos` y `recuerdos_borde`.
+
 ## 0.4.5 — La baliza siete sin elegir PLATAFORMA (desarrollo)
 - **Capítulo 5:** junto a la baliza desplazada, el golpe fuerte (clic derecho o K, RB en mando, FUERTE en táctil) lanza el gancho con cualquier construcción y mire Hal hacia donde mire; luego vuelve la que llevaba. El resto del gancho, como antes.
 

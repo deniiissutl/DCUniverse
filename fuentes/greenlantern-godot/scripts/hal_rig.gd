@@ -85,6 +85,11 @@ var _halo_bajo: bool = false
 ## Auras PNG ya buscadas, por pieza (se vacía si cambia `carpeta`).
 var _halo_tex: Dictionary = {}
 var _halo_tex_dir: String = ""
+## Pieza de un lado ("thigh_l", "forearm_r"…) → [a, b]: dónde caen sus anclas cuando no son las
+## articulaciones de `J` (`LanternRig.ARTICULA`). Vacío: las de `J`.
+var _tramos: Dictionary = {}
+## Pieza → 0..1: cuánto se usa su versión de flexión (`<pieza>__flex.png`).
+var _flex: Dictionary = {}
 const HALO_MARGEN := 28.0  # texels de margen alrededor de cada pieza para que quepa el halo
 ## Brillo de las auras PNG (perfil bajo) frente al del shader: su contorno de neón ya es
 ## intenso, así que el alfa del halo se multiplica por esto (ajustable a ojo).
@@ -239,6 +244,10 @@ func _ropa() -> bool:
 	return piezas and ropa_png and RigBase.sprite("res://assets/art/%s/torso.png" % ROPA) != null
 
 
+func _con_piezas() -> bool:
+	return piezas and (_ps(0.86) or _ropa())
+
+
 func _c(col: Color, back: bool) -> Color:
 	return col.darkened(0.32) if back else col
 
@@ -265,8 +274,10 @@ func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 	var dk: float = back_dark if back else 0.0
 	if piezas and not outline_pass and _tex_pieza("thigh") != null:
 		var tramos := {"thigh": [P, K], "shin": [K, F], "boot": [F - (F - K).normalized() * 10.0, F]}
-		for n: String in orden_pierna:
-			_pieza(n, tramos[n][0], tramos[n][1], dk)
+		for n: String in _orden_pierna(back):
+			_flex[n] = _flex.get(n + ("_l" if back else "_r"), 0.0)
+			var tr: Array = _tramos.get(n + ("_l" if back else "_r"), tramos[n])
+			_pieza(n, tr[0], tr[1], dk)
 		return
 	cap(P, K, 11.5, 9.0, _c(BLACK, back))
 	cap(K, F, 9.0, 7.0, _c(BLACK, back))
@@ -280,6 +291,10 @@ func _leg(P: Vector2, K: Vector2, F: Vector2, back: bool) -> void:
 		var d: Vector2 = (F - K).normalized()
 		var n: Vector2 = d.orthogonal()
 		line(b0 + n * 9.0, b0 - n * 9.0, _c(GREEN_HI, back), 2.0)
+
+
+func _orden_pierna(_back: bool) -> Array:
+	return orden_pierna
 
 
 func _arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
@@ -308,7 +323,8 @@ func _arm(S: Vector2, E: Vector2, Hd: Vector2, back: bool) -> void:
 	if piezas and not outline_pass and _tex_pieza("upper_arm" + lado) != null:
 		var tramos := {"upper_arm": [S, E], "forearm": [E, Hd]}
 		for n: String in (orden_brazo_l if back else orden_brazo):
-			_pieza(n + lado, tramos[n][0], tramos[n][1], back_dark if back else 0.0)
+			var tr: Array = _tramos.get(n + ("_l" if back else "_r"), tramos[n])
+			_pieza(n + lado, tr[0], tr[1], back_dark if back else 0.0)
 		if not back and ring_glow > 0.01:
 			# el anillo ya brilla en el PNG; con construcciones activas, halo extra
 			draw_circle(Hd + (Hd - E).normalized() * 5.0, 3.0 + ring_glow * 4.0, Color(RING, 0.15 + ring_glow * 0.55))
@@ -448,8 +464,20 @@ func _pieza(part: String, a: Vector2, b: Vector2, darken: float = 0.0, ropa: Str
 	var t: Texture2D = _tex_pieza(part) if ropa == "" else RigBase.sprite("res://assets/art/%s/%s.png" % [ropa, part])
 	if t == null:
 		return false
-	draw_set_transform_matrix(_xf_pieza(part, a, b, ropa))
-	draw_texture(t, Vector2.ZERO, _tex_mod(darken))
+	var xf: Transform2D = _xf_pieza(part, a, b, ropa)
+	draw_set_transform_matrix(xf)
+	var fl: float = _flex.get(part, 0.0) if ropa == "" else 0.0
+	var tf: Texture2D = _tex_pieza(part + "__flex") if fl > 0.0 else null
+	if tf != null:   # debajo, la de flexión; encima, la normal, que se apaga al doblar
+		draw_texture(tf, Vector2.ZERO, _tex_mod(darken))
+		_puestas.append([tf, xf])
+	if tf == null or fl < 1.0:
+		var m: Color = _tex_mod(darken)
+		if tf != null:
+			m.a *= 1.0 - fl
+		draw_texture(t, Vector2.ZERO, m)
+	if tf == null:
+		_puestas.append([t, xf])
 	draw_set_transform_matrix(body_xf)
 	return true
 
@@ -470,13 +498,14 @@ func _tex_pieza(part: String) -> Texture2D:
 
 ## Carpeta de la que sale una pieza: la del personaje si la tiene, si no la de Hal.
 func _carpeta_de(part: String) -> String:
-	if carpeta != "hal" and anclas_propias.has(part) \
+	if carpeta != "hal" and anclas_propias.has(part.trim_suffix("__flex")) \
 			and RigBase.sprite("res://assets/art/%s/%s.png" % [carpeta, part]) != null:
 		return carpeta
 	return "hal"
 
 
 func _xf_pieza(part: String, a: Vector2, b: Vector2, ropa: String = "") -> Transform2D:
+	part = part.trim_suffix("__flex")
 	var anc: Array
 	if part == "head__casco":
 		anc = CASCO
@@ -502,14 +531,18 @@ func piezas_colocadas() -> Array:
 		var K: Vector2 = J[side + "_knee"]
 		var F: Vector2 = J[side + "_foot"]
 		var lado: String = "_l" if side == "l" else ""
-		out.append(["thigh", J["cadera_" + side], K])
-		out.append(["shin", K, F])
-		out.append(["boot", F - (F - K).normalized() * 10.0, F])
-		out.append(["upper_arm" + lado, J["hombro_l"] if side == "l" else J["shoulder"], J[side + "_elbow"]])
-		out.append(["forearm" + lado, J[side + "_elbow"], J[side + "_hand"]])
-	out.append(["torso", J["chest"], P])
+		for e: Array in [["thigh", J["cadera_" + side], K], ["shin", K, F], ["boot", F - (F - K).normalized() * 10.0, F],
+				["upper_arm" + lado, J["hombro_l"] if side == "l" else J["shoulder"], J[side + "_elbow"]],
+				["forearm" + lado, J[side + "_elbow"], J[side + "_hand"]]]:
+			var tr: Array = _tramos.get(String(e[0]).trim_suffix("_l") + "_" + side, [e[1], e[2]])
+			out.append([_con_flex(e[0], String(e[0]) + "_" + side if e[0] in ["thigh", "shin", "boot"] else String(e[0])), tr[0], tr[1]])
+	out.append([_con_flex("torso", "torso"), J["chest"], P])
 	out.append(["head", H, H - hu * head_r])
 	return out
+
+
+func _con_flex(part: String, clave: String) -> String:
+	return part + "__flex" if float(_flex.get(clave, 0.0)) > 0.5 and _tex_pieza(part + "__flex") != null else part
 
 
 ## Dibuja el halo en `ci` (el nodo del halo): cada pieza con margen, para que el shader

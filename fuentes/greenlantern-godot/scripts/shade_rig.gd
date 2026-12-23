@@ -21,6 +21,7 @@ func _init() -> void:
 	super()
 	rifle = false
 	outline = Color(1.0, 0.62, 0.18, 0.45)
+	contra_on = false   # un miedo no recibe luz: la trae puesta
 	for i in 6:
 		_wisps.append(randf() * TAU)
 

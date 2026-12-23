@@ -106,6 +106,8 @@ class Nodo extends Actor:
 	var flash: float = 0.0
 	var wrong: float = 0.0
 	var _t: float = 0.0
+	## Centro del emisor respecto al pie: de ahí nacen las vigas y ahí muerde el gancho.
+	const EMISOR := Vector2(0.0, -150.0)
 	## Tras un rechazo por orden, el ESCUDO no reintenta hasta que Hal lo retire.
 	var _shield_wait: bool = false
 
@@ -126,6 +128,9 @@ class Nodo extends Actor:
 		else:
 			wrong = 1.0
 		return true
+
+	func altura_gancho() -> float:
+		return -EMISOR.y * depth_scale()
 
 	func pulled(_by: Actor) -> void:
 		if not lit and accepts.has(GANCHO):
@@ -179,7 +184,7 @@ class Nodo extends Actor:
 		draw_rect(Rect2(-34, -30, 68, 30), Color(0.13, 0.14, 0.17))
 		draw_line(Vector2(-22, -30), Vector2(-12, -130), Color(0.2, 0.22, 0.26), 8.0)
 		draw_line(Vector2(22, -30), Vector2(12, -130), Color(0.2, 0.22, 0.26), 8.0)
-		var y: float = -150.0
+		var y: float = EMISOR.y
 		draw_circle(Vector2(0, y), 40.0 + flash * 20.0, Color(c, 0.12 + 0.15 * flash))
 		draw_circle(Vector2(0, y), 26.0, Color(0.08, 0.09, 0.11))
 		draw_arc(Vector2(0, y), 26.0, 0.0, TAU, 28, c, 4.0, true)

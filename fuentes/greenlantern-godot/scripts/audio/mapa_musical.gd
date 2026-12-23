@@ -62,6 +62,9 @@ const AMBIENTES := {
 	"amb_oa": {"secciones": {"principal": ["base"]}, "db": -10.0},
 	"amb_espacio": {"secciones": {"principal": ["base"]}, "db": -12.0},
 	"amb_korugar": {"secciones": {"principal": ["base"]}, "db": -11.0},
+	# Ferris Aircraft (Capítulo 1): viento, motores lejanos (pulso) y taller con radio (brillo).
+	# Las dos últimas las enciende el decorado según dónde esté Hal.
+	"amb_aerodromo": {"secciones": {"principal": ["base", "pulso", "brillo"]}, "intensidad": 0.0, "db": -9.0},
 }
 
 ## Nombres antiguos de Sfx.music(): siguen funcionando.
@@ -99,18 +102,19 @@ const FASES := {
 		"destino": {"tema": "cierre", "i": 1.0, "amb": "amb_espacio"}, "side_*": ["cuerpo_2012", 0.5],
 	},
 	6: {
-		"anomalia": {"tema": "tension", "i": 0.4, "amb": "amb_espacio"}, "llegada": ["korugar", 0.2],
-		"central": ["korugar", 0.3], "residencial": ["korugar", 0.3], "industrial": ["korugar", 0.5],
-		"comunicaciones": ["korugar", 0.5], "restringido": ["korugar", 0.7], "archivo": ["korugar", 0.4],
-		"palacio": ["korugar", 0.9], "huida": ["crisis", 0.7], "persecucion": ["crisis", 0.9],
-		"final": ["cierre", 0.6],
+		"aproximacion": {"tema": "korugar", "i": 0.3, "amb": "amb_espacio"}, "plataforma": {"tema": "korugar", "i": 0.2, "amb": "amb_korugar"},
+		"ciudad": ["korugar", 0.3], "senal": ["tension", 0.3], "encuentro": ["fractura", 0.3],
+		"localizar": ["korugar", 0.5], "infiltracion": ["tension", 0.6], "registros": ["korugar", 0.4],
+		"colaboradores": ["crisis", 0.6], "escape": ["crisis", 0.9], "refugio": ["fractura", 0.3],
+		"emboscada": ["combate", 0.8], "comandante": ["crisis", 1.0], "llamada": ["fractura", 0.6],
+		"final": ["cierre", 0.5],
 	},
 	7: {
-		"audiencia": ["tension", 0.2], "hub": ["korugar", 0.3], "archivos": ["korugar", 0.5],
-		"respuesta": ["combate", 0.7], "alcanzar": ["cuerpo_2012", 0.9], "proteger": ["crisis", 0.6],
-		"motores": ["crisis", 0.8], "inhabilitar": ["combate", 0.9], "patrulla": ["fractura", 0.5],
-		"evacuar": ["combate", 0.6], "juicio": ["tension", 0.3], "problema": ["fractura", 0.6],
-		"final": ["cierre", 0.6],
+		"refugio": {"tema": "fractura", "i": 0.2, "amb": "amb_korugar"}, "resistencia": ["fractura", 0.3],
+		"localizar": ["korugar", 0.5], "seguridad": ["tension", 0.4], "prisioneros": ["tension", 0.5],
+		"desaparecidos": ["tension", 0.6], "liberar": ["crisis", 0.5], "guardia": ["combate", 0.9],
+		"katma": ["fractura", 0.2], "general": ["crisis", 1.0], "archivos": ["korugar", 0.4],
+		"despedida": ["cierre", 0.4], "regreso": {"tema": "fractura", "i": 0.6, "amb": "amb_espacio"},
 	},
 	8: {
 		"orden": ["korugar", 0.4], "division": ["fractura", 0.3], "vigilancia": ["tension", 0.5],

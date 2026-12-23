@@ -39,6 +39,16 @@ func _init() -> void:
 
 
 ## Configura un personaje del reparto.
+## Rig de un personaje: los civiles y los Linternas anónimos tienen el suyo, por piezas.
+static func de(kind: String) -> LanternRig:
+	match kind:
+		"civil":
+			return VecinoRig.new()
+		"alien":
+			return LinternaRig.new()
+	return LanternRig.new().setup(kind)
+
+
 func setup(kind: String) -> LanternRig:
 	look = kind
 	match kind:
@@ -70,7 +80,7 @@ func setup(kind: String) -> LanternRig:
 			thigh = 34.0
 			shin = 31.0
 			size_mul = 1.45
-			arm_max = 1.2   # montado a mano: el puño, en horizontal, pasa bajo la cara
+			arm_max = ARTICULA["kilowog"]["brazo"]   # el puño, en horizontal, pasa bajo la cara
 			head_max = 0.0
 		"tomar_re":
 			# xudariano: cabeza de ave con pico corto y cresta de plumas
@@ -147,13 +157,26 @@ func setup(kind: String) -> LanternRig:
 ## Retoques propios de una pose común de `Hal.POSES` (solo los ángulos que cambian).
 ## Kilowog de pie: brazos caídos y codos casi estirados, no adelantados como los de Hal.
 ## Arisia: con el antebrazo mucho más largo que el brazo, la flexión común le levanta las manos.
-## G'nort: espinillas verticales, porque el pie sigue a la espinilla y las patas grandes se
+## G'nort: con las patas cortas, abre las piernas hacia delante con la lejana para que no se crucen, y
+## de pie lleva las espinillas verticales, porque el pie sigue a la espinilla y las patas grandes se
 ## clavaban de punta en el suelo.
 ## Se suman al montaje a mano, que se hizo con la pose de reposo común.
 const POSE_PROPIA := {
-	"kilowog": {"idle": {"l_sh": -0.04, "l_el": 0.14, "r_sh": 0.04, "r_el": 0.18}},
+	"kilowog": {"idle": {"l_sh": -0.04, "l_el": 0.14, "r_sh": 0.04, "r_el": 0.18},
+		"big": {"l_hip": -0.36, "r_hip": 0.52, "drop": 5.0}, "slam": {"l_hip": -0.42, "l_knee": 0.3, "r_hip": 0.6, "r_knee": 0.7, "drop": 9.0},
+		"kneel": {"l_hip": 1.25, "l_knee": 1.3, "r_hip": -0.1, "r_knee": 1.52, "drop": 5.0},
+		"fly": {"r_sh": 3.4, "l_sh": 0.05}},
 	"arisia": {"idle": {"l_sh": -0.02, "l_el": 0.1, "r_sh": 0.06, "r_el": 0.12}},
-	"gnort": {"idle": {"l_hip": 0.0, "l_knee": 0.0, "r_hip": 0.0, "r_knee": 0.0}},
+	"gnort": {"idle": {"l_hip": 0.0, "l_knee": 0.0, "r_hip": 0.0, "r_knee": 0.0},
+		"ready": {"l_sh": 0.3, "l_el": 0.75, "l_hip": 0.28, "l_knee": 0.22, "r_hip": -0.28, "r_knee": 0.15, "drop": 1.5},
+		"jab_r": {"l_sh": 0.35, "l_el": 0.9, "l_hip": 0.4, "l_knee": 0.36, "r_hip": -0.38, "r_knee": 0.18, "drop": 3.0},
+		"jab_l": {"l_hip": 0.4, "l_knee": 0.36, "r_hip": -0.38, "r_knee": 0.18, "drop": 3.0},
+		"cast": {"l_sh": 0.35, "l_el": 0.9, "l_hip": 0.36, "l_knee": 0.3, "r_hip": -0.34, "r_knee": 0.16, "drop": 2.5},
+		"block": {"l_hip": 0.4, "l_knee": 0.4, "r_hip": -0.34, "r_knee": 0.2, "drop": 3.0},
+		"big": {"l_hip": 0.52, "l_knee": 0.5, "r_hip": -0.46, "r_knee": 0.2, "drop": 4.0},
+		"slam": {"l_sh": 0.4, "l_el": 0.35, "l_hip": 0.75, "l_knee": 0.8, "r_hip": -0.52, "r_knee": 0.3, "drop": 6.0},
+		"kneel": {"l_hip": 1.25, "l_knee": 1.25, "r_hip": -0.05, "r_knee": 1.85, "drop": 1.0},
+		"fly": {"r_sh": 2.1, "r_el": 0.6, "l_sh": 0.05}},
 }
 
 ## Personaje que nunca se apoya (Ch'p): todo el cuerpo va subido hasta `FLOTA_ALTO` (su cuerpo
@@ -167,8 +190,151 @@ const FLOTA_VAIVEN := 4.0
 const FLOTA_PIERNAS: Array[String] = ["l_hip", "l_knee", "r_hip", "r_knee", "drop"]
 
 
+## Articulaciones de verdad de un personaje montado a mano, medidas en su postura de pie (espacio
+## cuerpo). Las anclas del montaje encajan de pie, pero no son su codo ni su rodilla: al doblar, las
+## piezas se separaban. Con esto, cada pieza gira sobre su articulación y de pie queda exactamente
+## igual. `brazo`: hasta dónde sube el brazo (rad); `punta` y `talon`: largo del pie a cada lado de su
+## ancla; `mira`: cuánto apunta más arriba el antebrazo dibujado que el de la pose (rad).
+const ARTICULA := {
+	"kilowog": {"brazo": 1.38, "punta": 15.0, "talon": 13.0, "espinilla_encima": true, "codo_r": Vector2(-23.5, -111.0), "codo_l": Vector2(11.0, -112.0), "mira_r": 0.47, "mira_l": 0.18,
+		"rodilla_r": Vector2(-4.5, -43.5), "rodilla_l": Vector2(-9.5, -42.5), "tobillo_r": Vector2(-6.0, -11.0), "tobillo_l": Vector2(-20.0, -12.0)},
+	# sus codos ya son los del montaje; solo se corrigen las piernas
+	"gnort": {"brazo": 1.45, "punta": 17.0, "talon": 7.0, "espinilla_encima": false,
+		"rodilla_r": Vector2(-6.7, -24.0), "rodilla_l": Vector2(12.5, -23.4), "tobillo_r": Vector2(-6.7, -10.0), "tobillo_l": Vector2(12.5, -9.4)},
+}
+var _base: Dictionary = {}        # `J` en la postura de pie del montaje
+var _base_pose: Dictionary = {}
+var _en_vuelo: bool = false
+var _vuela: bool = false
+var _aire: float = 0.0            # 0..1: volando o flotando, las botas siguen a la espinilla
+var _rodilla: Dictionary = {"l": 0.0, "r": 0.0}
+
+
+## ¿Se mueve por sus articulaciones de verdad?
+func _montado() -> bool:
+	return piezas and ARTICULA.has(look) and PiezasLanterns.MONTAJE.has(look)
+
+
+func _articula() -> void:
+	var art: Dictionary = ARTICULA[look]
+	if _base.is_empty():
+		var p: Dictionary = pose
+		_base_pose = p.duplicate()
+		for d: Dictionary in [Hal.POSES["idle"], POSE_PROPIA[look]["idle"]]:
+			for k: String in d:
+				_base_pose[k] = d[k]
+		pose = _base_pose
+		super._compute_joints()
+		_base = J.duplicate()
+		pose = p
+		super._compute_joints()
+	for s: String in ["r", "l"]:
+		if art.has("codo_" + s):
+			_articula_brazo(s, art)
+		_articula_pierna(s, art)
+	var abre: float = 0.0
+	for k: String in ["l_hip", "r_hip", "lean"]:
+		abre = maxf(abre, absf(float(pose[k]) - float(_base_pose[k])))
+	_flex["torso"] = smoothstep(0.05, 0.25, abre)
+
+
+func _articula_brazo(s: String, art: Dictionary) -> void:
+	var hombro: String = "shoulder" if s == "r" else "hombro_l"
+	var S0: Vector2 = _base[hombro]
+	var E0: Vector2 = _base[s + "_elbow"]
+	var H0: Vector2 = _base[s + "_hand"]
+	var C0: Vector2 = art["codo_" + s]
+	var S: Vector2 = J[hombro]
+	var E: Vector2 = J[s + "_elbow"]
+	var giro: float = (E0 - S0).angle_to(E - S)
+	var gira: float = (H0 - E0).angle_to((J[s + "_hand"] as Vector2) - E)
+	var dobla: float = absf(angle_difference(giro, gira))
+	gira += float(art["mira_" + s]) * smoothstep(0.1, 0.7, maxf(dobla, absf(giro)))
+	if s == "r" and cannon_k > 0.0:   # con el cañón, el puño apunta justo donde dice la pose
+		gira = lerp_angle(gira, (H0 - C0).angle_to((J["r_hand"] as Vector2) - E), minf(cannon_k, 1.0))
+	var C: Vector2 = S + (C0 - S0).rotated(giro)
+	var a: Vector2 = C + (E0 - C0).rotated(gira)
+	var b: Vector2 = C + (H0 - C0).rotated(gira)
+	_tramos["upper_arm_" + s] = [S, E]
+	_tramos["forearm_" + s] = [a, b]
+	J[s + "_elbow"] = C
+	J[s + "_hand"] = b
+	_flex["forearm" if s == "r" else "forearm_l"] = smoothstep(0.12, 0.45, absf(angle_difference(giro, gira)))
+
+
+## Pierna: rodilla y tobillo de verdad. En el suelo, la bota pisa plana y a ras y la rodilla se
+## dobla lo que haga falta; en el aire o arrodillado, la bota sigue a la espinilla.
+func _articula_pierna(s: String, art: Dictionary) -> void:
+	var H0: Vector2 = _base["cadera_" + s]
+	var K0: Vector2 = _base[s + "_knee"]
+	var F0: Vector2 = _base[s + "_foot"]
+	var KV: Vector2 = art["rodilla_" + s]
+	var AV: Vector2 = art["tobillo_" + s]
+	var H: Vector2 = J["cadera_" + s]
+	var dm: float = (K0 - H0).angle_to((J[s + "_knee"] as Vector2) - H)
+	var de: float = (F0 - K0).angle_to((J[s + "_foot"] as Vector2) - (J[s + "_knee"] as Vector2))
+	var K: Vector2 = H + (KV - H0).rotated(dm)
+	var A: Vector2 = K + (AV - KV).rotated(de)
+	var bota: float = de
+	var suelo: float = (1.0 - _aire) * (1.0 - smoothstep(8.0, 20.0, -(A + (F0 - AV).rotated(de)).y)) \
+		* (1.0 - smoothstep(0.95, 1.3, absf((A - K).angle_to(Vector2.DOWN))))
+	var cambia: float = smoothstep(0.03, 0.2, maxf(absf(dm), absf(de)))
+	if suelo > 0.001 and cambia > 0.0:   # de pie, tal cual el montaje
+		var plana: float = lerpf(0.0, (F0 - K0).angle_to(Vector2.DOWN), cambia)
+		# con la espinilla muy tumbada el talón se levanta y apoya la punta
+		var tumba: float = maxf(0.0, absf((A - K).angle_to(Vector2.DOWN)) - 0.5) * signf(de)
+		bota = lerp_angle(de, plana + tumba * cambia, suelo)
+		var suela: Vector2 = Vector2.RIGHT.rotated(bota - (F0 - K0).angle_to(Vector2.DOWN))
+		var baja: float = maxf(suela.y * float(art["punta"]), suela_atras(suela, art))
+		var pie: Vector2 = (F0 - AV).rotated(bota)
+		A.y = lerpf(A.y, lerpf(F0.y, -baja, cambia) - pie.y, suelo)
+		var l1: float = KV.distance_to(H0)
+		var l2: float = AV.distance_to(KV)
+		var d: Vector2 = A - H
+		var r: float = clampf(d.length(), absf(l1 - l2) + 0.5, l1 + l2 - 0.001)
+		K = H + (d.normalized() * l1).rotated(-acos(clampf((l1 * l1 + r * r - l2 * l2) / (2.0 * l1 * r), -1.0, 1.0)))
+		dm = (KV - H0).angle_to(K - H)
+		A = K + (A - K).normalized() * l2
+		de = (AV - KV).angle_to(A - K)
+	if _aire < 0.5:   # la punta del pie se dobla antes que clavarse en el suelo
+		for i in 8:
+			var su: Vector2 = Vector2.RIGHT.rotated(bota - (F0 - K0).angle_to(Vector2.DOWN))
+			if (A + (F0 - AV).rotated(bota)).y + maxf(su.y * float(art["punta"]), suela_atras(su, art)) < 0.6:
+				break
+			bota *= 0.85
+	var F: Vector2 = A + (F0 - AV).rotated(bota)
+	var B0: Vector2 = F0 - (F0 - K0).normalized() * 10.0
+	_tramos["thigh_" + s] = [H, H + (K0 - H0).rotated(dm)]
+	_tramos["shin_" + s] = [K + (K0 - KV).rotated(de), K + (F0 - KV).rotated(de)]
+	_tramos["boot_" + s] = [A + (B0 - AV).rotated(bota), F]
+	J[s + "_knee"] = K
+	J[s + "_foot"] = F
+	_rodilla[s] = absf(angle_difference(dm, de))
+	var dobla: float = smoothstep(0.08, 0.3, _rodilla[s])
+	_flex["thigh_" + s] = dobla
+	_flex["shin_" + s] = dobla
+	_flex["boot_" + s] = smoothstep(0.08, 0.3, absf(angle_difference(bota, de)))
+
+
+## Cuánto baja el talón con la suela inclinada.
+static func suela_atras(suela: Vector2, art: Dictionary) -> float:
+	return suela.y * -float(art["talon"])
+
+
+## Con la rodilla muy doblada, la espinilla pasa por delante del muslo: se ve de dónde sale.
+func _orden_pierna(back: bool) -> Array:
+	if not _tramos.is_empty() and ARTICULA[look]["espinilla_encima"] and float(_rodilla["l" if back else "r"]) > 0.95:
+		return ["thigh", "shin", "boot"]
+	return orden_pierna
+
+
 func set_pose(p: Dictionary, speed: float = 16.0) -> void:
 	super.set_pose(p, speed)
+	_vuela = p == Hal.POSES["fly"]
+	_en_vuelo = _vuela or p == Hal.POSES["hover"]
+	if _montado() and speed >= 100.0:   # postura puesta de golpe: sin transición
+		arm_max = 3.6 if _vuela else float(ARTICULA[look]["brazo"])
+		_aire = 1.0 if _en_vuelo else 0.0
 	var propias: Dictionary = POSE_PROPIA.get(look, {})
 	for n: String in propias:
 		if p == Hal.POSES[n]:
@@ -209,14 +375,15 @@ func _compute_joints() -> void:
 	if flota:
 		var alto: float = maxf(0.0, FLOTA_ALTO - altura_actor) + sin(_t * 2.4) * FLOTA_VAIVEN
 		body_xf = Transform2D(0.0, Vector2(0.0, -alto)) * body_xf
-	if look != "kilowog":
-		return
-	if piezas and PiezasLanterns.MONTAJE.has(look):
+	if _montado():
 		# montado a mano (`herramientas/montaje_piezas.py`): cabeza y hombros ya van donde se
-		# pusieron; solo falta la boca del cañón
+		# pusieron; las articulaciones son las suyas y falta la boca del cañón
+		_articula()
 		if cannon_k > 0.01:
 			var dm: Vector2 = ((J["r_hand"] as Vector2) - (J["r_elbow"] as Vector2)).normalized()
 			J["muzzle"] = (J["r_hand"] as Vector2) + dm * CANNON_LEN * cannon_k
+		return
+	if look != "kilowog":
 		return
 	var up: Vector2 = J["up"]
 	var fw: Vector2 = J["fwd"]
@@ -246,6 +413,9 @@ func _compute_joints() -> void:
 func _update_extra(delta: float) -> void:
 	super._update_extra(delta)
 	cannon_flash = maxf(0.0, cannon_flash - delta * 5.0)
+	if _montado():   # volando, el brazo del anillo va por delante, junto a la cabeza
+		arm_max = move_toward(arm_max, 3.6 if _vuela else float(ARTICULA[look]["brazo"]), delta * 6.0)
+	_aire = move_toward(_aire, 1.0 if _en_vuelo or altura_actor > 4.0 else 0.0, delta * 4.0)
 
 
 ## Boca del cañón en coordenadas globales (o la mano si no hay cañón).

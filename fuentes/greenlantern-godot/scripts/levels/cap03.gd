@@ -98,10 +98,10 @@ func _ph_jornada() -> void:
 	oa_decor(2400.0, false, 3900.0)
 	var lodge: Node2D = C2.Lodge.new()
 	decor(lodge, 260.0, -55)
-	npc("alien", 1500.0, 60.0, 1, {"skin": Color("#d07a3a"), "skin_dk": Color("#7a4020"), "crest": true})
-	npc("alien", 1700.0, 70.0, -1, {"skin": Color("#7fb6a0"), "skin_dk": Color("#3f6a58"), "masked": false})
-	npc_fly("alien", 2300.0, 90.0, 260.0, 1)
-	npc("alien", 3000.0, 200.0, -1, {"skin": Color("#9a8fc8"), "skin_dk": Color("#564c86")})
+	npc("alien", 1500.0, 60.0, 1, {"especie": "escamado"})
+	npc("alien", 1700.0, 70.0, -1, {"especie": "pez"})
+	npc_fly("alien", 2300.0, 90.0, 260.0, 1, "vegetal")
+	npc("alien", 3000.0, 200.0, -1, {"especie": "insecto"})
 	look_poi("entreno", 1600.0, 140.0, "Observar el entrenamiento", [["line", "HAL", "Dos especies que ni respiran el mismo aire... entrenando juntas como si nada."]])
 	look_poi("tecnicos", 2350.0, 200.0, "Observar a los técnicos", [["line", "ANILLO", "Personal técnico del Cuerpo: mantenimiento de la red de comunicación entre sectores."]])
 	look_poi("coordinacion", 3050.0, 120.0, "Escuchar a los Linternas", [["line", "LINTERNA", "Sector 1416 pide apoyo. El 909 lo cubre hasta el relevo."], ["line", "HAL", "Como una torre de control... pero con galaxias."]])
@@ -129,11 +129,11 @@ func _ph_historia() -> void:
 	var lib := Library.new()
 	lib.length = 6000.0
 	decor(lib, 0.0, -70)
-	guide = npc("alien", 760.0, 120.0, -1, {"skin": Color("#8fa0d8"), "skin_dk": Color("#4c5a8a"), "crest": true})
+	guide = npc("alien", 760.0, 120.0, -1, {"especie": "velada", "uniforme": "tunica", "postura": "cristal"})
 	# lectores del archivo: unos consultan de pie, otro flota entre las galerías
-	npc("alien", 1900.0, 40.0, 1, {"skin": Color("#c8b87a"), "skin_dk": Color("#7a6a3a")})
-	npc_fly("alien", 3200.0, 20.0, 330.0, -1)
-	npc("alien", 4550.0, 210.0, -1, {"skin": Color("#c8a0b0"), "skin_dk": Color("#7a4a5a"), "masked": false})
+	npc("alien", 1900.0, 40.0, 1, {"especie": "roca"})
+	npc_fly("alien", 3200.0, 20.0, 330.0, -1, "pez")
+	npc("alien", 4550.0, 210.0, -1, {"especie": "anciano"})
 	_tour = [
 		[1300.0, "Vestíbulo de la memoria", "fundadores", [
 			["line", "LINTERNA", "Bienvenido al Gran Archivo. Cada cristal guarda un recuerdo del Cuerpo: misiones, juramentos... y errores."],
@@ -742,11 +742,11 @@ func _ph_sectores() -> void:
 	stage("inside", 3400, 400.0, 160.0)
 	decor(CoordCenter.new(), 0.0, -70)
 	# operadores de sala junto a las consolas (siluetas del Cuerpo, sin diálogo)
-	npc("alien", 900.0, 40.0, -1, {"skin": Color("#c8b87a"), "skin_dk": Color("#7a6a3a")})
-	npc("alien", 2200.0, 60.0, 1, {"skin": Color("#7aa8c8"), "skin_dk": Color("#3a5a7a"), "crest": true})
-	npc("alien", 1560.0, 30.0, 1, {"skin": Color("#a07ac8"), "skin_dk": Color("#5a3a7a")})
-	npc("alien", 3050.0, 50.0, -1, {"skin": Color("#7ac8a0"), "skin_dk": Color("#3a7a5a"), "crest": true})
-	npc_fly("alien", 2050.0, 20.0, 380.0, -1)
+	npc("alien", 900.0, 40.0, -1, {"especie": "roca"})
+	npc("alien", 2200.0, 60.0, 1, {"especie": "anfibio"})
+	npc("alien", 1560.0, 30.0, 1, {"especie": "insecto"})
+	npc("alien", 3050.0, 50.0, -1, {"especie": "vegetal"})
+	npc_fly("alien", 2050.0, 20.0, 380.0, -1, "felino")
 	look_poi("conflicto", 1000.0, 120.0, "Consola: conflicto entre mundos", [["line", "OPERADOR", "Sector 3009: dos colonias al borde de la guerra. Se envía un mediador, no un ejército."]])
 	look_poi("desastre", 1700.0, 180.0, "Consola: desastre natural", [["line", "OPERADOR", "Sector 77: tormenta solar. Evacuación civil con tres Linternas."]])
 	look_poi("crimen", 2300.0, 100.0, "Consola: crimen interplanetario", [["line", "OPERADOR", "Sector 1103: red de contrabando. Investigación abierta, sin detenciones aún."]])
@@ -1003,9 +1003,9 @@ func _ph_companeros() -> void:
 func _ph_visita() -> void:
 	stage("dusk", 4200, 400.0, 150.0)
 	oa_decor(2600.0)
-	npc("alien", 1200.0, 60.0, -1, {"skin": Color("#d07a3a"), "skin_dk": Color("#7a4020"), "crest": true})
-	npc("alien", 2100.0, 180.0, 1, {"skin": Color("#9a8fc8"), "skin_dk": Color("#564c86")})
-	npc("alien", 3000.0, 80.0, -1, {"skin": Color("#c8a0b0"), "skin_dk": Color("#7a4a5a"), "masked": false})
+	npc("alien", 1200.0, 60.0, -1, {"especie": "escamado"})
+	npc("alien", 2100.0, 180.0, 1, {"especie": "insecto"})
+	npc("alien", 3000.0, 80.0, -1, {"especie": "anciano"})
 	talk_poi("l1", 1150.0, 90.0, "Hablar con el Linterna", [["line", "LINTERNA", "Mi sector tiene doce soles. Tardé un siglo en conocerlos todos."]])
 	talk_poi("l2", 2050.0, 200.0, "Hablar con el Linterna", [["line", "LINTERNA", "Dicen que el humano aguantó la prueba conjunta. Bienvenido, Jordan."]])
 	talk_poi("l3", 2950.0, 110.0, "Hablar con el Linterna", [["line", "LINTERNA", "Hay Linternas que no ven Oa en décadas. Aprovecha mientras estés aquí."]])
@@ -1578,7 +1578,7 @@ class MemoryHolo extends Node2D:
 ## ventanal al espacio por el que salen Linternas; galerías de operadores con
 ## consolas y tableros de actividad; en el centro, el mapa holográfico de sectores
 ## proyectado desde un estrado, con haces de datos que bajan a las cuatro consolas
-## de la sala (conflicto, desastre, crimen, tecnología). Siluetas sin rasgos.
+## de la sala (conflicto, desastre, crimen, tecnología).
 class CoordCenter extends Node2D:
 	const TOP := -1400.0
 	const MAP := Vector2(1700.0, -560.0)
@@ -1669,24 +1669,24 @@ class CoordCenter extends Node2D:
 		var bx: float = floorf(x0 / 700.0) * 700.0 + 120.0
 		while bx < x1:
 			if absf(bx + 230.0 - MAP.x) > MAP_R + 260.0:
-				var r := Rect2(bx, -860.0, 460.0, 200.0)
+				var r := Rect2(bx, -866.0, 460.0, 112.0)
 				draw_rect(r, Color(0.02, 0.06, 0.05))
 				draw_rect(r, Color(0.3, 0.8, 0.55, 0.35), false, 3.0)
-				for row in (3 if low else 6):
+				for row in (3 if low else 5):
 					for col in 14:
 						var h: int = absi(int(bx) * 31 + row * 97 + col * 13) % 1000
 						var on: bool = fmod(t * (0.3 + float(h % 7) * 0.1) + float(h) * 0.01, 1.0) < 0.55
 						var c := Color(0.35, 1.0, 0.6) if h % 11 != 0 else Color(1.0, 0.7, 0.3)
-						draw_rect(Rect2(bx + 16.0 + col * 18.0, -840.0 + row * 20.0, 12, 10), Color(c, 0.75 if on else 0.15))
+						draw_rect(Rect2(bx + 16.0 + col * 18.0, -856.0 + row * 19.0, 12, 10), Color(c, 0.75 if on else 0.15))
 				var pts := PackedVector2Array()
 				for i in 24:
 					var v: float = sin(t * 2.0 + i * 0.6 + bx) * 0.5 + sin(t * 3.3 + i * 1.7) * 0.3
-					pts.append(Vector2(bx + 280.0 + i * 7.0, -760.0 + v * (30.0 if not low else 10.0)))
+					pts.append(Vector2(bx + 280.0 + i * 7.0, -790.0 + v * (22.0 if not low else 10.0)))
 				draw_polyline(pts, Color(0.5, 1.0, 0.75, 0.8), 2.0)
-				draw_rect(Rect2(bx + 280.0, -840.0, 165.0, 24.0), Color(0.3, 0.9, 0.55, 0.25))
+				draw_rect(Rect2(bx + 280.0, -856.0, 165.0, 16.0), Color(0.3, 0.9, 0.55, 0.25))
 			bx += 700.0
 
-	## Galería de operadores: losa, barandilla, consolas con pantalla y siluetas.
+	## Galería de operadores: losa, barandilla y puestos (`Operadores`).
 	func _tier(x0: float, x1: float, y: float, dim: float, low: bool) -> void:
 		var floor_c := Color(0.06, 0.13, 0.11).lerp(Color(0.02, 0.05, 0.045), 1.0 - dim)
 		draw_rect(Rect2(x0, y - 26.0, x1 - x0, 26.0), floor_c)
@@ -1704,27 +1704,35 @@ class CoordCenter extends Node2D:
 			elif h % 5 == 0:
 				scr = Color(0.5, 0.85, 1.0)
 			var flick: float = 0.75 + 0.25 * sin(t * (2.0 + float(h % 3)) + h)
-			# consola inclinada con pantalla
-			draw_colored_polygon(PackedVector2Array([Vector2(px, y - 26.0), Vector2(px + 120.0, y - 26.0), Vector2(px + 110.0, y - 96.0), Vector2(px + 10.0, y - 96.0)]), Color(0.05, 0.1, 0.09))
-			draw_rect(Rect2(px + 18.0, y - 90.0, 84.0, 50.0), Color(scr, 0.5 * dim * flick))
+			# puesto: un Linterna sentado de perfil ante su consola; uno de cada cuatro, vacío
+			var mira: int = 1 if (h / 10) % 2 == 0 else -1
+			var esc: float = lerpf(0.6, 0.78, dim)
+			var pie := Vector2(px + 60.0 - 32.0 * mira, y - 24.0)
+			var quien: int = -1 if h % 4 == 0 else posmod(i * 4 + int(y / 100.0), LinternaRig.ESPECIES.size())
 			if not low:
-				draw_circle(Vector2(px + 60.0, y - 66.0), 70.0, Color(scr, 0.05 * dim))
-				for ln in 3:
-					var w: float = 20.0 + fmod(t * 30.0 + h + ln * 17.0, 50.0)
-					draw_rect(Rect2(px + 24.0, y - 84.0 + ln * 14.0, w, 4.0), Color(1, 1, 1, 0.35 * dim))
-			# operador sentado de espaldas (silueta encapuchada, sin rasgos)
-			if h % 3 != 0:
-				var ox: float = px + 60.0
-				var oy: float = y - 26.0
-				var body := Color(0.03, 0.06, 0.055)
-				draw_colored_polygon(PackedVector2Array([Vector2(ox - 26.0, oy), Vector2(ox + 26.0, oy), Vector2(ox + 18.0, oy - 58.0), Vector2(ox - 18.0, oy - 58.0)]), body)
-				draw_circle(Vector2(ox, oy - 72.0), 17.0, body)
-				draw_arc(Vector2(ox, oy - 72.0), 17.0, -2.6, -0.5, 10, Color(scr, 0.55 * dim * flick), 2.5)
-				draw_line(Vector2(ox - 18.0, oy - 58.0), Vector2(ox - 26.0, oy), Color(scr, 0.3 * dim), 2.0)
+				RigBase.mancha(self, pie + Vector2(62.0 * mira, -92.0) * esc, 84.0, Color(scr, 0.2 * dim))
+			var luz: Color = Color(0.62, 0.72, 0.68).lerp(scr, 0.2) * lerpf(0.35, 1.0, dim)
+			luz.a = 1.0
+			Operadores.puesto(self, pie, mira, quien, Operadores.gesto(t, h), esc, luz)
+			_pantalla(pie, mira, esc, Color(scr, dim * (flick if quien >= 0 else 0.45)), h, low)
 			# luz de estado en la barandilla
 			var blink: bool = fmod(t * 0.8 + float(h) * 0.013, 1.0) < 0.5
 			draw_rect(Rect2(px + 176.0, y + 14.0, 8.0, 8.0), Color(scr, (0.9 if blink else 0.2) * dim))
 			i += 1
+
+	## Pantalla de luz del puesto, en escorzo sobre la consola, con líneas que se escriben solas.
+	func _pantalla(pie: Vector2, mira: int, esc: float, c: Color, h: int, low: bool) -> void:
+		var o := pie + Vector2(66.0 * mira, -76.0) * esc
+		var u := Vector2(30.0 * mira, -7.0) * esc    # ancho en escorzo
+		var v := Vector2(7.0 * mira, -58.0) * esc    # alto
+		draw_colored_polygon(PackedVector2Array([o, o + u, o + u + v, o + v]), Color(c, 0.34 * c.a))
+		draw_polyline(PackedVector2Array([o, o + u, o + u + v, o + v, o]), Color(c, 0.85 * c.a), 1.6)
+		if low:
+			return
+		for ln in 4:
+			var w: float = 0.25 + 0.6 * fmod(t * 0.4 + h * 0.07 + ln * 0.31, 1.0)
+			var p: Vector2 = o + v * (0.84 - ln * 0.2) + u * 0.12
+			draw_line(p, p + u * w * 0.88, Color(1, 1, 1, 0.5 * c.a), 2.0)
 
 	## Pared baja tras la sala: paneles con juntas, una banda de luz con códigos de
 	## sector que corren y bruma verde a ras de suelo.

@@ -24,6 +24,7 @@ const ARTE := {
 	"espada": Vector2(0.17, 0.5),       # hoja horizontal: empuñadura entre pomo y guarda (punta al 98 %)
 	"lanza": Vector2(0.10, 0.383),      # lanza horizontal: final del asta (eje del asta al 38 % del alto)
 	"escudo": Vector2(0.5, 0.81),       # cúpula: centro de la elipse de su base (apoya en los pies)
+	"esfera": Vector2(0.5, 0.5),        # escudo en vuelo: centro de la esfera
 	"embestida": Vector2(0.5, 0.5),     # muro-ariete vertical
 	"canon": Vector2(0.10, 0.5),        # cañón horizontal: collar de la culata (boca al 95 %)
 	"plataforma": Vector2(0.5, 0.45),   # losa en 2.5D: pivote en el centro de la cara de arriba
@@ -47,14 +48,18 @@ const ESTELA_FRENTE := 2.967
 ## Cúpula: semiancho de la elipse de la base (en anchos del PNG / 2) y su aplastamiento.
 const ESCUDO_BASE := 0.947
 const ESCUDO_APLASTA := 0.233
+## Esfera: diámetro del borde (en anchos del PNG).
+const ESFERA_BORDE := 0.9
 ## Ranuras que se estiran a la caja (la plataforma tiene que cubrir su huella de colisión).
 const ESTIRAR := ["plataforma"]
 ## Fuerza las formas vectoriales (comparativas y pruebas: ejecutor con sin_arte=1).
 static var solo_vector := false
 ## Opacidad propia de las que envuelven a Hal (que se le vea dentro).
-const ALFA_ARTE := {"propulsor": 0.55, "escudo": 0.72}
+const ALFA_ARTE := {"propulsor": 0.55, "escudo": 0.72, "esfera": 0.72}
 
 var kind: String = "fist"
+## Escudo: 0 = cúpula apoyada en el suelo, 1 = esfera completa en vuelo.
+var esfera: float = -1.0
 var t: float = 0.0
 var life: float = 0.25
 var facing: int = 1
@@ -114,6 +119,9 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	sync_pos()
+	if kind == "shield":
+		var vuela: float = 1.0 if Hal.escudo_esfera(alt) else 0.0
+		esfera = vuela if esfera < 0.0 else move_toward(esfera, vuela, delta * 6.0)
 	_leer_brazo()
 	if kind == "blade" and _hay_brazo:
 		_estela.push_front(Vector3(_mano.x, _mano.y, (_mano - _codo).angle()))
@@ -278,6 +286,18 @@ func _draw() -> void:
 			var rx: float = Hal.SHIELD_RX * size
 			var ry: float = Hal.SHIELD_RY * size
 			var pulse: float = 1.0 + 0.03 * sin(t * 20.0)
+			if esfera > 0.0:
+				# en vuelo se cierra por debajo: nace con el centro y el radio de la cúpula y se ciñe
+				var r_e: float = lerpf(rx * ESCUDO_BASE, Hal.ESFERA_R * size, esfera) * pulse
+				var c_e := Vector2(0, -Hal.esfera_centro(alt) * esfera)
+				_glow(g, c_e, r_e * 2.6, a * esfera * 0.14)
+				if not _arte("esfera", c_e, 0.0, Vector2.ONE * r_e * 2.0 / ESFERA_BORDE, a * esfera):
+					draw_circle(c_e, r_e, Color(FILL, FILL.a * a * esfera * 0.7))
+					draw_arc(c_e, r_e, 0.0, TAU, 48, Color(EDGE, a * esfera), 4.0, true)
+				a *= 1.0 - esfera
+				if a < 0.01:
+					_fin()
+					return
 			# la cúpula apoya en el suelo: anillo de contacto bajo Hal (se apaga al volar alto)
 			# mismo ancho y aplastamiento que la elipse de la base del PNG (ESCUDO_BASE / _APLASTA)
 			_contacto(0.0, rx * ESCUDO_BASE * pulse, a, ESCUDO_APLASTA)

@@ -219,10 +219,16 @@ func _draw_poi(g: Texture2D) -> void:
 			draw_line(Vector2(-20, -8), Vector2(18, -24), Color(0.4, 1.0, 0.6, 0.6 + 0.3 * sin(t * 4.0)), 3.0, true)
 		"trail":
 			# surco de tierra quemada y cristalizada
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.25))
-			draw_circle(Vector2.ZERO, 120.0, Color(0.08, 0.05, 0.04, 0.8))
-			draw_circle(Vector2(30, 0), 70.0, Color(0.2, 0.9, 0.45, 0.18 + 0.08 * sin(t * 3.0)))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.22))
+			for q: Array in [[-86.0, 78.0], [0.0, 112.0], [92.0, 84.0]]:
+				RigBase.mancha(self, Vector2(q[0], 0), q[1], Color(0.02, 0.02, 0.025, 0.6))
+			RigBase.mancha(self, Vector2(26, 0), 96.0, Color(0.2, 1.0, 0.5, 0.3 + 0.1 * sin(t * 3.0)))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			for v in 9:   # esquirlas de arena vitrificada
+				var ex: float = -96.0 + v * 26.0
+				var eh: float = 7.0 + 5.0 * sin(v * 2.7)
+				var ey: float = 9.0 * sin(v * 4.1)
+				draw_colored_polygon(PackedVector2Array([Vector2(ex - 6, ey + 3), Vector2(ex - 1, ey - eh), Vector2(ex + 7, ey + 3)]), Color(0.42, 1.0, 0.66, 0.5 + 0.25 * sin(t * 3.0 + v)))
 		"glow":
 			if g != null:
 				draw_texture_rect(g, Rect2(Vector2(-80, -110), Vector2(160, 160)), false, Color(0.4, 1.0, 0.6, 0.5 + 0.2 * sin(t * 5.0)))
@@ -253,9 +259,17 @@ func _draw_rock() -> void:
 	for i in range(n, -1, -1):
 		var k2: float = float(i) / n
 		pts.append(Vector2(w * (0.7 + 0.25 * r.randf()) * (1.0 + flare * k2 * k2) - k2 * 10.0, lerpf(-w * dir, reach * dir, k2)))
-	draw_colored_polygon(pts, Color("#3a2620"))
+	# cuerpo por franjas: claro del lado del sol, en sombra del otro, y más oscuro hacia la base
+	var roca := Color("#5a3728")
+	for i in n:
+		var q := PackedVector2Array([pts[i], pts[pts.size() - 1 - i], pts[pts.size() - 2 - i], pts[i + 1]])
+		var u0: float = 1.0 - 0.5 * float(i) / n
+		var u1: float = 1.0 - 0.5 * float(i + 1) / n
+		var osc := func(u: float, lado: float) -> Color: return Color(roca.r * u * lado, roca.g * u * lado, roca.b * u * lado)
+		draw_polygon(q, PackedColorArray([osc.call(u0, 0.5), osc.call(u0, 1.15), osc.call(u1, 1.15), osc.call(u1, 0.5)]))
 	# cara iluminada por el ocaso y estratos
-	draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3]]), Color(1.0, 0.6, 0.4, 0.55), 4.0, true)
+	# la luz del ocaso entra por la derecha
+	draw_polyline(PackedVector2Array([pts[pts.size() - 1], pts[pts.size() - 2], pts[pts.size() - 3], pts[pts.size() - 4], pts[pts.size() - 5]]), Color(1.0, 0.68, 0.42, 0.7), 4.0, true)
 	for i in 5:
 		var kk: float = (i + 0.5) / 6.0
 		var y: float = lerpf(-w * dir, reach * dir, kk)
@@ -271,31 +285,64 @@ func _draw_rock() -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(cx - cr, by + 4), Vector2(cx - cr * 0.5, by - cr * 0.8), Vector2(cx + cr * 0.6, by - cr * 0.6), Vector2(cx + cr, by + 4)]), Color("#2f1f1a"))
 
 
+## Nave alienígena clavada en el suelo, con el casco abierto. Llegó volando hacia la derecha, como
+## el caza de Hal: el morro quedó enterrado en ese lado y detrás dejó el surco.
 func _draw_wreck(g: Texture2D) -> void:
-	# nave alienígena clavada en el suelo, con el casco abierto
-	draw_set_transform(Vector2(0, 10), 0.0, Vector2(1.0, 0.22))
-	draw_circle(Vector2.ZERO, 360.0, Color(0.05, 0.03, 0.02, 0.85))
-	# espejada: llegó volando hacia la derecha, como el caza de Hal, y el
-	# morro quedó clavado en ese lado
+	# cráter: tierra removida, fondo quemado y reborde al que da la luna
+	draw_set_transform(Vector2(-40, 14), 0.0, Vector2(1.0, 0.2))
+	RigBase.mancha(self, Vector2.ZERO, 430.0, Color(0.012, 0.014, 0.022, 0.9))
+	RigBase.mancha(self, Vector2(-330, 30), 260.0, Color(0.012, 0.014, 0.022, 0.75))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for d: Array in [[-372.0, 26.0, 92.0], [-250.0, 44.0, 120.0], [262.0, 40.0, 150.0], [360.0, 18.0, 90.0]]:
+		var p := PackedVector2Array([Vector2(d[0] - d[2], d[1]), Vector2(d[0] - d[2] * 0.5, d[1] - 24), Vector2(d[0] + d[2] * 0.1, d[1] - 36), Vector2(d[0] + d[2] * 0.6, d[1] - 20), Vector2(d[0] + d[2], d[1])])
+		draw_polygon(p, PackedColorArray([Color("#10141f"), Color("#1d2435"), Color("#28324a"), Color("#1d2435"), Color("#10141f")]))
+		draw_polyline(p.slice(1, 4), Color(0.56, 0.74, 1.0, 0.34), 2.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
-	var hull := PackedVector2Array([Vector2(-300, 10), Vector2(-250, -90), Vector2(-80, -170), Vector2(120, -190), Vector2(260, -120),
-		Vector2(320, -30), Vector2(300, 14)])
-	draw_colored_polygon(hull, Color("#1d2328"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-250, -90), Vector2(-80, -170), Vector2(120, -190), Vector2(60, -130), Vector2(-150, -70)]), Color("#2c353c"))
-	draw_polyline(PackedVector2Array([Vector2(-250, -90), Vector2(-80, -170), Vector2(120, -190), Vector2(260, -120)]), Color("#56646c"), 3.0, true)
-	# aleta rota y hueco de la escotilla
-	draw_colored_polygon(PackedVector2Array([Vector2(160, -170), Vector2(250, -300), Vector2(280, -290), Vector2(220, -150)]), Color("#232b31"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-60, -40), Vector2(40, -70), Vector2(70, 10), Vector2(-70, 10)]), Color("#06090a"))
-	# vetas de energía verde que laten
+	var lomo := PackedVector2Array([Vector2(-300, 8), Vector2(-250, -90), Vector2(-160, -136), Vector2(-80, -170), Vector2(20, -186), Vector2(120, -190), Vector2(200, -160), Vector2(260, -120), Vector2(320, -30), Vector2(300, 12)])
+	# casco por franjas: del lomo, que recibe la luna, a la panza enterrada
+	var claro := Color("#4c5b6a")
+	var medio := Color("#232c36")
+	var bajo := Color("#0c1016")
+	for i in lomo.size() - 1:
+		var a0: Vector2 = lomo[i]
+		var a1: Vector2 = lomo[i + 1]
+		var m0 := Vector2(a0.x * 0.97, lerpf(a0.y, 10.0, 0.42))
+		var m1 := Vector2(a1.x * 0.97, lerpf(a1.y, 10.0, 0.42))
+		var l0: float = 0.6 + 0.4 * clampf((150.0 - a0.x) / 400.0, 0.0, 1.0)
+		var l1: float = 0.6 + 0.4 * clampf((150.0 - a1.x) / 400.0, 0.0, 1.0)
+		draw_polygon(PackedVector2Array([a0, a1, m1, m0]), PackedColorArray([claro.darkened(1.0 - l0), claro.darkened(1.0 - l1), medio, medio]))
+		if m0.distance_to(Vector2(a0.x * 0.97, 10)) > 2.0 or m1.distance_to(Vector2(a1.x * 0.97, 10)) > 2.0:
+			draw_primitive(PackedVector2Array([m0, m1, Vector2(a1.x * 0.94, 12), Vector2(a0.x * 0.94, 12)]), PackedColorArray([medio, medio, bajo, bajo]), PackedVector2Array())
+	# juntas de las planchas y remaches
+	for k in 5:
+		var jx: float = -210.0 + k * 96.0
+		var jy: float = -112.0 - 70.0 * sin((k + 0.6) / 5.0 * PI)
+		draw_polyline(PackedVector2Array([Vector2(jx, jy), Vector2(jx + 16, jy * 0.55), Vector2(jx + 10, 8)]), Color(0.01, 0.015, 0.02, 0.75), 3.0, true)
+		draw_polyline(PackedVector2Array([Vector2(jx + 4, jy), Vector2(jx + 20, jy * 0.55), Vector2(jx + 14, 8)]), Color(0.6, 0.74, 0.9, 0.12), 1.5, true)
+	draw_polyline(PackedVector2Array([Vector2(-272, -62), Vector2(-150, -88), Vector2(40, -104), Vector2(210, -92), Vector2(300, -52)]), Color(0.01, 0.015, 0.02, 0.6), 4.0, true)
+	draw_polyline(lomo.slice(1, 9), Color(0.62, 0.8, 1.0, 0.55), 3.0, true)
+	# aleta rota, con las costillas al aire
+	draw_polygon(PackedVector2Array([Vector2(160, -174), Vector2(250, -300), Vector2(280, -290), Vector2(226, -148)]), PackedColorArray([Color("#1a2129"), Color("#4c5b6a"), Color("#2b3540"), Color("#141a21")]))
+	draw_polyline(PackedVector2Array([Vector2(160, -174), Vector2(250, -300), Vector2(280, -290)]), Color(0.62, 0.8, 1.0, 0.5), 2.5, true)
+	for k2 in 3:
+		draw_line(Vector2(262.0 - k2 * 12.0, -262.0 + k2 * 34.0), Vector2(292.0 - k2 * 6.0, -250.0 + k2 * 36.0), Color("#39444f"), 4.0, true)
+	# desgarro de la escotilla: hueco con la luz de dentro y el metal doblado hacia fuera
+	draw_colored_polygon(PackedVector2Array([Vector2(-60, -40), Vector2(-28, -74), Vector2(40, -70), Vector2(76, -26), Vector2(70, 10), Vector2(-70, 10)]), Color("#04070a"))
 	var pulse: float = 0.55 + 0.45 * sin(t * 2.2)
-	for seg in [[Vector2(-200, -80), Vector2(-120, -120), Vector2(-60, -100)], [Vector2(60, -150), Vector2(150, -140), Vector2(220, -90)], [Vector2(-30, -60), Vector2(20, -20)]]:
-		draw_polyline(PackedVector2Array(seg), Color(0.35, 1.0, 0.55, 0.8 * pulse), 4.0, true)
+	RigBase.mancha(self, Vector2(4, -18), 74.0, Color(0.3, 1.0, 0.55, 0.2 + 0.2 * pulse))
+	for l: PackedVector2Array in [PackedVector2Array([Vector2(-60, -40), Vector2(-92, -66), Vector2(-28, -74)]), PackedVector2Array([Vector2(40, -70), Vector2(92, -92), Vector2(76, -26)])]:
+		draw_colored_polygon(l, Color("#3a4652"))
+		draw_polyline(l, Color(0.62, 0.8, 1.0, 0.4), 2.0, true)
+	# vetas de energía verde que laten: resplandor ancho y nervio fino
+	for seg: Array in [[Vector2(-200, -80), Vector2(-120, -120), Vector2(-60, -100)], [Vector2(60, -150), Vector2(150, -140), Vector2(220, -90)], [Vector2(-30, -60), Vector2(20, -20)]]:
+		draw_polyline(PackedVector2Array(seg), Color(0.3, 1.0, 0.5, 0.2 * pulse), 14.0, true)
+		draw_polyline(PackedVector2Array(seg), Color(0.6, 1.0, 0.76, 0.9 * pulse), 3.0, true)
 	if g != null:
-		draw_texture_rect(g, Rect2(Vector2(-160, -180), Vector2(320, 260)), false, Color(0.3, 1.0, 0.5, 0.25 * pulse))
-	# humo
-	for i in 5:
-		var k: float = fmod(t * 0.25 + i * 0.2, 1.0)
-		RigBase.mancha(self, Vector2(140 + i * 12.0, -200 - k * 380.0), 42.0 + k * 74.0, Color(0.23, 0.25, 0.31, 0.85 * (1.0 - k)))
+		draw_texture_rect(g, Rect2(Vector2(-260, -220), Vector2(520, 320)), false, Color(0.3, 1.0, 0.5, 0.16 * pulse))
+	# humo: sube, se abre y se lo lleva el viento
+	for i2 in 9:
+		var k3: float = fmod(t * 0.14 + i2 / 9.0, 1.0)
+		RigBase.mancha(self, Vector2(150.0 - 150.0 * k3 * k3 + 16.0 * sin(i2 * 2.4 + t * 0.7), -190.0 - k3 * 470.0), 34.0 + k3 * 110.0, Color(0.2, 0.24, 0.34, 0.42 * sin(k3 * PI)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -306,7 +353,11 @@ func _draw_boulder() -> void:
 		var a: float = PI + PI * float(i) / 13.0
 		var rr: float = 150.0 * (0.85 + 0.25 * r.randf())
 		pts.append(Vector2(cos(a) * rr * 0.75, minf(-2.0, sin(a) * rr * 2.3 * 0.62)))
-	draw_colored_polygon(pts, Color("#4a3328").lerp(Color.WHITE, flash * 0.3))
+	# volumen: cada cara, del canto iluminado a la base en sombra
+	for i in pts.size() - 1:
+		var u: float = 0.5 + 0.55 * float(i) / pts.size()
+		var cara: Color = Color(0.4 * u, 0.27 * u, 0.2 * u).lerp(Color.WHITE, flash * 0.3)
+		draw_primitive(PackedVector2Array([pts[i], pts[i + 1], Vector2(0, -20)]), PackedColorArray([cara, cara, cara.darkened(0.5)]), PackedVector2Array())
 	draw_polyline(PackedVector2Array([pts[1], pts[2], pts[3], pts[4], pts[5]]), Color(1.0, 0.65, 0.45, 0.45), 4.0, true)
 	for i in 4:
 		var y: float = -40.0 - i * 60.0
@@ -317,9 +368,24 @@ func _draw_boulder() -> void:
 func _draw_debris(g: Texture2D) -> void:
 	var r := _rng()
 	var w: float = 30.0 + r.randf() * 30.0
-	draw_colored_polygon(PackedVector2Array([Vector2(-w, 0), Vector2(-w * 0.4, -w * 0.7), Vector2(w * 0.6, -w * 0.5), Vector2(w, 0)]), Color("#22282c"))
-	draw_line(Vector2(-w * 0.4, -w * 0.7), Vector2(w * 0.6, -w * 0.5), Color("#5a666c"), 2.0)
-	var f: float = 0.6 + 0.4 * sin(t * 9.0 + float(_seed % 7))
+	draw_set_transform(Vector2(0, 4), 0.0, Vector2(1.0, 0.26))
+	RigBase.mancha(self, Vector2.ZERO, w * 1.7, Color(0.01, 0.01, 0.015, 0.8))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_polygon(PackedVector2Array([Vector2(-w, 4), Vector2(-w * 0.4, -w * 0.7), Vector2(w * 0.6, -w * 0.5), Vector2(w, 4)]), PackedColorArray([Color("#0d1116"), Color("#3a4650"), Color("#2a333b"), Color("#0d1116")]))
+	draw_polyline(PackedVector2Array([Vector2(-w * 0.4, -w * 0.7), Vector2(w * 0.6, -w * 0.5)]), Color(1.0, 0.7, 0.44, 0.7), 2.0, true)
+	# llama: tres lenguas que no van a la vez, brasa y un hilo de humo
+	var f0: float = float(_seed % 7)
 	if g != null:
-		draw_texture_rect(g, Rect2(Vector2(-50, -90), Vector2(100, 100)), false, Color(1.0, 0.55, 0.2, 0.35 * f))
-	draw_colored_polygon(PackedVector2Array([Vector2(-8, -w * 0.5), Vector2(0, -w * 0.5 - 26 * f), Vector2(8, -w * 0.5)]), Color(1.0, 0.7, 0.3, 0.85))
+		draw_texture_rect(g, Rect2(Vector2(-90, -130), Vector2(180, 170)), false, Color(1.0, 0.5, 0.2, 0.3 + 0.08 * sin(t * 9.0 + f0)))
+	for i in 3:
+		var f: float = 0.62 + 0.38 * sin(t * (7.0 + i * 2.3) + f0 + i * 1.9)
+		var x: float = (i - 1) * w * 0.24
+		var alto: float = (44.0 - absf(i - 1.0) * 14.0) * f
+		var dob: float = 7.0 * sin(t * 4.0 + i + f0)
+		var b0: float = -w * 0.46
+		draw_polygon(PackedVector2Array([Vector2(x - 9, b0 + 6), Vector2(x - 6 + dob * 0.4, b0 - alto * 0.5), Vector2(x + dob, b0 - alto), Vector2(x + 7 + dob * 0.4, b0 - alto * 0.45), Vector2(x + 9, b0 + 6)]),
+			PackedColorArray([Color(1.0, 0.42, 0.12, 0.9), Color(1.0, 0.56, 0.2, 0.75), Color(1.0, 0.4, 0.12, 0.0), Color(1.0, 0.56, 0.2, 0.75), Color(1.0, 0.42, 0.12, 0.9)]))
+		RigBase.mancha(self, Vector2(x + dob * 0.2, b0 - alto * 0.18), 8.0, Color(1.0, 0.9, 0.62, 0.8))
+	for i2 in 4:
+		var k: float = fmod(t * 0.22 + i2 * 0.25, 1.0)
+		RigBase.mancha(self, Vector2(10.0 * sin(t + i2) + 26.0 * k, -w * 0.6 - 40.0 - k * 170.0), 10.0 + k * 30.0, Color(0.2, 0.22, 0.3, 0.3 * sin(k * PI)))

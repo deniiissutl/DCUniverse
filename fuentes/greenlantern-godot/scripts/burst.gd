@@ -41,8 +41,8 @@ func _draw() -> void:
 		"text":
 			var f: Font = ThemeDB.fallback_font
 			var y: float = -40.0 * k
-			draw_string_outline(f, Vector2(-80, y), text, HORIZONTAL_ALIGNMENT_CENTER, 160, int(30 * size), 6, Color(0, 0.08, 0.03, a))
-			draw_string(f, Vector2(-80, y), text, HORIZONTAL_ALIGNMENT_CENTER, 160, int(30 * size), Color(color, a))
+			draw_string_outline(f, Vector2(-300, y), text, HORIZONTAL_ALIGNMENT_CENTER, 600, int(30 * size), 6, Color(0, 0.08, 0.03, a))
+			draw_string(f, Vector2(-300, y), text, HORIZONTAL_ALIGNMENT_CENTER, 600, int(30 * size), Color(color, a))
 			return
 		"ring":
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.32))
